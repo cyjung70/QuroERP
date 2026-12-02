@@ -38,7 +38,16 @@ public static class DatabaseMigrator
         {
             return core;
         }
-        return Run(connectionString, schema, DemoJournalTable, log, ("Demo", 1));
+        var demo = Run(connectionString, schema, DemoJournalTable, log, ("Demo", 1));
+        if (!demo.Successful || !demo.Scripts.Any())
+        {
+            return demo;
+        }
+
+        // A Demo script may make earlier Demo scripts pending again (0922 after the company key), so run the Demo folder
+        // once more. Nothing is pending on a normal run, and the second pass does nothing
+        var again = Run(connectionString, schema, DemoJournalTable, log, ("Demo", 1));
+        return new DatabaseUpgradeResult(demo.Scripts.Concat(again.Scripts), again.Successful, again.Error, again.ErrorScript);
     }
 
     private static DatabaseUpgradeResult Run(
