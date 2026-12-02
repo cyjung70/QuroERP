@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-023",
   "project": "core",
+  "release": "1.0",
   "title": "헤더 사용자 메뉴 (내 정보, 비밀번호 변경, 로그아웃)",
   "module": "CORE",
   "layer": [

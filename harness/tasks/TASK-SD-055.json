@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-055",
   "project": "core",
+  "release": "1.1",
   "title": "수주 줄 바코드 파일 올리기 API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [

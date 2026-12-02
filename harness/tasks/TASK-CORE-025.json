@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-025",
   "project": "core",
+  "release": "1.0",
   "title": "재고 설정: 마이너스 재고 모드 2개, 초과 입고 모드",
   "module": "CORE",
   "layer": [

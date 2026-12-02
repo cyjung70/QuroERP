@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-023",
   "project": "core",
+  "release": "1.0",
   "title": "재고 수불부 상세 — 재고 수불부에 통합",
   "module": "MM",
   "layer": [

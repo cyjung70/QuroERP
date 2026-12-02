@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-018",
   "project": "core",
+  "release": "1.1",
   "title": "품목 재고 목록 (엑셀) — 품목 재고 목록에 통합",
   "module": "MM",
   "layer": [

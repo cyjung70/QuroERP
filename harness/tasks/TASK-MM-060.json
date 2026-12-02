@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-060",
   "project": "core",
+  "release": "1.1",
   "title": "PDA 입고 화면 (SM)",
   "module": "MM",
   "layer": [

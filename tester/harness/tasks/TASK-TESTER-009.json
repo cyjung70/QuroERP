@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-009",
   "project": "tester",
+  "release": "1.1",
   "title": "MM 재고 실사·예외 입고 검사와 구매 시뮬레이션 추천 수량 테스트",
   "module": "MM",
   "layer": [

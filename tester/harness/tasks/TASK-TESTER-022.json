@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-022",
   "project": "tester",
+  "release": "1.1",
   "title": "공급자 송장·공급자 반품 테스트: 입고 대사, 단가 차이 원가 조정(PV), Debit Memo 지급 상계, 반품 Void",
   "module": "MM",
   "layer": [

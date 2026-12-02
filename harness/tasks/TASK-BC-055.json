@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-055",
   "project": "core",
+  "release": "1.0",
   "title": "세금 코드 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

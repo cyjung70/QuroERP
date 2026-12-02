@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-010",
   "project": "core",
+  "release": "1.0",
   "title": "SD 세트 구성·MRP·생산 실적 테이블 마이그레이션",
   "module": "CORE",
   "layer": [

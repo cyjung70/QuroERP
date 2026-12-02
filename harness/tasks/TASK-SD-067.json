@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-067",
   "project": "core",
+  "release": "1.1",
   "title": "견적 API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [

@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-021",
   "project": "core",
+  "release": "1.0",
   "title": "문서 통화·세금 컬럼 마이그레이션",
   "module": "CORE",
   "layer": [

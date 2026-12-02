@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-044",
   "project": "core",
+  "release": "1.0",
   "title": "재고 마감 취소 화면 (S)",
   "module": "MM",
   "layer": [

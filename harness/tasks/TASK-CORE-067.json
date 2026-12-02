@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-067",
   "project": "core",
+  "release": "1.0",
   "title": "Location·Lot 재고 키 마이그레이션",
   "module": "CORE",
   "layer": [

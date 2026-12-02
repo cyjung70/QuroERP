@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-027",
   "project": "core",
+  "release": "1.0",
   "title": "로트 기반: 로트·로트 잔고 테이블, 재고 서비스 로트 검사, 품목 로트 관리, 로트 찾기",
   "module": "CORE",
   "layer": [

@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-025",
   "project": "core",
+  "release": "1.1",
   "title": "기간별 지역·품목군 매출 — 기간별 매출에 통합",
   "module": "SD",
   "layer": [

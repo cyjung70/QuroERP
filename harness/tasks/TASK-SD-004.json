@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-004",
   "project": "core",
+  "release": "1.0",
   "title": "수주 화면 (SM)",
   "module": "SD",
   "layer": [

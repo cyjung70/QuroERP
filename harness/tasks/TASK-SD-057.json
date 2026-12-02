@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-057",
   "project": "core",
+  "release": "1.1",
   "title": "고객 센터 리포트 조회·PDF·화면",
   "module": "SD",
   "layer": [

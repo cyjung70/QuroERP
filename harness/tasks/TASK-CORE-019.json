@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-019",
   "project": "core",
+  "release": "1.0",
   "title": "국가별 단가 자릿수 테이블과 문서 통화 국가 기준 단가 검사",
   "module": "CORE",
   "layer": [

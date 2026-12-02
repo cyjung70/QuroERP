@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-011",
   "project": "tester",
+  "release": "1.0",
   "title": "SD 매출·매출채권 리포트 테스트: 미결 수주·실주·매출 합계 일치, 기준일 잔액",
   "module": "SD",
   "layer": [

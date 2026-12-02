@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-007",
   "project": "tester",
+  "release": "1.0",
   "title": "MM 재고 월 마감 2단계(원가 조정 문서)·취소와 월말 음수 재고 테스트",
   "module": "MM",
   "layer": [

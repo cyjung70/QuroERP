@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-013",
   "project": "tester",
+  "release": "1.1",
   "title": "MM 마스터 입력 검사 테스트: 품목·세트 구성·대체 품목·바코드·이미지, 예외 입고 줄 파일, 지급 줄 수정, 공급자",
   "module": "MM",
   "layer": [

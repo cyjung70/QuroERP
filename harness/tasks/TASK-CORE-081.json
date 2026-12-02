@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-081",
   "project": "core",
+  "release": "1.0",
   "title": "권한 없음(403) 메시지 Common-E-007: API 코드와 화면 표시",
   "module": "CORE",
   "layer": [

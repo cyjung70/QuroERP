@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-021",
   "project": "tester",
+  "release": "1.1",
   "title": "견적 → 수주, 구매 요청 → 발주 테스트: 분할 전환·만료·실주, 여러 요청 → 한 발주·희망 공급자·닫기",
   "module": "SD",
   "layer": [

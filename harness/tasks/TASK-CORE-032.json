@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-032",
   "project": "core",
+  "release": "1.0",
   "title": "문서 번호 일련번호 6자리",
   "module": "CORE",
   "layer": [

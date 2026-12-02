@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-031",
   "project": "core",
+  "release": "1.0",
   "title": "SM 공통 엔트리 프레임 5단과 디자인 토큰",
   "module": "CORE",
   "layer": [

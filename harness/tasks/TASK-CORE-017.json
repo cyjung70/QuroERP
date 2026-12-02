@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-017",
   "project": "core",
+  "release": "1.0",
   "title": "설치 도구 --set-country의 국가별 기본 세금 코드와 통합 테스트",
   "module": "CORE",
   "layer": [

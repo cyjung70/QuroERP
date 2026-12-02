@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-086",
   "project": "core",
+  "release": "1.0",
   "title": "DB 문서 테스트가 테이블 정의를 모듈별 파일에서도 읽게 하기",
   "module": "CORE",
   "layer": [

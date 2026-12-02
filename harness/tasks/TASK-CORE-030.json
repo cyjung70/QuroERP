@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-030",
   "project": "core",
+  "release": "1.0",
   "title": "QuroGrid 패키지 소스를 nuget.org로 전환",
   "module": "CORE",
   "layer": [

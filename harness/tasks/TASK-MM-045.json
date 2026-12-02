@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-045",
   "project": "core",
+  "release": "1.1",
   "title": "구매 요청 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

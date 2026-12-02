@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-065",
   "project": "core",
+  "release": "1.0",
   "title": "M·MM 행 명령을 SM과 맞춤",
   "module": "CORE",
   "layer": [

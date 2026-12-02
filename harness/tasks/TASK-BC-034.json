@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-034",
   "project": "core",
+  "release": "1.1",
   "title": "장바구니 화면 (S)",
   "module": "BC",
   "layer": [

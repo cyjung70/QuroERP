@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-047",
   "project": "core",
+  "release": "1.0",
   "title": "필드 정책 엔진·국가팩 KR·US·Lint·API",
   "module": "CORE",
   "layer": [

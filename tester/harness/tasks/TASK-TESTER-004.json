@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-004",
   "project": "tester",
+  "release": "1.0",
   "title": "SD 수주 → 송장 → 입금·Credit Memo 흐름과 Void·수정 차단 테스트 (국가 공통)",
   "module": "SD",
   "layer": [

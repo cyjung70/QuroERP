@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-080",
   "project": "core",
+  "release": "1.0",
   "title": "VAT 포함·별도 (KR): 끝난 문서 화면·출력, 거래처 화면",
   "module": "CORE",
   "layer": [

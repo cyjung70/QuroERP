@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-015",
   "project": "core",
+  "release": "1.0",
   "title": "코드 관리 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

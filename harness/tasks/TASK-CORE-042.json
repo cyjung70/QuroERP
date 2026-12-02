@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-042",
   "project": "core",
+  "release": "1.0",
   "title": "M 목록형: 상태 칩 필터·필터 행·더블클릭 열기·서버 엑셀",
   "module": "CORE",
   "layer": [

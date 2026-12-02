@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-029",
   "project": "core",
+  "release": "1.0",
   "title": "재고 대사 점검 리포트 조회·PDF·화면",
   "module": "MM",
   "layer": [

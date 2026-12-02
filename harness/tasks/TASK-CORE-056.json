@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-056",
   "project": "core",
+  "release": "1.0",
   "title": "SM·MM 화면 틀을 패키지 QuroGrid로 전환 (샘플 SM·발주 입력·MM)",
   "module": "CORE",
   "layer": [

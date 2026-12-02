@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-052",
   "project": "core",
+  "release": "1.0",
   "title": "통화 화면 (M)",
   "module": "BC",
   "layer": [

@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-048",
   "project": "core",
+  "release": "1.0",
   "title": "공급자 송장 화면 (SM)",
   "module": "MM",
   "layer": [

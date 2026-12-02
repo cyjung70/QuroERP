@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-006",
   "project": "core",
+  "release": "1.0",
   "title": "매출 송장 화면 (SM)",
   "module": "SD",
   "layer": [

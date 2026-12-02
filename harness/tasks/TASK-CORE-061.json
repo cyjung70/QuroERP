@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-061",
   "project": "core",
+  "release": "1.0",
   "title": "셸 모듈 메뉴·화면 탭",
   "module": "CORE",
   "layer": [

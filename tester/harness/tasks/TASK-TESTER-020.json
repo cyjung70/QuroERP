@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-020",
   "project": "tester",
+  "release": "1.1",
   "title": "MM 로트 테스트: 구매입고 Lot 자동 생성·속성, 감소 줄 Lot 필수, Lot 잔고 음수 차단(모드 무관), 창고 이동, 반품 원 Lot, `*` Lot, 구성품 허용",
   "module": "MM",
   "layer": [

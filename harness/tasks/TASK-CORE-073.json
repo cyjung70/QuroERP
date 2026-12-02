@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-073",
   "project": "core",
+  "release": "1.0",
   "title": "입고: Location, Lot 자동 생성·Lot 속성, Pallet 수량",
   "module": "CORE",
   "layer": [

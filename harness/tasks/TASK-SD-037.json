@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-037",
   "project": "core",
+  "release": "1.0",
   "title": "Credit Memo 적용 (송장) API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [

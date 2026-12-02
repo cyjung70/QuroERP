@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-059",
   "project": "core",
+  "release": "1.0",
   "title": "API 권한을 화면 경로 정책으로 전환: 화면 메뉴 시드, 관리자 역할 검사 제거",
   "module": "CORE",
   "layer": [

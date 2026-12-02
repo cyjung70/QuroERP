@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-020",
   "project": "core",
+  "release": "1.1",
   "title": "재고 연령 분석 리포트 조회·PDF·화면",
   "module": "MM",
   "layer": [

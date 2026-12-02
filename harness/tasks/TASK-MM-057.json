@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-057",
   "project": "core",
+  "release": "1.1",
   "title": "바코드 라벨 출력 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

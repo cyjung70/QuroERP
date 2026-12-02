@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-071",
   "project": "core",
+  "release": "1.1",
   "title": "PDA 출고 화면 (SM)",
   "module": "SD",
   "layer": [

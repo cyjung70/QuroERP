@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-068",
   "project": "core",
+  "release": "1.1",
   "title": "견적 화면 (SM)",
   "module": "SD",
   "layer": [

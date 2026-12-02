@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-011",
   "project": "core",
+  "release": "1.0",
   "title": "재고 실사 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

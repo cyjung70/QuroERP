@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-060",
   "project": "core",
+  "release": "1.0",
   "title": "입력 칸 바탕색: 필수 연노란색·일반 입력 흰색·읽기 전용 회색",
   "module": "CORE",
   "layer": [

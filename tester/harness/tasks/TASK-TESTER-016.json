@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-016",
   "project": "tester",
+  "release": "1.0",
   "title": "SD 출하·청구 분리 테스트: 출하와 같이 청구(SHIP_AND_BILL), 여러 출하를 모아 청구(SHIP_THEN_BILL), 선청구 출하 차단(BILL_THEN_SHIP), 수주 청구 흐름 변경 차단",
   "module": "SD",
   "layer": [

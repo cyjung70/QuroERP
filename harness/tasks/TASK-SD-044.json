@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-044",
   "project": "core",
+  "release": "1.1",
   "title": "고객 잔액 리포트 조회·PDF·화면",
   "module": "SD",
   "layer": [

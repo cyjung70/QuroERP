@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-040",
   "project": "core",
+  "release": "1.0",
   "title": "S·M·MM 공통 화면 프레임: 타이틀바·커맨드바·감사 정보",
   "module": "CORE",
   "layer": [

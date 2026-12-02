@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-011",
   "project": "core",
+  "release": "1.0",
   "title": "재고 공통: 세트 구성품 출고와 재고 서비스 등록",
   "module": "CORE",
   "layer": [

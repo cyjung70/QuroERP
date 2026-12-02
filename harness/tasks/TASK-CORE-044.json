@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-044",
   "project": "core",
+  "release": "1.0",
   "title": "상단바 역할 이름: 리소스 `Role.<role_code>`",
   "module": "CORE",
   "layer": [

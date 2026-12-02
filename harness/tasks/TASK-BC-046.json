@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-046",
   "project": "core",
+  "release": "1.0",
   "title": "Major 코드 관리 화면 (M)",
   "module": "BC",
   "layer": [

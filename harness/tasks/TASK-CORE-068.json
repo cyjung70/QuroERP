@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-068",
   "project": "core",
+  "release": "1.0",
   "title": "재고 서비스: Location·Lot 키, FIFO 추천, Location 관리",
   "module": "CORE",
   "layer": [

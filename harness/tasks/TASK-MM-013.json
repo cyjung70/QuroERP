@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-013",
   "project": "core",
+  "release": "1.1",
   "title": "Back Order 목록 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

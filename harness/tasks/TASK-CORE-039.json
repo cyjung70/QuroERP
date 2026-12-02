@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-039",
   "project": "core",
+  "release": "1.1",
   "title": "홈 2단계: KPI 카드, 단계별 대기 건수, `GET /api/home/summary`",
   "module": "CORE",
   "layer": [

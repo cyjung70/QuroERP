@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-008",
   "project": "tester",
+  "release": "1.0",
   "title": "BC 로그인·비밀번호·메뉴 권한 보안 회귀 테스트와 인증 요청 수 제한",
   "module": "BC",
   "layer": [

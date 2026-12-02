@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-003",
   "project": "core",
+  "release": "1.0",
   "title": "비밀번호 변경 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

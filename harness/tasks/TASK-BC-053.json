@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-053",
   "project": "core",
+  "release": "1.0",
   "title": "지역화 설정 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

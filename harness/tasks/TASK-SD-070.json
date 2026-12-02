@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-070",
   "project": "core",
+  "release": "1.1",
   "title": "PDA 출고 API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [

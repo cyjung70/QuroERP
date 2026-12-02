@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-051",
   "project": "core",
+  "release": "1.0",
   "title": "M·MM 화면 읽기 전용 권한: 막힌 버튼 비활성화·그리드 잠금",
   "module": "CORE",
   "layer": [

@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-052",
   "project": "core",
+  "release": "1.0",
   "title": "main CI: PR·push마다 빌드·테스트·Harness 검증·포맷 검사, 머지 차단",
   "module": "CORE",
   "layer": [

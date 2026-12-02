@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-085",
   "project": "core",
+  "release": "1.0",
   "title": "CI: 상위 에디션 전용 이름 유출 검사 (공개 저장소 보호)",
   "module": "CORE",
   "layer": [

@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-058",
   "project": "core",
+  "release": "1.1",
   "title": "바코드 라벨 출력 화면 (M)",
   "module": "MM",
   "layer": [

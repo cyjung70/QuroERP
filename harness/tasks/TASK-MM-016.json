@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-016",
   "project": "core",
+  "release": "1.0",
   "title": "재고 월 마감 화면 (SM)",
   "module": "MM",
   "layer": [
