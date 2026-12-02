@@ -283,7 +283,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         db.Get<IInventoryRepository>(),
         db.Get<IInventorySettingRepository>(),
         db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
 
     private static Task<long> DefaultWarehouseAsync(IDbTransaction tx) =>
         tx.Connection!.QuerySingleAsync<long>("SELECT id FROM bc_warehouse WHERE is_default", transaction: tx);

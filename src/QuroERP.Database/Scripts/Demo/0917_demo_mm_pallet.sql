@@ -4,6 +4,7 @@
 -- The numbers sit far above what the PL counter of the month issues, so a real Pallet never takes one of them. A Pallet is
 -- added only while the ACTIVE Pallets of its key stay within the key's balance (MM-BR-916), so the script can run again.
 -- An applied script is not changed. More demo Pallets go into a new script.
+-- Exception (approved, TASK-CORE-089): ON CONFLICT uses the company key (company_id, pallet_no), the key that stays after schema script 0425 drops the one-column key (pallet_no).
 
 WITH wanted AS (
     SELECT v.pallet_no, i.id AS item_id, l.id AS lot_id, w.id AS warehouse_id, c.id AS location_id, v.qty::numeric AS qty
@@ -31,7 +32,7 @@ fitting AS (
 pallets AS (
     INSERT INTO mm_pallet (pallet_no, item_id, lot_id, warehouse_id, location_id, qty, created_by, updated_by)
     SELECT pallet_no, item_id, lot_id, warehouse_id, location_id, qty, 'system', 'system' FROM fitting
-    ON CONFLICT (pallet_no) DO NOTHING
+    ON CONFLICT (company_id, pallet_no) DO NOTHING
     RETURNING id, qty
 )
 INSERT INTO mm_pallet_event (pallet_id, event_type, event_dt, qty, ref_key, created_by, updated_by)

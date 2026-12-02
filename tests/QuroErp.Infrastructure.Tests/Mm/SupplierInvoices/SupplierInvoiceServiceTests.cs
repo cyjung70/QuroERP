@@ -47,17 +47,17 @@ public partial class SupplierInvoiceServiceTests(AuthSchemaFixture db)
     private SupplierInvoiceService Service => new(
         db.Get<ISupplierInvoiceRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
         db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(), db.Get<IBusinessPlaceRepository>(), Inventory,
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()), new FixedClock(), db.Get<IUnitOfWorkFactory>());
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>());
 
     private GoodsReceiptService Receipts => new(
         db.Get<IGoodsReceiptRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
         db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(), db.Get<IBusinessPlaceRepository>(),
-        db.Get<IWarehouseRepository>(), db.Get<IPalletRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>()),
+        db.Get<IWarehouseRepository>(), db.Get<IPalletRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
         new FixedClock(), db.Get<IUnitOfWorkFactory>());
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
 
     [DatabaseFact, Trait("Id", "MM-UC-032-T01"), Trait("Id", "MM-UT-751"), Trait("Id", "MM-UT-752"), Trait("Id", "MM-UT-755"),
      Trait("Id", "MM-UT-757"), Trait("Id", "MM-UT-761")]

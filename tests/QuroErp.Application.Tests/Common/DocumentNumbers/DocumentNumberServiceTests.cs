@@ -7,11 +7,21 @@ namespace QuroErp.Application.Tests.Common.DocumentNumbers;
 /// <summary>DocumentNumberService on a fake counter table (SD-BR-006).</summary>
 public class DocumentNumberServiceTests
 {
+    private const long CompanyId = 7;
+
     private static readonly DateOnly Day = new(2026, 10, 27);
 
     private readonly FakeDocumentNumbers _numbers = new();
 
-    private DocumentNumberService Service => new(_numbers);
+    private DocumentNumberService Service => new(_numbers, new QuroErp.Application.Tests.Common.FixedCompanyContext(CompanyId));
+
+    [Fact, Trait("Id", "CORE-089-UT-01")]
+    public async Task NextAsync_CountsInTheSignedInCompany()
+    {
+        await Service.NextAsync(DocumentNumberFormat.SalesOrder, [Day, Day], "kim", null!, CancellationToken.None);
+
+        _numbers.Companies.Should().NotBeEmpty().And.OnlyContain(c => c == CompanyId);
+    }
 
     [Fact, Trait("Id", "CORE-007-T02"), Trait("Rule", "SD-BR-006")]
     public async Task NextAsync_ContinuesTheSavedCounter()

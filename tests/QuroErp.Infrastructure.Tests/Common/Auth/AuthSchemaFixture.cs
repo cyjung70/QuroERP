@@ -46,6 +46,9 @@ public sealed class AuthSchemaFixture : IDisposable
 
     public T Get<T>() where T : notnull => Services!.GetRequiredService<T>();
 
+    /// <summary>The signed-in company of the tests: the schema's first company (made when there is none).</summary>
+    public QuroErp.Application.Common.Auth.ICompanyContext Company => new SchemaCompanyContext(ConnectionString);
+
     public void Dispose()
     {
         Services?.Dispose();

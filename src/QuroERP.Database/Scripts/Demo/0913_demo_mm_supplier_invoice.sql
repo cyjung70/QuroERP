@@ -8,6 +8,7 @@
 -- and VI numbers come from the same counters the API uses (MM-BR-106, MM-BR-752).
 -- It runs once: nothing is added when the demo receipt is already there or a demo input is missing.
 -- An applied script is not changed. More demo data goes into a new script.
+-- Exception (approved, TASK-CORE-089): the counter is written with ON CONFLICT (company_id, trans_type, period), the key that stays after schema script 0425 drops the one-column key (trans_type, period).
 
 DO $$
 DECLARE
@@ -50,7 +51,7 @@ BEGIN
     v_gr_no := 'GR2611' || lpad((coalesce(substr(v_last, 7)::bigint, 0) + 1)::text, 6, '0');
     INSERT INTO sys_document_number (trans_type, period, trans_no, created_by, updated_by)
     VALUES ('GR', '2611', v_gr_no, 'system', 'system')
-    ON CONFLICT (trans_type, period) DO UPDATE SET trans_no = excluded.trans_no, updated_at = now(), updated_by = 'system';
+    ON CONFLICT (company_id, trans_type, period) DO UPDATE SET trans_no = excluded.trans_no, updated_at = now(), updated_by = 'system';
 
     INSERT INTO mm_goods_receipt (gr_no, type, vendor_id, gr_dt, warehouse_id, ref_no, remarks, currency_code, exchange_rate,
                                   supply_amt, tax_amt, tot_gr_amt, tot_base_amt, business_place_id, created_by, updated_by)
@@ -93,7 +94,7 @@ BEGIN
     v_vi_no := 'VI2611' || lpad((coalesce(substr(v_last, 7)::bigint, 0) + 1)::text, 6, '0');
     INSERT INTO sys_document_number (trans_type, period, trans_no, created_by, updated_by)
     VALUES ('VI', '2611', v_vi_no, 'system', 'system')
-    ON CONFLICT (trans_type, period) DO UPDATE SET trans_no = excluded.trans_no, updated_at = now(), updated_by = 'system';
+    ON CONFLICT (company_id, trans_type, period) DO UPDATE SET trans_no = excluded.trans_no, updated_at = now(), updated_by = 'system';
 
     INSERT INTO mm_supplier_invoice (invoice_no, type, vendor_id, business_place_id, ref_no, invoice_dt, due_dt, terms, currency_code,
                                      exchange_rate, supply_amt, tax_amt, tot_amt, tot_base_amt, bal_amt, status, tax_invoice_received,

@@ -4,6 +4,7 @@
 -- then the item codes. The vendor's tax code is NONE (0901), so the tax is 0. Receiving it is done on the screens, so stock,
 -- Lots and PO quantities stay consistent.
 -- An applied script is not changed. More demo orders go into a new script.
+-- Exception (approved, TASK-CORE-089): ON CONFLICT uses the company key (company_id, po_no), the key that stays after schema script 0425 drops the one-column key (po_no).
 
 WITH v AS (
     SELECT v.id AS vendor_id, v.tax_code_id,
@@ -19,7 +20,7 @@ po AS (
     SELECT 'DEMO-PO-PDA', 'PO', v.vendor_id, DATE '2026-11-02', v.currency_code, 1, DATE '2026-11-30', w.warehouse_id,
            'Demo order for the PDA receipt', 560.0000, 0, 560.0000, 560.0000, 0, w.business_place_id, 'system', 'system'
     FROM v CROSS JOIN w
-    ON CONFLICT (po_no) DO NOTHING
+    ON CONFLICT (company_id, po_no) DO NOTHING
     RETURNING id, warehouse_id
 )
 INSERT INTO mm_purchase_order_line (purchase_order_id, seq, item_id, item_name, po_qty, po_prc, gross_amt, dc_rate, dc_amt, po_amt,
