@@ -10,7 +10,7 @@
 | 액터 | 모든 사용자 (로그인 전) |
 | 사전조건 | 없음 |
 
-> 레거시 로그인 방식은 옮기지 않는다. 업무 규칙은 BC-BR-001~017이고, 인증 구조·설정·메시지(AUTH-001~015)는 `docs/architecture/login.md`, 인증 경로는 `docs/architecture/security.md`를 따른다. 회사 선택은 없다 (단일 회사).
+> 레거시 로그인 방식은 옮기지 않는다. 업무 규칙은 BC-BR-001~017이고, 인증 구조·설정·메시지(AUTH-001~015)는 `docs/architecture/login.md`, 인증 경로는 `docs/architecture/security.md`를 따른다. 로그인 때 회사 코드로 회사를 고르고, 로그인한 회사가 토큰의 회사가 된다 (BC-BR-017).
 
 ## 기본 흐름
 
@@ -69,7 +69,7 @@
 
 | 메서드 | 경로 (제안) | 설명 |
 | --- | --- | --- |
-| POST | /api/auth/login | 로그인 { loginId, password, autoLogin, language } → { accessToken, expiresAt, userId, userName, roleCode, mustChangePassword, language, lastLoginAt, lastLoginIp, autoLoginToken, autoLoginExpiresAt }. 400 AUTH-001, 401 AUTH-002, 423 AUTH-003, 403 AUTH-004, 429 AUTH-008 |
+| POST | /api/auth/login | 로그인 { companyCode, loginId, password, autoLogin, language } → { accessToken, expiresAt, companyCode, companyName, userId, userName, roleCode, mustChangePassword, language, lastLoginAt, lastLoginIp, autoLoginToken, autoLoginExpiresAt }. 400 AUTH-001, 401 AUTH-002, 423 AUTH-003, 403 AUTH-004, 429 AUTH-008 |
 | POST | /api/auth/auto-login | 자동 로그인 { token } → 로그인과 같은 응답, 새 토큰으로 교체. 401 AUTH-007 |
 | POST | /api/auth/logout | 로그아웃 { autoLoginToken }, 이 기기 자동 로그인 토큰 폐기. 세션이 끝났으면 토큰만으로 그 토큰 폐기(인증 없음). 항상 204 |
 | GET | /api/auth/me | 사용자·권한·메뉴·기본 창고. 401 AUTH-006 |
@@ -107,9 +107,9 @@
 ## 다국어 리소스 키
 
 - 제목: `Bc.Login.Title`
-- 화면 문구: `Bc.Login.UserId`, `Bc.Login.Password`, `Bc.Login.ShowPassword`, `Bc.Login.HidePassword`, `Bc.Login.RememberId`, `Bc.Login.KeepSignedIn`, `Bc.Login.Submit`, `Bc.Login.Submitting`, `Bc.Login.ForgotPassword`, `Bc.Login.Version`(인자 버전), `Bc.Login.Copyright`
+- 화면 문구: `Bc.Login.CompanyCode`, `Bc.Login.UserId`, `Bc.Login.Password`, `Bc.Login.ShowPassword`, `Bc.Login.HidePassword`, `Bc.Login.RememberId`, `Bc.Login.KeepSignedIn`, `Bc.Login.Submit`, `Bc.Login.Submitting`, `Bc.Login.ForgotPassword`, `Bc.Login.Version`(인자 버전), `Bc.Login.Copyright`
 - 오류: `AUTH-001`~`AUTH-015` ([로그인](../../architecture/login.md) 메시지 표). `AUTH-009`·`AUTH-010`은 화면 전용. API에 연결할 수 없으면 `BC-E-003`
-- `AUTH-001`의 인자(항목 이름): 화면은 `Bc.Login.UserId`·`Bc.Login.Password`, API는 `Auth.Field.LoginId`·`Auth.Field.Password`
+- `AUTH-001`의 인자(항목 이름): 화면은 `Bc.Login.CompanyCode`·`Bc.Login.UserId`·`Bc.Login.Password`, API는 `Auth.Field.CompanyCode`·`Auth.Field.LoginId`·`Auth.Field.Password`
 
 ## 테스트 시나리오
 

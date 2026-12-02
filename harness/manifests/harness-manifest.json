@@ -120,7 +120,7 @@
     },
     {
       "path": "docs/architecture/field-policy.md",
-      "sha256": "2fce8dd2342414fead7df230887c4bef0c16b1923fdd8ab575ebb1a24e84f2a1"
+      "sha256": "8ab2fbd6c031310777fc85b4563ffa6b1156c3594a150b32952c480a7cc5e078"
     },
     {
       "path": "docs/architecture/i18n.md",
@@ -140,7 +140,7 @@
     },
     {
       "path": "docs/architecture/login.md",
-      "sha256": "855fc805194a0e22acd8772456bcb51f6eee89a91f1de97a5d38cdc3b3f0fbf2"
+      "sha256": "d40fd11af3dfa94658b5d6519a62458e679d441d2182b74881ed0070a9c7fda1"
     },
     {
       "path": "docs/architecture/organization.md",
@@ -460,7 +460,7 @@
     },
     {
       "path": "docs/specifications/BC/login.md",
-      "sha256": "a834379c5c6dadb0652eb972d2a43613b58c3d166a6df33a6cd2dc09bb34e477"
+      "sha256": "28900431303d77a6128a0aab7f3a545909754c167280bc49fe383d8e31cb16ec"
     },
     {
       "path": "docs/specifications/BC/purchase-price.md",
