@@ -54,6 +54,8 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
 
 ## 금지 사항
 
+- 회사별 테이블을 회사 조건 없이 읽거나 쓰기 — `company_id = @CompanyId`(Application 서비스가 `ICompanyContext`에서 받아 메서드 인자로 넘긴다)를 모든 SELECT·UPDATE·DELETE에, INSERT에는 `company_id` 값을 넣는다 (`docs/architecture/database.md` "회사 키"). 요청 본문의 회사 값 쓰기
+
 - 문자열 이어 붙이기·보간으로 SQL 만들기 (`$"WHERE name = '{x}'"`) — 정렬·조건 옵션은 허용 목록 switch로
 - EF Core, 다른 ORM 추가
 - Repository 안에서 비즈니스 규칙 판단 (가용재고 부족 판단 등은 Domain)
@@ -68,4 +70,5 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
 - [ ] 테이블·컬럼 이름이 `database-tables.md`와 같다
 - [ ] 외래 키 컬럼마다 인덱스가 있다
 - [ ] 수정·삭제에 동시 수정 검사가 있다
+- [ ] 회사별 테이블의 모든 SQL에 회사 조건이 있고, 업무 키 UNIQUE가 `(company_id, 키)`다. 다른 회사 id는 "없음"이다 (통합 테스트에 두 회사)
 - [ ] 통합 테스트가 실제 PostgreSQL에서 통과한다

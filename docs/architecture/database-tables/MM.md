@@ -26,33 +26,36 @@
 
 ## 새 테이블 (TO BE에서 추가)
 
-| 테이블 | 용도 | 모듈 | 근거 | 주요 컬럼 |
-| --- | --- | --- | --- | --- |
-| `mm_inventory_setting` | 재고 설정 | MM | inventory.md | id, negative_stock_mode (ALLOW_IN_MONTH, DENY), over_receipt_mode (DENY, WARN), allow_cost_adjustment_edit boolean. 1행 (스키마 마이그레이션이 기본값으로 만든다) |
-| `mm_cost_adjustment` | 원가 조정 문서 | MM | MM closing.md | id, adjust_no UNIQUE (`CA` + yymm + 4자리), year_month (`YYYYMM`), status (DRAFT, CONFIRMED, CANCELLED), calculated_at, calculated_by, confirmed_at, confirmed_by, cancelled_at, cancelled_by. UNIQUE (year_month) WHERE status = 'CONFIRMED', DRAFT는 전체 1개 (MM-BR-416·419) |
-| `mm_cost_adjustment_line` | 원가 조정 줄 | MM | MM closing.md | id, cost_adjustment_id, seq, item_id, issue_qty, moving_avg_amt, period_avg_prc, period_avg_amt, calc_adjust_amt, adjust_amt, edit_reason, ending_qty, diff_warehouse_id (확인 때 차이를 넣은 창고). UNIQUE (cost_adjustment_id, item_id) (MM-BR-417·420·421) |
-| `mm_onhand` | 현재고 (품목+창고+Location+Lot) | MM | inventory.md, MM ledger.md | id, item_id, warehouse_id, location_id, lot_id, onhand_qty. UNIQUE (item_id, warehouse_id, location_id, lot_id) (MM-BR-714) |
-| `mm_stock_transfer` | 창고·Location 이동 | MM | MM warehouse.md | id, transfer_no UNIQUE, transfer_dt, mov_type (TR, LT), from_warehouse_id, to_warehouse_id (MM-BR-705·715) |
-| `mm_stock_transfer_line` | 창고·Location 이동 상세 | MM | MM warehouse.md | id, stock_transfer_id, seq, item_id, lot_id, from_location_id, to_location_id, pallet_id, qty, prc, amt |
-| `mm_pallet` | Pallet | MM | MM pallet.md | id, pallet_no UNIQUE (`PL` + yymm + 6자리), item_id, lot_id, warehouse_id, location_id, qty, status (ACTIVE, CLOSED), goods_receipt_line_id, parent_pallet_id (MM-BR-910~916) |
-| `mm_pallet_event` | Pallet 이력 | MM | MM pallet.md | id, pallet_id, event_type (CREATE, MOVE, SHIP, SPLIT, MERGE, ADJUST), event_dt, qty, related_pallet_id, ref_key, ref_seq (MM-BR-916) |
-| `mm_label_print` | 라벨 출력 이력 | MM | MM pallet.md | id, label_type, ref_id (Pallet·품목·Lot·Location id), copies, output_kind, printer_name, printed_at, printed_by (MM-BR-919) |
-| `mm_assembly` | 조립·해체 | SD | SD set-item.md | id, assembly_no UNIQUE (`AS` + yymm + 6자리), assembly_kind (ASSEMBLE, DISASSEMBLE), assembly_dt, set_item_id, qty, warehouse_id, location_id, set_lot_id, source_assembly_id (해체만), status (OP, VO), remarks (SD-BR-514~516) |
-| `mm_assembly_line` | 조립·해체 구성품 | SD | SD set-item.md | id, assembly_id, seq, item_id, qty, warehouse_id, location_id, lot_id, prc, amt (SD-BR-514·515) |
-| `mm_lot_link` | Lot 연결 (구성품 Lot → Set Lot) | MM | MM lot.md | id, set_lot_id, component_lot_id, assembly_id, qty. 추적용 (MM-BR-368) |
-| `mm_supplier_invoice` | 공급자 송장 | MM | MM supplier-invoice.md | id, invoice_no UNIQUE (`VI` + yymm + 6자리), type (INV, DM), vendor_id, business_place_id, ref_no (공급자 송장 번호, 공급자마다 UNIQUE — Void 제외), invoice_dt, due_dt, terms, 통화·환율·세금 헤더, tot_amt, cls_amt, bal_amt, status (OP, PA, CL, VO), tax_invoice_received, vendor_return_id (Debit Memo만), remarks, ext_attrs |
-| `mm_supplier_invoice_line` | 공급자 송장 상세 | MM | MM supplier-invoice.md | id, supplier_invoice_id, seq, goods_receipt_line_id, vendor_return_line_id (Debit Memo만), item_id, qty (Debit Memo는 음수), prc, 세금 줄, deductible, pv_amt (원가 조정 금액, 기준 통화) |
-| `mm_vendor_return` | 공급자 반품 | MM | MM vendor-return.md | id, return_no UNIQUE (`VR` + yymm + 6자리), goods_receipt_id, vendor_id, business_place_id, return_dt, status (OP, VO), void_dt, remarks, ext_attrs |
-| `mm_vendor_return_line` | 공급자 반품 상세 | MM | MM vendor-return.md | id, vendor_return_id, seq, goods_receipt_line_id, item_id, warehouse_id, location_id, lot_id, return_qty, debit_qty, cost_prc (원 입고 단가) |
-| `mm_purchase_request` | 구매 요청 | MM | MM purchase-request.md | id, request_no UNIQUE (`PR` + yymm + 6자리), requester_id, request_dt, need_dt, status (OP, PO, CL), remarks, ext_attrs |
-| `mm_purchase_request_line` | 구매 요청 상세 | MM | MM purchase-request.md | id, purchase_request_id, seq, item_id, qty, warehouse_id, vendor_id (희망, NULL 허용), ordered_qty (발주 줄 수량 합) |
-| `mm_lot` | 로트 | MM | MM lot.md | id, item_id, lot_no (최대 30자, `*`은 시스템 — 품목마다 1행), supplier_lot_no, mfg_dt, expiry_dt, received_dt (FIFO 기준), goods_receipt_line_id (만든 입고 줄), assembly_id (만든 조립). UNIQUE (item_id, lot_no) (MM-BR-352·363·364) |
+| 테이블 | 용도 | 모듈 | 근거 | 회사 키 | 주요 컬럼 |
+| --- | --- | --- | --- | --- | --- |
+| `mm_inventory_setting` | 재고 설정 | MM | inventory.md | 회사별 | id, negative_stock_mode (ALLOW_IN_MONTH, DENY), over_receipt_mode (DENY, WARN), allow_cost_adjustment_edit boolean. 회사마다 1행 (company_id UNIQUE, 회사를 만들 때 기본값으로 만든다) |
+| `mm_cost_adjustment` | 원가 조정 문서 | MM | MM closing.md | 회사별 | id, adjust_no UNIQUE (`CA` + yymm + 4자리), year_month (`YYYYMM`), status (DRAFT, CONFIRMED, CANCELLED), calculated_at, calculated_by, confirmed_at, confirmed_by, cancelled_at, cancelled_by. UNIQUE (year_month) WHERE status = 'CONFIRMED', DRAFT는 회사마다 1개 (MM-BR-416·419) |
+| `mm_cost_adjustment_line` | 원가 조정 줄 | MM | MM closing.md | 회사별 | id, cost_adjustment_id, seq, item_id, issue_qty, moving_avg_amt, period_avg_prc, period_avg_amt, calc_adjust_amt, adjust_amt, edit_reason, ending_qty, diff_warehouse_id (확인 때 차이를 넣은 창고). UNIQUE (cost_adjustment_id, item_id) (MM-BR-417·420·421) |
+| `mm_onhand` | 현재고 (품목+창고+Location+Lot) | MM | inventory.md, MM ledger.md | 회사별 | id, item_id, warehouse_id, location_id, lot_id, onhand_qty. UNIQUE (item_id, warehouse_id, location_id, lot_id) (MM-BR-714) |
+| `mm_stock_transfer` | 창고·Location 이동 | MM | MM warehouse.md | 회사별 | id, transfer_no UNIQUE, transfer_dt, mov_type (TR, LT), from_warehouse_id, to_warehouse_id (MM-BR-705·715) |
+| `mm_stock_transfer_line` | 창고·Location 이동 상세 | MM | MM warehouse.md | 회사별 | id, stock_transfer_id, seq, item_id, lot_id, from_location_id, to_location_id, pallet_id, qty, prc, amt |
+| `mm_pallet` | Pallet | MM | MM pallet.md | 회사별 | id, pallet_no UNIQUE (`PL` + yymm + 6자리), item_id, lot_id, warehouse_id, location_id, qty, status (ACTIVE, CLOSED), goods_receipt_line_id, parent_pallet_id (MM-BR-910~916) |
+| `mm_pallet_event` | Pallet 이력 | MM | MM pallet.md | 회사별 | id, pallet_id, event_type (CREATE, MOVE, SHIP, SPLIT, MERGE, ADJUST), event_dt, qty, related_pallet_id, ref_key, ref_seq (MM-BR-916) |
+| `mm_label_print` | 라벨 출력 이력 | MM | MM pallet.md | 회사별 | id, label_type, ref_id (Pallet·품목·Lot·Location id), copies, output_kind, printer_name, printed_at, printed_by (MM-BR-919) |
+| `mm_assembly` | 조립·해체 | SD | SD set-item.md | 회사별 | id, assembly_no UNIQUE (`AS` + yymm + 6자리), assembly_kind (ASSEMBLE, DISASSEMBLE), assembly_dt, set_item_id, qty, warehouse_id, location_id, set_lot_id, source_assembly_id (해체만), status (OP, VO), remarks (SD-BR-514~516) |
+| `mm_assembly_line` | 조립·해체 구성품 | SD | SD set-item.md | 회사별 | id, assembly_id, seq, item_id, qty, warehouse_id, location_id, lot_id, prc, amt (SD-BR-514·515) |
+| `mm_lot_link` | Lot 연결 (구성품 Lot → Set Lot) | MM | MM lot.md | 회사별 | id, set_lot_id, component_lot_id, assembly_id, qty. 추적용 (MM-BR-368) |
+| `mm_supplier_invoice` | 공급자 송장 | MM | MM supplier-invoice.md | 회사별 | id, invoice_no UNIQUE (`VI` + yymm + 6자리), type (INV, DM), vendor_id, business_place_id, ref_no (공급자 송장 번호, 공급자마다 UNIQUE — Void 제외), invoice_dt, due_dt, terms, 통화·환율·세금 헤더, tot_amt, cls_amt, bal_amt, status (OP, PA, CL, VO), tax_invoice_received, vendor_return_id (Debit Memo만), remarks, ext_attrs |
+| `mm_supplier_invoice_line` | 공급자 송장 상세 | MM | MM supplier-invoice.md | 회사별 | id, supplier_invoice_id, seq, goods_receipt_line_id, vendor_return_line_id (Debit Memo만), item_id, qty (Debit Memo는 음수), prc, 세금 줄, deductible, pv_amt (원가 조정 금액, 기준 통화) |
+| `mm_vendor_return` | 공급자 반품 | MM | MM vendor-return.md | 회사별 | id, return_no UNIQUE (`VR` + yymm + 6자리), goods_receipt_id, vendor_id, business_place_id, return_dt, status (OP, VO), void_dt, remarks, ext_attrs |
+| `mm_vendor_return_line` | 공급자 반품 상세 | MM | MM vendor-return.md | 회사별 | id, vendor_return_id, seq, goods_receipt_line_id, item_id, warehouse_id, location_id, lot_id, return_qty, debit_qty, cost_prc (원 입고 단가) |
+| `mm_purchase_request` | 구매 요청 | MM | MM purchase-request.md | 회사별 | id, request_no UNIQUE (`PR` + yymm + 6자리), requester_id, request_dt, need_dt, status (OP, PO, CL), remarks, ext_attrs |
+| `mm_purchase_request_line` | 구매 요청 상세 | MM | MM purchase-request.md | 회사별 | id, purchase_request_id, seq, item_id, qty, warehouse_id, vendor_id (희망, NULL 허용), ordered_qty (발주 줄 수량 합) |
+| `mm_lot` | 로트 | MM | MM lot.md | 회사별 | id, item_id, lot_no (최대 30자, `*`은 시스템 — 품목마다 1행), supplier_lot_no, mfg_dt, expiry_dt, received_dt (FIFO 기준), goods_receipt_line_id (만든 입고 줄), assembly_id (만든 조립). UNIQUE (item_id, lot_no) (MM-BR-352·363·364) |
+
+- "회사 키"가 회사별인 테이블은 `id` 뒤에 `company_id bigint NOT NULL` (→ `bc_company.id`)를 두고, 업무 키 UNIQUE는 회사 안에서 유일하다: `(company_id, 키)`. 키에 회사별 부모(`*_id`)가 있으면 그 부모가 회사를 정한다 (`database.md` "회사 키").
 
 ### mm_pallet
 
 | 컬럼 | 타입 | 제약 | 비고 |
 | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |
 | `pallet_no` | varchar | NOT NULL | `PL` + yymm(입고일) + 6자리 자체 채번 (MM-BR-910) |
 | `item_id` | bigint | FK NOT NULL | → `bc_item.id` |
 | `lot_id` | bigint | FK NOT NULL | → `mm_lot.id`. Pallet의 Lot. 바꿀 수 없다 (MM-BR-911) |
@@ -67,13 +70,14 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |
 
-- UNIQUE: (pallet_no)
+- UNIQUE: (company_id, pallet_no)
 
 ### mm_onhand
 
 | 컬럼 | 타입 | 제약 | 비고 |
 | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |
 | `item_id` | bigint | FK NOT NULL | → `bc_item.id` |
 | `warehouse_id` | bigint | FK NOT NULL | → `bc_warehouse.id` |
 | `location_id` | bigint | FK NOT NULL | → `bc_location.id`. 현재고 키 (MM-BR-714) |
@@ -91,6 +95,7 @@
 | 컬럼 | 타입 | 제약 | 비고 |
 | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |
 | `transfer_no` | varchar | NOT NULL | `TR` + yymm(이동일) + 10자리 (MM-BR-708) |
 | `transfer_dt` | date | NOT NULL |  |
 | `from_warehouse_id` | bigint | FK NOT NULL | → `bc_warehouse.id` 보내는 창고 |
@@ -102,13 +107,14 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |
 
-- UNIQUE: (transfer_no)
+- UNIQUE: (company_id, transfer_no)
 
 ### mm_stock_transfer_line
 
 | 컬럼 | 타입 | 제약 | 비고 |
 | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |
 | `stock_transfer_id` | bigint | FK NOT NULL | → `mm_stock_transfer.id` |
 | `seq` | integer | NOT NULL |  |
 | `item_id` | bigint | FK NOT NULL | → `bc_item.id` |
@@ -133,6 +139,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `ap_payment_id` | bigint | FK [추정] | → `mm_ap_payment.id` | AS IS cls_ap_no |
 | `seq` | integer | NOT NULL | 지급 안 줄 순번 (MM-BR-963) |  |
 | `supplier_invoice_id` | bigint | FK NOT NULL | → `mm_supplier_invoice.id`. 송장·Debit Memo (MM-BR-953) |  |
@@ -155,6 +162,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `cls_ap_no` | varchar | NOT NULL |  | A/P Payment No |
 | `vendor_id` | bigint | FK | → `bc_vendor.id` | AS IS v_name |
 | `pay_method` | varchar | NOT NULL | Major `AP_PAYMENT_METHOD` (MM-BR-952) | Payment Method |
@@ -172,7 +180,7 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |  |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |  |
 
-- UNIQUE: (cls_ap_no)
+- UNIQUE: (company_id, cls_ap_no)
 - INDEX: (vendor_id, cls_dt)
 
 ## mm_goods_movement
@@ -182,6 +190,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `document_no` | varchar | NOT NULL | `ID` + yymm(수불일자) + 10자리. 취소 이동도 새 번호 (MM-BR-607) | Document No |
 | `document_dt` | date | NOT NULL | 수불일자. 시점 잔고·마감 판정 기준 (MM-BR-004·604) | Document Date |
 | `mov_type` | varchar | NOT NULL | 이동 유형 `GR`·`RT`·`BP`·`BI`·`DA`·`DR`·`UR`·`CT`·`GI`·`DN`·`TR`·`LT`·`VR`·`PV` (MM-BR-606) | Movement Type |
@@ -205,7 +214,7 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |  |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |  |
 
-- UNIQUE: (document_no)
+- UNIQUE: (company_id, document_no)
 - INDEX: (item_id, warehouse_id, document_dt)
 - INDEX: (item_id, warehouse_id, location_id, lot_id, document_dt)
 - INDEX: (lot_id)
@@ -222,6 +231,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `year_month` | varchar | NOT NULL |  | Year and Month |
 | `item_id` | bigint | FK NOT NULL | → `bc_item.id` | Item Code |
 | `warehouse_id` | bigint | FK NOT NULL | → `bc_warehouse.id`. 수량은 품목+창고, 금액은 품목 합산 (MM-BR-006) |  |
@@ -248,6 +258,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `stock_count_id` | bigint | FK [추정] | → `mm_stock_count.id` | AS IS ct_no |
 | `seq` | integer | NOT NULL |  |  |
 | `item_id` | bigint | FK [추정] | → `bc_item.id` | AS IS item_cd |
@@ -275,6 +286,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `ct_no` | varchar | NOT NULL |  |  |
 | `ct_dt` | date |  |  |  |
 | `warehouse_id` | bigint | FK NOT NULL | → `bc_warehouse.id`. 실사는 창고 하나 (MM-BR-703) |  |
@@ -284,7 +296,7 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |  |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |  |
 
-- UNIQUE: (ct_no)
+- UNIQUE: (company_id, ct_no)
 
 ## mm_goods_issue_line
 
@@ -293,6 +305,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `goods_issue_id` | bigint | FK | → `mm_goods_issue.id` | AS IS gi_no |
 | `seq` | integer | NOT NULL |  |  |
 | `item_id` | bigint | FK | → `bc_item.id` | AS IS item_cd |
@@ -314,6 +327,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `gi_no` | varchar | NOT NULL |  | Goods Issue No |
 | `dept` | varchar |  |  | Department |
 | `shop_order` | varchar |  |  | Shop Order |
@@ -325,7 +339,7 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |  |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |  |
 
-- UNIQUE: (gi_no)
+- UNIQUE: (company_id, gi_no)
 
 ## mm_goods_receipt_line
 
@@ -334,6 +348,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `goods_receipt_id` | bigint | FK | → `mm_goods_receipt.id` | AS IS gr_no |
 | `seq` | integer | NOT NULL |  | Sequence |
 | `item_id` | bigint | FK | → `bc_item.id` | AS IS item_cd |
@@ -367,6 +382,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `gr_no` | varchar | NOT NULL |  | Goods Receipt No |
 | `vendor_id` | bigint | FK | → `bc_vendor.id` | AS IS v_name |
 | `gr_dt` | date |  | NOT NULL 후보 (참고) | Goods Receipt Date |
@@ -388,7 +404,7 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |  |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |  |
 
-- UNIQUE: (gr_no)
+- UNIQUE: (company_id, gr_no)
 - AS IS `cls_amt`는 옮기지 않는다: 지급 누계는 공급자 송장 `mm_supplier_invoice.cls_amt` (MM-BR-755)
 - AS IS `bal_amt`는 옮기지 않는다: 잔액은 공급자 송장 `mm_supplier_invoice.bal_amt` (MM-BR-755)
 - AS IS `due_dt`는 옮기지 않는다: 지급 예정일은 공급자 송장 (MM-BR-756)
@@ -401,6 +417,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `purchase_order_id` | bigint | FK | → `mm_purchase_order.id` | AS IS po_no |
 | `seq` | integer | NOT NULL |  |  |
 | `item_id` | bigint | FK | → `bc_item.id` | AS IS item_cd |
@@ -432,6 +449,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `po_no` | varchar | NOT NULL |  | Purchase Order No |
 | `status` | varchar |  | NOT NULL 후보 (참고) | current status 'PO' - PO Entry 'RE'- Released 'CF'- Confirmed |
 | `vendor_id` | bigint | FK | → `bc_vendor.id` | AS IS v_name |
@@ -465,7 +483,7 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |  |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |  |
 
-- UNIQUE: (po_no)
+- UNIQUE: (company_id, po_no)
 
 ## mm_purchase_simulation_line
 
@@ -474,6 +492,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `purchase_simulation_id` | bigint | FK | → `mm_purchase_simulation.id` | AS IS ps_no |
 | `seq` | integer | NOT NULL |  |  |
 | `item_id` | bigint | FK NOT NULL | → `bc_item.id` |  |
@@ -501,6 +520,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `ps_no` | varchar | NOT NULL | `PS` + yymm(시뮬레이션 일자) + 10자리 (MM-BR-510) |  |
 | `ps_dt` | date | NOT NULL | 시뮬레이션 일자. 판매 실적 기준일 (MM-BR-502·510) |  |
 | `remarks` | varchar |  |  |  |
@@ -509,7 +529,7 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |  |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |  |
 
-- UNIQUE: (ps_no)
+- UNIQUE: (company_id, ps_no)
 
 ## mm_goods_return_line
 
@@ -518,6 +538,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `goods_return_id` | bigint | FK | → `mm_goods_return.id` | AS IS ret_no |
 | `seq` | integer | NOT NULL |  | Sequence |
 | `item_id` | bigint | FK | → `bc_item.id` | AS IS item_cd |
@@ -539,6 +560,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `ret_no` | varchar | NOT NULL |  | Return No |
 | `dept` | varchar |  |  | Department |
 | `ret_dt` | date |  |  | Return Date |
@@ -549,7 +571,7 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |  |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |  |
 
-- UNIQUE: (ret_no)
+- UNIQUE: (company_id, ret_no)
 
 ## mm_unplanned_receipt_line
 
@@ -558,6 +580,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `unplanned_receipt_id` | bigint | FK [추정] | → `mm_unplanned_receipt.id` | AS IS ur_no |
 | `seq` | integer | NOT NULL |  | Sequence |
 | `item_id` | bigint | FK | → `bc_item.id` | AS IS item_cd |
@@ -581,6 +604,7 @@
 | 컬럼 | 타입 | 제약 | 비고 | 설명 (AS IS 정의서) |
 | --- | --- | --- | --- | --- |
 | `id` | bigint | PK | GENERATED BY DEFAULT AS IDENTITY |  |
+| `company_id` | bigint | FK NOT NULL | → `bc_company.id`. 행의 회사 (database.md "회사 키") |  |
 | `ur_no` | varchar | NOT NULL |  | Unplanned Receipt No |
 | `dept` | varchar |  |  | Department |
 | `ur_dt` | date |  |  | Unplanned Receipt Date |
@@ -592,4 +616,4 @@
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |  |
 | `updated_by` | varchar | NOT NULL | 감사 컬럼 |  |
 
-- UNIQUE: (ur_no)
+- UNIQUE: (company_id, ur_no)

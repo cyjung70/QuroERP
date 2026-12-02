@@ -1,0 +1,36 @@
+{
+  "id": "TASK-CORE-099",
+  "project": "core",
+  "release": "1.1",
+  "title": "회사 반영 (SD 고객·수주): 고객 마스터, 수주",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/SD/customer.md",
+    "docs/specifications/SD/sales-order.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-089",
+    "TASK-CORE-095"
+  ],
+  "acceptance": [
+    "끝난 TASK-SD-001~004의 저장소·서비스를 회사별로 바꾼다. 고객 코드 UNIQUE `(company_id, 코드)`, 수주 번호 회사별 채번, 수주 줄 품목·단가 참조는 같은 회사. 수주 마감 이력은 회사별",
+    "신용 한도·미수 잔액(SD-BR-308·309)은 그 회사 문서만 합산한다",
+    "저장소를 TASK-CORE-088 허용 목록에서 뺀다. 명세 테스트 시나리오와 기존 테스트가 통과한다",
+    "테스트: 두 회사에 같은 고객 코드, 다른 회사 고객으로 수주 저장 400"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

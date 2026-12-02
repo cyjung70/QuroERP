@@ -6,6 +6,7 @@ PostgreSQL 테이블 정의다. 규칙은 `database.md`, 코드 컬럼은 `codes
 
 > - 테이블 이름은 `<모듈 접두어>_<영문 업무 이름>`이다. 컬럼 이름은 AS IS 이름을 소문자로 옮겼다 (`id`, 외래 키, 감사 컬럼 제외).
 > - 문자는 `varchar`, 소수는 `numeric`으로 크기를 정하지 않는다. 업무 일자는 `date`, 시각은 `timestamptz`, Y/N 플래그는 `boolean`이다.
+> - 회사 키: 공유 테이블(`bc_company`, `sys_language`, `sys_auth_setting`, `bc_country_decimal`, `bc_currency`)과 번역 테이블(`*_translation`)을 뺀 모든 테이블에 `company_id bigint NOT NULL`(→ `bc_company.id`)이 있다. 업무 키 UNIQUE는 회사 안에서 유일하다 (`database.md` "회사 키").
 > - 외래 키 중 `[추정]`은 AS IS DDL에 없어 컬럼 이름으로 추정한 것이다. 이관 전 실제 데이터로 확인한다.
 > - 비고의 `(참고)`: "NOT NULL 후보"는 AS IS 데이터에 NULL이 없는 컬럼, "미사용 후보"는 데이터가 모두 NULL이거나 쓰는 곳이 없는 컬럼이다. 제약은 표대로 만들고, 업무상 필수 여부는 업무 규칙(필수·길이 규칙)으로 정한다. 미사용 후보 컬럼도 그대로 두고 이관 결과에서 다시 본다.
 

@@ -1,0 +1,38 @@
+{
+  "id": "TASK-CORE-097",
+  "project": "core",
+  "release": "1.1",
+  "title": "회사 반영 (MM 구매 문서): 발주, 입고, 공급자 송장",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/MM/purchase-order.md",
+    "docs/specifications/MM/goods-receipt.md",
+    "docs/specifications/MM/supplier-invoice.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-089",
+    "TASK-CORE-095",
+    "TASK-CORE-096"
+  ],
+  "acceptance": [
+    "끝난 TASK-MM-005~008·047·048의 헤더·줄 저장소와 서비스를 회사별로 바꾼다. 문서 번호는 회사별 채번 (TASK-CORE-089), 줄의 품목·창고·Location·Lot·발주 줄 참조는 같은 회사",
+    "출력 문서(PDF)의 회사 이름·로고는 문서의 회사다",
+    "저장소를 TASK-CORE-088 허용 목록에서 뺀다. 명세 테스트 시나리오와 기존 테스트가 통과한다",
+    "테스트: 다른 회사 공급자·품목·발주 줄을 넣으면 400, 두 회사의 같은 달 발주 번호가 각자 1부터"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

@@ -1,0 +1,36 @@
+{
+  "id": "TASK-TESTER-030",
+  "project": "tester",
+  "release": "1.1",
+  "layer": [
+    "Tester"
+  ],
+  "skills": [
+    "quro-pytest"
+  ],
+  "estimateHours": 3,
+  "status": "todo",
+  "title": "회사 격리 회귀 테스트: 다른 회사 데이터 조회·수정 불가, 회사별 업무 키·채번·코드",
+  "module": "BC",
+  "scenarios": [
+    "tester/docs/scenarios/BC/BC-TS-009.md"
+  ],
+  "rules": [
+    "BC-BR-017",
+    "BC-BR-121",
+    "BC-BR-301",
+    "SD-BR-006"
+  ],
+  "dependsOn": [
+    "TASK-TESTER-002",
+    "TASK-CORE-101",
+    "TASK-CORE-102"
+  ],
+  "acceptance": [
+    "tests/scenario/BC/test_company_isolation.py: BC-TS-009 (병렬 가능 — 새 회사 코드에 run_id)",
+    "fixture `api_company(code)`: 회사 관리 API로 만든 회사의 첫 관리자로 로그인하고 임시 비밀번호를 한 번 바꾼다. 테스트 설정에 `QURO_COMPANY_CODE`(기본 `QT1`)를 더한다",
+    "다른 회사 id의 조회·수정·삭제는 404, 참조는 400임을 품목·공급자·발주로 확인한다. 같은 업무 키·같은 달 문서 번호가 두 회사에 따로 생기는지 DB SELECT로 확인한다",
+    "오류 단계는 error_lang으로 ko·en 두 번 실행",
+    "uv run pytest -k company_isolation 통과, uv run ruff check 통과"
+  ]
+}

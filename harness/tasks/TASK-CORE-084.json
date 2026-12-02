@@ -20,7 +20,7 @@
     "quro-code-review"
   ],
   "dependsOn": [
-    "TASK-CORE-083"
+    "TASK-CORE-088"
   ],
   "acceptance": [
     "`sys_outbox_event` 테이블(posting-events.md 열)과 `IPostingEventPublisher`(Outbox에 한 줄), `IPostingHandler` 기본 No-op 구현을 만들고 DI에 등록한다. 다른 구현이 등록되면 그것이 쓰인다",

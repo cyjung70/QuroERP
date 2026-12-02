@@ -18,7 +18,8 @@
 
 ## 업무 키
 
-- 문서 번호(수주 번호 등), 품목 코드처럼 사람이 쓰는 키는 일반 컬럼 + `UNIQUE`.
+- 문서 번호(수주 번호 등), 품목 코드처럼 사람이 쓰는 키는 일반 컬럼 + `UNIQUE`. 회사별 테이블에서는 **회사 안에서** 유일하다: `UNIQUE (company_id, <키>)` (아래 "회사 키"). 두 회사가 같은 품목 코드·문서 번호를 쓸 수 있다.
+- 키에 이미 회사별 부모(`<헤더>_id`, `major_id` 등)가 들어 있으면 그 부모가 회사를 정하므로 `company_id`를 키에 더하지 않는다.
 - 고객·공급자 이름은 키가 아니다. 이름은 언제든 바꿀 수 있다.
 
 ## 이름
@@ -42,10 +43,32 @@
 | `updated_at` | `timestamptz NOT NULL DEFAULT now()` | 수정 시각 |
 | `updated_by` | `varchar NOT NULL` | 수정 사용자 ID |
 
-- 다중 회사는 지원하지 않는다. 회사는 `bc_company` 1행이다. 매출·매입 문서와 창고는 사업장(`business_place_id`)을 갖는다 ([조직 구조](organization.md)).
-- **회사 키**: 상위 에디션으로 무변환 업그레이드할 수 있게, 마스터(고객·공급자·품목·창고·사업장 등), 문서 헤더(발주·입고·공급자 송장·지급·수주·출하·매출 송장·입금·창고 이동 등), 재고 이동(`mm_goods_movement`)에 `company_id bigint NOT NULL DEFAULT 1`(`bc_company.id` FK)을 둔다. 화면·API에는 보이지 않는다. 문서 줄은 헤더에서 회사를 받으므로 두지 않는다. 공장(플랜트)은 따로 두지 않고 사업장(`business_place_id`)을 쓴다. 새 테이블도 같은 기준으로 만든다.
+- 매출·매입 문서와 창고는 사업장(`business_place_id`)을 갖는다 ([조직 구조](organization.md)). 공장(플랜트)은 따로 두지 않고 사업장을 쓴다.
 - 동시 수정 검사는 `updated_at`을 낙관적 잠금으로 쓴다 (`WHERE id = @Id AND updated_at = @UpdatedAt`, 영향 행 0이면 충돌).
 - `updated_at`·`updated_by`는 업무 데이터가 바뀐 시각·사용자다. 로그인 상태(실패 횟수, 잠금, 마지막 로그인 시각·IP, 로그인 화면에서 고른 언어)를 저장할 때는 바꾸지 않는다. 로그인 시각은 `sys_app_user.last_login_at`에 남긴다.
+
+## 회사 키 (다중 회사)
+
+한 DB에서 여러 회사를 운영한다. 회사는 `bc_company` 행이고, 사람이 보는 회사 코드는 `bc_company.company_code`(UNIQUE)다.
+
+- **대상**: 아래 공유 테이블과 번역 테이블을 뺀 **모든 테이블**에 `company_id bigint NOT NULL REFERENCES bc_company(id)`를 둔다. 마스터·문서 헤더·문서 줄·재고·원가·코드·메뉴·사용자·역할·설정·로그 모두 포함한다. 컬럼 위치는 `id` 바로 뒤다. 기본값은 두지 않는다 (INSERT가 회사 id를 명시한다).
+- **공유(시스템) 테이블** — `company_id` 없음. 로그인해서 회사를 고르기 전에 읽어야 하는 테이블이다.
+
+| 테이블 | 이유 |
+| --- | --- |
+| `bc_company` | 회사 자체 |
+| `sys_language` | 로그인 화면 언어 목록 |
+| `sys_auth_setting` | 로그인·비밀번호 정책 (1행) |
+| `bc_country_decimal` | 국가×모듈 단가 자릿수 (Seed) |
+| `bc_currency` | 통화 목록·자릿수 (Seed) |
+
+- **번역 테이블**(`*_translation`)은 원본 행(`<원본>_id`)이 회사를 정하므로 `company_id`를 두지 않는다. 공유 테이블의 번역(`bc_currency_translation`)도 공유다.
+- **업무 키 UNIQUE**: `UNIQUE (company_id, <업무 키>)`. 부모 id가 키에 있으면 그대로 둔다 (위 "업무 키").
+- **조회·수정 규칙**: 회사별 테이블을 읽고 쓰는 모든 SQL은 `WHERE company_id = @CompanyId`를 둔다. `@CompanyId`는 로그인 토큰의 회사다 ([보안](security.md)). 요청 본문·쿼리 문자열의 회사 값은 쓰지 않는다. id로 한 행을 읽을 때도 회사 조건을 함께 둔다 (다른 회사 id면 "없음"으로 본다). DB 행 수준 보안(RLS)은 쓰지 않는다. 저장소 공통 부분이 회사 조건을 붙이고, 통합 테스트가 다른 회사 데이터가 읽히거나 바뀌지 않는지 확인한다.
+- **참조 일관성**: 외래 키가 가리키는 행은 같은 회사여야 한다. 저장 전에 Domain·저장소가 참조 대상을 회사 조건으로 읽어 확인한다 (다른 회사 id는 "없음"과 같다).
+- **채번**: 문서 번호는 회사별이다 (`sys_document_number`에 `company_id`). 두 회사의 번호는 서로 독립이다.
+- **검사**: 통합 테스트가 대상 테이블마다 `company_id` 컬럼·NOT NULL·FK를 확인한다. 새 테이블에 `company_id`가 없고 공유·번역 테이블도 아니면 테스트가 실패한다.
+- 테이블별 회사 키 여부는 `database-tables/` 정의(컬럼 목록, "새 테이블" 표의 "회사 키" 칸)를 따른다.
 
 ## 타입
 
@@ -66,7 +89,7 @@
 ## Oracle에서 옮길 때 주의
 
 - Oracle은 빈 문자열을 NULL로 본다. PostgreSQL은 다르다. 입력 단계에서 빈 문자열을 NULL로 정규화한다.
-  - 예외: NOT NULL 업무 키(UNIQUE)의 일부인 컬럼은 "값 없음"을 빈 문자열로 저장한다. NULL은 UNIQUE에서 서로 다른 값으로 보기 때문이다. 해당 컬럼: `sys_document_number.period`(연속 번호 문서, SD-BR-006)
+  - 예외: NOT NULL 업무 키(UNIQUE)의 일부인 컬럼은 "값 없음"을 빈 문자열로 저장한다. NULL은 UNIQUE에서 서로 다른 값으로 보기 때문이다. 해당 컬럼: `sys_document_number.period`(연속 번호 문서, SD-BR-006. 키는 `(company_id, 유형, period)`)
 - 정렬에서 NULL 위치가 다르다. `ORDER BY ... NULLS LAST`를 명시한다.
 - `NVL`→`COALESCE`, `DECODE`→`CASE`, `SYSDATE`→`now()`, `ROWNUM`→`LIMIT`, `(+)`→ANSI JOIN.
 
@@ -80,6 +103,7 @@
 - 정제로도 바꿀 수 없는 행(참조 대상 없음, 코드로 바꿀 수 없는 값, Y/N 이외 플래그 값 등)은 넣지 않고 거부 목록(테이블, AS IS 키, 사유)에 남긴다. 거부 목록이 0건이 될 때까지 매핑을 보완한다.
 - 넣는 순서는 참조되는 테이블이 먼저다. 끝나면 테이블마다 `setval`로 시퀀스를 맞춘다.
 - 이관 도구는 이 저장소에 두지 않는다.
+- 이관 데이터는 회사 1개(이관 회사)의 것이다. 회사별 테이블의 `company_id`는 그 회사의 id로 채운다.
 
 ## 마이그레이션
 
@@ -96,6 +120,8 @@
 - 파일 이름: `<번호4자리>_<설명>.sql` (예: `0001_common_code.sql`, `0500_seed_common_code.sql`). 같은 폴더 안에서 이름 순서로 실행한다.
 - 스크립트는 실행 파일에 포함된 리소스(EmbeddedResource)로 읽는다. 새 스크립트는 폴더에 두기만 하면 포함된다.
 - 스크립트마다 트랜잭션 하나로 적용한다. 실패하면 그 스크립트는 롤백되고 실행이 멈춘다.
+- **회사 키 도입 마이그레이션**: 데이터가 남아 있는 이관 대상 테이블(회사, 환율, 코드, 메뉴·역할별 메뉴, 사용자, 로그인 이력, 수주 마감 이력)은 `company_id`를 컬럼 추가하고 기존 회사 id로 채운 뒤 NOT NULL·FK·UNIQUE를 바꾼다. 나머지 테이블은 새 스크립트가 지우고 다시 만든다 (그 테이블의 개발 서버 데이터는 사라진다. 운영 데이터는 아직 없다). 회사 행이 없는 DB(국가 미설정)에서는 채울 행이 없으므로 실패하지 않는다.
+  - 전환 기간: 모든 저장소가 회사 조건·회사 id를 넣도록 바뀔 때까지 `company_id`에 임시 기본값(가장 작은 회사 id를 돌려주는 함수)을 둔다. 회사 반영 작업이 모두 끝나면 새 스크립트가 기본값과 함수를 지운다. 그 뒤에는 기본값이 없다 ("회사 키").
 - 한 번 적용된 스크립트는 고치지 않는다. 바꿀 것은 새 번호의 스크립트로 추가한다.
   - 예외: 실행 결과에 영향이 없는 주석만은 고칠 수 있다 (공개 저장소에 쓰면 안 되는 내용을 지울 때). 적용 기록은 스크립트 이름이라 다시 실행되지 않는다.
 - Seed에는 운영에도 필요한 값만 넣는다. 실제 고객·담당자 이름 같은 업무 데이터는 넣지 않는다 (공개 저장소).
@@ -104,14 +130,14 @@
 ```bash
 dotnet run --project src/QuroERP.Database                       # Schema → Seed
 dotnet run --project src/QuroERP.Database -- --demo             # + Demo
-dotnet run --project src/QuroERP.Database -- --set-country KR --company-name "<회사 이름>"   # 회사 국가 설정 (마이그레이션 뒤)
+dotnet run --project src/QuroERP.Database -- --set-country KR --company-code <회사 코드> --company-name "<회사 이름>"   # 회사 만들기·국가 설정 (마이그레이션 뒤)
 dotnet run --project src/QuroERP.Database -- --connection "<연결 문자열>"
-dotnet run --project src/QuroERP.Database -- --create-admin <userid>   # 관리자 계정 만들기·비밀번호 초기화
+dotnet run --project src/QuroERP.Database -- --create-admin <userid> --company-code <회사 코드>   # 관리자 계정 만들기·비밀번호 초기화
 ```
 
-- 설치 순서: 마이그레이션(Schema → Seed) → `--set-country` → `--create-admin`. 운영 설치와 Tester 테스트 DB 준비가 같은 방법이다.
-- `--set-country US|KR [--company-name <이름>]`: 마이그레이션 대신 회사 국가를 정한다. 회사 행이 없으면 만들고(`--company-name` 필수), 있으면 국가를 바꾼다. 국가 기본값으로 기준 통화·기본 언어·시간대(`--time-zone <IANA>`로 바꿀 수 있다, BC-BR-318), 모듈 수량 자릿수·반올림(BC-BR-422), 기본 세금 코드(BC-BR-505)를 넣는다. 문서·재고 이동·환율이 하나라도 있으면 실행을 멈춘다 (BC-BR-313). 국가를 정하지 않은 DB에는 회사 행이 없다. 국가별 단가 자릿수(`bc_country_decimal`)와 통화 국가(BC-BR-428)는 국가와 무관하게 Seed가 모두 넣는다.
-- `--create-admin <userid>`: 마이그레이션 대신 `admin` 역할 계정을 만들거나 비밀번호를 초기화한다. 비밀번호는 콘솔에서 입력받고(표준 입력이 리디렉션되면 거기서 읽는다) 해시만 저장한다. 첫 로그인 때 비밀번호 변경을 강제한다. 설치 직후 첫 관리자를 만드는 방법이다.
+- 설치 순서: 마이그레이션(Schema → Seed) → `--set-country`(회사마다) → `--create-admin`. 운영 설치와 Tester 테스트 DB 준비가 같은 방법이다.
+- `--set-country US|KR --company-code <코드> [--company-name <이름>]`: 마이그레이션 대신 **그 회사**의 국가를 정한다. 회사 코드의 회사가 없으면 만들고(`--company-name` 필수), 있으면 그 회사의 국가를 바꾼다. 다른 회사는 건드리지 않는다. 회사 국가 기본값으로 기준 통화·기본 언어·시간대(`--time-zone <IANA>`로 바꿀 수 있다, BC-BR-318), 모듈 수량 자릿수·반올림(BC-BR-422), 기본 세금 코드(BC-BR-505), 회사별 기초 코드·메뉴·문서 번호 규칙을 그 회사에 넣는다. 그 회사에 문서·재고 이동·환율이 하나라도 있으면 실행을 멈춘다 (BC-BR-313). 국가를 정하지 않은 DB에는 회사 행이 없다. 국가별 단가 자릿수(`bc_country_decimal`)와 통화(BC-BR-428)는 공유 테이블이라 국가와 무관하게 Seed가 모두 넣는다. 회사를 더 만들 때는 회사 관리 화면이나 같은 명령을 다른 회사 코드로 실행한다.
+- `--create-admin <userid> --company-code <코드>`: 마이그레이션 대신 그 회사의 `admin` 역할 계정을 만들거나 비밀번호를 초기화한다. 비밀번호는 콘솔에서 입력받고(표준 입력이 리디렉션되면 거기서 읽는다) 해시만 저장한다. 첫 로그인 때 비밀번호 변경을 강제한다. 설치 직후 첫 관리자를 만드는 방법이다.
 - 연결 문자열 우선순위: `--connection` 인자 > 환경변수 `ConnectionStrings__QuroErp` > `dotnet user-secrets` (`ConnectionStrings:QuroErp`). 연결 문자열을 저장소 파일에 쓰지 않는다.
 - 종료 코드: `0` 성공, `1` 스크립트·처리 실패(실패한 스크립트 이름을 출력), `2` 연결 문자열 없음·잘못된 인자.
 - Api도 같은 설정 키 `ConnectionStrings:QuroErp`를 읽는다 (`NpgsqlDataSource`). 없으면 시작하지 않는다.
