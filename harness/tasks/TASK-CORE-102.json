@@ -23,7 +23,8 @@
     "TASK-CORE-093",
     "TASK-CORE-094",
     "TASK-CORE-100",
-    "TASK-CORE-101"
+    "TASK-CORE-101",
+    "TASK-CORE-103"
   ],
   "acceptance": [
     "새 마이그레이션 스크립트로 `company_id` 전환 기본값과 그 함수를 지운다. 그 뒤 회사 id를 넣지 않은 INSERT는 실패한다",

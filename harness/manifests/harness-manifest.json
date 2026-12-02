@@ -64,11 +64,11 @@
     },
     {
       "path": "CLAUDE.md",
-      "sha256": "cee3d24504998488f37d06a0a164d9763068915465bad3845fb187392fcc43ea"
+      "sha256": "a2643d82adffc6203bf329aa537773a84bbe294890f1aeafc997c9e50d4dc51c"
     },
     {
       "path": "docs/architecture/api.md",
-      "sha256": "a0012ae1e8d3353ea7bf50f89a6c66ed4e0cdb0ec08738f6b3a1a1eeecb35ca3"
+      "sha256": "3d38f188a49b27d7d5a5f9489cae1c04f41fa5074a4c700d2e6252a5556e3773"
     },
     {
       "path": "docs/architecture/app-shell.md",
@@ -80,11 +80,11 @@
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
-      "sha256": "63ac77a755a7b9364fdd10db5342a7151332d7e673ff873f0b560e653bea93b2"
+      "sha256": "b6a102c9ab15da3411a571d6d81b6741136e9c1dd5d7f9afbced69bf97d45907"
     },
     {
       "path": "docs/architecture/database-tables/BC.md",
-      "sha256": "36463e197a6892323be48329fc3794df607f609cf0acce7c1aada21b4fbcc686"
+      "sha256": "815c09583530251497529e050366806ecf5af118535faeef5d8ae04fc3270f3f"
     },
     {
       "path": "docs/architecture/database-tables/CO.md",
@@ -140,7 +140,7 @@
     },
     {
       "path": "docs/architecture/login.md",
-      "sha256": "d40fd11af3dfa94658b5d6519a62458e679d441d2182b74881ed0070a9c7fda1"
+      "sha256": "c8323113900632864d617363f3bcc6697ff9ac43025b5f8d6ed329edac808276"
     },
     {
       "path": "docs/architecture/organization.md",
@@ -184,11 +184,11 @@
     },
     {
       "path": "docs/business-rules/BC/auth.md",
-      "sha256": "14f946826dd594ecd4a1bead5c6ad413dde276f69205922584399e21efb2b784"
+      "sha256": "53a5ec9521e2aafab3cdd5fc54c22fa1ce3e06d634e88740fa4d87199935d4d4"
     },
     {
       "path": "docs/business-rules/BC/company.md",
-      "sha256": "9c5af48471b604a941b7d40ee510577d57ee8919ca8ced9a9602d98a02c73bfb"
+      "sha256": "1c2ab0577511bc7d337a52a159442c67cb2f1f1b6d25e244da47bbc93553c36c"
     },
     {
       "path": "docs/business-rules/BC/localization.md",
@@ -1528,7 +1528,11 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-102.json",
-      "sha256": "4ae91635bd88746568b1d2ed72dacd9ca94f8460e64ad2481034431bb59d4c3f"
+      "sha256": "6ffcc7f6e199103cb10c2f3d009ba0f89a56eb4e819360ed48f4149b3d34efd5"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-103.json",
+      "sha256": "b82740c96ef5773b87e6eae477c3fe404ac9442359e0798d07d05bd05ac83988"
     },
     {
       "path": "harness/tasks/TASK-MM-001.json",
