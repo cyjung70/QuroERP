@@ -30,5 +30,5 @@
     "통합 테스트(C13): 대상 테이블마다 `company_id` 컬럼·NOT NULL·FK를 확인한다. 공유·번역 테이블이 아닌데 `company_id`가 없는 테이블이 있으면 실패한다 (새 테이블에도 적용). DB-IT-03이 그대로 통과한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
