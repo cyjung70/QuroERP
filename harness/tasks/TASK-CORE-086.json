@@ -1,0 +1,29 @@
+{
+  "id": "TASK-CORE-086",
+  "project": "core",
+  "title": "DB 문서 테스트가 테이블 정의를 모듈별 파일에서도 읽게 하기",
+  "module": "CORE",
+  "layer": [
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/database.md",
+    "docs/architecture/database-tables.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [],
+  "acceptance": [
+    "`tests/QuroERP.Database.Tests`에서 `docs/architecture/database-tables.md`를 읽는 코드(DB-IT-03의 문서 테이블 목록, 테이블 절의 컬럼·타입·NOT NULL 읽기)를 도우미 하나로 모은다",
+    "도우미는 `docs/architecture/database-tables.md`와 `docs/architecture/database-tables/*.md`(모듈별 파일: BA, BC, MM, SD, FI, PP, CO)를 모두 읽어 합친다. 모듈별 폴더가 없어도 지금처럼 동작한다",
+    "테이블 이름 목록은 각 파일의 \"목록\"과 \"새 테이블\" 표에서, 컬럼 정의는 `## <테이블 이름>` 절에서 읽는다. 같은 테이블이 두 파일에 있으면 테스트가 실패한다",
+    "다른 테스트·스크립트·SQL 주석에서 `database-tables.md` 경로를 문자열로 읽는 곳이 없다 (주석의 참조는 그대로 둔다)",
+    "테스트: 임시 폴더에 한 파일 구성·모듈별 구성을 만들어 같은 테이블·컬럼 결과가 나온다. 기존 DB 테스트가 그대로 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

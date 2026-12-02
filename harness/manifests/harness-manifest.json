@@ -64,7 +64,7 @@
     },
     {
       "path": "CLAUDE.md",
-      "sha256": "679bb4c72f2d51fc0079b21f15ce073be833c17815b101345ffee98e13102573"
+      "sha256": "07c8713c081bdf6f4b30138a1e788bd783729b79f37e6464a66007ebd33ad016"
     },
     {
       "path": "docs/architecture/api.md",
@@ -1433,6 +1433,10 @@
     {
       "path": "harness/tasks/TASK-CORE-085.json",
       "sha256": "dff61059ff7a1b0b69642da31c5866113c7d553931bcb43ef6ca3a80c3ec2d22"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-086.json",
+      "sha256": "4eb12469bba599033a747b499cc4f2102cbb2b6c3ddf5943fccecfeea68b2988"
     },
     {
       "path": "harness/tasks/TASK-MM-001.json",
