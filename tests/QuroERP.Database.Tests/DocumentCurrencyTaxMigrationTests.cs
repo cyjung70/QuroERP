@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using FluentAssertions;
 using Npgsql;
 
@@ -47,7 +46,7 @@ public partial class DocumentCurrencyTaxMigrationTests(MigratedSchemaFixture db)
     [MemberData(nameof(OwnedColumns))]
     public void Columns_MatchDatabaseTablesDocument(string table, string[] columns)
     {
-        var documented = DocumentedColumns(table);
+        var documented = TableDocs.Default.Columns(table);
         using var connection = db.Open();
 
         foreach (var column in columns)
@@ -141,27 +140,4 @@ public partial class DocumentCurrencyTaxMigrationTests(MigratedSchemaFixture db)
         "varchar" => "character varying",
         _ => documentedType,
     };
-
-    /// <summary>Type and NOT NULL of each column in the table's section of database-tables.md.</summary>
-    private static Dictionary<string, (string Type, bool NotNull)> DocumentedColumns(string table)
-    {
-        var doc = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "architecture", "database-tables.md"));
-        var section = Regex.Match(doc, $@"^#{{2,3}} {table}\s*$(.*?)(?=^#{{2,3}} |\z)", RegexOptions.Multiline | RegexOptions.Singleline).Groups[1].Value;
-        return ColumnRow().Matches(section).ToDictionary(
-            m => m.Groups[1].Value,
-            m => (m.Groups[2].Value.Trim(), m.Groups[3].Value.Contains("NOT NULL", StringComparison.Ordinal)));
-    }
-
-    private static string RepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "QuroErp.slnx")))
-        {
-            dir = dir.Parent;
-        }
-        return dir?.FullName ?? throw new InvalidOperationException("QuroErp.slnx was not found.");
-    }
-
-    [GeneratedRegex(@"^\| `([a-z0-9_]+)` \| ([^|]+)\|([^|]*)\|", RegexOptions.Multiline)]
-    private static partial Regex ColumnRow();
 }
