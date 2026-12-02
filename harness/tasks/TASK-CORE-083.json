@@ -36,5 +36,5 @@
     "테스트: 토큰 클레임, 클레임 없는 토큰 401, API 키의 회사, refresh 회사 유지. 기존 API 테스트가 그대로 통과한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

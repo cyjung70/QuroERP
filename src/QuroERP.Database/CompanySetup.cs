@@ -42,8 +42,8 @@ public static class CompanySetup
         """;
 
     private const string InsertCompany = """
-        INSERT INTO bc_company (name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-        VALUES (@name, @country_code, @currency_code, @lang_code, @time_zone, @audit_user, @audit_user)
+        INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+        VALUES ('MAIN', @name, @country_code, @currency_code, @lang_code, @time_zone, @audit_user, @audit_user)
         """;
 
     private const string UpdateCompany = """

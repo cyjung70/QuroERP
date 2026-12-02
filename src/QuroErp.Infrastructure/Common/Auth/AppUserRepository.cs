@@ -13,7 +13,9 @@ internal sealed class AppUserRepository : IAppUserRepository
         SELECT u.id, u.userid AS user_id, u.password_hash, u.must_change_password, u.username AS user_name,
                r.role_code, u.valid_flag, u.user_valid_dt, u.password_valid_dt, u.lang_code,
                u.password_changed_at, u.default_warehouse_id, u.failed_count, u.locked_until, u.last_login_at, u.last_login_ip,
-               u.token_version
+               u.token_version,
+               -- Users get their own company_id in TASK-CORE-092. Until then the user's company is the one company
+               (SELECT min(c.id) FROM bc_company c) AS company_id
         FROM sys_app_user u
         LEFT JOIN sys_role r ON r.id = u.role_id
         """;

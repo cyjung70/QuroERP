@@ -83,6 +83,7 @@ internal sealed class FakeAppUserRepository : IAppUserRepository
     internal static AppUser WithNewPassword(AppUser u, string passwordHash, DateTimeOffset now) => new()
     {
         Id = u.Id,
+        CompanyId = u.CompanyId,
         UserId = u.UserId,
         PasswordHash = passwordHash,
         MustChangePassword = false,

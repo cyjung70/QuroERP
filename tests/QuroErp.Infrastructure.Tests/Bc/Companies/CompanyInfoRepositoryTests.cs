@@ -152,8 +152,8 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
     private static Task<int> AddCompanyAsync(IDbTransaction transaction) =>
         transaction.Connection!.ExecuteAsync(
             """
-            INSERT INTO bc_company (name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-            VALUES ('Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 'system', 'system')
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            VALUES ('MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 'system', 'system')
             """,
             transaction: transaction);
 }

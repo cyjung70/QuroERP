@@ -26,6 +26,7 @@ public class ChangePasswordTests
         _clock.SetLocalTimeZone(TimeZoneInfo.Utc);
         _users.Users.Add(new AppUser
         {
+            CompanyId = 1,
             Id = 7,
             UserId = "kim",
             PasswordHash = "hash:" + Current,
@@ -139,7 +140,7 @@ public class ChangePasswordTests
     [Fact, Trait("Id", "BC-UT-056")]
     public async Task Change_SameAsUserId_IsAuth014()
     {
-        _users.Users[0] = new AppUser { Id = 7, UserId = "kim.user1", PasswordHash = "hash:" + Current, ValidFlag = "Y" };
+        _users.Users[0] = new AppUser { CompanyId = 1, Id = 7, UserId = "kim.user1", PasswordHash = "hash:" + Current, ValidFlag = "Y" };
 
         (await FailAsync(Current, "KIM.USER1")).Code.Should().Be(AuthCodes.PasswordSameAsUserId);
     }
@@ -147,7 +148,7 @@ public class ChangePasswordTests
     [Fact, Trait("Id", "BC-UT-051")]
     public async Task Change_UserNoLongerActive_IsAuth006()
     {
-        _users.Users[0] = new AppUser { Id = 7, UserId = "kim", PasswordHash = "hash:" + Current, ValidFlag = "N" };
+        _users.Users[0] = new AppUser { CompanyId = 1, Id = 7, UserId = "kim", PasswordHash = "hash:" + Current, ValidFlag = "N" };
 
         (await FailAsync(Current, "Spring-2026")).Code.Should().Be(AuthCodes.SessionExpired);
     }
@@ -157,7 +158,7 @@ public class ChangePasswordTests
     {
         await ChangeAsync(Current, "Spring-2026");
 
-        (await Service.RefreshAsync(7, 0, CancellationToken.None)).Should().BeNull();
-        (await Service.RefreshAsync(7, 1, CancellationToken.None))!.AccessToken.Should().Be("token-7-v1");
+        (await Service.RefreshAsync(7, 0, 1, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(7, 1, 1, CancellationToken.None))!.AccessToken.Should().Be("token-7-v1");
     }
 }

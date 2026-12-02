@@ -5,6 +5,9 @@ public sealed class ApiClient
 {
     public long Id { get; init; }
 
+    /// <summary>The company the key belongs to (bc_company.id). The key works only on that company's data (security.md).</summary>
+    public long CompanyId { get; init; }
+
     public string ClientCode { get; init; } = "";
 
     public string RoleCode { get; init; } = "";
