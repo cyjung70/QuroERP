@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-052",
   "project": "core",
+  "release": "1.1",
   "title": "Location (선반) 마스터 화면 (M)",
   "module": "MM",
   "layer": [

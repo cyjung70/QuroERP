@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-074",
   "project": "core",
+  "release": "1.1",
   "title": "출하: Location·Lot FIFO 추천, Pallet 출하, Kit 자동 할당, 구성품 표시",
   "module": "CORE",
   "layer": [

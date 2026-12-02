@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-026",
   "project": "core",
+  "release": "1.1",
   "title": "세트 품목 구성 화면 (M)",
   "module": "BC",
   "layer": [

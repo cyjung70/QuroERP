@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-073",
   "project": "core",
+  "release": "1.1",
   "title": "Set 조립·해체 화면 (SM)",
   "module": "SD",
   "layer": [

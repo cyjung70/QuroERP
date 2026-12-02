@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-064",
   "project": "core",
+  "release": "1.1",
   "title": "출하 화면 (SM)",
   "module": "SD",
   "layer": [

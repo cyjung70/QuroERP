@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-063",
   "project": "core",
+  "release": "1.1",
   "title": "Lot 추적 (정전개·역전개) 리포트 조회·PDF·화면",
   "module": "MM",
   "layer": [

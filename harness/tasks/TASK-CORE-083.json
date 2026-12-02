@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-083",
   "project": "core",
+  "release": "1.1",
   "title": "회사 키 `company_id`: 마스터·문서 헤더·재고 이동 마이그레이션",
   "module": "CORE",
   "layer": [

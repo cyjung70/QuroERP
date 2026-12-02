@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-001",
   "project": "core",
+  "release": "1.1",
   "title": "고객 마스터 API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [

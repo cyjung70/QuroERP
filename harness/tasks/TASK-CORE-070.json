@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-070",
   "project": "core",
+  "release": "1.1",
   "title": "Pallet·라벨 기반: Pallet 테이블, 채번, DataMatrix, ZPL·PDF 출력",
   "module": "CORE",
   "layer": [

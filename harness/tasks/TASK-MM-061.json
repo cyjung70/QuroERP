@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-061",
   "project": "core",
+  "release": "1.1",
   "title": "PDA 이동 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

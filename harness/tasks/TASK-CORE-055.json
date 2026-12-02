@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-055",
   "project": "core",
+  "release": "1.1",
   "title": "M 화면 틀을 패키지 QuroGrid·.toon 정의로 전환 (샘플 M)",
   "module": "CORE",
   "layer": [

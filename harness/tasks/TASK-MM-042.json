@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-042",
   "project": "core",
+  "release": "1.1",
   "title": "매입 부가세 집계 (KR) 리포트 조회·PDF·화면",
   "module": "MM",
   "layer": [

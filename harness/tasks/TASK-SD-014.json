@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-014",
   "project": "core",
+  "release": "1.1",
   "title": "실주 현황 상세 — 실주 현황에 통합",
   "module": "SD",
   "layer": [

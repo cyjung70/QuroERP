@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-018",
   "project": "core",
+  "release": "1.1",
   "title": "환율 표기 방향 변경과 소수 10자리",
   "module": "CORE",
   "layer": [

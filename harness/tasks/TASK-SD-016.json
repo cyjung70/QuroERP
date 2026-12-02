@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-016",
   "project": "core",
+  "release": "1.1",
   "title": "매출 분석 (고객별 매출 외) 리포트 조회·PDF·화면",
   "module": "SD",
   "layer": [

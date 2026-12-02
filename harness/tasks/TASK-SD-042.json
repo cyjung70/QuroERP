@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-042",
   "project": "core",
+  "release": "1.1",
   "title": "매출채권 연령 분석 상세 — 매출채권 연령 분석에 통합",
   "module": "SD",
   "layer": [

@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-072",
   "project": "core",
+  "release": "1.1",
   "title": "품목 마스터·바코드: 유형 4개, Location·Lot 관리, 구성품 표시, 바코드 20자리",
   "module": "CORE",
   "layer": [

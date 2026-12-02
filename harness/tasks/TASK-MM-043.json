@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-043",
   "project": "core",
+  "release": "1.1",
   "title": "재고 마감 취소 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

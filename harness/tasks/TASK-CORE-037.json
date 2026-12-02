@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-037",
   "project": "core",
+  "release": "1.1",
   "title": "앱 셸: 상단바·사이드 메뉴, `/api/auth/me` 메뉴 트리",
   "module": "CORE",
   "layer": [

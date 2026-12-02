@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-034",
   "project": "core",
+  "release": "1.1",
   "title": "브랜드 토큰을 로고 색으로 바꾸기",
   "module": "CORE",
   "layer": [

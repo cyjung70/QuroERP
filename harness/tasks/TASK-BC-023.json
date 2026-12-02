@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-023",
   "project": "core",
+  "release": "1.1",
   "title": "대체 품목 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

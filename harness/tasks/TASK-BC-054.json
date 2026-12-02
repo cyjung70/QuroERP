@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-054",
   "project": "core",
+  "release": "1.1",
   "title": "지역화 설정 화면 (S)",
   "module": "BC",
   "layer": [

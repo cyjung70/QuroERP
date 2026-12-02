@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-039",
   "project": "core",
+  "release": "1.1",
   "title": "장바구니 내용 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

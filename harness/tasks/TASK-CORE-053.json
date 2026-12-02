@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-053",
   "project": "core",
+  "release": "1.1",
   "title": "QuroGrid 0.5.0-alpha.6과 quro-deflint 버전 맞추기, CI에 화면 정의 검사",
   "module": "CORE",
   "layer": [

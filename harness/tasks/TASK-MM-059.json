@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-059",
   "project": "core",
+  "release": "1.1",
   "title": "PDA 입고 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

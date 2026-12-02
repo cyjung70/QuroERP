@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-047",
   "project": "core",
+  "release": "1.1",
   "title": "환율 관리 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-012",
   "project": "tester",
+  "release": "1.1",
   "title": "MM 재고·매입채무 리포트 테스트: 품목 목록·거래 내역·연령 분석·수불부, 매입채무 현황·연령·공급자 잔액",
   "module": "MM",
   "layer": [

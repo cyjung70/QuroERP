@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-001",
   "project": "tester",
+  "release": "1.1",
   "title": "Tester 프로젝트 골격: pyproject(uv), 설정·안전 검사, API 클라이언트, 마커, 리포트",
   "module": "CORE",
   "layer": [

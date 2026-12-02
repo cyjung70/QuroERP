@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-006",
   "project": "tester",
+  "release": "1.1",
   "title": "이관 검증 테스트: 건수·빈 테이블, 코드 변환, 회사·환율·마감 기준 월, 사용자·메뉴·로그인 이력·시퀀스",
   "module": "CORE",
   "layer": [

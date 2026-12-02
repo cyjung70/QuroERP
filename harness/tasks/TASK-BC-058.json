@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-058",
   "project": "core",
+  "release": "1.1",
   "title": "세율 지역 (US) 화면 (SM)",
   "module": "BC",
   "layer": [

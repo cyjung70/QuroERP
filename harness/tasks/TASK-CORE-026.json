@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-026",
   "project": "core",
+  "release": "1.1",
   "title": "회사 청구 설정을 청구 흐름 기본값으로",
   "module": "CORE",
   "layer": [

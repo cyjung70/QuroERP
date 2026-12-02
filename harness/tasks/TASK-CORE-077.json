@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-077",
   "project": "core",
+  "release": "1.1",
   "title": "화면 쓰기 권한을 메뉴 Full Access로 판정 (업무 흐름 1차 목표 뒤)",
   "module": "CORE",
   "layer": [

@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-065",
   "project": "core",
+  "release": "1.1",
   "title": "매출 반품 API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [

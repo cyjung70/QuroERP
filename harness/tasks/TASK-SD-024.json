@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-024",
   "project": "core",
+  "release": "1.1",
   "title": "기간별 매출 (기간별 품목군 매출 외) 리포트 조회·PDF·화면",
   "module": "SD",
   "layer": [

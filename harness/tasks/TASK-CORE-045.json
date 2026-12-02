@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-045",
   "project": "core",
+  "release": "1.1",
   "title": "DB-IT-03을 포함 검사로: 마이그레이션 테이블 ⊆ database-tables.md",
   "module": "CORE",
   "layer": [

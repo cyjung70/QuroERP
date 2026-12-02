@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-029",
   "project": "tester",
+  "release": "1.1",
   "layer": [
     "Tester"
   ],

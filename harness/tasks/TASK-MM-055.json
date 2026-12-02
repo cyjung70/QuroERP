@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-055",
   "project": "core",
+  "release": "1.1",
   "title": "라벨 형식 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

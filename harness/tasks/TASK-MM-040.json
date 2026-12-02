@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-040",
   "project": "core",
+  "release": "1.1",
   "title": "공급자 일괄 등록 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

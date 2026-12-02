@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-019",
   "project": "core",
+  "release": "1.1",
   "title": "품목별 매출 2 — 매출 분석에 통합",
   "module": "SD",
   "layer": [

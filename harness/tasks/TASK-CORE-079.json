@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-079",
   "project": "core",
+  "release": "1.1",
   "title": "VAT 포함·별도 (KR): 문서 헤더 플래그, 계산, 기본값, 끝난 문서 API",
   "module": "CORE",
   "layer": [

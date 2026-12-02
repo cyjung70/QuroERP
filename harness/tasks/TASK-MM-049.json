@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-049",
   "project": "core",
+  "release": "1.1",
   "title": "공급자 반품 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

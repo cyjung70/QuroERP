@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-058",
   "project": "core",
+  "release": "1.1",
   "title": "날짜·시각 표시 형식을 사용자 언어별로 고정 (서버 ICU와 무관)",
   "module": "CORE",
   "layer": [

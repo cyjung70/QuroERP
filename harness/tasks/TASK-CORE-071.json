@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-071",
   "project": "core",
+  "release": "1.1",
   "title": "PDA 화면 기반: 모바일 배치와 스캔 입력 컴포넌트",
   "module": "CORE",
   "layer": [

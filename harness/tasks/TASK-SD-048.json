@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-048",
   "project": "core",
+  "release": "1.1",
   "title": "고객 거래명세 상세 — 고객 거래명세에 통합",
   "module": "SD",
   "layer": [

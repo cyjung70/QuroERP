@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-049",
   "project": "core",
+  "release": "1.1",
   "title": "품목 일괄 등록 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

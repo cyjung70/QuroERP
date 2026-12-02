@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-014",
   "project": "tester",
+  "release": "1.1",
   "title": "SD·BC 입력 검사 테스트: 단가표·신용 한도·장바구니, 동시 채번·입금 줄 수정, 코드·환율·사용 기한·메뉴 사용 여부",
   "module": "SD",
   "layer": [

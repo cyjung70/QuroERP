@@ -102,9 +102,9 @@ foreach ($d in 'tester/docs/scenarios') {
 
 $taskSets = @(
   @{ Dir = 'harness/tasks'; Project = 'core'; Docs = 'specs'
-     Fields = 'id', 'project', 'title', 'module', 'layer', 'screenType', 'specs', 'rules', 'skills', 'dependsOn', 'acceptance', 'estimateHours', 'status' },
+     Fields = 'id', 'project', 'release', 'title', 'module', 'layer', 'screenType', 'specs', 'rules', 'skills', 'dependsOn', 'acceptance', 'estimateHours', 'status' },
   @{ Dir = 'tester/harness/tasks'; Project = 'tester'; Docs = 'scenarios'
-     Fields = 'id', 'project', 'title', 'module', 'layer', 'scenarios', 'rules', 'skills', 'dependsOn', 'acceptance', 'estimateHours', 'status' }
+     Fields = 'id', 'project', 'release', 'title', 'module', 'layer', 'scenarios', 'rules', 'skills', 'dependsOn', 'acceptance', 'estimateHours', 'status' }
 )
 $taskIds = @{}
 foreach ($set in $taskSets) {
@@ -112,6 +112,7 @@ foreach ($set in $taskSets) {
     $t = Get-Content $_.FullName -Raw -Encoding utf8 | ConvertFrom-Json
     foreach ($f in $set.Fields) { if (-not ($t.PSObject.Properties.Name -contains $f)) { Fail "$($_.Name): 필드 없음 $f" } }
     if ($t.project -ne $set.Project) { Fail "$($_.Name): project는 $($set.Project)여야 한다" }
+    if ($t.release -ne '1.1') { Fail "$($_.Name): release는 1.1이어야 한다" }
     foreach ($s in $t.($set.Docs)) { if (-not (Test-Path (Join-Path $Root $s))) { Fail "$($_.Name): 문서 없음 $s" } }
     foreach ($s in $t.skills) { if (-not (Test-Path (Join-Path $Root ".agents/skills/$s/SKILL.md"))) { Fail "$($_.Name): 스킬 없음 $s" } }
     $taskIds[$t.id] = $t
