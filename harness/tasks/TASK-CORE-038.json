@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-038",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "홈 1단계: 구매·판매 프로세스 흐름과 바로가기",
   "module": "CORE",
   "layer": [

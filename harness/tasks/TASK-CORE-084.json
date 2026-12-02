@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-084",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "전기 이벤트: `IPostingEventPublisher`·`IPostingHandler`(No-op)와 `sys_outbox_event`",
   "module": "CORE",
   "layer": [

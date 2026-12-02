@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-063",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "찾기 버튼 높이를 입력 칸에 맞춤",
   "module": "CORE",
   "layer": [

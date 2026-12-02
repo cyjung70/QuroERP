@@ -1,7 +1,7 @@
 {
   "id": "TASK-MM-027",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "창고 간 재고 이동 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

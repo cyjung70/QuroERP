@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-035",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "통화 삭제 검사 (기준 통화·사용 중 통화)",
   "module": "CORE",
   "layer": [

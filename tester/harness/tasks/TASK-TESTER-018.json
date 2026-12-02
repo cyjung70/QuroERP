@@ -1,7 +1,7 @@
 {
   "id": "TASK-TESTER-018",
   "project": "tester",
-  "release": "1.0",
+  "release": "1.1",
   "title": "SD 출하 입력 검사 테스트: 수주 가져오기, 수량·단가, 수주 줄과 직접 줄 혼합, 출하 통화",
   "module": "SD",
   "layer": [

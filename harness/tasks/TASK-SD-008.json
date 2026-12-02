@@ -1,7 +1,7 @@
 {
   "id": "TASK-SD-008",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "Credit Memo (가격 조정) 화면 (SM)",
   "module": "SD",
   "layer": [

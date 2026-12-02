@@ -1,7 +1,7 @@
 {
   "id": "TASK-MM-025",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "창고 마스터 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [

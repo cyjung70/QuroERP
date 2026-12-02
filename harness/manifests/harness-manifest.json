@@ -64,7 +64,7 @@
     },
     {
       "path": "CLAUDE.md",
-      "sha256": "50ca626e03bb9cefbe06e87e04ecd5d49068b0c14ba3980aae0426a5d910cb63"
+      "sha256": "bf4a233fd40c631897b43a55cac21d351b97380d7f742e451920cd0a2dd8e3a7"
     },
     {
       "path": "docs/architecture/api.md",
@@ -888,79 +888,79 @@
     },
     {
       "path": "harness/plans/mvp-plan.md",
-      "sha256": "ba121736dcad3820d3692b2a759b237165764263f9103ba90c6f330f48e25bf6"
+      "sha256": "79bbcd7069031b373b30b4041a8601c42e9d4ba3f80c4bd6fe6ae3bd975e2b26"
     },
     {
       "path": "harness/tasks/TASK-BC-001.json",
-      "sha256": "fc0e722e224c00cb9bb17386121e85af11354bedd7296187a43bd573cb963209"
+      "sha256": "1e6478d48c333a58d0afce30afb27e1ff26b7624d177b9cd262e3c2b97316cba"
     },
     {
       "path": "harness/tasks/TASK-BC-002.json",
-      "sha256": "74d4d6ca518aa8b71a88429d1485e52573cf2c608dfd58267e32e2a28fa4a3f4"
+      "sha256": "4933e591565d0a40ca7c5b49b92ae189c8de1e31dd2b5989613942a7bc8f9e99"
     },
     {
       "path": "harness/tasks/TASK-BC-003.json",
-      "sha256": "7328c23a927e8d958c1550a43a0b2b19b37e93c9976c046d82098f6c7fc97586"
+      "sha256": "6e7748293778ab8f4104b327f168a8be8821554267fef328d19d47479ddd4212"
     },
     {
       "path": "harness/tasks/TASK-BC-004.json",
-      "sha256": "588a19ceb84cf23c28b642d921b5f2c19e86fe30ebcddb8f64b15d3def80c9d2"
+      "sha256": "203782692f4a385294b81249c6cc612ee629abe0f178bdab153d088afc923b05"
     },
     {
       "path": "harness/tasks/TASK-BC-005.json",
-      "sha256": "6db4b90cbef2b12e89248e48bd48aeb5d9998c674c06a86d936c35083e5acd3f"
+      "sha256": "967e85d55c0f049424d6018f236e68155711d26485e733157d02bee150764440"
     },
     {
       "path": "harness/tasks/TASK-BC-006.json",
-      "sha256": "aa51f2900244bdf7d9d96e6aa08a0cd79279fa0d977be2e2c49ee83d537b1951"
+      "sha256": "ed53d49644ed7b14bfa62852d56e98d8e70334fb6cd922c3428f54ebd5c7dbd4"
     },
     {
       "path": "harness/tasks/TASK-BC-007.json",
-      "sha256": "c22b4310fb99add180a353ae8d65ad02758b8dd3c921700c8da5373f0259746f"
+      "sha256": "d823f13fc695c246777479552e49b2bc17eb22a0f6cca295c7257575a912fb3e"
     },
     {
       "path": "harness/tasks/TASK-BC-008.json",
-      "sha256": "9cfe3b899d0d99fe336e1aeb5e6a8b0700f55d7599620f397ff350f06a18598b"
+      "sha256": "e473293313ba1c83a39f9e4f397d389a8d6f01e81088b7805446289576c14c84"
     },
     {
       "path": "harness/tasks/TASK-BC-009.json",
-      "sha256": "a905b25e1b079415291ea548661d19c1012b18c4eb95042eb6c8478c52d24770"
+      "sha256": "0a4a0b64313b11b505d5d8794331406e1e40238fecc20206c302cbcaca654813"
     },
     {
       "path": "harness/tasks/TASK-BC-010.json",
-      "sha256": "70459df1fe628ded6af2302f18a8b3842f3c43133a2898effae7b032a1424569"
+      "sha256": "fefff6d224016140c6c35af660314f6adab7f7ba409a9b8a8b61baee31c0f962"
     },
     {
       "path": "harness/tasks/TASK-BC-011.json",
-      "sha256": "624eb0b321fc434f7d8a1daa587b5b22dbb491b4e4328c2350c0fce87aa07adb"
+      "sha256": "98ec99e3b904f115ba4d89dad27cfeffc6793f201f3a325bdfe099eaa15e2ec6"
     },
     {
       "path": "harness/tasks/TASK-BC-012.json",
-      "sha256": "0ea0e055d1e9f842d1a4a398cc2d12c6bb2e4c6b0ace8110525c3fbf5258f2fd"
+      "sha256": "dd18f16865efebf9a1a8574fa87124e1a25858d0e14e0401bb9e04e7e23363de"
     },
     {
       "path": "harness/tasks/TASK-BC-013.json",
-      "sha256": "93e726ae195e470aebaca6acadbd04181275b66f3a4168cb66b52b8c3a9e3fbb"
+      "sha256": "77f1bcbe07f1dd32ec4d52185fa8fbcea11a0c7e7fdddfce808c1c38d612d485"
     },
     {
       "path": "harness/tasks/TASK-BC-014.json",
-      "sha256": "d5c80e49a06ecb2ff544d80ec9ed7d27f1c3c139b11370e87d9c3b18dd226e22"
+      "sha256": "dc671a4892ba2ad4a6caba8d0ed4ad949f698819cb4c5ef1b46007b94e154394"
     },
     {
       "path": "harness/tasks/TASK-BC-015.json",
-      "sha256": "5c287fdffc78c8aa044e770e34c2937d5ed3d639822c92c1a533628daf79b1ae"
+      "sha256": "4b08779abdca06145531a2b8252c91ecfa861180f16b62725825c391b3e9b533"
     },
     {
       "path": "harness/tasks/TASK-BC-016.json",
-      "sha256": "ab8f2cafb131b5cbd138d249e48c3f2155c0f76be063e8559141535db4f08a82"
+      "sha256": "abd22fbaa0aa2a51ff0665dfd80ab31ebeb854c04b2a443ffd3aba3fedf13af7"
     },
     {
       "path": "harness/tasks/TASK-BC-017.json",
-      "sha256": "897d4172ff0f736e2473988eaa7e05471a1afbff1a98e320eaf4d56dc5bf85c1"
+      "sha256": "c5402b9435457e401057976e716c7f51aa01b45eed441d7ce2cf024960009910"
     },
     {
       "path": "harness/tasks/TASK-BC-018.json",
-      "sha256": "98be05e6457f6b0b8b51f5b47118a8452bf4e98a4aa3bd8535897d74b1ba0230"
+      "sha256": "7dfc04334e2f10ee205e3d580a3a503e46837876e2ca71666a8992346cee5f30"
     },
     {
       "path": "harness/tasks/TASK-BC-019.json",
@@ -988,27 +988,27 @@
     },
     {
       "path": "harness/tasks/TASK-BC-025.json",
-      "sha256": "5733370384c89cb524569669893c9349fb1c35ddd6e938de905425dd11dec6da"
+      "sha256": "16863736266b6f4e02ff4dd97c7de1eaed9bc6d5936e86189b9f6068efdc538a"
     },
     {
       "path": "harness/tasks/TASK-BC-026.json",
-      "sha256": "3680d3bb4b1f4e4e47ddb93a72a51893ba6576a7089cd0969311d945a02f844c"
+      "sha256": "3f305003f0c95b5c8cc43d8b24a1b4d3fad0f679cfdd3e0e3e1bedfbad3ccf85"
     },
     {
       "path": "harness/tasks/TASK-BC-027.json",
-      "sha256": "4d53d6948a894efd288f978e77543d8873c229f1bfbaac311f21cad92a1afc3b"
+      "sha256": "bd615433eb57e4062f3cc6e0e5299542fec6640c39b32acd28f5926274d2d3ed"
     },
     {
       "path": "harness/tasks/TASK-BC-028.json",
-      "sha256": "571f2ff1fda1285f6e3ff34f69052fc725775107a829e0139c79b6d75ef0fcf2"
+      "sha256": "dccc7b90735e8760e32588fd93e43ec9d2b65b4de986ff10be453dddacea063d"
     },
     {
       "path": "harness/tasks/TASK-BC-029.json",
-      "sha256": "312a817bcf00e6805d57d1d677141ee01f1ec46798e87c860626b2f6d4ba6a8a"
+      "sha256": "16f7511ac73b0889511a7214e1b5344545832d8803c79318ee80f1832f9f4cff"
     },
     {
       "path": "harness/tasks/TASK-BC-030.json",
-      "sha256": "2c1d9ab3874e787e473338046a6cca6b02edc054efd98a218c28e57424c588ae"
+      "sha256": "ce71967bb3bf8ca21bff13f93fa58f4d6ccf7bb623cf2ba514fdcc66ea8fb59c"
     },
     {
       "path": "harness/tasks/TASK-BC-031.json",
@@ -1068,19 +1068,19 @@
     },
     {
       "path": "harness/tasks/TASK-BC-045.json",
-      "sha256": "a1ef516b3d470148bb073c3f20ff490b1756b2e3577476e125274e9a8fa37dfd"
+      "sha256": "4f0863f7721c59aea980c41f3cace6c3f7fb1e992b2a969e90e1c00f84abc32e"
     },
     {
       "path": "harness/tasks/TASK-BC-046.json",
-      "sha256": "2e05555400be6a703c12a8cf1c84ebc7937a61389cf75597d96275f5db807840"
+      "sha256": "3ec790059a3bc88f376724253c6f55ad714941510f56ee29c3c54b051f3738fb"
     },
     {
       "path": "harness/tasks/TASK-BC-047.json",
-      "sha256": "f801d895bdcc6bccb9ad865e5a9d490631e915651bd0924517b9331b1e3dea79"
+      "sha256": "cbc52970235c225971f822e66b45608707fe77ea39c69cea17ade9e8e18afad6"
     },
     {
       "path": "harness/tasks/TASK-BC-048.json",
-      "sha256": "9cf482baf9b4fed983ae0561161a323fdb417ff3250363c30a0d0f69c273f14e"
+      "sha256": "e3d1ac9e3ffa9fa3494715b97b377983d2e9fea7a86089317176040e57ecaaee"
     },
     {
       "path": "harness/tasks/TASK-BC-049.json",
@@ -1092,187 +1092,187 @@
     },
     {
       "path": "harness/tasks/TASK-BC-051.json",
-      "sha256": "ba4c0641aafb4be4e0a9000098940bc5e05e7ce599278f28b50fccf01b28f93e"
+      "sha256": "f47592c6dd0026ac4cd2f0f2581ba675c893d25b12e89d85522bdb7da5dcbcb7"
     },
     {
       "path": "harness/tasks/TASK-BC-052.json",
-      "sha256": "42cefcccee343ae44c477a518b780b91e3bbddd69bb38100dc2e8909210c92e9"
+      "sha256": "0ec0894d2229fcc01e93320d71b1175a71d6c2fb4294ded212332ffccbd9af70"
     },
     {
       "path": "harness/tasks/TASK-BC-053.json",
-      "sha256": "06815c640d86b8f813c12644e0774233d147239d9fcfcc9b507dd7cfa9fc7e6d"
+      "sha256": "0257c9b60ec1b3e306d4eec051ede8a759892593a19c15a095716320415eb9ab"
     },
     {
       "path": "harness/tasks/TASK-BC-054.json",
-      "sha256": "06d6f78d669d63ed391b12f151f096e74849ec9c01948e5164e7cdf979123c49"
+      "sha256": "f314ca1a44f9c9c29baf91633156a06317525ba4524d9e70b454d1ace02355ee"
     },
     {
       "path": "harness/tasks/TASK-BC-055.json",
-      "sha256": "6dc37f7c2f54981c47bc9a272e574252f2851cceb8453dc1bf43cee3e675d9eb"
+      "sha256": "e55e3963f7999ba0e1aef025ce3b3789d66c5f19c971a8a155560cd7b8b65066"
     },
     {
       "path": "harness/tasks/TASK-BC-056.json",
-      "sha256": "b123f415665745114a1395f8df903435a43717af8a07c0bee9ff864d3f1255a8"
+      "sha256": "a311c243d8fc44452a13a4f00754a9d628225c00ddfbb9064b78211070ec4ece"
     },
     {
       "path": "harness/tasks/TASK-BC-057.json",
-      "sha256": "04f58273d532f1f8a96708c62b719432213326ca8bc1a9cd05d442d12fa4f552"
+      "sha256": "050fe1c74a29c186918a0cadd1707c9fe64959eb5ef0fc9efab05504be53fc0c"
     },
     {
       "path": "harness/tasks/TASK-BC-058.json",
-      "sha256": "5391da91ec01a41d7f465b271d2a3c97dd71ab6945e50f3d0e8bd5dbfb7db394"
+      "sha256": "550eae25635566c8eecb4594cc5601b85da1b1ac6da1b21bf1a784ec55b1581f"
     },
     {
       "path": "harness/tasks/TASK-CORE-001.json",
-      "sha256": "8a4e359048636b29eb430297b71f3f79563331332703b38f8ddf1df25027e15c"
+      "sha256": "ae546ead0ddfae1110e37c9ede8488cd5247e353dc532549919a0dafe9ee6cf9"
     },
     {
       "path": "harness/tasks/TASK-CORE-002.json",
-      "sha256": "254a2074635e9270c2c5d65a3e86c8ccfaf48ddb17d0db34fac5a6cc665b995e"
+      "sha256": "2d0ef6a2886412b72dbc9ac8e9a9feb6098fa6d40dc110c431e8269b689e9d26"
     },
     {
       "path": "harness/tasks/TASK-CORE-003.json",
-      "sha256": "791805557ecd3644b01d1b6b896e971a29ba324a6609326eeef80cd3705112b6"
+      "sha256": "7ec381621a6bcb48424b0c230368efefb3b549b5c7b04c568e067b27d1747430"
     },
     {
       "path": "harness/tasks/TASK-CORE-004.json",
-      "sha256": "481ba6705a86a23550cab5a04d196521ed282f547837181331a5ce09e0bd03f0"
+      "sha256": "7f4925c31c918fc80bc8451393a37ec65c413ebf6b32db5a090d9f97fc22ff34"
     },
     {
       "path": "harness/tasks/TASK-CORE-005.json",
-      "sha256": "07738dea9b6c0aea2e4af46353f45b385e59d9d92993562395b21def260be9b0"
+      "sha256": "3e284d621d8766faf78e47e92860abbe74aba46a8214d870156b1b47bfb0cfb4"
     },
     {
       "path": "harness/tasks/TASK-CORE-006.json",
-      "sha256": "ed7ac6276930ba16cd5fe517e6fcc1105f48f09bf852af1d783da5e8620f0865"
+      "sha256": "d2234c6543fff38d748673f2cc574c894ff55f8853d0f4073958d3eb14ccd2bc"
     },
     {
       "path": "harness/tasks/TASK-CORE-007.json",
-      "sha256": "10a190688813828c2c02e7bc3a4085497a3f9e02e1c8c069a7a7dac71138829c"
+      "sha256": "81b04792a32836355f3aaf918c1a61c0c6a455037d8f3ddf5766d2c316736743"
     },
     {
       "path": "harness/tasks/TASK-CORE-008.json",
-      "sha256": "0b03bdcabaf907d98dbdfe4c17cc60144bced0695a7e936353cabe158809fe85"
+      "sha256": "088d0468f7a8f985b24d153a12e7c45522d0e0e368adbe0ca4d7d7b0b3c011b8"
     },
     {
       "path": "harness/tasks/TASK-CORE-009.json",
-      "sha256": "d174b7e0d48780032454d436cddd426f0f7534025de2aa6f7aaa592617c07cf7"
+      "sha256": "3fa2dfc7a9d36ca48b21345c4fa12f24d3c22ba9b3ae685c51556d9da8d62684"
     },
     {
       "path": "harness/tasks/TASK-CORE-010.json",
-      "sha256": "176fc029890baae3d34e5dc9ca260d459773907d85a12a08ded373e77b6d3846"
+      "sha256": "0de64e87f299d1c26f2de2470059d699702c99ad56bd79436f9bd71a31ba6217"
     },
     {
       "path": "harness/tasks/TASK-CORE-011.json",
-      "sha256": "9e927cf39cccf622b16996a8a1f377f2b28ad34ac21e32e2c7f8d4b543293a69"
+      "sha256": "f2e7da256624a72358fce1823fc86592115e46f632290bff26713763d9f1f51e"
     },
     {
       "path": "harness/tasks/TASK-CORE-012.json",
-      "sha256": "80349cfd3167adb7bc9a9b92f10ec9b53922cf0acb4772ac8289841c471921d6"
+      "sha256": "f5ec0f3abf8b9191cf5902f05f9af2cdfdd608e1c3f7a0649ea70472f3097adb"
     },
     {
       "path": "harness/tasks/TASK-CORE-013.json",
-      "sha256": "45644c99ad17a2417e26d092cdb92eca2dca4db0a85f1cd189a11edf8cf7b465"
+      "sha256": "e4e30f31169551221245b61892f292ecd5364066ca70b3ecc3b8ad0e80cd417f"
     },
     {
       "path": "harness/tasks/TASK-CORE-014.json",
-      "sha256": "cde6ad5f4954e684921bb395d53965aaf3f31dbb3bf8c82de9825dec71c8adf0"
+      "sha256": "7d7dcf3edb5ccf77c0637ce2d90d874e5f8a712941a779d0135d73205d0895ad"
     },
     {
       "path": "harness/tasks/TASK-CORE-015.json",
-      "sha256": "ff8c5370b1b212786915c46727b3a72d830a2972edd8c29535b766e5f30dc64b"
+      "sha256": "fd2d39c35c19bb576932c41fac7174fa15a4d80b5cd124984bbbcd757e6e42cd"
     },
     {
       "path": "harness/tasks/TASK-CORE-016.json",
-      "sha256": "f9aaf9add70ab1a6ea2617ff83a54dd025174cfc4a81e4d2091cfb09545be70f"
+      "sha256": "eca2468c600b9f6a1f8679bbb19bf1b6511c33b9cf31309f4c130f6e0829686f"
     },
     {
       "path": "harness/tasks/TASK-CORE-017.json",
-      "sha256": "1a2fafdf0abd3b91db1c2168d67d7f63172539ccec61334a714a99342782a062"
+      "sha256": "8581fb19ff4c70fa897b72adc7fe53c4df195eb6d3c61be384502027a60773b5"
     },
     {
       "path": "harness/tasks/TASK-CORE-018.json",
-      "sha256": "50bce9f772fd6d18d399f4a1ad9fd6f503cd27f8837efb597eea6dd488f00217"
+      "sha256": "34781cdcd71e35f9cd262361fdd61881ec02d59ebcdb1c307e52edc4f387269b"
     },
     {
       "path": "harness/tasks/TASK-CORE-019.json",
-      "sha256": "842954ea74565b0b30e512105f1687557d352017c9708b1437dc4eb271d8075d"
+      "sha256": "6d41b5c9ce12295ce401c27addef812303c7f631be014df781ec486373701a8b"
     },
     {
       "path": "harness/tasks/TASK-CORE-020.json",
-      "sha256": "34e60506aac1e4ec3fca790471e508e33285823c25117bfa262e9fbca6801524"
+      "sha256": "af44ae131da46975b215fb6de98a10c00df9a66f98048d5427d55b71b860ffc8"
     },
     {
       "path": "harness/tasks/TASK-CORE-021.json",
-      "sha256": "b6d40a5f6bdc4ea94e423f9d18b076b3f19ccd216f211c9d95bf472420d1ab68"
+      "sha256": "7f40ad35752a6d40ad71448a52150fc235777ac0fcc18f6607ec9bea98b7033b"
     },
     {
       "path": "harness/tasks/TASK-CORE-022.json",
-      "sha256": "7c53825b345d84aed7ff91162fdd1706c6dbc366a885e6853ca71e020029900c"
+      "sha256": "bd843bba55393eeede02072c089a307c9f7ef13147a4a40bfcdccd405ac6679c"
     },
     {
       "path": "harness/tasks/TASK-CORE-023.json",
-      "sha256": "81d32f8819bba180bd854f5fbbe500cfb7229ce0dae2248ae82f3741af6f287c"
+      "sha256": "2ae55380e8f21fb239ef21912e9bc73c3f4163b4826ac7e2db6a5ac5a3aa6106"
     },
     {
       "path": "harness/tasks/TASK-CORE-024.json",
-      "sha256": "b86b9053f65c6c38348b57bd4fa3c3dc6cb3ff95ed3cbdfd28102c58ef52e995"
+      "sha256": "13ebd1ee067c8bc825e65451db42647b1e1ec435678243cfa8a066a25f329b89"
     },
     {
       "path": "harness/tasks/TASK-CORE-025.json",
-      "sha256": "f160cb1e8bfeba8060828e2e1230661ac18b52cb278b2d9f6ad4edde8de9e38c"
+      "sha256": "34287e8152428253f41d363e2ce3defcfbe900ec5fd667ed91e2aff5152a8125"
     },
     {
       "path": "harness/tasks/TASK-CORE-026.json",
-      "sha256": "c44b79e4efc154476f5118151d2f72ae27f31e4aec991b10ef9737d362014dbd"
+      "sha256": "80513a69fd464b6e18131a3f2fdf642649fe581134bc5648f4e8262c6de5948e"
     },
     {
       "path": "harness/tasks/TASK-CORE-027.json",
-      "sha256": "4922bb26f5f9566c3d46ae9b7b779c4e342da701f4b8ed87a05f490881563a09"
+      "sha256": "a83e3e12f330395d447f8fccbf3cf26d6dacd89449d329d70f857bc3f3d43a96"
     },
     {
       "path": "harness/tasks/TASK-CORE-028.json",
-      "sha256": "d59d28e644d5283709d4e6e3b85924f5bec4291de9a6292aa918756419db40f0"
+      "sha256": "554dc883eae7cafbf463c2e6a3e6c9aa68d09c0da74220bccef5726f9734ec8f"
     },
     {
       "path": "harness/tasks/TASK-CORE-029.json",
-      "sha256": "b10f02136441bb313585cdbed4bff1cfdfc130d99bbe225f965c2bcf138f32ab"
+      "sha256": "22f13728ba6e55f6b97016bfa66562797560ef84fca18f058147d9a8dd264a63"
     },
     {
       "path": "harness/tasks/TASK-CORE-030.json",
-      "sha256": "318c592ea3a9a240bd16a987d4acde95e8579c2545bccb9d3753720c754b7a71"
+      "sha256": "38d65a9dab0d087814b116625a65e17c0b38bc802c2f1176fddd59d6dc2b7379"
     },
     {
       "path": "harness/tasks/TASK-CORE-031.json",
-      "sha256": "79fdeca78c6047273f5de6545cc188573552aa144d23c4f8e4ca503e507955e5"
+      "sha256": "7cc48a45b45170d2a4ae1c766edd5ed256942c73cf7b7dbe29781e3640f69c12"
     },
     {
       "path": "harness/tasks/TASK-CORE-032.json",
-      "sha256": "cdf098176d4c2019de99f9c7bd415abbea0a1f7d7f37ec07276b2fc52b47e984"
+      "sha256": "260f4073b7b29a61cf92ba2a653bb74eed9828eb65ecc0c24cd998144a204dc4"
     },
     {
       "path": "harness/tasks/TASK-CORE-033.json",
-      "sha256": "1b5ccbc0cfb9624cf49934316bf0903a7576541aa0e30ffef4ea179aaa91f64e"
+      "sha256": "5584fcdff231cf1c049c0ef05f834ce92b4f700cc1a761168bbad8ad5066b74a"
     },
     {
       "path": "harness/tasks/TASK-CORE-034.json",
-      "sha256": "4ad91404a791e09d16e0b1bb4e6da438d47472b5ad30cba2b89df86e0e8e0ce3"
+      "sha256": "4e3da0a3cb56e4fb8747bebe3487ace9e907ecf1016430ab1829ac614469c76c"
     },
     {
       "path": "harness/tasks/TASK-CORE-035.json",
-      "sha256": "3426a300f38dfec625d94d769d23b9478a56828ec8498633eaf9693a8018be79"
+      "sha256": "9b2226f142830f65e9a780eb4ba66d2eca9bf20689554f85da4d3385bd069642"
     },
     {
       "path": "harness/tasks/TASK-CORE-036.json",
-      "sha256": "a0ecc38cb7097aac03530f3acb3a36154734223cd6c7b4f687ddd257b7a9649e"
+      "sha256": "c13f4e50db37d2d54877d77254a84879223691c54fc9d06d0f43edccde7d0cd4"
     },
     {
       "path": "harness/tasks/TASK-CORE-037.json",
-      "sha256": "9512aedc41673b012a7993760497e91e3bcae2cad4dc3929f7cbf6dc1e969183"
+      "sha256": "74a79b8ac3ddcb1693293ff0ba58d6d8fa1ebb2f0dca611f8cce1d1938ec19b6"
     },
     {
       "path": "harness/tasks/TASK-CORE-038.json",
-      "sha256": "01fd26189d41ad74f04b5b66913794cbff60c8e37bcd22f92433643788127618"
+      "sha256": "0305b600852d4ff1b76e9080deb225a13d0275467cdb01ac676c3726f69616fe"
     },
     {
       "path": "harness/tasks/TASK-CORE-039.json",
@@ -1280,123 +1280,123 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-040.json",
-      "sha256": "c8cb94af8df1a4e124cb0f8016fa0f7376ec7d23157ac9e75025cf7d842bb906"
+      "sha256": "2889db22fe29bf631c19cff21bc6166c0024bc0a2fa69d3cff41a7dc9c828ad5"
     },
     {
       "path": "harness/tasks/TASK-CORE-041.json",
-      "sha256": "390a11c4c4eb616f624b651f2de66ba78d6aca85cf33c4aae651232a1092ae79"
+      "sha256": "4aaca5c205855eb792b6fd62753e3572a8fdd27b1a3348efa847619a8ff2dd97"
     },
     {
       "path": "harness/tasks/TASK-CORE-042.json",
-      "sha256": "8ac0f7a0794d6914b17f1eeaf7cf6bd14c0e1b35d02b75ce88a1080560325841"
+      "sha256": "5e5dc9f5fd09fa4d4d278163c123dcca7eb7364e14b4749ef3c5286dd9f5d19f"
     },
     {
       "path": "harness/tasks/TASK-CORE-043.json",
-      "sha256": "62079e9d53b14b7ed1c9b92a5cae29dd1380e2f2c5c9ebc617b05a91caa83ea4"
+      "sha256": "c756eb1c2542818e89c7d4a0db7a155439b21ad401824967f69c79bef1afc58a"
     },
     {
       "path": "harness/tasks/TASK-CORE-044.json",
-      "sha256": "d1c126c21c0740e602eb172ee561cb553d26c4070ff085a561c25fab95eee897"
+      "sha256": "c483353fb28225ac437f5a9a35de59f97bba5f489ae05046fac89ac98bb36de1"
     },
     {
       "path": "harness/tasks/TASK-CORE-045.json",
-      "sha256": "fa80b5224f35abc6e138d187faaf07e888e4fc85ffaba0584e1b22117a2a868c"
+      "sha256": "4faec1cc4c226d63a2b00b37a00ddd77a387a87f9ddb0daa08965790fbafa4cb"
     },
     {
       "path": "harness/tasks/TASK-CORE-046.json",
-      "sha256": "6c8e81e59dfabe61f2cbdfa87a88f253aadf2d0b24947ceaedd25577777fe09c"
+      "sha256": "704bd1e72750d99444f6c0ecabbb7b8c0d364c7cd1a15f9bf7b519c37d9b8de6"
     },
     {
       "path": "harness/tasks/TASK-CORE-047.json",
-      "sha256": "6acfc0f2ff0df01ba4ef4fcb5cddc2c9760c7087c9881a41e45748e5f32085fa"
+      "sha256": "92198505a2389ed07f4219cdd722dc7a5b051cab46ae822145e10ea091b688d5"
     },
     {
       "path": "harness/tasks/TASK-CORE-048.json",
-      "sha256": "6a917ef9e8a6dd617a4b85ae7c662d4f3e6601dda38d5cb407f5dc373fb58f70"
+      "sha256": "05e1bb5f0ba2fdd0f4e7de24e670deec1c0279fbc274c0029e7db0cc342604e8"
     },
     {
       "path": "harness/tasks/TASK-CORE-049.json",
-      "sha256": "02443a52746ba6032c211e979d670a486c9dac12e58d7adb0e5e23b1cd41742a"
+      "sha256": "18171883f26bff4c21dca13784b5834b4f1d32d52f86a47966c35074ecab1c7f"
     },
     {
       "path": "harness/tasks/TASK-CORE-050.json",
-      "sha256": "579aa07a628d42790be861c9cb4416577a6aae98453abc0a0e21ebefedb44f41"
+      "sha256": "1f6081ea2d6124fa3a83047e542dcb879618e771291037bb9960fcb633620f81"
     },
     {
       "path": "harness/tasks/TASK-CORE-051.json",
-      "sha256": "03a8c16cc3e5a6df6d11c0f1b0789a882d221acd3f2c3ea90c11382ba86c9b59"
+      "sha256": "f70ab9f70d947c49143dc699ecfd928e80c20be008a7367cdc83ee78ef94d71f"
     },
     {
       "path": "harness/tasks/TASK-CORE-052.json",
-      "sha256": "9a656a4b949371713f8b1da5c67819044184de39d7264a5220b87406a8409bf6"
+      "sha256": "27a225524adf6eaeac79ab086bcadd1436a04ef1bbf8bf4a3498e9ec17caf2e7"
     },
     {
       "path": "harness/tasks/TASK-CORE-053.json",
-      "sha256": "3fd58ed057c256869f07782527cadd4bf0ce218a6bd45fcdf56e5a5255e51f59"
+      "sha256": "a0a1789c984d0d26fc4699d2177b513b9ba1127b56f5ce3db4f8e2da1ce3fea0"
     },
     {
       "path": "harness/tasks/TASK-CORE-054.json",
-      "sha256": "acca3f38abe0eb50f346c9a2fe69eedb31ab2532dd1d5bc74d7b53f6befa5a45"
+      "sha256": "6fee9223b204687920980a50594570766a55a376841b82d5e7ae36975872d0d9"
     },
     {
       "path": "harness/tasks/TASK-CORE-055.json",
-      "sha256": "503477eaa528e387192d6a0479c79b449e4fdd48f889f221f463f9db533b8ff3"
+      "sha256": "6b231587024d6456bfdb18862b58f07ed35a75fcc0a0a3916014480a8e82eba2"
     },
     {
       "path": "harness/tasks/TASK-CORE-056.json",
-      "sha256": "13a45c049ac87a467c9a8c0401c2a67e6b7e5d2da03979fd7bbed6851b45a961"
+      "sha256": "80c372df8815c04accac8026f2282a1d2e0501c2410a66bcee58bf2254a45b51"
     },
     {
       "path": "harness/tasks/TASK-CORE-057.json",
-      "sha256": "a9adf62bddc67bdba0b093e6f97ce6bf355f7fbe8b0ab7eecb9b7733ea8114aa"
+      "sha256": "d9d2efc4ba8da5e222b9936f09edcc015ad4e1d3d132219cf2e0e8ccfbc7f9e0"
     },
     {
       "path": "harness/tasks/TASK-CORE-058.json",
-      "sha256": "d55d696959e8402f786415b1b31e5b841929446782949cd538c15d0e48b7f2d9"
+      "sha256": "9ef83a91673df272ab0f971cc153e6b293a6e1ea00e6fe14920ea1be1274f21b"
     },
     {
       "path": "harness/tasks/TASK-CORE-059.json",
-      "sha256": "07fcf99c593dc232464e6b44e6e29753b1d8c1823319484512df84c9477e1b5a"
+      "sha256": "a839cff5af0002b2cecdd6e3f6589e0dd62e4e84408bee2ce590eca8d953fb7f"
     },
     {
       "path": "harness/tasks/TASK-CORE-060.json",
-      "sha256": "0ff462a1f09f8d897013d2a84fa57ac2e9e8ca95702075dcfe376d9902ea76ed"
+      "sha256": "19ba581b6e509a8369a3ba82458f57eff7e7afed5e6d978f63cbcfb23df7ab83"
     },
     {
       "path": "harness/tasks/TASK-CORE-061.json",
-      "sha256": "14a1dfe8ee3568048905f8699b024492c61e3d720edb644b87158828511c2867"
+      "sha256": "774f16eadee7e884bedba1f176bb53754b1368eaff93d86857faa36cad724329"
     },
     {
       "path": "harness/tasks/TASK-CORE-062.json",
-      "sha256": "2e5d1c8049dec5c76d2698ccdb5140615f4d98429d8dc650db7652a040141b52"
+      "sha256": "3f0a6615562228212caf4b9d4481a5d439320cc3427d311ad85fa1438d47eb68"
     },
     {
       "path": "harness/tasks/TASK-CORE-063.json",
-      "sha256": "8f868ea766c5d22b694a3fe7b2275ce41997dc964e05eb299fe3439d660f3bdb"
+      "sha256": "5116daacd7ac62b45a6a3aa35249d7522e48fc0135eb254ad28cc14f7d001464"
     },
     {
       "path": "harness/tasks/TASK-CORE-064.json",
-      "sha256": "9cca5edcf0ff0cbfaf927db5b7cbc3daf93fdef59a5f06d51882ec63ce110018"
+      "sha256": "6dc3848febae63c464df72f3183d511bfb1b5abf429139db37563481ab4b95d4"
     },
     {
       "path": "harness/tasks/TASK-CORE-065.json",
-      "sha256": "91c4b555cc20c878db8656d1a723532196b133eb943d1c60e9fbfb1c0a68a9b7"
+      "sha256": "a628ba9c1db9f111b96c117267b050e3f9169c3c65d976d61b2639fe8dece97d"
     },
     {
       "path": "harness/tasks/TASK-CORE-066.json",
-      "sha256": "fc996c5bbde84d1e2bac88fa34e0b2a790d04fd0a472ac4d52657a134d933b25"
+      "sha256": "623557f9b2c27bd8dba9cf25a2c4e7c1a211c1cf4b1f1d204b38261b39841008"
     },
     {
       "path": "harness/tasks/TASK-CORE-067.json",
-      "sha256": "895c84719c881882593d9e1981d234c8e25307da444218dd7cb60c65f695d510"
+      "sha256": "3939d24b0c014374897564a03626fb4850dbbfb1ea83cd7cff685a9e9dd42055"
     },
     {
       "path": "harness/tasks/TASK-CORE-068.json",
-      "sha256": "84b6a0bfe16b6b779a875a5e1e02b217a83cdec8ecaf4e4936421bee4b0b7520"
+      "sha256": "dece36a387231e879423767303ab36966445864152158527a725bd93a2b8ebb5"
     },
     {
       "path": "harness/tasks/TASK-CORE-069.json",
-      "sha256": "45251283aa3cff570b097516f0c23fdd4ad2a78755600ccb7b3d7291f75ef7ce"
+      "sha256": "9bf1d4efde06dcc50399d3e99097349b7f66a1e6fc09469266780c7da45b6ff7"
     },
     {
       "path": "harness/tasks/TASK-CORE-070.json",
@@ -1408,71 +1408,71 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-072.json",
-      "sha256": "5851094aa08f952a2f092c6fb9dd20b87057816a15003f15d69a20d8b989ad5d"
+      "sha256": "8e641ed2e49733c5a20655e8335b37343a89bd233de5e96a0a2f10bf56e11805"
     },
     {
       "path": "harness/tasks/TASK-CORE-073.json",
-      "sha256": "c4499b5987cf72832ad5462d78af1228ee6113cc5ebc4d85ab231cd81c5c8f48"
+      "sha256": "347cda80ad060a95fc8025b8a0f76e1fff983a360ecdb89808d8c173f0f564d2"
     },
     {
       "path": "harness/tasks/TASK-CORE-074.json",
-      "sha256": "3c2a8728070e718d7878c850f07949cc307f8a0340c95bf8a8e824afb637bd43"
+      "sha256": "a91830398d46a35ca11d7db7e22738186ee127a444d5b7b2c8c75fc465854184"
     },
     {
       "path": "harness/tasks/TASK-CORE-075.json",
-      "sha256": "ab1e8169acf365459f44db9530272f01efef23209e2580370a9d7365d4e6556a"
+      "sha256": "88216b5cea389d56d684a182891c1c5b7726c58375ec517ab84f0f5b28cb84e1"
     },
     {
       "path": "harness/tasks/TASK-CORE-076.json",
-      "sha256": "f83c65b0805c1acd6e2f71c0da55fe01de4bb6f42f83a2ccc6b2ba9a4cb9cf33"
+      "sha256": "e54b28639d33eeea97e58fcfef1e58e5198f25e6976eb6163bd153c90d9f5cc4"
     },
     {
       "path": "harness/tasks/TASK-CORE-077.json",
-      "sha256": "d33ddcd32b87ffbf67b462edeeb4d142a057a149fc5eb5d4d7900ef145aa22fb"
+      "sha256": "61da77b3798bc7d3ee0929e1fe81c7ec34d01923d67ca00c684b11744c2fbf7b"
     },
     {
       "path": "harness/tasks/TASK-CORE-078.json",
-      "sha256": "2f9994e83bc0d4efba89116f17430dd2f8ec43e6bf343c570e298bd1b29f8278"
+      "sha256": "0dd03ba5dab30cdd6275a26e4a90ab55eb37923c22f6315dc25e2122f91c2e7e"
     },
     {
       "path": "harness/tasks/TASK-CORE-079.json",
-      "sha256": "f4f99b470c429414e5c0fd961bcd86cae470803bd5592b459ad73bf91b3d7952"
+      "sha256": "91f2d6ed5f927c453a38ca26bbaa16bc21c03a15d15ee7209ee7d1d71d9ca8a4"
     },
     {
       "path": "harness/tasks/TASK-CORE-080.json",
-      "sha256": "31ff299350302d30f346d6dde200c68e0e38f370dd8c0aa4f10347907642fd27"
+      "sha256": "0946804785e0d83a89bdbd243c7f0eaaa8822417a777ac218c1b2dcc3153a6b9"
     },
     {
       "path": "harness/tasks/TASK-CORE-081.json",
-      "sha256": "0d255475ab660e07314932f3b8fa832f4453b7193f3c5c13fea15594657cbdf9"
+      "sha256": "8ed51babb23fbb60774eef82b4094c20460d918f1e79923ad3b60dbe9c494d54"
     },
     {
       "path": "harness/tasks/TASK-CORE-082.json",
-      "sha256": "505d0204f19f3761882e16228d127040b7dde9fee847ca27aea7da066bc64bb4"
+      "sha256": "aa22a6af99ef6c9f41fce0629d5bdc58f2d37e9dfe9990d2ccfe2fdc77831638"
     },
     {
       "path": "harness/tasks/TASK-CORE-083.json",
-      "sha256": "46dbf0cabb4027fc2b50da70bb4b4fbe1d59802b5d83a417b0a2dc31c5c2b433"
+      "sha256": "ae78c530c9beb4ba6faba023560e1639206dca2446ee51b876bc1d0d42501820"
     },
     {
       "path": "harness/tasks/TASK-CORE-084.json",
-      "sha256": "a80309a47198aedf38bdac13e55f9da06bfb61f7c1ef36bd3f62684e319e64d0"
+      "sha256": "0c0849eef7374f5f4323be82065d49fe6d0d84a15b3ae724f4a2295483d23f54"
     },
     {
       "path": "harness/tasks/TASK-CORE-085.json",
-      "sha256": "a14c67f161bfde8f31afe8b28e39fe9795fb31502ed4afe96afdcb1b9fe7a904"
+      "sha256": "fc9bbcaf1d91b26a17d254ad2e81c20bfa6a3ad3cd84c3479e294a9e0b40ada9"
     },
     {
       "path": "harness/tasks/TASK-CORE-086.json",
-      "sha256": "c8bdb56bd816e8829f782803962a059fac1f06524bb60782481c8aed3b8bc787"
+      "sha256": "829b68148087db7967a5d142ca545a7e9647e38a6c8f9eb50ea9e8dc1c89fd0c"
     },
     {
       "path": "harness/tasks/TASK-MM-001.json",
-      "sha256": "4c330f0784023798d56d8bc8e9f09de869490fc7f01c9b693cce38a0b96bff6b"
+      "sha256": "0d62ef2717409c7a0e368bb9c1e454fba8e84990494dae1dd7c698de4d376b4a"
     },
     {
       "path": "harness/tasks/TASK-MM-002.json",
-      "sha256": "84bfffa89b8c0f0f16c4136ac8d297ed879f16433be53ebfeb8cbe621a606f16"
+      "sha256": "191fc58c6e1d1591cd6a407df1bc6c8f15b2a863a1e80b90ce08e8b1121a49f7"
     },
     {
       "path": "harness/tasks/TASK-MM-003.json",
@@ -1484,19 +1484,19 @@
     },
     {
       "path": "harness/tasks/TASK-MM-005.json",
-      "sha256": "aee17678e92f4398c35a17531466511dc216b5cc27418016e24b4dd79f137762"
+      "sha256": "cb030477b2cbdc15def9e7e18c886ef36e9f02daae995df91ee053c37c5f249b"
     },
     {
       "path": "harness/tasks/TASK-MM-006.json",
-      "sha256": "5bb986bc22977ba46af2857b022320053072bb336accd1d675cccfc79b3fb23c"
+      "sha256": "c7a4915e1d564cec91fb6bab05ebab04dfe704c70cf648bc0832c34abf81386f"
     },
     {
       "path": "harness/tasks/TASK-MM-007.json",
-      "sha256": "e2a833d56d61afdad35c302d4a3fc9f60ec527cecdc3bc833178db289ca1114a"
+      "sha256": "c506dd1bc049f18f8752c4ea0433816d12a52ee76926161e00625da0b7134cbe"
     },
     {
       "path": "harness/tasks/TASK-MM-008.json",
-      "sha256": "4769a228c33af3442ad3b1c678e8bbab44d44715279faa7c0a48a26589f9a4d5"
+      "sha256": "92ae064dfedbff34c3e2dcb12939f9b2d09e32a0e5d6798e84b71e9be005b1b8"
     },
     {
       "path": "harness/tasks/TASK-MM-009.json",
@@ -1508,11 +1508,11 @@
     },
     {
       "path": "harness/tasks/TASK-MM-011.json",
-      "sha256": "b46b0d14c47b85c691a4ca01b8f8c7f2e58e2a61d49d2821178e0119cedbc5e2"
+      "sha256": "56972a97a55c707141bf25efe9ca90a6f0becc7a378f2911b05c1de9b39166b4"
     },
     {
       "path": "harness/tasks/TASK-MM-012.json",
-      "sha256": "62dd5b10a4f74076da7efd85b4729d18948c3fa56b74c481e3e714a4b6c815a8"
+      "sha256": "db090ab312fc9c9d7872aacab5751e221c3015daabe00c62bd0905019244759c"
     },
     {
       "path": "harness/tasks/TASK-MM-013.json",
@@ -1524,11 +1524,11 @@
     },
     {
       "path": "harness/tasks/TASK-MM-015.json",
-      "sha256": "8b15d2d973b4d1a6adf06f538d0bb43c54a2be25d9951a4184dfb9764d15c32a"
+      "sha256": "0d0a010ab2505ae6ccd5bc984272bf4eea6da937e8137bea93a98dad256744b9"
     },
     {
       "path": "harness/tasks/TASK-MM-016.json",
-      "sha256": "2e28569f72aa623d8034389a767407b2b073cc5d47825d99ee5a336cc3cadc60"
+      "sha256": "34f745f5c17c836b80ea977bdb4146c1e3fad56832c483cfc3e898f73fc1f8ba"
     },
     {
       "path": "harness/tasks/TASK-MM-017.json",
@@ -1552,11 +1552,11 @@
     },
     {
       "path": "harness/tasks/TASK-MM-022.json",
-      "sha256": "80d2852491c1b99bf12a340bee8594a30f6713e8ac705614858869c18a527a69"
+      "sha256": "5293d008dbf9c21818ca00c820e7d64f915eaa2816dae060fa113f1cde46c905"
     },
     {
       "path": "harness/tasks/TASK-MM-023.json",
-      "sha256": "2c7a480c8000ac056126a7e54452f85d59c846ca83641e218740da58ae83eaec"
+      "sha256": "6da1ec10df0fb8a1e634cb26ce1c661dd368e17e2607ee95f4c84b85b6304baa"
     },
     {
       "path": "harness/tasks/TASK-MM-024.json",
@@ -1564,31 +1564,31 @@
     },
     {
       "path": "harness/tasks/TASK-MM-025.json",
-      "sha256": "ec94a3fc9b71c8e382fb9d66753088c1e99b077387138264bae2ed0e4a0ed244"
+      "sha256": "0a6dffa114ed5af7d4081af9439c958df4435d2f1e18e30a3e86e238dffe0426"
     },
     {
       "path": "harness/tasks/TASK-MM-026.json",
-      "sha256": "7bdb453bef14ca84f59aafdc40a0085f29fbd963e11c08828774f13830fa88ad"
+      "sha256": "6540581285a47c2b005a844a1d59a02bd5821f55611eb82c2e4d6e5b8ca0c1db"
     },
     {
       "path": "harness/tasks/TASK-MM-027.json",
-      "sha256": "3b025012f06b3e0998919d929503ad44ce35de4ca142b36ef1efb0ae604bc3f3"
+      "sha256": "5e8efba1dc6ddcabf2f3d12917a7c0be75331a5055d83b0e047c8c0534396080"
     },
     {
       "path": "harness/tasks/TASK-MM-028.json",
-      "sha256": "602d7faaa9d10aebd273bf0d9475d6e8f7630ff9a244191442421d0c0a6d0dbb"
+      "sha256": "028b2391038ed12501b5cd6a8f9f1bbe3c05b6ab0b605387f17255609fe68aa6"
     },
     {
       "path": "harness/tasks/TASK-MM-029.json",
-      "sha256": "8322fa1d550b0f0986f6e55b8100965b342d2444e458ee60c51c5d86df677a90"
+      "sha256": "b0b9ee97c2e26a673082d6941f44a00e86064e1f0ed7062ff649e738cde93281"
     },
     {
       "path": "harness/tasks/TASK-MM-030.json",
-      "sha256": "93493f50b043f774e575d9027767ddc6c99bfb4fb768e2156d7af525f1214627"
+      "sha256": "4f45db8970ac447af5fbbf5f7e35152df0988dacf257237ac5eeed4d0945abe0"
     },
     {
       "path": "harness/tasks/TASK-MM-031.json",
-      "sha256": "00c364a046a86c5f975cf2720397a2b6b5f25b20390f7f9c8ba95908cfd94909"
+      "sha256": "aaeed71c912e9341a4addaa597179ed05dca472a78f690d5972b7119c5f68e1e"
     },
     {
       "path": "harness/tasks/TASK-MM-032.json",
@@ -1632,15 +1632,15 @@
     },
     {
       "path": "harness/tasks/TASK-MM-042.json",
-      "sha256": "7fc5636d94157639eb27edd8269dbe6a9b3f0c385d6450bfe3acb9bf46eb82be"
+      "sha256": "5d5553d3d5e2ddf05f0b9fffc3279b40d12d03c50778f9af6777a82bf15d4587"
     },
     {
       "path": "harness/tasks/TASK-MM-043.json",
-      "sha256": "7c58db34aff8e64db68728e303f01e78140292b70a848d1f4bc7a578918dc788"
+      "sha256": "3780ef409743629041f4c7a7b10da5231bb846e699127a515c2ed610ad54debb"
     },
     {
       "path": "harness/tasks/TASK-MM-044.json",
-      "sha256": "c6ebbce48e78847931987ec302d48f6ad107de7e830e4e030685338d8c718df0"
+      "sha256": "e87cbf46e758b7e37b8fb04148eec3e307d1173cbc05ec53a6266dff5089ba86"
     },
     {
       "path": "harness/tasks/TASK-MM-045.json",
@@ -1652,11 +1652,11 @@
     },
     {
       "path": "harness/tasks/TASK-MM-047.json",
-      "sha256": "2ef7ae01b0a5e38b085df784bf11c0e38a4e6d8e6b0856f90f915ff89ab570b8"
+      "sha256": "5f570425e4db357211ae7d016f689a5c7d4a7c10a53a4e1a0e2a01f2ae8fca2b"
     },
     {
       "path": "harness/tasks/TASK-MM-048.json",
-      "sha256": "d081ef963eeb291639f445cbe65c4dfce2ea4e167b8b5808e380c261edaa4cbf"
+      "sha256": "f137ecb5d3c4ea786455273f7f59fc4a261e25688bfed9c231415a98f632dfdc"
     },
     {
       "path": "harness/tasks/TASK-MM-049.json",
@@ -1720,35 +1720,35 @@
     },
     {
       "path": "harness/tasks/TASK-SD-001.json",
-      "sha256": "3a5904507e26e5e045693714225590a034dae770ae67ab5069728bd42e4ef2d9"
+      "sha256": "5d7184e28bd8a0ba0d494e29101aa2caa363a7f4c180caeba2de11ad4b1b8f1c"
     },
     {
       "path": "harness/tasks/TASK-SD-002.json",
-      "sha256": "257727c296c768613cf24343408b3a3926874eb289c0ff0228c245255958f146"
+      "sha256": "8d3e06dce55a7876e9d704b102778ff15c7ff208c9390824865890482b3d7967"
     },
     {
       "path": "harness/tasks/TASK-SD-003.json",
-      "sha256": "40d40f3ef091d208cd543f610d68fa8d094dab49e94d045c7eee5db6559d9baf"
+      "sha256": "b362292a97f4da6148bd8e5079e79b373cf87514c3a5a2ce14bf15ee4cc1907c"
     },
     {
       "path": "harness/tasks/TASK-SD-004.json",
-      "sha256": "f456205a5cc75f53de1cdbcfa053e5247e9fdc7b84385e41d415b91837fe43b7"
+      "sha256": "6b603a3af255a2f097c27636f080f0bf343b0501b9b65082b97ef342f34b8bf7"
     },
     {
       "path": "harness/tasks/TASK-SD-005.json",
-      "sha256": "b3432483678e1e8161d1f8184e070063dca6b833d395b5aabcc0ab2d2a8395ac"
+      "sha256": "17b9a3e2401add26c2068a996fbad3caeacbe5e10220d90d43527d6af3befbf3"
     },
     {
       "path": "harness/tasks/TASK-SD-006.json",
-      "sha256": "404def77ea9661f9a71beeb4afd21b794d3325534d81b0d289b77af117fc6aeb"
+      "sha256": "2dc7a245acc2001dd82dac7260a11b0565987e9de47b21a2a433119cc6b16b19"
     },
     {
       "path": "harness/tasks/TASK-SD-007.json",
-      "sha256": "c1c985e2d2001438bdfbb03f93af47566674eba6bd6a525958bcbe57ab7fbcad"
+      "sha256": "accfd06769dfe6714e62790531ab3ade93757063f2d8860dc66d48f90f7a877b"
     },
     {
       "path": "harness/tasks/TASK-SD-008.json",
-      "sha256": "68044fb800cdb82250c778514d1e5b090083b77719d06b9139cbe4e4c773e30c"
+      "sha256": "40cd0ca9b32fdc4e335575ef170399ea8a2bc425fac7e56917a89ea0d7c56f9b"
     },
     {
       "path": "harness/tasks/TASK-SD-009.json",
@@ -1760,11 +1760,11 @@
     },
     {
       "path": "harness/tasks/TASK-SD-011.json",
-      "sha256": "8413198ee4d5da67886a2cdf449f9c3779dc7271ba2491a85db6475ea7e8ce4e"
+      "sha256": "140bea2dcb82a5f9b43c137276317d02f16ae28dbe853533d060bc26b1829f3c"
     },
     {
       "path": "harness/tasks/TASK-SD-012.json",
-      "sha256": "ae7de2f9a22862d6fc2fca564474ec80f48c839023c24cca14ae236dd7e7dcb3"
+      "sha256": "51978666169466e75cf0f6f01b0423bbbdc0919f412dd535f0133d30ecb7a0e0"
     },
     {
       "path": "harness/tasks/TASK-SD-013.json",
@@ -1856,35 +1856,35 @@
     },
     {
       "path": "harness/tasks/TASK-SD-035.json",
-      "sha256": "9893ea5dc39675443255ba38bfb87ae33ecf1447feb4a204c16089344bc5f3ce"
+      "sha256": "e3d9832fdf615f81534a75215cd57d8ee305cf3a4c1341e1efe1784b3d69d9d7"
     },
     {
       "path": "harness/tasks/TASK-SD-036.json",
-      "sha256": "0bed0cd3490ceaa7d0de8c102bda842e8726c780e14066f892954fa79e3dbcc0"
+      "sha256": "80acb1b92a1fc2990bc8ff90f536a8c473e3504ea673c9c8517badac2ae2b1e0"
     },
     {
       "path": "harness/tasks/TASK-SD-037.json",
-      "sha256": "396aa793d9dc02714cdf85ab21343d5bdddfb63f948007916c208b1f8e60d1ee"
+      "sha256": "ff551268b03a5f9b729244b1762239ffcafafaa974f2f8c33655e4edc67ea106"
     },
     {
       "path": "harness/tasks/TASK-SD-038.json",
-      "sha256": "41239d1f72a253c01a44d54023619a22d04996bf89b125336c27d02a3db0efd2"
+      "sha256": "00d2992c3b39e48895b78dce00d78b41663fd47096e9e056f550aa91b31f8451"
     },
     {
       "path": "harness/tasks/TASK-SD-039.json",
-      "sha256": "6ce0617c7542dc0b01b30f4bcfb3df812330f4684661e06610ab53bee0b6d42e"
+      "sha256": "a06ee2b6bec394d912bfb0b4ccd1a11dee4cb6ded3fc8ef36455187badfd5aff"
     },
     {
       "path": "harness/tasks/TASK-SD-040.json",
-      "sha256": "fe153e69ffe53efc211ab7bdbbad9a43ecbdc84a2b5db0a55a05c284ce9b77f2"
+      "sha256": "8802e5698ebc9e28bfd36c1fe04c1f178ddd5613255f9ebe28f985ecabde5ed2"
     },
     {
       "path": "harness/tasks/TASK-SD-041.json",
-      "sha256": "a788b82c2a247de449839c2caaf70aa1e25980f41595d5c6c99966b042345f19"
+      "sha256": "04e3190a18d9eb3bf831199df2bb4b2804d052593b8ad76edd9549db51caa373"
     },
     {
       "path": "harness/tasks/TASK-SD-042.json",
-      "sha256": "b017466dd91e36296859fa174bd145b08edfc3fa2628f477b21dac2ab517f0e9"
+      "sha256": "916a07b77cee46759a4fc9e54e1a4a850063bc02e1d1578d42519f6125e4f7ca"
     },
     {
       "path": "harness/tasks/TASK-SD-043.json",
@@ -1960,19 +1960,19 @@
     },
     {
       "path": "harness/tasks/TASK-SD-061.json",
-      "sha256": "e3e1bc33f2b47322a64976870d4e172650f97efa68f53c14bfdea70d42cc9e74"
+      "sha256": "286ba8e9f04b56616f39640495852bc7a2b295d8ac1ca5523e1d0b9a25b1b07f"
     },
     {
       "path": "harness/tasks/TASK-SD-062.json",
-      "sha256": "f7ad066130daf5481785ee3149c3f0c58ec19aa180a01b3cda4f8c94b307ec3b"
+      "sha256": "b4ed73ea85012928b9a924be16284b8d76728a2cf2781bd3a46921f34cfcc30b"
     },
     {
       "path": "harness/tasks/TASK-SD-063.json",
-      "sha256": "e22c3701500216ea11b4030ae5686024c8d6db756acbaa31c07b81e11a545fa4"
+      "sha256": "f405ec8474d8b0ddf9974ea72ccd7e21cafb8f617caf1356f2e21ca300615cf5"
     },
     {
       "path": "harness/tasks/TASK-SD-064.json",
-      "sha256": "e9f41ff0039e14dffd5690b4d92f3d87fd207784c794888b34a75072bb163e74"
+      "sha256": "5b0ab09fd3b6d3e4d79a1e092444568039b404185f1240b93481af487062d61f"
     },
     {
       "path": "harness/tasks/TASK-SD-065.json",
@@ -2016,7 +2016,7 @@
     },
     {
       "path": "scripts/validate-harness.ps1",
-      "sha256": "a978932ac81595d887d95c3bf68e8e0742472973280d0336973018d7034658a0"
+      "sha256": "29f971180030b74a58e2f15865814289969e5b40e50aec962a956b4d86dbf476"
     },
     {
       "path": "src/.gitkeep",
@@ -2312,23 +2312,23 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-001.json",
-      "sha256": "0b6d35c05ce232733c1ced45d0ce1f35f5c2cfab64e16b523f11ed385381359b"
+      "sha256": "a9442d51c80b2487abb48fd866c98971359a2e1035a80b8feec2822e1678215e"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-002.json",
-      "sha256": "9983666d1d2a0ff308acc8e0446997d968d5535be5f5daf0feb8f3c60a13e974"
+      "sha256": "2d3f68fc8293303a36399133f82aabf87de9076d931880aa08119ebef66dc8d0"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-003.json",
-      "sha256": "ea706f97b5497b6af4cc01f3d0f34e091bb5a8f191501e1fa73ea3df5375db1f"
+      "sha256": "8eedb370b5065c0a257e6a8d80d56e9eae8c4c8fbf5d20b39864ca12e09c65c5"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-004.json",
-      "sha256": "4074fcc7f83986a43aa5dd70816dc354c285d00550dba2ba9088249711776569"
+      "sha256": "cc2b3cd959ed58418f8b2f0b0c1c43c5cf137982409b4c79c45ffa2c58df7291"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-005.json",
-      "sha256": "5b6bf2ecef1f09786dd3c7e70efd022735a380d78e8af9d76e712b1874fdd504"
+      "sha256": "a8742515c331370dc2cd0838eb5ab6649ef6b974bf70981a622cf5ad4ace56e9"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-006.json",
@@ -2336,11 +2336,11 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-007.json",
-      "sha256": "5ad85e2ce1336138def4ce8ee963dfd9ded02195573e8bcc8fc44f16d145ac25"
+      "sha256": "87daac8973227956d30c8d62fd52c240a6ec97d0110f8d518e02c75622b7e720"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-008.json",
-      "sha256": "bce2e801be0d5d199a4f866a74f2a1b343e84b0e3886e61b6fa5a873345cc141"
+      "sha256": "e5ef9abc0b8ec6ebe9ce0c1c0614e4a25482a8bc6078b008cc0678961db33fc4"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-009.json",
@@ -2352,7 +2352,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-011.json",
-      "sha256": "1f37b69d417b2bd9fe972318440317734ae72ded0d501bd671451bd627a53d69"
+      "sha256": "efa16807ee1f9b5ea20e699bbc703faace2388be289a3ca92c275b04a109ee64"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-012.json",
@@ -2372,15 +2372,15 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-016.json",
-      "sha256": "f0e0c07495994790ddae3d79c676cba7c51b6c51f4f5ccf9ca9b92704486a2bb"
+      "sha256": "f96d6f2f5e2c85b117a290ede502dbdfdd46f4bba99a2409ca2ed7727715ae1a"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-017.json",
-      "sha256": "bb47cc5a3f7797a810032d59da2dc9d9672c491298ce6e0e8da4ad850b73c48d"
+      "sha256": "f582d65c98a224cd32780bec099a76c850d686d6a8bab62ef3ab9f04dd17fe1f"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-018.json",
-      "sha256": "a4dfba25c2e9d929077427f4f6659689d9d205b771ddf0f714d929e8a926edfd"
+      "sha256": "259b061f946ac6d7659875036a256376468a4c6f8ccd1c3fca377a7a78a961dc"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-019.json",
@@ -2400,15 +2400,15 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-023.json",
-      "sha256": "2abcba985f89492c674f36ee1b0224cf7142c990195d0d6b1492b932f8f8b79f"
+      "sha256": "13571026d29cba6e912c2d6b1d0675e521d3ab639350cac9626b0bc929aa415e"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-024.json",
-      "sha256": "b27adc0df0a49323ec866735121ab762d584ac77c0b0e39142a8025672efc8c9"
+      "sha256": "df6c5b49db7c8eda275d48ffc1e3a28023b1d987a6c7b08e5079fb42aa499d51"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-025.json",
-      "sha256": "4c0f03e3dffbb054e3fe246e54d4b0ccaf75d59057210dfb2ef21f1f945d911e"
+      "sha256": "4d022fc221da19ab722d9a96835ba87cc746f5db8474ec7aed69b0c9d77456a9"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-026.json",
@@ -2424,7 +2424,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-029.json",
-      "sha256": "04ab91b31321e2b2c53f8df26f681f272136413e8c90447fc8d8f15dd6aca4dd"
+      "sha256": "40b73b840c099d9a435129162df0870ab34f4f2c37ec7570c159001f9c4bd8ff"
     },
     {
       "path": "tester/src/.gitkeep",

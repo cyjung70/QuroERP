@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-024",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "회사 시간대와 업무 일자 시계 (IBusinessClock), 화면 시각 표시",
   "module": "CORE",
   "layer": [

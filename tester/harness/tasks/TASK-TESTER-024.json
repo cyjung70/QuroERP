@@ -1,7 +1,7 @@
 {
   "id": "TASK-TESTER-024",
   "project": "tester",
-  "release": "1.0",
+  "release": "1.1",
   "title": "MM 발주 상태 흐름 테스트: 작성중·승인·승인 후 수정(개정)·마감·취소, 줄 할인, 상태별 입고 차단",
   "module": "MM",
   "layer": [

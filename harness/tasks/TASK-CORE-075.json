@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-075",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "매출 송장 API: 선청구 줄 Location·Lot, 구성품 표시",
   "module": "CORE",
   "layer": [

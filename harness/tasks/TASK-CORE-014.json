@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-014",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "지역화 기반: 국가 프로필, 언어 마스터, 통화·자릿수 설정, 금액 반올림",
   "module": "CORE",
   "layer": [

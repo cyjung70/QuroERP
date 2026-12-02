@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-046",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "사업장 마스터와 `business_place_id`, 회사 화면 사업장 영역",
   "module": "CORE",
   "layer": [

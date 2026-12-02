@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-016",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "내부 토큰 만료 30분과 Web 재발급",
   "module": "CORE",
   "layer": [

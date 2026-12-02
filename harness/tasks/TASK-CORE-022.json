@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-022",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "창고 선택 목록 API",
   "module": "CORE",
   "layer": [

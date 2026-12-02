@@ -1,7 +1,7 @@
 {
   "id": "TASK-SD-040",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "Credit Memo 적용 (입금) 화면 (SM)",
   "module": "SD",
   "layer": [

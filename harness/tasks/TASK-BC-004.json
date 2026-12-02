@@ -1,7 +1,7 @@
 {
   "id": "TASK-BC-004",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "비밀번호 변경 화면 (S)",
   "module": "BC",
   "layer": [

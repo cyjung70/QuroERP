@@ -1,7 +1,7 @@
 {
   "id": "TASK-TESTER-003",
   "project": "tester",
-  "release": "1.0",
+  "release": "1.1",
   "title": "MM 입고 삭제의 마이너스 재고 모드별 결과와 이동평균원가 테스트",
   "module": "MM",
   "layer": [

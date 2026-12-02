@@ -1,7 +1,7 @@
 {
   "id": "TASK-BC-006",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "내 정보 변경 화면 (S)",
   "module": "BC",
   "layer": [

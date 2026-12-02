@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-028",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "재고 서비스: 이동 유형 `PV`(송장 단가 차이)·`VR`(공급자 반품)",
   "module": "CORE",
   "layer": [

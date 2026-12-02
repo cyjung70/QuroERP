@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-049",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "필드 정책 파일럿: 고객·공급자 마스터 → 구매 요청",
   "module": "CORE",
   "layer": [

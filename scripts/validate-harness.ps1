@@ -112,15 +112,13 @@ foreach ($set in $taskSets) {
     $t = Get-Content $_.FullName -Raw -Encoding utf8 | ConvertFrom-Json
     foreach ($f in $set.Fields) { if (-not ($t.PSObject.Properties.Name -contains $f)) { Fail "$($_.Name): 필드 없음 $f" } }
     if ($t.project -ne $set.Project) { Fail "$($_.Name): project는 $($set.Project)여야 한다" }
-    if ($t.release -notin '1.0', '1.1') { Fail "$($_.Name): release는 1.0 또는 1.1이어야 한다" }
+    if ($t.release -ne '1.1') { Fail "$($_.Name): release는 1.1이어야 한다" }
     foreach ($s in $t.($set.Docs)) { if (-not (Test-Path (Join-Path $Root $s))) { Fail "$($_.Name): 문서 없음 $s" } }
     foreach ($s in $t.skills) { if (-not (Test-Path (Join-Path $Root ".agents/skills/$s/SKILL.md"))) { Fail "$($_.Name): 스킬 없음 $s" } }
     $taskIds[$t.id] = $t
   }
 }
 foreach ($t in $taskIds.Values) { foreach ($d in $t.dependsOn) { if (-not $taskIds.ContainsKey($d)) { Fail "$($t.id): dependsOn 대상 없음 $d" } } }
-# 1.0 태스크는 1.1 태스크에 기대지 않는다 (1.1은 1.0 흐름 뒤). 이미 끝난 태스크끼리는 검사하지 않는다
-foreach ($t in $taskIds.Values) { if ($t.release -eq '1.0' -and $t.status -ne 'done') { foreach ($d in $t.dependsOn) { if ($taskIds[$d].release -eq '1.1' -and $taskIds[$d].status -ne 'done') { Fail "$($t.id): 1.0 태스크가 끝나지 않은 1.1 태스크에 기댄다 $d" } } } }
 
 if ($errors.Count) { $errors | ForEach-Object { Write-Host "❌ $_" }; Write-Host "오류 $($errors.Count)건"; exit 1 }
 Write-Host '✅ Harness 검증 통과'

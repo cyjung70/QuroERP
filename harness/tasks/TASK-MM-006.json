@@ -1,7 +1,7 @@
 {
   "id": "TASK-MM-006",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "발주 화면 (SM)",
   "module": "MM",
   "layer": [

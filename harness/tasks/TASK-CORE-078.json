@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-078",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "입력 칸 배치: 체크박스 가운데, 날짜 달력 버튼을 상자 옆에",
   "module": "CORE",
   "layer": [

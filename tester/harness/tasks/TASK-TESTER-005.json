@@ -1,7 +1,7 @@
 {
   "id": "TASK-TESTER-005",
   "project": "tester",
-  "release": "1.0",
+  "release": "1.1",
   "title": "SD 지역화 테스트: 미국 Sales Tax, 한국 VAT·세금계산서, 외화 송장·입금",
   "module": "SD",
   "layer": [

@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-054",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "S 화면 틀을 QuroDataSet·Quro.UI 입력 컨트롤로 전환 (샘플 S)",
   "module": "CORE",
   "layer": [

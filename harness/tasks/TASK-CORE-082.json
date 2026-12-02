@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-082",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "문서 수정의 취소 이동 일자를 원 이동 일자로 (MM-BR-601): 끝난 재고 문서",
   "module": "CORE",
   "layer": [

@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-050",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "S 화면 1건 조회 응답에 감사 필드 4개, 감사 정보 영역 채우기",
   "module": "CORE",
   "layer": [

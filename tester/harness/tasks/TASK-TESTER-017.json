@@ -1,7 +1,7 @@
 {
   "id": "TASK-TESTER-017",
   "project": "tester",
-  "release": "1.0",
+  "release": "1.1",
   "title": "SD 출력 문서 PDF 내용 테스트(송장 번호·줄·합계, 세트 구성품 목록)와 HTTPS 이동·HSTS 검사",
   "module": "SD",
   "layer": [

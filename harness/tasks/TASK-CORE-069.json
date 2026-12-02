@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-069",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "품목 유형 Kit·Set 분리",
   "module": "CORE",
   "layer": [

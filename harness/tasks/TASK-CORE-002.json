@@ -1,7 +1,7 @@
 {
   "id": "TASK-CORE-002",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "DB 마이그레이션 기반과 공통 테이블",
   "module": "CORE",
   "layer": [

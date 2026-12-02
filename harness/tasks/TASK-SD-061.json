@@ -1,7 +1,7 @@
 {
   "id": "TASK-SD-061",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "Sales Tax 리포트 (US) 리포트 조회·PDF·화면",
   "module": "SD",
   "layer": [

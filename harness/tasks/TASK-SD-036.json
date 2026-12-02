@@ -1,7 +1,7 @@
 {
   "id": "TASK-SD-036",
   "project": "core",
-  "release": "1.0",
+  "release": "1.1",
   "title": "입금 처리 화면 (SM)",
   "module": "SD",
   "layer": [
