@@ -192,7 +192,7 @@
     },
     {
       "path": "docs/business-rules/BC/localization.md",
-      "sha256": "ce1a3e8fe580420e2dde5c5e02d7d457aba470f6c572800efc2399f6871d4b3d"
+      "sha256": "d74e2c06888b6b9620ed52bf970582708e58a31107963d8d3940493007f3f850"
     },
     {
       "path": "docs/business-rules/BC/menu-role.md",
@@ -208,7 +208,7 @@
     },
     {
       "path": "docs/business-rules/BC/tax.md",
-      "sha256": "e074df6349c06e5f6d0de5bfa75a9105c9483e13b7325640d7260cdd52ed87b0"
+      "sha256": "7cd7e62d44d116cdd346bf44510eca6abccf757746bcff328a3abf123b68117d"
     },
     {
       "path": "docs/business-rules/BC/user.md",
@@ -488,7 +488,7 @@
     },
     {
       "path": "docs/specifications/BC/tax-code.md",
-      "sha256": "3b0a872d087aa03766182c0dc7a65532790761b6e688db2236f4896855e35fc0"
+      "sha256": "3d07d74ddc9c47e5b91b6bb3f26de67c4356a8e7636bb4f2385c80511b53d9c9"
     },
     {
       "path": "docs/specifications/BC/user-profile.md",
@@ -2100,11 +2100,11 @@
     },
     {
       "path": "tester/docs/architecture.md",
-      "sha256": "b95921e35bc73a984694b49020b86e0720e85efe9da5787d6f29df7dac60bcdf"
+      "sha256": "d61abf945904e7e60beb4c6cc564455356c88b0f3c3611f3ccef4abcc5338897"
     },
     {
       "path": "tester/docs/INDEX.md",
-      "sha256": "987f3842458f45a302c084b24de6746197565516ff2ffac6659fac66df30420d"
+      "sha256": "f65086b4f95ffa05085b76a61d645fd4f24ee0d27ccb3bf2db6776d944c55557"
     },
     {
       "path": "tester/docs/qa/defects.md",
@@ -2176,7 +2176,7 @@
     },
     {
       "path": "tester/docs/scenarios/migration/MG-TS-003.md",
-      "sha256": "283fea06dbe255cd51fe10fa19781bc352ae1f802aadbe9f46fb93e96cd6b542"
+      "sha256": "e83db209cfa18dbfab273a5b478bdb3817976cbda653f76c9e9b63a999c3165d"
     },
     {
       "path": "tester/docs/scenarios/migration/MG-TS-004.md",
