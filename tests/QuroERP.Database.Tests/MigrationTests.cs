@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using DbUp.Engine.Output;
 using FluentAssertions;
 using Npgsql;
@@ -34,7 +33,7 @@ public partial class MigrationTests(MigratedSchemaFixture db)
             """, ("journal", DatabaseMigrator.JournalTable));
 
         // database-tables.md is the target schema: tables only in the document are created by later tasks (database.md)
-        tables.Except(DocumentedTables()).Should().BeEmpty("tables created by migrations must be in database-tables.md");
+        tables.Except(TableDocs.Default.Tables).Should().BeEmpty("tables created by migrations must be in database-tables.md");
     }
 
     [DatabaseFact, Trait("Id", "DB-IT-04")]
@@ -171,15 +170,6 @@ public partial class MigrationTests(MigratedSchemaFixture db)
             "MC 40 Closed / 마감", "CN 50 Cancelled / 취소");
     }
 
-    /// <summary>database-tables.md의 "목록"과 "새 테이블" 표에 있는 테이블 이름.</summary>
-    private static IEnumerable<string> DocumentedTables()
-    {
-        var doc = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "architecture", "database-tables.md"));
-        var listed = ListedTable().Matches(doc).Select(m => m.Groups[1].Value);
-        var added = NewTableRow().Matches(doc).Select(m => m.Groups[1].Value);
-        return listed.Concat(added).Distinct();
-    }
-
     private List<T> Query<T>(string sql, params (string Name, object Value)[] parameters)
     {
         using var connection = db.Open();
@@ -197,20 +187,4 @@ public partial class MigrationTests(MigratedSchemaFixture db)
         }
         return rows;
     }
-
-    private static string RepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "QuroErp.slnx")))
-        {
-            dir = dir.Parent;
-        }
-        return dir?.FullName ?? throw new InvalidOperationException("QuroErp.slnx를 찾지 못했다.");
-    }
-
-    [GeneratedRegex(@"^- \[`(\w+)`\]", RegexOptions.Multiline)]
-    private static partial Regex ListedTable();
-
-    [GeneratedRegex(@"^\| `(\w+)` \| [^|]+ \| (?:BC|SD|MM) \|", RegexOptions.Multiline)]
-    private static partial Regex NewTableRow();
 }
