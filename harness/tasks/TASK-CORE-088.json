@@ -1,0 +1,35 @@
+{
+  "id": "TASK-CORE-088",
+  "project": "core",
+  "release": "1.1",
+  "title": "다중 회사 3: 저장소 공통 회사 필터와 회사 조건 누락 검사",
+  "module": "CORE",
+  "layer": [
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/database.md",
+    "docs/architecture/security.md",
+    "docs/architecture/layers.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-087"
+  ],
+  "acceptance": [
+    "Application 서비스가 `ICompanyContext.CompanyId`를 저장소 메서드에 넘기는 공통 방식을 정한다 (저장소는 Singleton이라 생성자로 받지 않는다). 공통 도우미가 `@CompanyId` 파라미터를 붙인다",
+    "회사별 테이블의 SELECT·UPDATE·DELETE에 `company_id = @CompanyId`, INSERT에 `company_id` 값을 넣는 규칙을 `quro-dapper` 기준으로 공통 부분(기반 클래스·도우미)에 둔다. id 1건 조회도 회사 조건을 둔다 — 다른 회사 id는 \"없음\"",
+    "검사 테스트: Infrastructure의 SQL 상수를 읽어 회사별 테이블(database-tables 정의)을 쓰는 문이 `company_id` 조건·값을 갖는지 본다. 아직 회사 반영 전인 저장소는 허용 목록에 두고, 회사 반영 태스크가 목록에서 뺀다 (목록이 비면 TASK-CORE-102가 허용 목록을 지운다)",
+    "참조 검사 도우미: 요청의 참조 id(품목·거래처·창고 등)를 회사 조건으로 확인한다. 다른 회사 id는 그 참조의 \"없음\" 오류",
+    "테스트: 두 회사 데이터로 도우미가 다른 회사 행을 읽지도 바꾸지도 않는다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

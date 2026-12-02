@@ -1,0 +1,42 @@
+{
+  "id": "TASK-CORE-092",
+  "project": "core",
+  "release": "1.1",
+  "title": "회사 반영 (BC 인증·사용자): 로그인 회사 코드, 회사별 사용자·비밀번호·자동 로그인",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Application",
+    "Infrastructure",
+    "Blazor"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/BC/login.md",
+    "docs/specifications/BC/user.md",
+    "docs/architecture/login.md",
+    "docs/business-rules/BC/auth.md",
+    "docs/business-rules/BC/user.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-blazor",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-088",
+    "TASK-CORE-090"
+  ],
+  "acceptance": [
+    "끝난 TASK-BC-001~008(로그인, 비밀번호 변경, 내 정보, 사용자 관리)을 회사별로 바꾼다. 사용자 ID UNIQUE `(company_id, user_id)` (BC-BR-121)",
+    "로그인 API·화면: 회사 코드 칸(필수, 대문자로 찾음), 아이디 저장은 회사 코드도 저장, 없는 회사 코드·다른 회사 사용자는 401 AUTH-002 (BC-BR-017). 메인 화면에 로그인한 회사 이름",
+    "자동 로그인 토큰·로그인 이력·비밀번호 이력·잠금이 회사별 사용자 기준이다. 사용자 관리 목록·수정·잠금 해제는 로그인한 회사 사용자만",
+    "저장소를 TASK-CORE-088 허용 목록에서 뺀다. 명세 테스트 시나리오와 기존 bUnit·API 테스트가 통과한다 (로그인 요청에 회사 코드 추가)",
+    "테스트: 두 회사에 같은 사용자 ID, 다른 회사 사용자로 로그인 불가, 다른 회사 사용자 id로 사용자 관리 API 404"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

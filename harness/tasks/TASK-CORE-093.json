@@ -1,0 +1,39 @@
+{
+  "id": "TASK-CORE-093",
+  "project": "core",
+  "release": "1.1",
+  "title": "회사 반영 (BC 메뉴·역할·코드): 회사 메뉴, 역할별 메뉴 권한, 코드·Major 코드 관리",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/BC/company-menu.md",
+    "docs/specifications/BC/role-menu.md",
+    "docs/specifications/BC/code.md",
+    "docs/specifications/BC/code-major.md",
+    "docs/architecture/security.md",
+    "docs/architecture/codes.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-091"
+  ],
+  "acceptance": [
+    "끝난 TASK-BC-009~012·015·016·045·046의 저장소·서비스를 회사별로 바꾼다. 메뉴 코드·역할 코드·Major 코드 UNIQUE `(company_id, 코드)` (BC-BR-201)",
+    "화면 경로 정책(BC-BR-214)과 `IScreenAccess`가 로그인한 회사의 역할·메뉴 배정으로 판정한다. 메뉴 트리·셸 모듈 메뉴도 로그인한 회사 메뉴다",
+    "저장소를 TASK-CORE-088 허용 목록에서 뺀다. 명세 테스트 시나리오와 기존 테스트가 통과한다",
+    "테스트: 한 회사의 메뉴·역할 변경이 다른 회사 권한 판정에 영향이 없다. 다른 회사 id는 404"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
