@@ -10,13 +10,15 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Mm.Vendors;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.Vendors;
 
 /// <summary>The vendor master screen (MM-UC-001).</summary>
 public sealed class VendorService(
     IVendorRepository vendors, ILocalizationRepository localization, ITaxCodeRepository taxCodes, ICodeValidator codes,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The vendor does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -129,7 +131,7 @@ public sealed class VendorService(
     }
 
     private async Task<string> CountryAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await localization.FindCompanyAsync(transaction, cancellationToken))?.CountryCode ?? CountryProfiles.Us;
+        (await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken))?.CountryCode ?? CountryProfiles.Us;
 
     // BC-BR-415: a currency in use, empty for the base currency. BC-BR-523: a tax code in use, empty for the country default
     private async Task<VendorFields> ResolveCurrencyAndTaxCodeAsync(
@@ -140,7 +142,7 @@ public sealed class VendorService(
         {
             throw new DomainException(Vendor.CurrencyCode, currency);
         }
-        var all = await taxCodes.FindAllAsync(forUpdate: false, transaction, cancellationToken);
+        var all = await taxCodes.FindAllAsync(forUpdate: false, companyContext.CompanyId, transaction, cancellationToken);
         if (fields.TaxCodeId is { } taxCodeId)
         {
             return all.Any(t => t.Id == taxCodeId && t.UseYn) ? fields : throw new DomainException(Vendor.TaxCodeCode, taxCodeId);

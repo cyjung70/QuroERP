@@ -37,13 +37,13 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
     private static readonly CancellationToken None = CancellationToken.None;
 
     private SalesOrderService Service => new(
-        db.Get<ISalesOrderRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
+        db.Get<ISalesOrderRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(),
         new ExchangeRateService(
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
-            db.Get<IUnitOfWorkFactory>()),
+            db.Get<IUnitOfWorkFactory>(), db.Company),
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
-        db.Get<IUnitOfWorkFactory>());
+        db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "SD-UC-002-T01"), Trait("Id", "SD-UT-006"), Trait("Id", "SD-UT-405"), Trait("Id", "SD-UT-401")]
     public async Task Create_NumbersTheOrder_FillsCustomerDefaults_AndServerAmounts()

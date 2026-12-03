@@ -21,8 +21,8 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
         await uow.Transaction.Connection!.ExecuteAsync(
             "UPDATE sys_decimal_setting SET updated_at = '2099-01-01T00:00:00Z' WHERE module = 'SD'", transaction: uow.Transaction);
 
-        var version = await repository.GetVersionAsync(forUpdate: false, uow.Transaction, None);
-        var locked = await repository.GetVersionAsync(forUpdate: true, uow.Transaction, None);
+        var version = await repository.GetVersionAsync(forUpdate: false, db.Company.CompanyId, uow.Transaction, None);
+        var locked = await repository.GetVersionAsync(forUpdate: true, db.Company.CompanyId, uow.Transaction, None);
 
         version.Should().Be(new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero));
         locked.Should().Be(version);
@@ -33,22 +33,23 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<ILocalizationSettingRepository>();
-        var before = await repository.FindDocumentCurrenciesAsync("MM", uow.Transaction, None);
+        var before = await repository.FindDocumentCurrenciesAsync("MM", false, db.Company.CompanyId, uow.Transaction, None);
         // The KRW order has no lines, so it does not count
         await uow.Transaction.Connection!.ExecuteAsync(
             """
             WITH po AS (
-                INSERT INTO mm_purchase_order (po_no, currency_code, exchange_rate, business_place_id, created_by, updated_by)
-                VALUES ('PO-IT', 'USD', 1, (SELECT id FROM bc_business_place WHERE is_default), 's', 's') RETURNING id)
-            INSERT INTO mm_purchase_order_line (purchase_order_id, seq, tax_code_id, created_by, updated_by)
-            SELECT id, 1, (SELECT id FROM bc_tax_code WHERE tax_code = 'NONE'), 's', 's' FROM po;
-            INSERT INTO mm_purchase_order (po_no, currency_code, exchange_rate, business_place_id, created_by, updated_by)
-            VALUES ('PO-IT2', 'KRW', 1, (SELECT id FROM bc_business_place WHERE is_default), 's', 's');
+                INSERT INTO mm_purchase_order (company_id, po_no, currency_code, exchange_rate, business_place_id, created_by, updated_by)
+                VALUES (@Company, 'PO-IT', 'USD', 1, (SELECT id FROM bc_business_place WHERE is_default), 's', 's') RETURNING id)
+            INSERT INTO mm_purchase_order_line (company_id, purchase_order_id, seq, tax_code_id, created_by, updated_by)
+            SELECT @Company, id, 1, (SELECT id FROM bc_tax_code WHERE tax_code = 'NONE'), 's', 's' FROM po;
+            INSERT INTO mm_purchase_order (company_id, po_no, currency_code, exchange_rate, business_place_id, created_by, updated_by)
+            VALUES (@Company, 'PO-IT2', 'KRW', 1, (SELECT id FROM bc_business_place WHERE is_default), 's', 's');
             """,
-            transaction: uow.Transaction);
+            new { Company = db.Company.CompanyId },
+            uow.Transaction);
 
-        var mm = await repository.FindDocumentCurrenciesAsync("MM", uow.Transaction, None);
-        var sd = await repository.FindDocumentCurrenciesAsync("SD", uow.Transaction, None);
+        var mm = await repository.FindDocumentCurrenciesAsync("MM", false, db.Company.CompanyId, uow.Transaction, None);
+        var sd = await repository.FindDocumentCurrenciesAsync("SD", false, db.Company.CompanyId, uow.Transaction, None);
 
         before.Should().BeEmpty();
         mm.Should().Equal("USD");
@@ -64,16 +65,17 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
         await uow.Transaction.Connection!.ExecuteAsync(
             """
             WITH so AS (
-                INSERT INTO sd_sales_order (so_no, currency_code, exchange_rate, business_place_id, created_by, updated_by)
-                VALUES ('SO-IT', 'KRW', 1, (SELECT id FROM bc_business_place WHERE is_default), 's', 's') RETURNING id)
-            INSERT INTO sd_sales_order_line (sales_order_id, seq, tax_code_id, created_by, updated_by)
-            SELECT id, 1, (SELECT id FROM bc_tax_code WHERE tax_code = 'NONE'), 's', 's' FROM so;
-            INSERT INTO sd_sales_order (so_no, currency_code, exchange_rate, business_place_id, created_by, updated_by)
-            VALUES ('SO-IT2', 'USD', 1, (SELECT id FROM bc_business_place WHERE is_default), 's', 's');
+                INSERT INTO sd_sales_order (company_id, so_no, currency_code, exchange_rate, business_place_id, created_by, updated_by)
+                VALUES (@Company, 'SO-IT', 'KRW', 1, (SELECT id FROM bc_business_place WHERE is_default), 's', 's') RETURNING id)
+            INSERT INTO sd_sales_order_line (company_id, sales_order_id, seq, tax_code_id, created_by, updated_by)
+            SELECT @Company, id, 1, (SELECT id FROM bc_tax_code WHERE tax_code = 'NONE'), 's', 's' FROM so;
+            INSERT INTO sd_sales_order (company_id, so_no, currency_code, exchange_rate, business_place_id, created_by, updated_by)
+            VALUES (@Company, 'SO-IT2', 'USD', 1, (SELECT id FROM bc_business_place WHERE is_default), 's', 's');
             """,
-            transaction: uow.Transaction);
+            new { Company = db.Company.CompanyId },
+            uow.Transaction);
 
-        var sd = await repository.FindDocumentCurrenciesAsync("SD", uow.Transaction, None);
+        var sd = await repository.FindDocumentCurrenciesAsync("SD", false, db.Company.CompanyId, uow.Transaction, None);
 
         sd.Should().Equal("KRW");
     }
@@ -91,16 +93,17 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
             """
             UPDATE sys_language SET updated_at = 'epoch', updated_by = 'old';
             UPDATE bc_country_decimal SET updated_at = 'epoch', updated_by = 'old';
-            UPDATE sys_decimal_setting SET updated_at = 'epoch', updated_by = 'old';
             INSERT INTO bc_company (id, company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-            VALUES (1, 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 's', 'old');
+            VALUES (@Company, 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 's', 'old');
+            UPDATE sys_decimal_setting SET company_id = @Company, updated_at = 'epoch', updated_by = 'old';
             """,
-            transaction: uow.Transaction);
+            new { Company = db.Company.CompanyId },
+            uow.Transaction);
 
         await repository.UpdateLanguagesAsync([new("en", true), new("sw", true)], "admin", uow.Transaction, None);
         await repository.UpdateCountryDecimalsAsync([new("US", "SD", 2), new("KR", "SD", 1)], "admin", uow.Transaction, None);
-        await repository.UpdateDecimalSettingsAsync([new("MM", 2, "HALF_UP"), new("SD", 0, "DOWN")], "admin", uow.Transaction, None);
-        await repository.UpdateTaxCalcModeAsync("LINE", "admin", uow.Transaction, None);
+        await repository.UpdateDecimalSettingsAsync([new("MM", 2, "HALF_UP"), new("SD", 0, "DOWN")], "admin", db.Company.CompanyId, uow.Transaction, None);
+        await repository.UpdateTaxCalcModeAsync("LINE", "admin", db.Company.CompanyId, uow.Transaction, None);
 
         var changed = (await connection.QueryAsync<string>(
             """
@@ -112,10 +115,10 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
             """,
             transaction: uow.Transaction)).ToList();
         changed.Should().Equal("company", "country KR SD", "lang sw", "module SD");
-        (await localization.FindCompanyAsync(uow.Transaction, None))!.TaxCalcMode.Should().Be("LINE");
+        (await localization.FindCompanyAsync(db.Company.CompanyId, uow.Transaction, None))!.TaxCalcMode.Should().Be("LINE");
         (await localization.FindCountryDecimalsAsync(uow.Transaction, None)).Should().Contain(new CountryDecimalRow("KR", "SD", 1));
-        (await localization.FindDecimalSettingsAsync(uow.Transaction, None)).Should().Contain(new DecimalSettingRow("SD", 0, "DOWN"));
-        (await repository.GetVersionAsync(forUpdate: false, uow.Transaction, None)).Should().BeAfter(DateTimeOffset.UnixEpoch);
+        (await localization.FindDecimalSettingsAsync(db.Company.CompanyId, uow.Transaction, None)).Should().Contain(new DecimalSettingRow("SD", 0, "DOWN"));
+        (await repository.GetVersionAsync(forUpdate: false, db.Company.CompanyId, uow.Transaction, None)).Should().BeAfter(DateTimeOffset.UnixEpoch);
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-027-IT-04")]
@@ -127,12 +130,15 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
         await connection.ExecuteAsync(
             """
             UPDATE sys_language SET use_yn = true WHERE lang_code = 'sw';
-            INSERT INTO sys_app_user (userid, password_hash, lang_code, created_by, updated_by)
-            VALUES ('it-ko', 'x', 'ko', 's', 's'), ('it-sw', 'x', 'sw', 's', 's'), ('it-en', 'x', 'en', 's', 's'), ('it-none', 'x', NULL, 's', 's');
+            UPDATE bc_company SET default_lang_code = 'en' WHERE id = @Company;
+            INSERT INTO sys_app_user (company_id, userid, password_hash, lang_code, created_by, updated_by)
+            VALUES (@Company, 'it-ko', 'x', 'ko', 's', 's'), (@Company, 'it-sw', 'x', 'sw', 's', 's'), (@Company, 'it-en', 'x', 'en', 's', 's'),
+                   (@Company, 'it-none', 'x', NULL, 's', 's');
             """,
-            transaction: uow.Transaction);
+            new { Company = db.Company.CompanyId },
+            uow.Transaction);
 
-        var moved = await repository.MoveUserLanguagesAsync(["ko", "sw"], "en", "admin", uow.Transaction, None);
+        var moved = await repository.MoveUserLanguagesAsync(["ko", "sw"], "admin", uow.Transaction, None);
 
         moved.Should().Be(2);
         var users = (await connection.QueryAsync<(string UserId, string? LangCode, string UpdatedBy)>(

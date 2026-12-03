@@ -39,7 +39,7 @@ public class CustomerServiceTests : IAsyncLifetime
 
     private CustomerService Service => new(
         _db.Get<ICustomerRepository>(), _db.Get<ICompanyRepository>(), _db.Get<ILocalizationRepository>(), _db.Get<ITaxCodeRepository>(),
-        new CodeValidator(_db.Get<ICodeRepository>(), _db.Get<IUnitOfWorkFactory>(), _db.Company), new FixedClock(), _db.Get<IUnitOfWorkFactory>());
+        new CodeValidator(_db.Get<ICodeRepository>(), _db.Get<IUnitOfWorkFactory>(), _db.Company), new FixedClock(), _db.Get<IUnitOfWorkFactory>(), _db.Company);
 
     public Task InitializeAsync() =>
         ExecuteAsync(

@@ -22,11 +22,11 @@ public class BusinessPlaceRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var places = db.Get<IBusinessPlaceRepository>();
 
-        var list = await places.ListAsync(uow.Transaction, None);
+        var list = await places.ListAsync(db.Company.CompanyId, uow.Transaction, None);
 
         var main = list.Should().ContainSingle().Which;
         (main.BusinessPlaceCode, main.IsDefault, main.UseYn).Should().Be(("MAIN", true, true));
-        (await places.FindDefaultIdAsync(uow.Transaction, None)).Should().Be(main.Id);
+        (await places.FindDefaultIdAsync(db.Company.CompanyId, uow.Transaction, None)).Should().Be(main.Id);
     }
 
     [DatabaseFact, Trait("Id", "CORE-046-IT-08"), Trait("Rule", "BC-BR-320")]
@@ -34,12 +34,12 @@ public class BusinessPlaceRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var places = db.Get<IBusinessPlaceRepository>();
-        var id = (await places.FindDefaultIdAsync(uow.Transaction, None))!.Value;
-        var loaded = (await places.FindAsync(id, true, uow.Transaction, None))!;
+        var id = (await places.FindDefaultIdAsync(db.Company.CompanyId, uow.Transaction, None))!.Value;
+        var loaded = (await places.FindAsync(id, true, db.Company.CompanyId, uow.Transaction, None))!;
 
-        var stale = await places.UpdateAsync(id, Fields, loaded.UpdatedAt.AddSeconds(-1), "kim", uow.Transaction, None);
-        var saved = await places.UpdateAsync(id, Fields, loaded.UpdatedAt, "kim", uow.Transaction, None);
-        var after = (await places.FindAsync(id, false, uow.Transaction, None))!;
+        var stale = await places.UpdateAsync(id, Fields, loaded.UpdatedAt.AddSeconds(-1), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var saved = await places.UpdateAsync(id, Fields, loaded.UpdatedAt, "kim", db.Company.CompanyId, uow.Transaction, None);
+        var after = (await places.FindAsync(id, false, db.Company.CompanyId, uow.Transaction, None))!;
 
         stale.Should().BeFalse();
         saved.Should().BeTrue();

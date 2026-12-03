@@ -4,18 +4,20 @@ using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Bc.Companies;
 using QuroErp.Domain.Bc.Companies;
 using QuroErp.Domain.Common;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Companies;
 
 /// <summary>Company information (BC-UC-007, BC-BR-301~316). The company is one row made at installation; it is only read and changed.</summary>
 public sealed class CompanyService(
-    ICompanyRepository companies, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork, IBusinessClock clock)
+    ICompanyRepository companies, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork, IBusinessClock clock,
+    ICompanyContext companyContext)
 {
     /// <exception cref="NotFoundException">BC-E-006 when there is no company.</exception>
     public async Task<CompanyDto> GetAsync(CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var company = await companies.FindAsync(false, uow.Transaction, cancellationToken)
+        var company = await companies.FindAsync(false, companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new NotFoundException(CompanyLogoService.CompanyNotFoundCode);
         await uow.CommitAsync(cancellationToken);
         return company;
@@ -41,7 +43,7 @@ public sealed class CompanyService(
         }
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var current = await companies.FindAsync(true, uow.Transaction, cancellationToken)
+        var current = await companies.FindAsync(true, companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new NotFoundException(CompanyLogoService.CompanyNotFoundCode);
         if (current.UpdatedAt != request.UpdatedAt)
         {
@@ -62,23 +64,23 @@ public sealed class CompanyService(
         // BC-BR-312, BC-BR-313: country and base currency are fixed once any transaction exists
         var countryChanged = country != current.CountryCode;
         if ((countryChanged || fields.BaseCurrencyCode != current.BaseCurrencyCode)
-            && await companies.HasTransactionsAsync(uow.Transaction, cancellationToken))
+            && await companies.HasTransactionsAsync(companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw countryChanged
                 ? new ConflictException(CompanyRules.CountryCode, country)
                 : new ConflictException(CompanyRules.BaseCurrencyCode, fields.BaseCurrencyCode!);
         }
         if (CompanyRules.NeedsAllShipmentsBilled(current.BillingMode, fields.BillingMode!)
-            && await companies.HasUnbilledShipmentsAsync(uow.Transaction, cancellationToken))
+            && await companies.HasUnbilledShipmentsAsync(companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConflictException(CompanyRules.BillingModeCode, fields.BillingMode!);
         }
 
-        if (!await companies.UpdateAsync(fields, request.UpdatedAt, updatedBy, uow.Transaction, cancellationToken))
+        if (!await companies.UpdateAsync(fields, request.UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
-        var saved = (await companies.FindAsync(false, uow.Transaction, cancellationToken))!;
+        var saved = (await companies.FindAsync(false, companyContext.CompanyId, uow.Transaction, cancellationToken))!;
         await uow.CommitAsync(cancellationToken);
         // The business date follows the new time zone from the next call (BC-BR-318)
         clock.Reset();

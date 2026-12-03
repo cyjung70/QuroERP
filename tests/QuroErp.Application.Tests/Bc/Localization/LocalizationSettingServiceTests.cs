@@ -1,6 +1,7 @@
 using FluentAssertions;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Domain.Bc.Localization;
@@ -16,7 +17,7 @@ public class LocalizationSettingServiceTests
 
     private readonly FakeLocalizationSettingRepository _settings = new();
 
-    private LocalizationSettingService Service => new(_localization, _settings, _unitOfWork);
+    private LocalizationSettingService Service => new(_localization, _settings, _unitOfWork, new FixedCompanyContext());
 
     private UpdateLocalizationSettingRequest Request(
         IReadOnlyList<LanguageSettingDto>? languages = null,
@@ -56,7 +57,7 @@ public class LocalizationSettingServiceTests
 
         _settings.VersionLocks.Should().Equal(true, false);
         _settings.Languages.Should().Equal(new LanguageUseRow("sw", false));
-        _settings.UserMoves.Should().ContainSingle().Which.From.Should().Equal("sw");
+        _settings.UserMoves.Should().ContainSingle().Which.Should().Equal("sw");
         _settings.CountryDecimals.Should().Equal(new CountryDecimalRow("US", "SD", 3));
         _settings.DecimalSettings.Should().Equal(new DecimalSettingRow("SD", 1, "DOWN"));
         _settings.TaxCalcMode.Should().Be("LINE");
@@ -146,9 +147,7 @@ public class LocalizationSettingServiceTests
 
         await Service.UpdateAsync(Request([new("ko", false), new("sw", true)]), "admin", CancellationToken.None);
 
-        _settings.UserMoves.Should().ContainSingle();
-        _settings.UserMoves[0].From.Should().Equal("ko");
-        _settings.UserMoves[0].To.Should().Be("en");
+        _settings.UserMoves.Should().ContainSingle().Which.Should().Equal("ko");
     }
 
     [Fact, Trait("Id", "BC-UC-027-T05")]
@@ -178,5 +177,52 @@ public class LocalizationSettingServiceTests
         var act = () => Service.UpdateAsync(Request(), "admin", CancellationToken.None);
 
         (await act.Should().ThrowAsync<NotFoundException>()).Which.Code.Should().Be("BC-E-006");
+    }
+
+    [Fact, Trait("Id", "CORE-094-UT-01")]
+    public async Task UpdateAsync_ReadsAndWritesTheSignedInCompanyOnly()
+    {
+        var service = new LocalizationSettingService(_localization, _settings, _unitOfWork, new FixedCompanyContext(7));
+
+        await service.UpdateAsync(Request([new("sw", false)], [], [new("SD", 1, "DOWN")], "LINE"), "admin", CancellationToken.None);
+
+        _localization.CompanyIds.Should().NotBeEmpty().And.OnlyContain(id => id == 7);
+        _settings.CompanyIds.Should().NotBeEmpty().And.OnlyContain(id => id == 7);
+    }
+
+    [Fact, Trait("Id", "CORE-094-UT-02"), Trait("Rule", "BC-BR-403")]
+    public async Task UpdateAsync_TheDefaultLanguageOfAnotherCompanyOff_IsBcE403()
+    {
+        // The signed-in company's default is ko; another company's default is sw, and languages are shared
+        _settings.DefaultLangCodes.AddRange(["ko", "sw"]);
+
+        var act = () => Service.UpdateAsync(Request([new("sw", false)]), "admin", CancellationToken.None);
+
+        (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(LocalizationSettingRules.LanguageNotInUseCode);
+        _settings.Languages.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "CORE-094-UT-03"), Trait("Rule", "BC-BR-425")]
+    public async Task UpdateAsync_QuantityDecimals_AreKeptOnlyByTheCompanysOwnDocuments()
+    {
+        // Only another company has MM documents: the company's own quantity decimals may go down
+        _settings.DocumentCurrencies["MM"] = ["USD"];
+        _settings.CompanyDocumentCurrencies["MM"] = [];
+
+        await Service.UpdateAsync(Request(decimalSettings: [new("MM", 1, "HALF_UP")]), "admin", CancellationToken.None);
+
+        _settings.DecimalSettings.Should().Equal(new DecimalSettingRow("MM", 1, "HALF_UP"));
+    }
+
+    [Fact, Trait("Id", "CORE-094-UT-04"), Trait("Rule", "BC-BR-425")]
+    public async Task UpdateAsync_CountryUnitPriceDecimals_AreKeptByAnotherCompanysDocuments()
+    {
+        // Country decimals are shared: another company's USD purchase documents keep the US MM row
+        _settings.DocumentCurrencies["MM"] = ["USD"];
+        _settings.CompanyDocumentCurrencies["MM"] = [];
+
+        var act = () => Service.UpdateAsync(Request(countryDecimals: [new("US", "MM", 2)]), "admin", CancellationToken.None);
+
+        (await act.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(LocalizationSettingRules.DecimalsInUseCode);
     }
 }

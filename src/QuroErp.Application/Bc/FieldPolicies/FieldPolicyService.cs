@@ -8,6 +8,7 @@ using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Bc.FieldPolicies;
 using QuroErp.Domain.Bc.FieldPolicies;
 using QuroErp.Domain.Common;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.FieldPolicies;
 
@@ -17,7 +18,8 @@ namespace QuroErp.Application.Bc.FieldPolicies;
 /// <c>ExtAttrs</c> property of type <c>IReadOnlyDictionary&lt;string, string?&gt;</c>, the field S.ext.{key}.
 /// </summary>
 public sealed class FieldPolicyService(
-    IFieldPolicyRepository overrides, ICountryPackProvider packs, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork)
+    IFieldPolicyRepository overrides, ICountryPackProvider packs, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The DTO property that holds ext_attrs.</summary>
     public const string ExtAttrsProperty = "ExtAttrs";
@@ -52,8 +54,8 @@ public sealed class FieldPolicyService(
     /// <summary>The screen's policy with the company country's pack and the company overrides.</summary>
     public async Task<FieldPolicy> LoadAsync(string screenCode, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
-        var stored = await overrides.FindAllAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
+        var stored = await overrides.FindAllAsync(companyContext.CompanyId, transaction, cancellationToken);
         return FieldPolicy.Merge(
             screenCode,
             packs.Find(company?.CountryCode),
@@ -125,7 +127,7 @@ public sealed class FieldPolicyService(
         SaveFieldPoliciesRequest request, string updatedBy, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var company = await localization.FindCompanyAsync(uow.Transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, uow.Transaction, cancellationToken);
         var pack = packs.Find(company?.CountryCode);
 
         // Every row is checked before anything is written
@@ -138,13 +140,13 @@ public sealed class FieldPolicyService(
         }
 
         var removed = rows.Where(r => (r.Entry.State, r.Entry.DefaultValue, r.Entry.LabelKey) is (null, null, null)).Select(r => r.FieldKey).ToList();
-        await overrides.DeleteAsync(removed, uow.Transaction, cancellationToken);
+        await overrides.DeleteAsync(removed, companyContext.CompanyId, uow.Transaction, cancellationToken);
         foreach (var (key, entry) in rows.Where(r => !removed.Contains(r.FieldKey)))
         {
-            await overrides.UpsertAsync(key, entry, updatedBy, uow.Transaction, cancellationToken);
+            await overrides.UpsertAsync(key, entry, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
 
-        var after = await overrides.FindAllAsync(uow.Transaction, cancellationToken);
+        var after = await overrides.FindAllAsync(companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return after;
     }

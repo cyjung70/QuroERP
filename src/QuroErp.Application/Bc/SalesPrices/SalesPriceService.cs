@@ -7,12 +7,14 @@ using QuroErp.Contracts.Common;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.SalesPrices;
 using QuroErp.Domain.Common;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.SalesPrices;
 
 /// <summary>Sales price table by price level (BC-UC-014, SD-BR-403, SD-BR-407~409).</summary>
 public sealed class SalesPriceService(
-    ISalesPriceRepository prices, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork)
+    ISalesPriceRepository prices, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>SD-BR-409: the level's rows in item code order, each with the item's standard sales price.</summary>
     /// <exception cref="DomainException">Common-E-005 or SD-E-403 for the price level.</exception>
@@ -101,8 +103,8 @@ public sealed class SalesPriceService(
     // Sales prices are in the base currency, so unit price decimals come from the company country row (BC-BR-429)
     private async Task<IDecimalPolicy> DecimalsAsync(IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
-        var settings = await localization.FindDecimalSettingsAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
+        var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken);
         var countryDecimals = await localization.FindCountryDecimalsAsync(transaction, cancellationToken);
         return new DecimalPolicy(
             company?.CountryCode ?? CountryProfiles.Us,

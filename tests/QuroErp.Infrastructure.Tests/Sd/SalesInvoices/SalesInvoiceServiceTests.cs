@@ -54,20 +54,20 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
 
     private SalesInvoiceService Service => new(
         db.Get<ISalesInvoiceRepository>(), db.Get<IShipmentRepository>(), db.Get<ISalesOrderRepository>(), db.Get<ICustomerRepository>(),
-        db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()), db.Get<ILocalizationRepository>(),
+        db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company), db.Get<ILocalizationRepository>(),
         db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(), Rates, Inventory,
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
         new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private ShipmentService Shipments => new(
-        db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
+        db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(), Rates, Inventory,
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
         new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private ExchangeRateService Rates => new(
         db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
-        db.Get<IUnitOfWorkFactory>());
+        db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
@@ -368,7 +368,7 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
         (krw.CurrencyCode, krw.ExchangeRate, krw.TotDnAmt).Should().Be(("KRW", 1300m, 30000m));
         (await mixed.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal("KRW", "USD");
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Sd, uow.Transaction, None))
+        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Sd, false, db.Company.CompanyId, uow.Transaction, None))
             .Should().Contain("KRW");
     }
 
@@ -552,7 +552,7 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
 
     private SalesInvoicePrintService Print => new(
         Service, db.Get<ISalesInvoiceRepository>(), db.Get<ICustomerRepository>(), db.Get<ICompanyRepository>(), db.Get<IBusinessPlaceRepository>(),
-        db.Get<ILocalizationRepository>(), new FakeDocument(), db.Get<IUnitOfWorkFactory>());
+        db.Get<ILocalizationRepository>(), new FakeDocument(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private static SaveSalesInvoiceRequest Request(Masters m, params SaveSalesInvoiceLineRequest[] lines) =>
         new(m.Customer, DnDt, null, null, null, null, "DEMO_A", null, null, null, "Ship " + m.Key, "1 Main St", null, "Dallas", "TX", "75001",
@@ -637,9 +637,11 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
         await using var connection = new NpgsqlConnection(db.ConnectionString);
         return await connection.QuerySingleAsync<long>(
             """
-            INSERT INTO bc_tax_code (tax_code, tax_kind, created_by, updated_by) VALUES ('EXEMPT_TEST', 'SALES_TAX_EXEMPT', 't', 't')
-            ON CONFLICT (tax_code) DO UPDATE SET use_yn = true RETURNING id
-            """);
+            INSERT INTO bc_tax_code (company_id, tax_code, tax_kind, created_by, updated_by)
+            VALUES (@Company, 'EXEMPT_TEST', 'SALES_TAX_EXEMPT', 't', 't')
+            ON CONFLICT (company_id, tax_code) DO UPDATE SET use_yn = true RETURNING id
+            """,
+            new { Company = db.Company.CompanyId });
     }
 
     private async Task SetCustomerTaxCodeAsync(long customer, long taxCode)

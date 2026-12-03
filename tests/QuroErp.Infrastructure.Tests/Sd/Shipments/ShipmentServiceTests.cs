@@ -48,11 +48,11 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
     private static readonly DateOnly Today = new(2026, 11, 10);
 
     private ShipmentService Service => new(
-        db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
+        db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(),
         new ExchangeRateService(
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
-            db.Get<IUnitOfWorkFactory>()),
+            db.Get<IUnitOfWorkFactory>(), db.Company),
         Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
         new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
@@ -516,7 +516,7 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         await Service.CreateAsync(Request(m, Direct(m.Item, 1m)), "kim", None);
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Sd, uow.Transaction, None))
+        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Sd, false, db.Company.CompanyId, uow.Transaction, None))
             .Should().Contain("USD");
     }
 

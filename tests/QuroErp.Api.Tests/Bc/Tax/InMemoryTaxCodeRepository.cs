@@ -42,7 +42,7 @@ public sealed class InMemoryTaxCodeRepository : ITaxCodeRepository
         }
     }
 
-    public Task<IReadOnlyList<TaxCodeRecord>> FindAllAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<TaxCodeRecord>> FindAllAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -58,10 +58,10 @@ public sealed class InMemoryTaxCodeRepository : ITaxCodeRepository
         Task.FromResult<IReadOnlySet<long>>(new HashSet<long>());
 
     /// <summary>A KR company has no tax areas.</summary>
-    public Task<IReadOnlySet<long>> FindTaxAreasAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<IReadOnlySet<long>> FindTaxAreasAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlySet<long>>(new HashSet<long>());
 
-    public Task<long> InsertAsync(string taxCode, TaxCodeFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<long> InsertAsync(string taxCode, TaxCodeFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -72,7 +72,7 @@ public sealed class InMemoryTaxCodeRepository : ITaxCodeRepository
     }
 
     public Task<bool> UpdateAsync(
-        long id, string taxCode, TaxCodeFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction,
+        long id, string taxCode, TaxCodeFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken)
     {
         lock (_gate)
@@ -107,7 +107,7 @@ public sealed class InMemoryTaxCodeRepository : ITaxCodeRepository
         }
     }
 
-    public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {

@@ -346,12 +346,12 @@ public sealed class StockTransferService(
     // BC-BR-421, BC-BR-423: the MM qty decimals and the base currency's amount decimals
     private async Task<(DecimalPolicy Policy, int AmountDecimals)> DecimalsAsync(IDbTransaction tx, CancellationToken cancellationToken)
     {
-        var company = await localization.FindCompanyAsync(tx, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         var baseCurrency = company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode;
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
         var policy = new DecimalPolicy(
             company?.CountryCode ?? CountryProfiles.Us,
-            (await localization.FindDecimalSettingsAsync(tx, cancellationToken))
+            (await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken))
                 .Select(d => new DecimalSetting(d.Module, d.QtyDecimals, Rounding.ParseMode(d.RoundingMode))),
             (await localization.FindCountryDecimalsAsync(tx, cancellationToken))
                 .Select(d => new CountryDecimal(d.CountryCode, d.Module, d.UnitPriceDecimals)),

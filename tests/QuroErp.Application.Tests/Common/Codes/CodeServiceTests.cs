@@ -4,6 +4,7 @@ using QuroErp.Application.Common;
 using QuroErp.Application.Tests.Bc.Localization;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.I18n;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Common.Codes;
 using QuroErp.Domain.Common;
@@ -28,7 +29,7 @@ public class CodeServiceTests
     private readonly FixedCompanyContext _company = new(7);
 
     private CodeService Service =>
-        new(_codes, new TranslationService(_translations, new FakeLocalizationRepository()), _unitOfWork, _company);
+        new(_codes, new TranslationService(_translations, new FakeLocalizationRepository(), new FixedCompanyContext()), _unitOfWork, _company);
 
     private CodeValidator Validator => new(_codes, _unitOfWork, _company);
 

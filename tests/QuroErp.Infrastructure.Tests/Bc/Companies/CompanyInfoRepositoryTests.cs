@@ -27,12 +27,12 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
         // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
         await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var companies = db.Get<ICompanyRepository>();
-        await AddCompanyAsync(uow.Transaction);
+        var company = await AddCompanyAsync(uow.Transaction);
 
-        var loaded = (await companies.FindAsync(true, uow.Transaction, None))!;
-        var stale = await companies.UpdateAsync(Fields, loaded.UpdatedAt.AddSeconds(-1), "kim", uow.Transaction, None);
-        var saved = await companies.UpdateAsync(Fields, loaded.UpdatedAt, "kim", uow.Transaction, None);
-        var after = (await companies.FindAsync(false, uow.Transaction, None))!;
+        var loaded = (await companies.FindAsync(true, company, uow.Transaction, None))!;
+        var stale = await companies.UpdateAsync(Fields, loaded.UpdatedAt.AddSeconds(-1), "kim", company, uow.Transaction, None);
+        var saved = await companies.UpdateAsync(Fields, loaded.UpdatedAt, "kim", company, uow.Transaction, None);
+        var after = (await companies.FindAsync(false, company, uow.Transaction, None))!;
 
         loaded.Name.Should().Be("Quro");
         loaded.BillingMode.Should().Be("WITH_SHIPMENT");
@@ -49,11 +49,11 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
         // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
         await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var companies = db.Get<ICompanyRepository>();
-        await AddCompanyAsync(uow.Transaction);
-        var loaded = (await companies.FindAsync(true, uow.Transaction, None))!;
+        var company = await AddCompanyAsync(uow.Transaction);
+        var loaded = (await companies.FindAsync(true, company, uow.Transaction, None))!;
 
-        await companies.UpdateAsync(Fields, loaded.UpdatedAt, "kim", uow.Transaction, None);
-        var after = (await companies.FindAsync(false, uow.Transaction, None))!;
+        await companies.UpdateAsync(Fields, loaded.UpdatedAt, "kim", company, uow.Transaction, None);
+        var after = (await companies.FindAsync(false, company, uow.Transaction, None))!;
 
         (loaded.CreatedBy, loaded.UpdatedBy).Should().Be(("system", "system"));
         loaded.CreatedAt.Should().NotBe(default);
@@ -67,15 +67,15 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
         // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
         await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var companies = db.Get<ICompanyRepository>();
-        (await companies.DeleteLogoAsync("kim", uow.Transaction, None)).Should().BeFalse();
-        await AddCompanyAsync(uow.Transaction);
-        await companies.UpdateLogoAsync([0x89, 0x50], "image/png", "kim", uow.Transaction, None);
+        (await companies.DeleteLogoAsync("kim", db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+        var company = await AddCompanyAsync(uow.Transaction);
+        await companies.UpdateLogoAsync([0x89, 0x50], "image/png", "kim", company, uow.Transaction, None);
 
-        var deleted = await companies.DeleteLogoAsync("kim", uow.Transaction, None);
+        var deleted = await companies.DeleteLogoAsync("kim", company, uow.Transaction, None);
 
         deleted.Should().BeTrue();
-        (await companies.FindLogoAsync(uow.Transaction, None)).Should().BeNull();
-        (await companies.FindAsync(false, uow.Transaction, None))!.HasLogo.Should().BeFalse();
+        (await companies.FindLogoAsync(company, uow.Transaction, None)).Should().BeNull();
+        (await companies.FindAsync(false, company, uow.Transaction, None))!.HasLogo.Should().BeFalse();
     }
 
     [DatabaseFact, Trait("Id", "BC-UT-312")]
@@ -83,13 +83,13 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var companies = db.Get<ICompanyRepository>();
-        var before = await companies.HasTransactionsAsync(uow.Transaction, None);
+        var before = await companies.HasTransactionsAsync(db.Company.CompanyId, uow.Transaction, None);
 
         await uow.Transaction.Connection!.ExecuteAsync(
             "INSERT INTO bc_exchange_rate (rate_dt, currency_code, rate, created_by, updated_by) VALUES ('2026-10-29', 'KRW', 0.00075, 't', 't')", transaction: uow.Transaction);
 
         before.Should().BeFalse();
-        (await companies.HasTransactionsAsync(uow.Transaction, None)).Should().BeTrue();
+        (await companies.HasTransactionsAsync(db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
     }
 
     [DatabaseFact, Trait("Id", "BC-UT-316")]
@@ -122,12 +122,12 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
             FROM bc_item i, sd_shipment s WHERE i.item_cd = 'ZI1' AND s.id = @shipment
             """,
             new { shipment }, uow.Transaction);
-        var allBilled = await companies.HasUnbilledShipmentsAsync(uow.Transaction, None);
+        var allBilled = await companies.HasUnbilledShipmentsAsync(db.Company.CompanyId, uow.Transaction, None);
 
         await connection.ExecuteAsync("UPDATE sd_shipment_line SET billed_qty = 2 WHERE shipment_id = @shipment", new { shipment }, uow.Transaction);
-        var unbilled = await companies.HasUnbilledShipmentsAsync(uow.Transaction, None);
+        var unbilled = await companies.HasUnbilledShipmentsAsync(db.Company.CompanyId, uow.Transaction, None);
         await connection.ExecuteAsync("UPDATE sd_shipment SET status = 'VO' WHERE id = @shipment", new { shipment }, uow.Transaction);
-        var voided = await companies.HasUnbilledShipmentsAsync(uow.Transaction, None);
+        var voided = await companies.HasUnbilledShipmentsAsync(db.Company.CompanyId, uow.Transaction, None);
 
         allBilled.Should().BeFalse();
         unbilled.Should().BeTrue();
@@ -155,11 +155,13 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
         open.Should().Be(0);
     }
 
-    private static Task<int> AddCompanyAsync(IDbTransaction transaction) =>
-        transaction.Connection!.ExecuteAsync(
+    /// <summary>The company the test adds after removing the fixture's: the repository reads and writes it by its id.</summary>
+    private static Task<long> AddCompanyAsync(IDbTransaction transaction) =>
+        transaction.Connection!.QuerySingleAsync<long>(
             """
             INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
             VALUES ('MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 'system', 'system')
+            RETURNING id
             """,
             transaction: transaction);
 }

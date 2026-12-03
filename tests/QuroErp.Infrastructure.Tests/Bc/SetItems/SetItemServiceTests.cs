@@ -33,7 +33,7 @@ public class SetItemServiceTests(AuthSchemaFixture db)
 {
     private static readonly CancellationToken None = CancellationToken.None;
 
-    private SetItemService Service => new(db.Get<ISetItemRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>());
+    private SetItemService Service => new(db.Get<ISetItemRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "BC-UC-013-T01"), Trait("Id", "SD-UT-505")]
     public async Task Batch_AddsUpdatesAndDeletes_AndNumbersNewRowsAfterTheLargestSequence()

@@ -9,12 +9,14 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.I18n;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Tax;
 
 /// <summary>Tax code management (BC-UC-028, BC-BR-404, BC-BR-501~506).</summary>
 public sealed class TaxCodeService(
-    ITaxCodeRepository taxCodes, ITranslationRepository translations, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork)
+    ITaxCodeRepository taxCodes, ITranslationRepository translations, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>Every tax code in code order with names in langCode; useYn and taxKind filter when given.</summary>
     public async Task<IReadOnlyList<TaxCodeDto>> SearchAsync(string? langCode, bool? useYn, string? taxKind, CancellationToken cancellationToken)
@@ -44,7 +46,7 @@ public sealed class TaxCodeService(
         IReadOnlyList<TaxCodeKey> deleted = request.Deleted ?? [];
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var stored = (await taxCodes.FindAllAsync(forUpdate: true, uow.Transaction, cancellationToken)).ToDictionary(t => t.Id);
+        var stored = (await taxCodes.FindAllAsync(forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(t => t.Id);
 
         // Rows the save names must still be as they were read; otherwise someone else saved first
         foreach (var (id, updatedAt) in updated.Select(u => (u.Id ?? 0, u.UpdatedAt)).Concat(deleted.Select(d => (d.Id, (DateTimeOffset?)d.UpdatedAt))))
@@ -55,10 +57,10 @@ public sealed class TaxCodeService(
             }
         }
 
-        var company = await localization.FindCompanyAsync(uow.Transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, uow.Transaction, cancellationToken);
         var countryKinds = CountryProfiles.Get(company?.CountryCode ?? CountryProfiles.Us).TaxKinds;
         var areaIds = added.Concat(updated).Select(r => r.TaxAreaId).OfType<long>().Distinct().ToList();
-        var knownAreas = await taxCodes.FindTaxAreasAsync(areaIds, uow.Transaction, cancellationToken);
+        var knownAreas = await taxCodes.FindTaxAreasAsync(areaIds, companyContext.CompanyId, uow.Transaction, cancellationToken);
 
         TaxCodeFields Normalize(string code, TaxCodeSaveRow row) => TaxCodeRules.Normalize(
             code, row.TaxKind, row.Rate, row.TaxAreaId, row.PriceIncluded, row.UseYn, row.Names, countryKinds, knownAreas);
@@ -112,10 +114,10 @@ public sealed class TaxCodeService(
         }
 
         // Deletes first: a new row may reuse a deleted code
-        await taxCodes.DeleteAsync(deletedIds, uow.Transaction, cancellationToken);
+        await taxCodes.DeleteAsync(deletedIds, companyContext.CompanyId, uow.Transaction, cancellationToken);
         foreach (var (id, code, fields) in changedRows)
         {
-            if (!await taxCodes.UpdateAsync(id, code, fields, stored[id].UpdatedAt, updatedBy, uow.Transaction, cancellationToken))
+            if (!await taxCodes.UpdateAsync(id, code, fields, stored[id].UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -123,7 +125,7 @@ public sealed class TaxCodeService(
         }
         foreach (var (code, fields) in newRows)
         {
-            var id = await taxCodes.InsertAsync(code, fields, updatedBy, uow.Transaction, cancellationToken);
+            var id = await taxCodes.InsertAsync(code, fields, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
             await taxCodes.SaveNamesAsync(id, fields.Names, updatedBy, uow.Transaction, cancellationToken);
         }
 
@@ -136,12 +138,12 @@ public sealed class TaxCodeService(
 
     private async Task<IReadOnlyList<TaxCodeDto>> ReadAsync(string? langCode, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var rows = await taxCodes.FindAllAsync(forUpdate: false, transaction, cancellationToken);
+        var rows = await taxCodes.FindAllAsync(forUpdate: false, companyContext.CompanyId, transaction, cancellationToken);
         var names = (await translations.FindAsync(TranslationTarget.TaxCodeName, rows.Select(r => r.Id).ToList(), transaction, cancellationToken))
             .Where(t => !string.IsNullOrWhiteSpace(t.Name))
             .ToLookup(t => t.OwnerId);
         var used = await taxCodes.FindUsedByDocumentsAsync([.. rows.Select(r => r.Id)], transaction, cancellationToken);
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         return rows.Select(r =>
         {
             var byLang = names[r.Id].ToDictionary(t => t.LangCode, t => t.Name!, StringComparer.Ordinal);

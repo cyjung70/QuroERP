@@ -4,6 +4,7 @@ using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common;
 using QuroErp.Application.Tests.Bc.Localization;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.BusinessPlaces;
 using QuroErp.Domain.Bc.BusinessPlaces;
@@ -25,7 +26,7 @@ public class BusinessPlaceServiceTests
     private readonly FakeUnitOfWorkFactory _uow = new();
     private readonly BusinessPlaceService _service;
 
-    public BusinessPlaceServiceTests() => _service = new BusinessPlaceService(_places, _localization, _uow);
+    public BusinessPlaceServiceTests() => _service = new BusinessPlaceService(_places, _localization, _uow, new FixedCompanyContext());
 
     [Fact, Trait("Id", "BC-UT-320")]
     public async Task Update_SavesNormalizedValues_AndCommits()
@@ -79,14 +80,14 @@ public class BusinessPlaceServiceTests
 
         public int Writes { get; private set; }
 
-        public Task<IReadOnlyList<BusinessPlaceDto>> ListAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<BusinessPlaceDto>> ListAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<BusinessPlaceDto>>([Place]);
 
-        public Task<BusinessPlaceDto?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<BusinessPlaceDto?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(id == Place.Id ? Place : null);
 
         public Task<bool> UpdateAsync(
-            long id, BusinessPlaceFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction,
+            long id, BusinessPlaceFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction,
             CancellationToken cancellationToken)
         {
             Writes++;
@@ -100,6 +101,6 @@ public class BusinessPlaceServiceTests
             return Task.FromResult(true);
         }
 
-        public Task<long?> FindDefaultIdAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult<long?>(Place.Id);
+        public Task<long?> FindDefaultIdAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult<long?>(Place.Id);
     }
 }

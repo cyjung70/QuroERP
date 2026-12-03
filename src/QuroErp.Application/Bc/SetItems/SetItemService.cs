@@ -7,11 +7,13 @@ using QuroErp.Contracts.Common;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.SetItems;
 using QuroErp.Domain.Common;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.SetItems;
 
 /// <summary>Set item composition (BC-UC-013, SD-BR-501~508, MM-BR-361).</summary>
-public sealed class SetItemService(ISetItemRepository sets, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork)
+public sealed class SetItemService(ISetItemRepository sets, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The set and its components in sequence order. Copying another set (SD-BR-508) reads it here.</summary>
     /// <exception cref="DomainException">Common-E-005 without a code, SD-E-501 when the item is not a Kit or Set in use.</exception>
@@ -101,8 +103,8 @@ public sealed class SetItemService(ISetItemRepository sets, ILocalizationReposit
     // Quantity decimals of the SD module (BC-BR-423); the country only matters for unit prices
     private async Task<IDecimalPolicy> DecimalsAsync(IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
-        var settings = await localization.FindDecimalSettingsAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
+        var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken);
         var countryDecimals = await localization.FindCountryDecimalsAsync(transaction, cancellationToken);
         return new DecimalPolicy(
             company?.CountryCode ?? CountryProfiles.Us,

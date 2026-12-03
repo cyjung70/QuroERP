@@ -8,18 +8,18 @@ namespace QuroErp.Application.Bc.BusinessPlaces;
 public interface IBusinessPlaceRepository
 {
     /// <summary>Default first, then by code.</summary>
-    Task<IReadOnlyList<BusinessPlaceDto>> ListAsync(IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<BusinessPlaceDto>> ListAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>null when the place does not exist.</returns>
     /// <param name="forUpdate">Locks the row.</param>
-    Task<BusinessPlaceDto?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<BusinessPlaceDto?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>false when the place is missing or its updated_at is not expectedUpdatedAt.</returns>
     Task<bool> UpdateAsync(
-        long id, BusinessPlaceFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction,
+        long id, BusinessPlaceFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken);
 
     /// <summary>The default place new documents and warehouses get (BC-BR-321).</summary>
     /// <returns>null when there is no default place.</returns>
-    Task<long?> FindDefaultIdAsync(IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<long?> FindDefaultIdAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

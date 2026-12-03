@@ -112,7 +112,7 @@ public sealed class CodeMajorService(
         var names = (await translations.FindAsync(TranslationTarget.CodeMajor, rows.Select(r => r.Id).ToList(), transaction, cancellationToken))
             .Where(t => !string.IsNullOrWhiteSpace(t.Name))
             .ToLookup(t => t.OwnerId);
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         return rows.Select(r =>
         {
             var byLang = names[r.Id].ToDictionary(t => t.LangCode, t => t.Name!, StringComparer.Ordinal);

@@ -74,14 +74,14 @@ public sealed class ShipmentService(
         {
             return [];
         }
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
-        var sd = (await localization.FindDecimalSettingsAsync(transaction, cancellationToken)).FirstOrDefault(d => d.Module == DecimalModule.Sd);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
+        var sd = (await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken)).FirstOrDefault(d => d.Module == DecimalModule.Sd);
         var settings = new ShipmentSettings(
             company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode, company?.TaxCalcMode ?? TaxCalcMode.Document,
             sd is null ? RoundingMode.HalfUp : Rounding.ParseMode(sd.RoundingMode));
         var rounder = new AmountRounder(
             (await localization.FindCurrenciesAsync(transaction, cancellationToken)).Select(c => new Currency(c.CurrencyCode, c.Decimals)));
-        var codes = await taxes.FindTaxCodesAsync([.. lines.SelectMany(g => g).Select(l => l.TaxCodeId).Distinct()], transaction, cancellationToken);
+        var codes = await taxes.FindTaxCodesAsync([.. lines.SelectMany(g => g).Select(l => l.TaxCodeId).Distinct()], companyContext.CompanyId, transaction, cancellationToken);
         var ratesByDate = new Dictionary<DateOnly, Dictionary<long, TaxCodeRate>>();
         var amounts = new Dictionary<long, decimal>();
         foreach (var row in rows.Where(r => lines.Contains(r.Id)))
@@ -248,7 +248,7 @@ public sealed class ShipmentService(
         var transaction = uow.Transaction;
         var save = await PrepareAsync(request, stored: null, storedLines: [], user, transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
-        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(transaction, cancellationToken)
+        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var shipNo = await numbers.NextAsync(DocumentNumberFormat.Shipment, save.Header.ShipDt, user, transaction, cancellationToken);
         var (id, lineIds) = await shipments.InsertAsync(
@@ -385,10 +385,10 @@ public sealed class ShipmentService(
     {
         var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, transaction, cancellationToken)
             ?? throw new DomainException(ShipmentRules.NotFoundCode, request.CustomerId);
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         var baseCurrency = company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode;
         // BC-BR-424: amounts and tax use the SD module rounding mode; HALF_UP when the setting row is missing
-        var decimalSettings = await localization.FindDecimalSettingsAsync(transaction, cancellationToken);
+        var decimalSettings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken);
         var sd = decimalSettings.FirstOrDefault(d => d.Module == DecimalModule.Sd);
         var settings = new ShipmentSettings(
             baseCurrency, company?.TaxCalcMode ?? TaxCalcMode.Document, sd is null ? RoundingMode.HalfUp : Rounding.ParseMode(sd.RoundingMode));
@@ -523,7 +523,7 @@ public sealed class ShipmentService(
         IEnumerable<long> taxCodeIds, DateOnly date, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var rates = new Dictionary<long, TaxCodeRate>();
-        foreach (var code in (await taxes.FindTaxCodesAsync([.. taxCodeIds.Where(id => id > 0).Distinct()], transaction, cancellationToken)).Where(c => c.UseYn))
+        foreach (var code in (await taxes.FindTaxCodesAsync([.. taxCodeIds.Where(id => id > 0).Distinct()], companyContext.CompanyId, transaction, cancellationToken)).Where(c => c.UseYn))
         {
             rates[code.Id] = await taxRates.GetRateAsync(code, date, transaction, cancellationToken);
         }

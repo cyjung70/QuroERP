@@ -545,11 +545,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public bool HasUnbilledShipments { get; set; }
 
-        public Task<CompanyDto?> FindAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<CompanyDto?> FindAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Company is null ? null : Company with { HasLogo = Logo is not null });
 
         public Task<bool> UpdateAsync(
-            CompanyFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            CompanyFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (Company is null || Company.UpdatedAt != expectedUpdatedAt)
             {
@@ -563,22 +563,22 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult(true);
         }
 
-        public Task<bool> HasTransactionsAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(HasTransactions);
+        public Task<bool> HasTransactionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(HasTransactions);
 
-        public Task<bool> HasUnbilledShipmentsAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> HasUnbilledShipmentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(HasUnbilledShipments);
 
-        public Task<CompanyLogoRow?> FindLogoAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(Logo);
+        public Task<CompanyLogoRow?> FindLogoAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(Logo);
 
         public Task<bool> UpdateLogoAsync(
-            byte[] image, string contentType, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            byte[] image, string contentType, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Logo = new CompanyLogoRow(image, contentType);
             UpdatedBy = updatedBy;
             return Task.FromResult(true);
         }
 
-        public Task<bool> DeleteLogoAsync(string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<bool> DeleteLogoAsync(string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Logo = null;
             UpdatedBy = updatedBy;
@@ -592,17 +592,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public List<FieldPolicyOverrideDto> Rows { get; } = [];
 
-        public Task<IReadOnlyList<FieldPolicyOverrideDto>> FindAllAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<FieldPolicyOverrideDto>> FindAllAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<FieldPolicyOverrideDto>>([.. Rows.OrderBy(r => r.FieldKey, StringComparer.Ordinal)]);
 
-        public Task UpsertAsync(string fieldKey, FieldPolicyEntry entry, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task UpsertAsync(string fieldKey, FieldPolicyEntry entry, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Rows.RemoveAll(r => r.FieldKey == fieldKey);
             Rows.Add(new(Rows.Count + 1, fieldKey, entry.State, entry.DefaultValue, entry.LabelKey, Saved, updatedBy));
             return Task.CompletedTask;
         }
 
-        public Task DeleteAsync(IReadOnlyCollection<string> fieldKeys, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task DeleteAsync(IReadOnlyCollection<string> fieldKeys, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Rows.RemoveAll(r => fieldKeys.Contains(r.FieldKey));
             return Task.CompletedTask;
@@ -619,14 +619,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 Created, "system", Created, "system"),
         ];
 
-        public Task<IReadOnlyList<BusinessPlaceDto>> ListAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<BusinessPlaceDto>> ListAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<BusinessPlaceDto>>(Places.ToList());
 
-        public Task<BusinessPlaceDto?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<BusinessPlaceDto?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Places.SingleOrDefault(p => p.Id == id));
 
         public Task<bool> UpdateAsync(
-            long id, BusinessPlaceFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction,
+            long id, BusinessPlaceFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction,
             CancellationToken cancellationToken)
         {
             var index = Places.FindIndex(p => p.Id == id && p.UpdatedAt == expectedUpdatedAt);
@@ -656,7 +656,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult(true);
         }
 
-        public Task<long?> FindDefaultIdAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<long?> FindDefaultIdAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Places.FirstOrDefault(p => p.IsDefault)?.Id);
     }
 
@@ -673,8 +673,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public List<CountryDecimalRow> CountryDecimals { get; } =
             [new("KR", "MM", 2), new("KR", "SD", 0), new("US", "MM", 4), new("US", "SD", 2)];
 
-        public Task<CompanyLocalizationRow?> FindCompanyAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<CompanyLocalizationRow?> FindCompanyAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Company);
+
+        public Task<IReadOnlyList<string>> FindBaseCurrencyCodesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(Company is null ? [] : [Company.BaseCurrencyCode]);
 
         public Task<string?> FindTimeZoneAsync(long? companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Company?.TimeZone);
@@ -685,7 +688,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public Task<IReadOnlyList<CurrencyRow>> FindCurrenciesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CurrencyRow>>(Currencies);
 
-        public Task<IReadOnlyList<DecimalSettingRow>> FindDecimalSettingsAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<DecimalSettingRow>> FindDecimalSettingsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<DecimalSettingRow>>(DecimalSettings);
 
         public Task<IReadOnlyList<CountryDecimalRow>> FindCountryDecimalsAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
@@ -698,11 +701,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public Dictionary<string, IReadOnlyList<string?>> DocumentCurrencies { get; } = [];
 
-        public Task<DateTimeOffset> GetVersionAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<DateTimeOffset> GetVersionAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Version);
 
         public Task<IReadOnlyList<string?>> FindDocumentCurrenciesAsync(
-            string moduleCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            string moduleCode, bool allCompanies, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(DocumentCurrencies.GetValueOrDefault(moduleCode) ?? []);
 
         public Task UpdateLanguagesAsync(IReadOnlyList<LanguageUseRow> languages, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
@@ -726,7 +729,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }
 
         public Task UpdateDecimalSettingsAsync(
-            IReadOnlyList<DecimalSettingRow> settings, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            IReadOnlyList<DecimalSettingRow> settings, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             foreach (var row in settings)
             {
@@ -735,15 +738,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Touch();
         }
 
-        public Task UpdateTaxCalcModeAsync(string taxCalcMode, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task UpdateTaxCalcModeAsync(string taxCalcMode, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             localization.Company = localization.Company! with { TaxCalcMode = taxCalcMode };
             return Touch();
         }
 
         public Task<int> MoveUserLanguagesAsync(
-            IReadOnlyList<string> fromLangCodes, string toLangCode, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyList<string> fromLangCodes, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(0);
+
+        public Task<IReadOnlyList<string>> FindDefaultLangCodesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(localization.Company is null ? [] : [localization.Company.DefaultLangCode]);
 
         private Task Touch()
         {

@@ -16,6 +16,7 @@ using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Sd.Customers;
 using QuroErp.Domain.Sd.SalesOrders;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Sd.SalesOrders;
 
@@ -34,7 +35,8 @@ public sealed class SalesOrderService(
     ExchangeRateService exchangeRates,
     DocumentNumberService numbers,
     ICodeValidator codes,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The sales order, customer or item does not exist. Arg: id or code.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -66,7 +68,7 @@ public sealed class SalesOrderService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var write = await PrepareAsync(request, stored: null, storedLines: [], user, uow.Transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
-        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(uow.Transaction, cancellationToken)
+        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var soNo = await numbers.NextAsync(DocumentNumberFormat.SalesOrder, request.SoDt, user, uow.Transaction, cancellationToken);
         var id = await orders.InsertAsync(soNo, businessPlaceId, write, user, uow.Transaction, cancellationToken);
@@ -225,10 +227,10 @@ public sealed class SalesOrderService(
         var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, transaction, cancellationToken)
             ?? throw new DomainException(SalesOrderEntryRules.NotFoundCode, request.CustomerId);
         var c = customer.Fields;
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         var baseCurrency = company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode;
         // BC-BR-424: amounts and tax use the SD module rounding mode; HALF_UP when the setting row is missing
-        var decimalSettings = await localization.FindDecimalSettingsAsync(transaction, cancellationToken);
+        var decimalSettings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken);
         var sd = decimalSettings.FirstOrDefault(d => d.Module == DecimalModule.Sd);
         var settings = new SalesOrderSettings(
             baseCurrency, company?.TaxCalcMode ?? TaxCalcMode.Document, sd is null ? RoundingMode.HalfUp : Rounding.ParseMode(sd.RoundingMode));
@@ -260,7 +262,7 @@ public sealed class SalesOrderService(
 
         var currencies = await localization.FindCurrenciesAsync(transaction, cancellationToken);
         var rates = new Dictionary<long, TaxCodeRate>();
-        foreach (var code in (await taxes.FindTaxCodesAsync([.. lines.Select(l => l.TaxCodeId).Distinct()], transaction, cancellationToken)).Where(x => x.UseYn))
+        foreach (var code in (await taxes.FindTaxCodesAsync([.. lines.Select(l => l.TaxCodeId).Distinct()], companyContext.CompanyId, transaction, cancellationToken)).Where(x => x.UseYn))
         {
             rates[code.Id] = await taxRates.GetRateAsync(code, request.SoDt, transaction, cancellationToken);
         }
@@ -352,7 +354,7 @@ public sealed class SalesOrderService(
     {
         var customer = await customers.FindAsync(customerId, forUpdate: false, transaction, cancellationToken)
             ?? throw new NotFoundException(NotFoundCode, customerId);
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         return await LineContextAsync(
             customer, Clean(shipState)?.ToUpperInvariant() ?? Clean(customer.Fields.ShipState), soDt ?? DateOnly.FromDateTime(DateTime.Today),
             company?.CountryCode, transaction, cancellationToken);
@@ -369,7 +371,7 @@ public sealed class SalesOrderService(
         TaxExemptionDefault? exemption = null;
         if (!isKr && shipState is not null)
         {
-            var certificates = await taxes.FindExemptionsAsync(customer.Id, shipState, transaction, cancellationToken);
+            var certificates = await taxes.FindExemptionsAsync(customer.Id, shipState, companyContext.CompanyId, transaction, cancellationToken);
             exemption = TaxExemptionDefault.For(certificates.Select(x => new TaxExemptionCertificate(x.CertificateNo, x.StateCode, x.ValidTo)), shipState, soDt);
         }
         return new LineContext(

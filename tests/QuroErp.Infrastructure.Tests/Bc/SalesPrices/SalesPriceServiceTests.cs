@@ -31,7 +31,7 @@ public class SalesPriceServiceTests(AuthSchemaFixture db)
 {
     private static readonly CancellationToken None = CancellationToken.None;
 
-    private SalesPriceService Service => new(db.Get<ISalesPriceRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>());
+    private SalesPriceService Service => new(db.Get<ISalesPriceRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "BC-UC-014-T01"), Trait("Id", "SD-UT-409")]
     public async Task Batch_AddsUpdatesAndDeletes_AndShowsTheStandardPrice()

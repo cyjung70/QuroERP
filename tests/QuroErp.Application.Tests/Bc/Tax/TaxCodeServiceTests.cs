@@ -4,6 +4,7 @@ using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.I18n;
 using QuroErp.Application.Tests.Bc.Localization;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.Tax;
 using QuroErp.Contracts.Common;
@@ -25,7 +26,7 @@ public class TaxCodeServiceTests
 
     public TaxCodeServiceTests()
     {
-        _service = new TaxCodeService(_taxCodes, _taxCodes, _localization, _uow);
+        _service = new TaxCodeService(_taxCodes, _taxCodes, _localization, _uow, new FixedCompanyContext());
         _taxCodes.Add(11, "NONE", TaxKind.None, 0, new() { ["en"] = "No tax", ["ko"] = "세금 없음" });
         _taxCodes.Add(12, "VAT10", TaxKind.VatStandard, 10, new() { ["en"] = "VAT 10%", ["ko"] = "과세 10%" });
         _taxCodes.Add(13, "VAT0", TaxKind.VatZero, 0, new() { ["en"] = "Zero rate" });
@@ -195,7 +196,7 @@ public class TaxCodeServiceTests
             _names[id] = names;
         }
 
-        public Task<IReadOnlyList<TaxCodeRecord>> FindAllAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<TaxCodeRecord>> FindAllAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<TaxCodeRecord>>(_rows.Values.OrderBy(r => r.TaxCode, StringComparer.Ordinal).ToList());
 
         public Task<IReadOnlySet<long>> FindUsedByDocumentsAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
@@ -204,10 +205,10 @@ public class TaxCodeServiceTests
         public Task<IReadOnlySet<long>> FindUsedByPartnersAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlySet<long>>(ids.Where(UsedByPartners.Contains).ToHashSet());
 
-        public Task<IReadOnlySet<long>> FindTaxAreasAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlySet<long>> FindTaxAreasAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlySet<long>>(new HashSet<long>());
 
-        public Task<long> InsertAsync(string taxCode, TaxCodeFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<long> InsertAsync(string taxCode, TaxCodeFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             var id = _nextId++;
@@ -216,7 +217,7 @@ public class TaxCodeServiceTests
         }
 
         public Task<bool> UpdateAsync(
-            long id, string taxCode, TaxCodeFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction,
+            long id, string taxCode, TaxCodeFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction,
             CancellationToken cancellationToken)
         {
             Writes++;
@@ -247,7 +248,7 @@ public class TaxCodeServiceTests
             return Task.CompletedTask;
         }
 
-        public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes += ids.Count;
             foreach (var id in ids)

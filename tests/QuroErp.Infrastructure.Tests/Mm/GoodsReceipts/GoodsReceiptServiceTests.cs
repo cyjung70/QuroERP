@@ -48,15 +48,15 @@ public partial class GoodsReceiptServiceTests(AuthSchemaFixture db)
     private static readonly DateOnly Today = new(2026, 11, 10);
 
     private GoodsReceiptService Service => new(
-        db.Get<IGoodsReceiptRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
+        db.Get<IGoodsReceiptRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(), db.Get<IBusinessPlaceRepository>(),
         db.Get<IWarehouseRepository>(), db.Get<IPalletRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
         new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private PurchaseOrderService Orders => new(
-        db.Get<IPurchaseOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
+        db.Get<IPurchaseOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        db.Get<IWarehouseRepository>(), db.Get<IUnitOfWorkFactory>());
+        db.Get<IWarehouseRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
@@ -427,7 +427,7 @@ public partial class GoodsReceiptServiceTests(AuthSchemaFixture db)
         await Service.CreateAsync(Request(m, Direct(m.Item, 1m)), "kim", None);
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Mm, uow.Transaction, None))
+        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Mm, false, db.Company.CompanyId, uow.Transaction, None))
             .Should().Contain("USD");
     }
 

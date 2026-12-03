@@ -1,11 +1,13 @@
 using System.Data;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Domain.Common.I18n;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Common.I18n;
 
 /// <summary>마스터 데이터 이름을 사용자 언어로 읽는다. 다른 서비스가 자기 트랜잭션 안에서 쓴다.</summary>
-public sealed class TranslationService(ITranslationRepository translations, ILocalizationRepository localization)
+public sealed class TranslationService(ITranslationRepository translations, ILocalizationRepository localization,
+    ICompanyContext companyContext)
 {
     /// <summary>
     /// Reads the names of ownerIds in langCode. Without a translation the name falls back to the company
@@ -22,7 +24,7 @@ public sealed class TranslationService(ITranslationRepository translations, ILoc
         }
 
         var rows = await translations.FindAsync(target, ownerIds, transaction, cancellationToken);
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         var names = new Dictionary<long, string>();
         foreach (var owner in rows.GroupBy(r => r.OwnerId))
         {

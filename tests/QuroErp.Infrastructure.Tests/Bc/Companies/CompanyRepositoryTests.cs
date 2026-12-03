@@ -22,8 +22,8 @@ public class CompanyRepositoryTests(AuthSchemaFixture db)
         await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var companies = db.Get<ICompanyRepository>();
 
-        var logo = await companies.FindLogoAsync(uow.Transaction, CancellationToken.None);
-        var updated = await companies.UpdateLogoAsync(Png, "image/png", "kim", uow.Transaction, CancellationToken.None);
+        var logo = await companies.FindLogoAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var updated = await companies.UpdateLogoAsync(Png, "image/png", "kim", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         logo.Should().BeNull();
         updated.Should().BeFalse();
@@ -44,9 +44,9 @@ public class CompanyRepositoryTests(AuthSchemaFixture db)
             """,
             transaction: uow.Transaction);
 
-        var before = await companies.FindLogoAsync(uow.Transaction, CancellationToken.None);
-        var updated = await companies.UpdateLogoAsync(Png, "image/png", "kim", uow.Transaction, CancellationToken.None);
-        var after = await companies.FindLogoAsync(uow.Transaction, CancellationToken.None);
+        var before = await companies.FindLogoAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var updated = await companies.UpdateLogoAsync(Png, "image/png", "kim", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var after = await companies.FindLogoAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
         var other = await connection.ExecuteScalarAsync<bool>(
             "SELECT logo_image IS NULL FROM bc_company WHERE id = 2", transaction: uow.Transaction);
         var updatedBy = await connection.ExecuteScalarAsync<string>(

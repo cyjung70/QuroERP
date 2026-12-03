@@ -61,17 +61,19 @@ public static class CompanySetup
         WHERE id = @id
         """;
 
-    // A new installation has the default business place from the schema script with its code as the name (BC-BR-319)
+    // A new installation has the default business place from the schema script with its code as the name (BC-BR-319); it has
+    // no company yet until the first company takes it over below. Default business places are per company (TASK-CORE-094)
     private const string NameDefaultBusinessPlace = """
         UPDATE bc_business_place
         SET business_place_name = @name, updated_at = now(), updated_by = @audit_user
-        WHERE is_default
+        WHERE company_id IS NULL AND is_default
         """;
 
+    // Module decimals are per company (TASK-CORE-094); until TASK-CORE-090 this command sets up the first company
     private const string UpsertDecimalSetting = """
-        INSERT INTO sys_decimal_setting (module, qty_decimals, rounding_mode, created_by, updated_by)
-        VALUES (@module, @qty_decimals, @rounding_mode, @audit_user, @audit_user)
-        ON CONFLICT (module) DO UPDATE
+        INSERT INTO sys_decimal_setting (company_id, module, qty_decimals, rounding_mode, created_by, updated_by)
+        VALUES ((SELECT id FROM bc_company ORDER BY id LIMIT 1), @module, @qty_decimals, @rounding_mode, @audit_user, @audit_user)
+        ON CONFLICT (company_id, module) DO UPDATE
            SET qty_decimals = EXCLUDED.qty_decimals,
                rounding_mode = EXCLUDED.rounding_mode,
                updated_at = now(),

@@ -100,7 +100,7 @@ public sealed class SalesInvoiceService(
         var transaction = uow.Transaction;
         var save = await PrepareAsync(request, stored: null, storedLines: [], user, transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
-        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(transaction, cancellationToken)
+        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var dnNo = await numbers.NextAsync(DocumentNumberFormat.SalesInvoice, save.Header.DnDt, user, transaction, cancellationToken);
         var (id, _) = await invoices.InsertAsync(dnNo, businessPlaceId, save.Header, save.AddedWrites, user, companyContext.CompanyId, transaction, cancellationToken);
@@ -327,8 +327,8 @@ public sealed class SalesInvoiceService(
     private async Task<(ShipmentSettings Settings, AmountRounder Rounder)> AmountSettingsAsync(
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
-        var sd = (await localization.FindDecimalSettingsAsync(transaction, cancellationToken)).FirstOrDefault(d => d.Module == DecimalModule.Sd);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
+        var sd = (await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken)).FirstOrDefault(d => d.Module == DecimalModule.Sd);
         var settings = new ShipmentSettings(
             company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode, company?.TaxCalcMode ?? TaxCalcMode.Document,
             sd is null ? RoundingMode.HalfUp : Rounding.ParseMode(sd.RoundingMode));
@@ -345,7 +345,7 @@ public sealed class SalesInvoiceService(
         var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, transaction, cancellationToken)
             ?? throw new DomainException(SalesInvoiceRules.NotFoundCode, request.CustomerId);
         var c = customer.Fields;
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         var (settings, rounder) = await AmountSettingsAsync(transaction, cancellationToken);
 
         // SD-BR-107: saved lines come back unchanged with their id; the ones left out are deleted
@@ -407,7 +407,7 @@ public sealed class SalesInvoiceService(
         TaxExemptionDefault? exemption = null;
         if (!isKr && shipTo.ShipState is { } state)
         {
-            var certificates = await taxes.FindExemptionsAsync(customer.Id, state, transaction, cancellationToken);
+            var certificates = await taxes.FindExemptionsAsync(customer.Id, state, companyContext.CompanyId, transaction, cancellationToken);
             exemption = TaxExemptionDefault.For(certificates.Select(x => new TaxExemptionCertificate(x.CertificateNo, x.StateCode, x.ValidTo)), state, dnDt);
         }
         var defaultTaxCodes = items.Values.ToDictionary(
@@ -497,7 +497,7 @@ public sealed class SalesInvoiceService(
         IEnumerable<long> taxCodeIds, DateOnly date, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var rates = new Dictionary<long, TaxCodeRate>();
-        foreach (var code in (await taxes.FindTaxCodesAsync([.. taxCodeIds.Where(id => id > 0).Distinct()], transaction, cancellationToken)).Where(x => x.UseYn))
+        foreach (var code in (await taxes.FindTaxCodesAsync([.. taxCodeIds.Where(id => id > 0).Distinct()], companyContext.CompanyId, transaction, cancellationToken)).Where(x => x.UseYn))
         {
             rates[code.Id] = await taxRates.GetRateAsync(code, date, transaction, cancellationToken);
         }

@@ -6,6 +6,7 @@ using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Common.Printing;
 using QuroErp.Contracts.Mm.PurchaseOrders;
 using QuroErp.Domain.Bc.Localization;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.PurchaseOrders;
 
@@ -38,7 +39,8 @@ public sealed class PurchaseOrderPrintService(
     ICompanyRepository companies,
     ILocalizationRepository localization,
     IPurchaseOrderDocument document,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     public const string PdfType = "application/pdf";
     public const string XlsxType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -63,12 +65,12 @@ public sealed class PurchaseOrderPrintService(
         var order = await orders.GetAsync(id, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var company = await companies.FindAsync(forUpdate: false, tx, cancellationToken);
-        var logo = await companies.FindLogoAsync(tx, cancellationToken);
+        var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
+        var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
         var vendor = await repository.FindPrintVendorAsync(order.VendorId, tx, cancellationToken);
-        var place = await localization.FindCompanyAsync(tx, cancellationToken);
+        var place = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
-        var settings = await localization.FindDecimalSettingsAsync(tx, cancellationToken);
+        var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken);
         var countryDecimals = await localization.FindCountryDecimalsAsync(tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 

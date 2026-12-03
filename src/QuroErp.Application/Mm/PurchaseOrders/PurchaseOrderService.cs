@@ -13,6 +13,7 @@ using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.PurchaseOrders;
 using QuroErp.Domain.Mm.Warehouses;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.PurchaseOrders;
 
@@ -28,7 +29,8 @@ public sealed class PurchaseOrderService(
     IBusinessPlaceRepository businessPlaces,
     DocumentNumberService numbers,
     IWarehouseRepository warehouseMasters,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The purchase order does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -61,7 +63,7 @@ public sealed class PurchaseOrderService(
         var write = await PrepareAsync(
             request, previousCurrencyCode: null, PoStatus.Draft, revisionNo: 0, stored: null, user, uow.Transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
-        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(uow.Transaction, cancellationToken)
+        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var poNo = await numbers.NextAsync(DocumentNumberFormat.PurchaseOrder, request.PoDt, user, uow.Transaction, cancellationToken);
         var id = await orders.InsertAsync(poNo, businessPlaceId, write, user, uow.Transaction, cancellationToken);
@@ -166,11 +168,11 @@ public sealed class PurchaseOrderService(
     {
         var vendor = await orders.FindVendorAsync(request.VendorId, transaction, cancellationToken)
             ?? throw new DomainException(PoEntryRules.NotFoundCode, request.VendorId);
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         var currencies = (await localization.FindCurrenciesAsync(transaction, cancellationToken)).Where(c => c.UseYn);
         var baseCurrency = company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode;
         // BC-BR-424: amounts and tax use the MM module rounding mode; HALF_UP when the setting row is missing
-        var mm = (await localization.FindDecimalSettingsAsync(transaction, cancellationToken)).FirstOrDefault(d => d.Module == DecimalModule.Mm);
+        var mm = (await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken)).FirstOrDefault(d => d.Module == DecimalModule.Mm);
         var settings = new PurchaseOrderSettings(
             baseCurrency, company?.TaxCalcMode ?? TaxCalcMode.Document, mm is null ? RoundingMode.HalfUp : Rounding.ParseMode(mm.RoundingMode));
 
@@ -188,7 +190,7 @@ public sealed class PurchaseOrderService(
         WarehouseRules.EnsureUserSelectable(
             warehouseIds.Select(id => (long?)id), await warehouseMasters.FindConsignmentAsync(transaction, cancellationToken));
         var warehouses = await orders.FindUsableWarehousesAsync(warehouseIds, transaction, cancellationToken);
-        var taxCodes = await taxes.FindTaxCodesAsync([.. lines.Select(l => l.TaxCodeId).Distinct()], transaction, cancellationToken);
+        var taxCodes = await taxes.FindTaxCodesAsync([.. lines.Select(l => l.TaxCodeId).Distinct()], companyContext.CompanyId, transaction, cancellationToken);
         var rates = new Dictionary<long, TaxCodeRate>();
         foreach (var code in taxCodes.Where(c => c.UseYn))
         {

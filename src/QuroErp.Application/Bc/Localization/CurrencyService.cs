@@ -7,12 +7,14 @@ using QuroErp.Contracts.Common;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.I18n;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Localization;
 
 /// <summary>Currency management (BC-UC-026, BC-BR-404, BC-BR-411, BC-BR-416, BC-BR-428, BC-BR-312).</summary>
 public sealed class CurrencyService(
-    ICurrencyRepository currencies, ITranslationRepository translations, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork)
+    ICurrencyRepository currencies, ITranslationRepository translations, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>A name is in a language that is not in use. Arg: the language code.</summary>
     public const string LanguageNotInUseCode = "BC-E-405";
@@ -80,10 +82,14 @@ public sealed class CurrencyService(
         var deletedIds = deleted.Select(d => d.Id).ToHashSet();
         CurrencyRules.EnsureUnique(stored.Values.Where(c => !deletedIds.Contains(c.Id)).Select(c => c.CurrencyCode).Concat(newRows.Select(r => r.Code)));
 
-        var company = await localization.FindCompanyAsync(uow.Transaction, cancellationToken);
+        // Currencies are shared: the base currency of any company stays in use (BC-BR-312, TASK-CORE-094)
+        var baseCurrencyCodes = await localization.FindBaseCurrencyCodesAsync(uow.Transaction, cancellationToken);
         foreach (var (_, code, fields) in changedRows)
         {
-            CurrencyRules.EnsureBaseStaysInUse(code, fields.UseYn, company?.BaseCurrencyCode);
+            foreach (var baseCurrencyCode in baseCurrencyCodes)
+            {
+                CurrencyRules.EnsureBaseStaysInUse(code, fields.UseYn, baseCurrencyCode);
+            }
         }
         var locked = changedRows
             .Select(r => (r.Code, Error: CurrencyRules.LockedByDocuments(
@@ -106,8 +112,9 @@ public sealed class CurrencyService(
             var used = (await currencies.FindUsedByDocumentsAsync(deletedCodes, uow.Transaction, cancellationToken))
                 .Union(await currencies.FindUsedByPartnersAsync(deletedCodes, uow.Transaction, cancellationToken))
                 .Union(await currencies.FindUsedByExchangeRatesAsync(deletedCodes, uow.Transaction, cancellationToken))
+                .Union(baseCurrencyCodes)
                 .ToHashSet(StringComparer.Ordinal);
-            if (CurrencyRules.FirstUndeletable(deletedCodes, company?.BaseCurrencyCode, used) is { } undeletable)
+            if (CurrencyRules.FirstUndeletable(deletedCodes, null, used) is { } undeletable)
             {
                 throw new ConflictException(CurrencyRules.InUseCode, undeletable);
             }
@@ -141,7 +148,7 @@ public sealed class CurrencyService(
             .Where(t => !string.IsNullOrWhiteSpace(t.Name))
             .ToLookup(t => t.OwnerId);
         var used = await currencies.FindUsedByDocumentsAsync([.. rows.Select(r => r.CurrencyCode)], transaction, cancellationToken);
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         return rows.Select(r =>
         {
             var byLang = names[r.Id].ToDictionary(t => t.LangCode, t => t.Name!, StringComparer.Ordinal);
