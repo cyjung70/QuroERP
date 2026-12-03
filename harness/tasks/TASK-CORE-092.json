@@ -38,5 +38,5 @@
     "테스트: 두 회사에 같은 사용자 ID, 다른 회사 사용자로 로그인 불가, 다른 회사 사용자 id로 사용자 관리 API 404"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
