@@ -38,29 +38,29 @@ public interface ISupplierInvoiceRepository
 {
     /// <summary>Newest invoice date first.</summary>
     Task<IReadOnlyList<SupplierInvoiceSummaryDto>> SearchAsync(
-        SupplierInvoiceSearchQuery query, int limit, IDbTransaction transaction, CancellationToken cancellationToken);
+        SupplierInvoiceSearchQuery query, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <param name="forUpdate">Locks the header row until the transaction ends.</param>
-    Task<SupplierInvoiceRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<SupplierInvoiceRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Lines in seq order.</summary>
-    Task<IReadOnlyList<SupplierInvoiceLineRow>> FindLinesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SupplierInvoiceLineRow>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task<SupplierInvoiceVendorRow?> FindVendorAsync(long vendorId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<SupplierInvoiceVendorRow?> FindVendorAsync(long vendorId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// Locks the goods receipts of the given receipt lines in id order and reads those lines with their receipt, tax kind and PO
     /// price (MM-BR-753, MM-BR-757). Lines that do not exist or are not item receipts are left out.
     /// </summary>
     Task<IReadOnlyList<InvoiceReceiptLine>> LockReceiptLinesAsync(
-        IReadOnlyCollection<long> goodsReceiptLineIds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<long> goodsReceiptLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>MM-BR-764: another invoice of the vendor that is not void has this vendor invoice number.</summary>
-    Task<bool> RefNoExistsAsync(long vendorId, string refNo, long? exceptId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> RefNoExistsAsync(long vendorId, string refNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>The new header id.</returns>
     Task<long> InsertAsync(
-        string invoiceNo, long businessPlaceId, SupplierInvoiceWrite invoice, string user, IDbTransaction transaction,
+        string invoiceNo, long businessPlaceId, SupplierInvoiceWrite invoice, string user, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -70,23 +70,23 @@ public interface ISupplierInvoiceRepository
     /// <returns>False when the header changed after updatedAt.</returns>
     Task<bool> UpdateAsync(
         long id, SupplierInvoiceWrite invoice, IReadOnlyCollection<long> deletedLineIds, DateTimeOffset updatedAt, string user,
-        IDbTransaction transaction, CancellationToken cancellationToken);
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Adds to mm_goods_receipt_line.invoiced_qty (negative to take back, MM-BR-757).</summary>
     Task AddInvoicedQtyAsync(
-        IReadOnlyDictionary<long, decimal> qtyByReceiptLine, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyDictionary<long, decimal> qtyByReceiptLine, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Original PV movements of the given lines (ref_key = invoice number, ref_seq = line) not reversed yet (MM-BR-760).</summary>
     Task<IReadOnlyList<long>> FindOpenMovementIdsAsync(
-        string invoiceNo, IReadOnlyCollection<int> seqs, IDbTransaction transaction, CancellationToken cancellationToken);
+        string invoiceNo, IReadOnlyCollection<int> seqs, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>False when the header changed after updatedAt.</returns>
-    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// MM-BR-763: item receipt lines of the vendor (in the currency, when given) with open qty above 0, by receipt date, receipt
     /// number and line. Lines the invoice excludeInvoiceId already has are left out.
     /// </summary>
     Task<IReadOnlyList<OpenReceiptLineRow>> FindOpenReceiptLinesAsync(
-        long vendorId, string? currencyCode, long? excludeInvoiceId, IDbTransaction transaction, CancellationToken cancellationToken);
+        long vendorId, string? currencyCode, long? excludeInvoiceId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

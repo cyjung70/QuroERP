@@ -1,4 +1,5 @@
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Labels;
 using QuroErp.Application.Mm.Pallets;
@@ -15,7 +16,8 @@ public sealed class GoodsReceiptLabelService(
     IPalletRepository pallets,
     ILabelFormatRepository formats,
     LabelPrintService labels,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The receipt, its ACTIVE Pallets or the PALLET label format does not exist. Arg: receipt id or label type.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -27,7 +29,7 @@ public sealed class GoodsReceiptLabelService(
         IReadOnlyList<PalletLabelRow> rows;
         await using (var uow = await unitOfWork.BeginAsync(cancellationToken))
         {
-            _ = await receipts.FindAsync(id, forUpdate: false, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+            _ = await receipts.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
             format = await formats.FindAsync(LabelType.Pallet, uow.Transaction, cancellationToken)
                 ?? throw new NotFoundException(NotFoundCode, LabelType.Pallet);
             rows = await pallets.FindReceiptLabelsAsync(id, uow.Transaction, cancellationToken);

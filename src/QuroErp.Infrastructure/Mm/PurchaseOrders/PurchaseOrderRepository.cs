@@ -3,9 +3,14 @@ using Dapper;
 using QuroErp.Application.Mm.PurchaseOrders;
 using QuroErp.Contracts.Mm.PurchaseOrders;
 using QuroErp.Domain.Mm.PurchaseOrders;
+using QuroErp.Infrastructure.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Mm.PurchaseOrders;
 
+/// <summary>
+/// Purchase orders of the signed-in company (TASK-CORE-097). Vendors, items, warehouses and purchase prices are looked up in the
+/// company, so another company's id is not found.
+/// </summary>
 internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
 {
     // Migrated rows may lack a status, date or amounts; they read as approved (MM-BR-019) with zero amounts
@@ -16,14 +21,15 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
         p.revision_no, p.approved_at, p.approved_by, p.closed_at, p.closed_by, p.cancelled_at, p.cancelled_by,
         coalesce((SELECT sum(g.gr_qty)
                   FROM mm_goods_receipt_line g JOIN mm_purchase_order_line l ON l.id = g.purchase_order_line_id
-                  WHERE l.purchase_order_id = p.id), 0) AS received_qty,
+                  WHERE l.company_id = p.company_id AND l.purchase_order_id = p.id), 0) AS received_qty,
         p.updated_at, p.created_at, p.created_by, p.updated_by
         """;
 
     private const string Search = $"""
         SELECT {HeaderColumns}
         FROM mm_purchase_order p LEFT JOIN bc_vendor v ON v.id = p.vendor_id
-        WHERE (@PoNo::varchar IS NULL OR starts_with(p.po_no, @PoNo))
+        WHERE p.company_id = @CompanyId
+          AND (@PoNo::varchar IS NULL OR starts_with(p.po_no, @PoNo))
           AND (@VendorId::bigint IS NULL OR p.vendor_id = @VendorId)
           AND (@Status::varchar IS NULL OR coalesce(p.status, 'PO') = @Status)
           AND (@FromDt::date IS NULL OR p.po_dt >= @FromDt)
@@ -35,10 +41,10 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
     private const string Find = $"""
         SELECT {HeaderColumns}
         FROM mm_purchase_order p LEFT JOIN bc_vendor v ON v.id = p.vendor_id
-        WHERE p.id = @Id
+        WHERE p.company_id = @CompanyId AND p.id = @Id
         """;
 
-    private const string Lock = "SELECT id FROM mm_purchase_order WHERE id = @Id FOR UPDATE";
+    private const string Lock = "SELECT id FROM mm_purchase_order WHERE company_id = @CompanyId AND id = @Id FOR UPDATE";
 
     private const string SelectLines = """
         SELECT l.id, l.seq, coalesce(l.item_id, 0) AS item_id, i.item_cd, coalesce(l.item_name, i.item_name) AS item_name,
@@ -47,39 +53,47 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
                coalesce((SELECT sum(g.gr_qty) FROM mm_goods_receipt_line g WHERE g.purchase_order_line_id = l.id), 0) AS received_qty,
                i.unit
         FROM mm_purchase_order_line l LEFT JOIN bc_item i ON i.id = l.item_id
-        WHERE l.purchase_order_id = @Id
+        WHERE l.company_id = @CompanyId AND l.purchase_order_id = @Id
         ORDER BY l.seq
         """;
 
-    private const string SelectVendor = "SELECT id, v_name, currency_code, tax_code_id, vendor_price FROM bc_vendor WHERE id = @Id";
+    private const string SelectVendor =
+        "SELECT id, v_name, currency_code, tax_code_id, vendor_price FROM bc_vendor WHERE company_id = @CompanyId AND id = @Id";
 
     private const string SelectPrintVendor = """
-        SELECT v_name, addr1, addr2, city, state, zip_code, country, contact, phone1, fax_no, email FROM bc_vendor WHERE id = @Id
+        SELECT v_name, addr1, addr2, city, state, zip_code, country, contact, phone1, fax_no, email
+        FROM bc_vendor
+        WHERE company_id = @CompanyId AND id = @Id
         """;
 
     private const string SelectVendorPrices = """
         SELECT i.id AS item_id, i.item_cd, i.type AS item_type, i.usd_prc AS std_prc, p.purchase_prc AS group_prc
-        FROM bc_item i LEFT JOIN bc_purchase_price p ON p.item_id = i.id AND p.vendor_price = @VendorPrice
-        WHERE i.id = ANY(@Ids) AND i.type IS NOT NULL
+        FROM bc_item i
+        LEFT JOIN bc_purchase_price p ON p.company_id = i.company_id AND p.item_id = i.id AND p.vendor_price = @VendorPrice
+        WHERE i.company_id = @CompanyId AND i.id = ANY(@Ids) AND i.type IS NOT NULL
         """;
 
     // One row per group and item (uq_bc_purchase_price_vendor_price_item_id), so concurrent saves cannot add it twice
     private const string UpsertVendorPrice = """
-        INSERT INTO bc_purchase_price (vendor_price, item_id, purchase_prc, created_by, updated_by)
-        VALUES (@VendorPrice, @ItemId, @PurchasePrc, @User, @User)
+        INSERT INTO bc_purchase_price (company_id, vendor_price, item_id, purchase_prc, created_by, updated_by)
+        VALUES (@CompanyId, @VendorPrice, @ItemId, @PurchasePrc, @User, @User)
         ON CONFLICT (vendor_price, item_id) DO UPDATE
         SET purchase_prc = EXCLUDED.purchase_prc, updated_at = now(), updated_by = EXCLUDED.updated_by
         """;
 
-    private const string SelectItemTypes = "SELECT id, type AS item_type FROM bc_item WHERE id = ANY(@Ids) AND type IS NOT NULL";
+    private const string SelectItemTypes =
+        "SELECT id, type AS item_type FROM bc_item WHERE company_id = @CompanyId AND id = ANY(@Ids) AND type IS NOT NULL";
 
-    private const string SelectUsableWarehouses = "SELECT id FROM bc_warehouse WHERE id = ANY(@Ids) AND use_yn";
+    private const string SelectUsableWarehouses =
+        "SELECT id FROM bc_warehouse WHERE company_id = @CompanyId AND id = ANY(@Ids) AND use_yn";
 
     private const string InsertHeader = """
-        INSERT INTO mm_purchase_order (po_no, status, vendor_id, po_dt, currency_code, exchange_rate, incoterms, due_dt, warehouse_id,
+        INSERT INTO mm_purchase_order (company_id, po_no, status, vendor_id, po_dt, currency_code, exchange_rate, incoterms, due_dt,
+                                       warehouse_id,
                                        payment_terms, buyer, remarks, supply_amt, tax_amt, tot_po_amt, tot_base_amt, revision_no,
                                        business_place_id, created_by, updated_by)
-        VALUES (@PoNo, @Status, @VendorId, @PoDt, @CurrencyCode, @ExchangeRate, @Incoterms, @DueDt, @WarehouseId, @PaymentTerms, @Buyer,
+        VALUES (@CompanyId, @PoNo, @Status, @VendorId, @PoDt, @CurrencyCode, @ExchangeRate, @Incoterms, @DueDt, @WarehouseId,
+                @PaymentTerms, @Buyer,
                 @Remarks, @SupplyAmt, @TaxAmt, @TotPoAmt, @TotBaseAmt, @RevisionNo, @BusinessPlaceId, @User, @User)
         RETURNING id
         """;
@@ -90,28 +104,29 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
             incoterms = @Incoterms, due_dt = @DueDt, warehouse_id = @WarehouseId, payment_terms = @PaymentTerms, buyer = @Buyer,
             remarks = @Remarks, supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_po_amt = @TotPoAmt, tot_base_amt = @TotBaseAmt,
             revision_no = @RevisionNo, updated_at = now(), updated_by = @User
-        WHERE id = @Id AND updated_at = @UpdatedAt
+        WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt
         """;
 
     private const string DeleteMissingLines = """
-        DELETE FROM mm_purchase_order_line WHERE purchase_order_id = @Id AND NOT (id = ANY(@KeepIds))
+        DELETE FROM mm_purchase_order_line WHERE company_id = @CompanyId AND purchase_order_id = @Id AND NOT (id = ANY(@KeepIds))
         """;
 
     // Kept lines are renumbered; moving them out of the way first keeps (purchase_order_id, seq) unique
-    private const string MoveSeqAside = "UPDATE mm_purchase_order_line SET seq = -seq WHERE purchase_order_id = @Id";
+    private const string MoveSeqAside =
+        "UPDATE mm_purchase_order_line SET seq = -seq WHERE company_id = @CompanyId AND purchase_order_id = @Id";
 
     private const string UpdateLine = """
         UPDATE mm_purchase_order_line
         SET seq = @Seq, item_id = @ItemId, item_name = @ItemName, po_qty = @PoQty, po_prc = @PoPrc, gross_amt = @GrossAmt,
             dc_rate = @DcRate, dc_amt = @DcAmt, po_amt = @PoAmt, tax_code_id = @TaxCodeId, supply_amt = @SupplyAmt, tax_amt = @TaxAmt,
             due_dt = @DueDt, warehouse_id = @WarehouseId, updated_at = now(), updated_by = @User
-        WHERE id = @LineId AND purchase_order_id = @Id
+        WHERE company_id = @CompanyId AND id = @LineId AND purchase_order_id = @Id
         """;
 
     private const string InsertLine = """
-        INSERT INTO mm_purchase_order_line (purchase_order_id, seq, item_id, item_name, po_qty, po_prc, gross_amt, dc_rate, dc_amt, po_amt,
-                                            tax_code_id, supply_amt, tax_amt, due_dt, warehouse_id, created_by, updated_by)
-        VALUES (@Id, @Seq, @ItemId, @ItemName, @PoQty, @PoPrc, @GrossAmt, @DcRate, @DcAmt, @PoAmt, @TaxCodeId, @SupplyAmt, @TaxAmt,
+        INSERT INTO mm_purchase_order_line (company_id, purchase_order_id, seq, item_id, item_name, po_qty, po_prc, gross_amt, dc_rate,
+                                            dc_amt, po_amt, tax_code_id, supply_amt, tax_amt, due_dt, warehouse_id, created_by, updated_by)
+        VALUES (@CompanyId, @Id, @Seq, @ItemId, @ItemName, @PoQty, @PoPrc, @GrossAmt, @DcRate, @DcAmt, @PoAmt, @TaxCodeId, @SupplyAmt, @TaxAmt,
                 @DueDt, @WarehouseId, @User, @User)
         """;
 
@@ -125,16 +140,18 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
             cancelled_at = CASE WHEN @Cancelled THEN now() ELSE cancelled_at END,
             cancelled_by = CASE WHEN @Cancelled THEN @User ELSE cancelled_by END,
             updated_at = now(), updated_by = @User
-        WHERE id = @Id AND updated_at = @UpdatedAt
+        WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt
         """;
 
     // Lines go with the header (ON DELETE CASCADE)
-    private const string Delete = "DELETE FROM mm_purchase_order WHERE id = @Id AND updated_at = @UpdatedAt";
+    private const string Delete =
+        "DELETE FROM mm_purchase_order WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt";
 
     public async Task<IReadOnlyList<PurchaseOrderRow>> SearchAsync(
-        PurchaseOrderSearchQuery query, int limit, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await transaction.Connection!.QueryAsync<Row>(new CommandDefinition(
+        PurchaseOrderSearchQuery query, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<Row>(CompanySql.Command(
             Search,
+            companyId,
             new
             {
                 PoNo = string.IsNullOrWhiteSpace(query.PoNo) ? null : query.PoNo.Trim(),
@@ -144,96 +161,108 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
                 query.ToDt,
                 Limit = limit,
             },
-            transaction, cancellationToken: cancellationToken))).Select(r => r.ToPurchaseOrderRow()).ToList();
+            transaction,
+            cancellationToken))).Select(r => r.ToPurchaseOrderRow()).ToList();
 
-    public async Task<PurchaseOrderRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    public async Task<PurchaseOrderRow?> FindAsync(
+        long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         if (forUpdate)
         {
-            await transaction.Connection!.ExecuteAsync(new CommandDefinition(Lock, new { Id = id }, transaction, cancellationToken: cancellationToken));
+            await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+                Lock, companyId, new { Id = id }, transaction, cancellationToken));
         }
         var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(
-            new CommandDefinition(Find, new { Id = id }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Find, companyId, new { Id = id }, transaction, cancellationToken));
         return row?.ToPurchaseOrderRow();
     }
 
-    public async Task<IReadOnlyList<PurchaseOrderLineRow>> FindLinesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<PurchaseOrderLineRow>> FindLinesAsync(
+        long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         (await transaction.Connection!.QueryAsync<PurchaseOrderLineRow>(
-            new CommandDefinition(SelectLines, new { Id = id }, transaction, cancellationToken: cancellationToken))).AsList();
+            CompanySql.Command(SelectLines, companyId, new { Id = id }, transaction, cancellationToken))).AsList();
 
-    public Task<PurchaseOrderVendorRow?> FindVendorAsync(long vendorId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<PurchaseOrderVendorRow?> FindVendorAsync(
+        long vendorId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.QuerySingleOrDefaultAsync<PurchaseOrderVendorRow>(
-            new CommandDefinition(SelectVendor, new { Id = vendorId }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(SelectVendor, companyId, new { Id = vendorId }, transaction, cancellationToken));
 
     public async Task<IReadOnlyDictionary<long, string>> FindItemTypesAsync(
-        IReadOnlyCollection<long> itemIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await transaction.Connection!.QueryAsync<(long Id, string ItemType)>(new CommandDefinition(
-            SelectItemTypes, new { Ids = itemIds.ToArray() }, transaction, cancellationToken: cancellationToken)))
+        IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<(long Id, string ItemType)>(CompanySql.Command(
+            SelectItemTypes, companyId, new { Ids = itemIds.ToArray() }, transaction, cancellationToken)))
         .ToDictionary(r => r.Id, r => r.ItemType);
 
-    public Task<PurchaseOrderPrintVendorRow?> FindPrintVendorAsync(long vendorId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<PurchaseOrderPrintVendorRow?> FindPrintVendorAsync(
+        long vendorId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.QuerySingleOrDefaultAsync<PurchaseOrderPrintVendorRow>(
-            new CommandDefinition(SelectPrintVendor, new { Id = vendorId }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(SelectPrintVendor, companyId, new { Id = vendorId }, transaction, cancellationToken));
 
     public async Task<IReadOnlyList<VendorPriceReference>> FindVendorPricesAsync(
-        string vendorPrice, IReadOnlyCollection<long> itemIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        [.. await transaction.Connection!.QueryAsync<VendorPriceReference>(new CommandDefinition(
-            SelectVendorPrices, new { VendorPrice = vendorPrice, Ids = itemIds.ToArray() }, transaction, cancellationToken: cancellationToken))];
+        string vendorPrice, IReadOnlyCollection<long> itemIds,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. await transaction.Connection!.QueryAsync<VendorPriceReference>(CompanySql.Command(
+            SelectVendorPrices, companyId, new { VendorPrice = vendorPrice, Ids = itemIds.ToArray() }, transaction, cancellationToken))];
 
     public Task UpsertVendorPricesAsync(
-        string vendorPrice, IReadOnlyList<VendorPriceChange> prices, string user, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteAsync(new CommandDefinition(
-            UpsertVendorPrice, prices.Select(p => new { VendorPrice = vendorPrice, p.ItemId, p.PurchasePrc, User = user }).ToList(), transaction,
-            cancellationToken: cancellationToken));
+        string vendorPrice, IReadOnlyList<VendorPriceChange> prices, string user,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(CompanySql.CommandPerRow(
+            UpsertVendorPrice, companyId, prices.Select(p => new { VendorPrice = vendorPrice, p.ItemId, p.PurchasePrc, User = user }),
+            transaction, cancellationToken));
 
     public async Task<IReadOnlySet<long>> FindUsableWarehousesAsync(
-        IReadOnlyCollection<long> warehouseIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await transaction.Connection!.QueryAsync<long>(new CommandDefinition(
-            SelectUsableWarehouses, new { Ids = warehouseIds.ToArray() }, transaction, cancellationToken: cancellationToken)))
+        IReadOnlyCollection<long> warehouseIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<long>(CompanySql.Command(
+            SelectUsableWarehouses, companyId, new { Ids = warehouseIds.ToArray() }, transaction, cancellationToken)))
         .ToHashSet();
 
     public async Task<long> InsertAsync(
-        string poNo, long businessPlaceId, PurchaseOrderWrite order, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        string poNo, long businessPlaceId, PurchaseOrderWrite order, string user,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var id = await transaction.Connection!.ExecuteScalarAsync<long>(new CommandDefinition(
-            InsertHeader, HeaderParameters(order, user, new { PoNo = poNo, BusinessPlaceId = businessPlaceId }), transaction,
-            cancellationToken: cancellationToken));
-        await InsertLinesAsync(id, order.Lines, user, transaction, cancellationToken);
+        var id = await transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
+            InsertHeader, companyId, HeaderParameters(order, user, new { PoNo = poNo, BusinessPlaceId = businessPlaceId }),
+            transaction, cancellationToken));
+        await InsertLinesAsync(id, order.Lines, user, companyId, transaction, cancellationToken);
         return id;
     }
 
     public async Task<bool> UpdateAsync(
-        long id, PurchaseOrderWrite order, DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, PurchaseOrderWrite order, DateTimeOffset updatedAt, string user,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var connection = transaction.Connection!;
-        if (await connection.ExecuteAsync(new CommandDefinition(
-                UpdateHeader, HeaderParameters(order, user, new { Id = id, UpdatedAt = updatedAt }), transaction,
-                cancellationToken: cancellationToken)) == 0)
+        if (await connection.ExecuteAsync(CompanySql.Command(
+                UpdateHeader, companyId, HeaderParameters(order, user, new { Id = id, UpdatedAt = updatedAt }),
+                transaction, cancellationToken)) == 0)
         {
             return false;
         }
         var kept = order.Lines.Where(l => l.Id is not null).ToList();
-        await connection.ExecuteAsync(new CommandDefinition(
-            DeleteMissingLines, new { Id = id, KeepIds = kept.Select(l => l.Id!.Value).ToArray() }, transaction,
-            cancellationToken: cancellationToken));
-        await connection.ExecuteAsync(new CommandDefinition(MoveSeqAside, new { Id = id }, transaction, cancellationToken: cancellationToken));
+        await connection.ExecuteAsync(CompanySql.Command(
+            DeleteMissingLines, companyId, new { Id = id, KeepIds = kept.Select(l => l.Id!.Value).ToArray() },
+            transaction, cancellationToken));
+        await connection.ExecuteAsync(CompanySql.Command(MoveSeqAside, companyId, new { Id = id }, transaction, cancellationToken));
         foreach (var line in kept)
         {
             // A line id of another order means the screen is stale
-            if (await connection.ExecuteAsync(new CommandDefinition(
-                    UpdateLine, LineParameters(id, line, user), transaction, cancellationToken: cancellationToken)) == 0)
+            if (await connection.ExecuteAsync(CompanySql.Command(
+                    UpdateLine, companyId, LineParameters(id, line, user), transaction, cancellationToken)) == 0)
             {
                 return false;
             }
         }
-        await InsertLinesAsync(id, order.Lines.Where(l => l.Id is null), user, transaction, cancellationToken);
+        await InsertLinesAsync(id, order.Lines.Where(l => l.Id is null), user, companyId, transaction, cancellationToken);
         return true;
     }
 
     public async Task<bool> SetStatusAsync(
-        long id, PoStatus status, DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
+        long id, PoStatus status, DateTimeOffset updatedAt, string user,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
             SetStatus,
+            companyId,
             new
             {
                 Id = id,
@@ -244,19 +273,22 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
                 UpdatedAt = updatedAt,
                 User = user,
             },
-            transaction, cancellationToken: cancellationToken)) == 1;
+            transaction,
+            cancellationToken)) == 1;
 
-    public async Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
-            Delete, new { Id = id, UpdatedAt = updatedAt }, transaction, cancellationToken: cancellationToken)) == 1;
+    public async Task<bool> DeleteAsync(
+        long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            Delete, companyId, new { Id = id, UpdatedAt = updatedAt }, transaction, cancellationToken)) == 1;
 
     private static async Task InsertLinesAsync(
-        long id, IEnumerable<PurchaseOrderLine> lines, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, IEnumerable<PurchaseOrderLine> lines, string user,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         foreach (var line in lines)
         {
-            await transaction.Connection!.ExecuteAsync(new CommandDefinition(
-                InsertLine, LineParameters(id, line, user), transaction, cancellationToken: cancellationToken));
+            await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+                InsertLine, companyId, LineParameters(id, line, user), transaction, cancellationToken));
         }
     }
 
