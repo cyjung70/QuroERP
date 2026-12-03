@@ -38,7 +38,7 @@ public class UserApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var key = (InMemoryRoleRepository.UserRoleId, InMemoryRoleRepository.UserMenuId);
         var permissions = factory.Services.GetRequiredService<MenuPermissionService>();
         factory.Roles.Assignments[key] = (false, DateTimeOffset.UtcNow);
-        permissions.Invalidate("user");
+        permissions.Invalidate(ApiFactory.CompanyId, "user");
         try
         {
             await AssertReadOnlyAsync(client, target);
@@ -46,7 +46,7 @@ public class UserApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         finally
         {
             factory.Roles.Assignments.Remove(key);
-            permissions.Invalidate("user");
+            permissions.Invalidate(ApiFactory.CompanyId, "user");
         }
     }
 

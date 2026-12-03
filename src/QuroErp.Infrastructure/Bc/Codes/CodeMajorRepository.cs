@@ -1,30 +1,32 @@
 using System.Data;
 using Dapper;
 using QuroErp.Application.Bc.Codes;
+using QuroErp.Infrastructure.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Bc.Codes;
 
 internal sealed class CodeMajorRepository : ICodeMajorRepository
 {
     private const string Select = """
-        SELECT m.id, m.major_code, m.use_yn, (SELECT count(*)::int FROM sys_code_minor n WHERE n.major_id = m.id) AS minor_count, m.updated_at
+        SELECT m.id, m.major_code, m.use_yn, (SELECT count(*)::int FROM sys_code_minor n WHERE n.company_id = @CompanyId AND n.major_id = m.id) AS minor_count,
+               m.updated_at
         FROM sys_code_major m
-        WHERE @Prefix::varchar IS NULL OR starts_with(m.major_code, @Prefix)
+        WHERE m.company_id = @CompanyId AND (@Prefix::varchar IS NULL OR starts_with(m.major_code, @Prefix))
         ORDER BY m.major_code
         """;
 
     private const string Lock = Select + "\nFOR UPDATE OF m";
 
     private const string Insert = """
-        INSERT INTO sys_code_major (major_code, use_yn, created_by, updated_by)
-        VALUES (@MajorCode, @UseYn, @By, @By)
+        INSERT INTO sys_code_major (company_id, major_code, use_yn, created_by, updated_by)
+        VALUES (@CompanyId, @MajorCode, @UseYn, @By, @By)
         RETURNING id
         """;
 
     private const string Update = """
         UPDATE sys_code_major
         SET use_yn = @UseYn, updated_at = now(), updated_by = @By
-        WHERE id = @Id AND updated_at = @ExpectedUpdatedAt
+        WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt
         """;
 
     private const string DeleteNames = "DELETE FROM sys_code_major_translation WHERE major_id = @MajorId AND lang_code = ANY(@LangCodes)";
@@ -37,26 +39,29 @@ internal sealed class CodeMajorRepository : ICodeMajorRepository
         WHERE sys_code_major_translation.name <> EXCLUDED.name
         """;
 
-    private const string Delete = "DELETE FROM sys_code_major WHERE id = ANY(@Ids)";
+    private const string Delete = "DELETE FROM sys_code_major WHERE company_id = @CompanyId AND id = ANY(@Ids)";
 
     public async Task<IReadOnlyList<CodeMajorRecord>> FindAsync(
-        string? codePrefix, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        string? codePrefix, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         (await transaction.Connection!.QueryAsync<(long Id, string MajorCode, bool UseYn, int MinorCount, DateTime UpdatedAt)>(
-            new CommandDefinition(forUpdate ? Lock : Select, new { Prefix = codePrefix }, transaction, cancellationToken: cancellationToken)))
+            CompanySql.Command(forUpdate ? Lock : Select, companyId, new { Prefix = codePrefix }, transaction, cancellationToken)))
         .Select(r => new CodeMajorRecord(r.Id, r.MajorCode, r.UseYn, r.MinorCount, Utc(r.UpdatedAt)))
         .ToList();
 
-    public Task<long> InsertAsync(string majorCode, bool useYn, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteScalarAsync<long>(new CommandDefinition(
-            Insert, new { MajorCode = majorCode, UseYn = useYn, By = createdBy }, transaction, cancellationToken: cancellationToken));
+    public Task<long> InsertAsync(
+        string majorCode, bool useYn, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
+            Insert, companyId, new { MajorCode = majorCode, UseYn = useYn, By = createdBy }, transaction, cancellationToken));
 
     public async Task<bool> UpdateAsync(
-        long id, bool useYn, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
+        long id, bool useYn, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction,
+        CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
             Update,
+            companyId,
             new { Id = id, UseYn = useYn, By = updatedBy, ExpectedUpdatedAt = expectedUpdatedAt.UtcDateTime },
             transaction,
-            cancellationToken: cancellationToken)) == 1;
+            cancellationToken)) == 1;
 
     public async Task SaveNamesAsync(
         long majorId, IReadOnlyDictionary<string, string?> names, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
@@ -74,10 +79,10 @@ internal sealed class CodeMajorRepository : ICodeMajorRepository
         }
     }
 
-    public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         ids.Count == 0
             ? Task.CompletedTask
-            : transaction.Connection!.ExecuteAsync(new CommandDefinition(Delete, new { Ids = ids.ToArray() }, transaction, cancellationToken: cancellationToken));
+            : transaction.Connection!.ExecuteAsync(CompanySql.Command(Delete, companyId, new { Ids = ids.ToArray() }, transaction, cancellationToken));
 
     private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 }

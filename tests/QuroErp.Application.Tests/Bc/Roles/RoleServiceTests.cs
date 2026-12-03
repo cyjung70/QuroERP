@@ -1,5 +1,6 @@
 using System.Data;
 using FluentAssertions;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Bc.Roles;
 using QuroErp.Application.Common;
 using QuroErp.Application.Tests.Common.Auth;
@@ -23,7 +24,7 @@ public class RoleServiceTests
     public RoleServiceTests()
     {
         _permissions = new MenuPermissionService(_roles, _uow);
-        _service = new RoleService(_roles, _permissions, _uow);
+        _service = new RoleService(_roles, _permissions, _uow, new FixedCompanyContext());
     }
 
     [Theory, Trait("Id", "BC-UT-211")]
@@ -131,11 +132,11 @@ public class RoleServiceTests
     public async Task Saving_ClearsTheCachedPermissionsOfThatRole()
     {
         _roles.Rows[(2, 101)] = (false, Read);
-        (await _permissions.GetAccessAsync("user", "/bc/item", None)).Should().Be(MenuAccess.Read);
+        (await _permissions.GetAccessAsync(1, "user", "/bc/item", None)).Should().Be(MenuAccess.Read);
 
         await _service.SaveMenusAsync(2, new SaveRoleMenusRequest(null, [new RoleMenuUpdate(101, true, Read)], null), "admin", "kim", None);
 
-        (await _permissions.GetAccessAsync("user", "/bc/item", None)).Should().Be(MenuAccess.Full);
+        (await _permissions.GetAccessAsync(1, "user", "/bc/item", None)).Should().Be(MenuAccess.Full);
     }
 
     [Fact, Trait("Id", "BC-UT-215")]
@@ -143,12 +144,45 @@ public class RoleServiceTests
     {
         _roles.Rows[(2, 101)] = (true, Read);
 
-        (await _permissions.GetAccessAsync("user", "/bc/item", None)).Should().Be(MenuAccess.Full);
-        (await _permissions.GetAccessAsync("user", "/bc/user", None)).Should().Be(MenuAccess.None);
+        (await _permissions.GetAccessAsync(1, "user", "/bc/item", None)).Should().Be(MenuAccess.Full);
+        (await _permissions.GetAccessAsync(1, "user", "/bc/user", None)).Should().Be(MenuAccess.None);
         _roles.PermissionReads.Should().Be(1);
-        _permissions.Invalidate("user");
-        await _permissions.GetAccessAsync("user", "/bc/item", None);
+        _permissions.Invalidate(1, "user");
+        await _permissions.GetAccessAsync(1, "user", "/bc/item", None);
         _roles.PermissionReads.Should().Be(2);
+    }
+
+    [Fact, Trait("Id", "CORE-093-UT-01"), Trait("Rule", "BC-BR-214")]
+    public async Task Permissions_AreCachedPerCompany_AndClearingOneCompanyKeepsTheOther()
+    {
+        _roles.Rows[(2, 101)] = (true, Read);
+
+        (await _permissions.GetAccessAsync(1, "user", "/bc/item", None)).Should().Be(MenuAccess.Full);
+        (await _permissions.GetAccessAsync(2, "user", "/bc/item", None)).Should().Be(MenuAccess.None, "company 2's role of the same code has no menus");
+        _roles.PermissionReads.Should().Be(2);
+
+        _permissions.Invalidate(2, "user");
+        _permissions.InvalidateCompany(2);
+        await _permissions.GetAccessAsync(1, "user", "/bc/item", None);
+        _roles.PermissionReads.Should().Be(2, "company 1's entry is kept");
+        _permissions.InvalidateCompany(1);
+        await _permissions.GetAccessAsync(1, "user", "/bc/item", None);
+        _roles.PermissionReads.Should().Be(3);
+    }
+
+    [Fact, Trait("Id", "CORE-093-UT-02"), Trait("Rule", "BC-BR-215")]
+    public async Task Saving_ClearsOnlyTheSignedInCompanysEntryOfTheRole()
+    {
+        _roles.Rows[(2, 101)] = (false, Read);
+        await _permissions.GetAccessAsync(1, "user", "/bc/item", None);
+        await _permissions.GetAccessAsync(2, "user", "/bc/item", None);
+
+        await _service.SaveMenusAsync(2, new SaveRoleMenusRequest(null, [new RoleMenuUpdate(101, true, Read)], null), "admin", "kim", None);
+        await _permissions.GetAccessAsync(2, "user", "/bc/item", None);
+
+        _roles.PermissionReads.Should().Be(2, "the service runs in company 1, so company 2's entry stays");
+        (await _permissions.GetAccessAsync(1, "user", "/bc/item", None)).Should().Be(MenuAccess.Full);
+        _roles.PermissionReads.Should().Be(3);
     }
 
     [Fact, Trait("Id", "BC-UT-214")]
@@ -157,8 +191,8 @@ public class RoleServiceTests
         _roles.Rows[(2, 101)] = (false, Read);
         _roles.Rows[(2, 103)] = (true, Read);
 
-        (await _permissions.GetAccessAsync("user", "/bc/item", None)).Should().Be(MenuAccess.Full);
-        (await _permissions.GetAccessAsync("user", "/BC/Item", None)).Should().Be(MenuAccess.Full);
+        (await _permissions.GetAccessAsync(1, "user", "/bc/item", None)).Should().Be(MenuAccess.Full);
+        (await _permissions.GetAccessAsync(1, "user", "/BC/Item", None)).Should().Be(MenuAccess.Full);
     }
 
     /// <summary>
@@ -178,36 +212,36 @@ public class RoleServiceTests
 
         public int PermissionReads { get; private set; }
 
-        public Task<IReadOnlyList<RoleDto>> FindInUseAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<RoleDto>> FindInUseAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<RoleDto>>([new(1, "admin"), new(2, "user")]);
 
-        public Task<RoleDto?> FindInUseByIdAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<RoleDto?> FindInUseByIdAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(roleId is 1 or 2 ? new RoleDto(roleId, RoleCodes[roleId]) : null);
 
-        public Task<long?> FindIdByCodeAsync(string roleCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<long?> FindIdByCodeAsync(string roleCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(RoleCodes.Where(r => r.Value == roleCode).Select(r => (long?)r.Key).FirstOrDefault());
 
-        public Task<IReadOnlyList<RoleMenuDto>> FindMenusAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<RoleMenuDto>> FindMenusAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<RoleMenuDto>>(Rows.Where(r => r.Key.RoleId == roleId).OrderBy(r => r.Key.MenuId)
                 .Select(r => new RoleMenuDto(r.Key.MenuId, Codes[r.Key.MenuId], null, "P", "bc", r.Value.FullAccess, r.Value.UpdatedAt)).ToList());
 
         public Task<IReadOnlyList<MenuOptionDto>> FindUnassignedMenusAsync(
-            long roleId, string? menuCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            long roleId, string? menuCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<IReadOnlySet<long>> FindExistingMenuIdsAsync(
-            IReadOnlyCollection<long> menuIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<long> menuIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlySet<long>>(menuIds.Where(Codes.ContainsKey).ToHashSet());
 
-        public Task<long?> LockRoleMenuScreenAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<long?> LockRoleMenuScreenAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<long?>(ScreenLoaded ? 100 : null);
 
-        public Task<IReadOnlySet<long>> FindFullAccessRoleIdsAsync(long menuId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlySet<long>> FindFullAccessRoleIdsAsync(long menuId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlySet<long>>(Rows.Where(r => r.Key.MenuId == menuId && r.Value.FullAccess && r.Key.RoleId != 3)
                 .Select(r => r.Key.RoleId).ToHashSet());
 
         public Task InsertMenuAsync(
-            long roleId, long menuId, bool fullAccess, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            long roleId, long menuId, bool fullAccess, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             Rows.Add((roleId, menuId), (fullAccess, Read.AddMinutes(1)));
@@ -216,7 +250,7 @@ public class RoleServiceTests
 
         public Task<bool> UpdateMenuAsync(
             long roleId, long menuId, bool fullAccess, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken)
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             if (!Rows.TryGetValue((roleId, menuId), out var row) || row.UpdatedAt != expectedUpdatedAt)
@@ -228,14 +262,14 @@ public class RoleServiceTests
         }
 
         public Task<bool> DeleteMenuAsync(
-            long roleId, long menuId, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+            long roleId, long menuId, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             return Task.FromResult(Rows.TryGetValue((roleId, menuId), out var row) && row.UpdatedAt == expectedUpdatedAt
                 && Rows.Remove((roleId, menuId)));
         }
 
-        public Task DeleteAllMenusAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task DeleteAllMenusAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             foreach (var key in Rows.Keys.Where(k => k.RoleId == roleId).ToList())
@@ -245,9 +279,14 @@ public class RoleServiceTests
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<RoleMenuGrant>> FindPermissionsAsync(string roleCode, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<RoleMenuGrant>> FindPermissionsAsync(string roleCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             PermissionReads++;
+            if (companyId != 1)
+            {
+                // The rows belong to company 1; another company's role of the same code has no menus
+                return Task.FromResult<IReadOnlyList<RoleMenuGrant>>([]);
+            }
             var roleId = RoleCodes.Single(r => r.Value == roleCode).Key;
             return Task.FromResult<IReadOnlyList<RoleMenuGrant>>(Rows.Where(r => r.Key.RoleId == roleId)
                 .Select(r => new RoleMenuGrant(Paths[r.Key.MenuId], r.Value.FullAccess)).ToList());

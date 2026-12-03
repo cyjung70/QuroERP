@@ -40,10 +40,10 @@ public sealed class InMemoryCodeMinorRepository : ICodeMinorRepository
         }
     }
 
-    public Task<long?> FindMajorIdAsync(string majorCode, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<long?> FindMajorIdAsync(string majorCode, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(_majors.TryGetValue(majorCode, out var id) ? id : (long?)null);
 
-    public Task<IReadOnlyList<CodeMinorRecord>> FindByMajorAsync(long majorId, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<CodeMinorRecord>> FindByMajorAsync(long majorId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -53,11 +53,11 @@ public sealed class InMemoryCodeMinorRepository : ICodeMinorRepository
     }
 
     public Task<IReadOnlySet<string>> FindUsedAsync(
-        string majorCode, IReadOnlyCollection<string> minorCodes, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        string majorCode, IReadOnlyCollection<string> minorCodes, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlySet<string>>(minorCodes.Where(_used.Contains).ToHashSet());
 
     public Task<long> InsertAsync(
-        long majorId, string minorCode, CodeMinorFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        long majorId, string minorCode, CodeMinorFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -68,7 +68,7 @@ public sealed class InMemoryCodeMinorRepository : ICodeMinorRepository
     }
 
     public Task<bool> UpdateAsync(
-        long id, CodeMinorFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, CodeMinorFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -110,7 +110,7 @@ public sealed class InMemoryCodeMinorRepository : ICodeMinorRepository
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {

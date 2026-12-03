@@ -8,12 +8,14 @@ using QuroErp.Contracts.Bc.Codes;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Common.I18n;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Codes;
 
 /// <summary>Minor code management (BC-UC-008, SD-BR-905, SD-BR-910~916).</summary>
 public sealed class CodeMinorService(
-    ICodeMinorRepository minors, ITranslationRepository translations, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork)
+    ICodeMinorRepository minors, ITranslationRepository translations, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>Required input is empty. Arg: the property.</summary>
     public const string RequiredCode = "Common-E-005";
@@ -28,7 +30,7 @@ public sealed class CodeMinorService(
     {
         var major = NormalizeMajor(majorCode);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var majorId = await minors.FindMajorIdAsync(major, forUpdate: false, uow.Transaction, cancellationToken)
+        var majorId = await minors.FindMajorIdAsync(major, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new NotFoundException(CodeMessages.UnknownMajor, major);
         var list = await ReadAsync(majorId, langCode, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
@@ -48,9 +50,9 @@ public sealed class CodeMinorService(
         IReadOnlyList<CodeMinorDelete> deleted = request.Deleted ?? [];
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var majorId = await minors.FindMajorIdAsync(major, forUpdate: true, uow.Transaction, cancellationToken)
+        var majorId = await minors.FindMajorIdAsync(major, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new NotFoundException(CodeMessages.UnknownMajor, major);
-        var stored = (await minors.FindByMajorAsync(majorId, uow.Transaction, cancellationToken)).ToDictionary(m => m.Id);
+        var stored = (await minors.FindByMajorAsync(majorId, companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(m => m.Id);
 
         // Rows the save names must still be in this Major as they were read; otherwise someone else saved first
         foreach (var (id, updatedAt) in updated.Select(u => (u.Id, u.UpdatedAt)).Concat(deleted.Select(d => (d.Id, d.UpdatedAt))))
@@ -94,17 +96,17 @@ public sealed class CodeMinorService(
             CodeMinorRules.EnsureNotProtected(major, row.Code);
         }
         var deletedCodes = deletedIds.Select(id => stored[id].MinorCode).ToList();
-        var used = await minors.FindUsedAsync(major, deletedCodes, uow.Transaction, cancellationToken);
+        var used = await minors.FindUsedAsync(major, deletedCodes, companyContext.CompanyId, uow.Transaction, cancellationToken);
         foreach (var code in deletedCodes)
         {
             CodeMinorRules.EnsureDeletable(major, code, used.Contains(code));
         }
 
         // Deletes first: a new row may reuse a deleted code
-        await minors.DeleteAsync(deletedIds, uow.Transaction, cancellationToken);
+        await minors.DeleteAsync(deletedIds, companyContext.CompanyId, uow.Transaction, cancellationToken);
         foreach (var (id, _, fields) in changedRows)
         {
-            if (!await minors.UpdateAsync(id, fields, stored[id].UpdatedAt, updatedBy, uow.Transaction, cancellationToken))
+            if (!await minors.UpdateAsync(id, fields, stored[id].UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -112,7 +114,7 @@ public sealed class CodeMinorService(
         }
         foreach (var (code, fields) in newRows)
         {
-            var id = await minors.InsertAsync(majorId, code, fields, updatedBy, uow.Transaction, cancellationToken);
+            var id = await minors.InsertAsync(majorId, code, fields, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
             await minors.SaveNamesAsync(id, fields.Names, updatedBy, uow.Transaction, cancellationToken);
         }
 
@@ -124,7 +126,7 @@ public sealed class CodeMinorService(
     private async Task<IReadOnlyList<CodeMinorDto>> ReadAsync(
         long majorId, string? langCode, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var rows = await minors.FindByMajorAsync(majorId, transaction, cancellationToken);
+        var rows = await minors.FindByMajorAsync(majorId, companyContext.CompanyId, transaction, cancellationToken);
         var names = (await translations.FindAsync(TranslationTarget.CodeMinor, rows.Select(r => r.Id).ToList(), transaction, cancellationToken))
             .Where(t => !string.IsNullOrWhiteSpace(t.Name))
             .ToLookup(t => t.OwnerId);

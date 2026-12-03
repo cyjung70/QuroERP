@@ -2,18 +2,20 @@ using QuroErp.Application.Common;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Bc.Roles;
 using QuroErp.Domain.Bc.Roles;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Roles;
 
 /// <summary>Roles in use and their menu permissions (BC-UC-005, BC-BR-211~216).</summary>
-public sealed class RoleService(IRoleRepository roles, MenuPermissionService permissions, IUnitOfWorkFactory unitOfWork)
+public sealed class RoleService(IRoleRepository roles, MenuPermissionService permissions, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     private const string NotFoundCode = "Common-E-006";
 
     public async Task<IReadOnlyList<RoleDto>> GetInUseAsync(CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var list = await roles.FindInUseAsync(uow.Transaction, cancellationToken);
+        var list = await roles.FindInUseAsync(companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return list;
     }
@@ -22,7 +24,7 @@ public sealed class RoleService(IRoleRepository roles, MenuPermissionService per
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         await RequireRoleAsync(roleId, uow, cancellationToken);
-        var menus = await roles.FindMenusAsync(roleId, uow.Transaction, cancellationToken);
+        var menus = await roles.FindMenusAsync(roleId, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return menus;
     }
@@ -33,7 +35,7 @@ public sealed class RoleService(IRoleRepository roles, MenuPermissionService per
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         await RequireRoleAsync(roleId, uow, cancellationToken);
         var menus = await roles.FindUnassignedMenusAsync(
-            roleId, string.IsNullOrWhiteSpace(menuCode) ? null : menuCode.Trim().ToUpperInvariant(), uow.Transaction, cancellationToken);
+            roleId, string.IsNullOrWhiteSpace(menuCode) ? null : menuCode.Trim().ToUpperInvariant(), companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return menus;
     }
@@ -54,11 +56,11 @@ public sealed class RoleService(IRoleRepository roles, MenuPermissionService per
         var guard = await BeginGuardAsync(myRoleCode, uow, cancellationToken);
 
         // Rows deleted in the same save free their menus for a new row
-        var assigned = (await roles.FindMenusAsync(roleId, uow.Transaction, cancellationToken)).Select(m => m.MenuId)
+        var assigned = (await roles.FindMenusAsync(roleId, companyContext.CompanyId, uow.Transaction, cancellationToken)).Select(m => m.MenuId)
             .Except(deleted.Select(d => d.MenuId)).ToHashSet();
         RoleMenuRules.EnsureNoDuplicates(assigned, inserted.Select(i => i.MenuId));
         var addedIds = inserted.Select(i => i.MenuId).ToList();
-        var existing = await roles.FindExistingMenuIdsAsync(addedIds, uow.Transaction, cancellationToken);
+        var existing = await roles.FindExistingMenuIdsAsync(addedIds, companyContext.CompanyId, uow.Transaction, cancellationToken);
         // Menu ids are identity values from 1, so 0 means every added menu exists
         if (addedIds.Find(id => !existing.Contains(id)) is var unknown and not 0)
         {
@@ -67,27 +69,27 @@ public sealed class RoleService(IRoleRepository roles, MenuPermissionService per
 
         foreach (var row in deleted)
         {
-            if (!await roles.DeleteMenuAsync(roleId, row.MenuId, row.UpdatedAt, uow.Transaction, cancellationToken))
+            if (!await roles.DeleteMenuAsync(roleId, row.MenuId, row.UpdatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
         }
         foreach (var row in updated)
         {
-            if (!await roles.UpdateMenuAsync(roleId, row.MenuId, row.FullAccess, row.UpdatedAt, updatedBy, uow.Transaction, cancellationToken))
+            if (!await roles.UpdateMenuAsync(roleId, row.MenuId, row.FullAccess, row.UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
         }
         foreach (var row in inserted)
         {
-            await roles.InsertMenuAsync(roleId, row.MenuId, row.FullAccess, updatedBy, uow.Transaction, cancellationToken);
+            await roles.InsertMenuAsync(roleId, row.MenuId, row.FullAccess, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
 
         await CheckGuardAsync(guard, uow, cancellationToken);
-        var menus = await roles.FindMenusAsync(roleId, uow.Transaction, cancellationToken);
+        var menus = await roles.FindMenusAsync(roleId, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        permissions.Invalidate(role.RoleCode);
+        permissions.Invalidate(companyContext.CompanyId, role.RoleCode);
         return menus;
     }
 
@@ -97,25 +99,25 @@ public sealed class RoleService(IRoleRepository roles, MenuPermissionService per
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var role = await RequireRoleAsync(roleId, uow, cancellationToken);
         var guard = await BeginGuardAsync(myRoleCode, uow, cancellationToken);
-        await roles.DeleteAllMenusAsync(roleId, uow.Transaction, cancellationToken);
+        await roles.DeleteAllMenusAsync(roleId, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await CheckGuardAsync(guard, uow, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        permissions.Invalidate(role.RoleCode);
+        permissions.Invalidate(companyContext.CompanyId, role.RoleCode);
     }
 
     private async Task<RoleDto> RequireRoleAsync(long roleId, IUnitOfWork uow, CancellationToken cancellationToken) =>
-        await roles.FindInUseByIdAsync(roleId, uow.Transaction, cancellationToken)
+        await roles.FindInUseByIdAsync(roleId, companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new BadRequestException(RoleMenuRules.NoRoleCode);
 
     // BC-BR-216: who has Full Access to the role menu screen before the save, checked again after the writes
     private async Task<AccessGuard?> BeginGuardAsync(string? myRoleCode, IUnitOfWork uow, CancellationToken cancellationToken)
     {
-        if (await roles.LockRoleMenuScreenAsync(uow.Transaction, cancellationToken) is not { } menuId)
+        if (await roles.LockRoleMenuScreenAsync(companyContext.CompanyId, uow.Transaction, cancellationToken) is not { } menuId)
         {
             return null;
         }
-        var before = await roles.FindFullAccessRoleIdsAsync(menuId, uow.Transaction, cancellationToken);
-        var myRoleId = myRoleCode is null ? null : await roles.FindIdByCodeAsync(myRoleCode, uow.Transaction, cancellationToken);
+        var before = await roles.FindFullAccessRoleIdsAsync(menuId, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var myRoleId = myRoleCode is null ? null : await roles.FindIdByCodeAsync(myRoleCode, companyContext.CompanyId, uow.Transaction, cancellationToken);
         return new AccessGuard(menuId, before, myRoleId);
     }
 
@@ -125,7 +127,7 @@ public sealed class RoleService(IRoleRepository roles, MenuPermissionService per
         {
             return;
         }
-        var after = await roles.FindFullAccessRoleIdsAsync(guard.MenuId, uow.Transaction, cancellationToken);
+        var after = await roles.FindFullAccessRoleIdsAsync(guard.MenuId, companyContext.CompanyId, uow.Transaction, cancellationToken);
         RoleMenuRules.EnsureRoleMenuAccessKept(guard.Before, after, guard.MyRoleId);
     }
 

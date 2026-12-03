@@ -71,7 +71,7 @@ internal sealed class FakeAppUserRepository : IAppUserRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<AuthMenu>> FindMenusAsync(long appUserId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<AuthMenu>> FindMenusAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AuthMenu>>(Menus);
 
     public string? CompanyName { get; set; }

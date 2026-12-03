@@ -155,7 +155,7 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var users = db.Get<IAppUserRepository>();
-        var menus = await users.FindMenusAsync(id, uow.Transaction, CancellationToken.None);
+        var menus = await users.FindMenusAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
         var warehouse = await users.FindDefaultWarehouseAsync(id, uow.Transaction, CancellationToken.None);
 
         menus.Where(m => m.MenuCode.StartsWith("T-", StringComparison.Ordinal)).Should().Equal(
@@ -193,7 +193,7 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
         }
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        var menus = await db.Get<IAppUserRepository>().FindMenusAsync(id, uow.Transaction, CancellationToken.None);
+        var menus = await db.Get<IAppUserRepository>().FindMenusAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         menus.Where(m => m.MenuCode.StartsWith("T2-", StringComparison.Ordinal)).Should().Equal(
             new AuthMenu("T2-G", "Group", null, "bc", null, null, "M"),

@@ -30,9 +30,9 @@ public interface IAppUserRepository
 
     /// <summary>
     /// Menus of the user's role that are in use, with their parent menu groups (assigned or not), in menu code order.
-    /// A menu under a parent that is not in use is left out (app-shell.md 5).
+    /// A menu under a parent that is not in use is left out (app-shell.md 5). Only the company's menus (TASK-CORE-093).
     /// </summary>
-    Task<IReadOnlyList<AuthMenu>> FindMenusAsync(long appUserId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<AuthMenu>> FindMenusAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The company name (bc_company has one row), or null before the company is set up.</summary>
     Task<string?> FindCompanyNameAsync(IDbTransaction transaction, CancellationToken cancellationToken);

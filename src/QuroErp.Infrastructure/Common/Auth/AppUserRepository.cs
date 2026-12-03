@@ -4,6 +4,7 @@ using QuroErp.Application.Common.Auth;
 using QuroErp.Contracts.Common.Auth;
 using QuroErp.Domain.Bc.Menus;
 using QuroErp.Domain.Common.Auth;
+using QuroErp.Infrastructure.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Common.Auth;
 
@@ -44,40 +45,42 @@ internal sealed class AppUserRepository : IAppUserRepository
 
     // Assigned menus in use and their ancestors; an assigned menu with an ancestor not in use is dropped.
     // The M ancestors of the rest come back without full_access (app-shell.md 5). Depth is capped against a parent loop.
+    // Only the signed-in company's role assignments and menus (TASK-CORE-093)
     private const string SelectMenus = """
         WITH RECURSIVE assigned AS (
             SELECT m.id, rm.full_access
             FROM sys_app_user u
-            JOIN sys_role_menu rm ON rm.role_id = u.role_id
-            JOIN sys_menu m ON m.id = rm.menu_id
-            WHERE u.id = @Id AND m.valid_flag = @ValidFlag
+            JOIN sys_role_menu rm ON rm.role_id = u.role_id AND rm.company_id = @CompanyId
+            JOIN sys_menu m ON m.id = rm.menu_id AND m.company_id = @CompanyId
+            WHERE u.company_id = @CompanyId AND u.id = @Id AND m.valid_flag = @ValidFlag
         ), ancestors AS (
             SELECT a.id AS menu_id, m.parent_menu_id AS ancestor_id, 1 AS depth
             FROM assigned a
-            JOIN sys_menu m ON m.id = a.id
+            JOIN sys_menu m ON m.id = a.id AND m.company_id = @CompanyId
             WHERE m.parent_menu_id IS NOT NULL
             UNION ALL
             SELECT x.menu_id, p.parent_menu_id, x.depth + 1
             FROM ancestors x
-            JOIN sys_menu p ON p.id = x.ancestor_id
+            JOIN sys_menu p ON p.id = x.ancestor_id AND p.company_id = @CompanyId
             WHERE p.parent_menu_id IS NOT NULL AND x.depth < 10
         ), visible AS (
             SELECT a.id, a.full_access
             FROM assigned a
             WHERE NOT EXISTS (
-                SELECT 1 FROM ancestors x JOIN sys_menu p ON p.id = x.ancestor_id
+                SELECT 1 FROM ancestors x JOIN sys_menu p ON p.id = x.ancestor_id AND p.company_id = @CompanyId
                 WHERE x.menu_id = a.id AND p.valid_flag IS DISTINCT FROM @ValidFlag)
         ), groups AS (
             SELECT DISTINCT x.ancestor_id AS id
             FROM ancestors x
             JOIN visible v ON v.id = x.menu_id
-            JOIN sys_menu p ON p.id = x.ancestor_id
+            JOIN sys_menu p ON p.id = x.ancestor_id AND p.company_id = @CompanyId
             WHERE p.type = @GroupType AND NOT EXISTS (SELECT 1 FROM visible w WHERE w.id = x.ancestor_id)
         )
         SELECT m.menu_code, m.name, m.program_id, m.module, p.menu_code AS parent_menu_code, s.full_access, m.type
         FROM (SELECT id, full_access FROM visible UNION ALL SELECT id, NULL FROM groups) s
-        JOIN sys_menu m ON m.id = s.id
-        LEFT JOIN sys_menu p ON p.id = m.parent_menu_id
+        JOIN sys_menu m ON m.id = s.id AND m.company_id = @CompanyId
+        LEFT JOIN sys_menu p ON p.id = m.parent_menu_id AND p.company_id = @CompanyId
+        WHERE m.company_id = @CompanyId
         ORDER BY m.menu_code
         """;
 
@@ -126,10 +129,10 @@ internal sealed class AppUserRepository : IAppUserRepository
             UpdatePassword, new { Id = id, PasswordHash = passwordHash, Now = now, AuditUser = auditUser }, transaction,
             cancellationToken: cancellationToken));
 
-    public async Task<IReadOnlyList<AuthMenu>> FindMenusAsync(long appUserId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await transaction.Connection!.QueryAsync<AuthMenu>(new CommandDefinition(
-            SelectMenus, new { Id = appUserId, ValidFlag = AppUser.ValidFlagUsed, MenuRules.GroupType }, transaction,
-            cancellationToken: cancellationToken))).AsList();
+    public async Task<IReadOnlyList<AuthMenu>> FindMenusAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<AuthMenu>(CompanySql.Command(
+            SelectMenus, companyId, new { Id = appUserId, ValidFlag = AppUser.ValidFlagUsed, MenuRules.GroupType }, transaction,
+            cancellationToken))).AsList();
 
     public Task<string?> FindCompanyNameAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.QuerySingleOrDefaultAsync<string?>(

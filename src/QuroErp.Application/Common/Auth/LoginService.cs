@@ -260,7 +260,7 @@ public sealed class LoginService(
             throw new AuthException(AuthCodes.SessionExpired);
         }
         var setting = await GetSettingAsync(tx, cancellationToken);
-        var menus = await users.FindMenusAsync(user.Id, tx, cancellationToken);
+        var menus = await users.FindMenusAsync(user.Id, user.CompanyId ?? throw new AuthException(AuthCodes.SessionExpired), tx, cancellationToken);
         var warehouse = await users.FindDefaultWarehouseAsync(user.Id, tx, cancellationToken);
         var companyName = await users.FindCompanyNameAsync(tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
