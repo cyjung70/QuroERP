@@ -36,5 +36,5 @@
     "테스트: 시스템 관리자 아닌 보안 설정 저장 403, 비활성 회사 로그인 401·refresh 401, 다시 활성 뒤 로그인, 자기 회사 비활성 400. ko·en 리소스"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
