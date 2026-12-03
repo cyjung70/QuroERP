@@ -244,7 +244,7 @@ public class WarehouseServiceTests(AuthSchemaFixture db)
 
     private async Task<long> UserWithDefaultAsync(string userId, long warehouseId)
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", "MAIN", None);
         return (await QueryAsync<long>(
             "UPDATE sys_app_user SET default_warehouse_id = @Warehouse WHERE userid = @UserId RETURNING id",
             new { Warehouse = warehouseId, UserId = userId })).Single();

@@ -59,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<SalesPriceService>();
         services.AddScoped<CompanyLogoService>();
         services.AddScoped<CompanyService>();
+        services.AddScoped<CompanyBasicDataService>();
         services.AddScoped<BusinessPlaceService>();
         services.AddScoped<FieldPolicyService>();
         services.AddScoped<AuthSettingService>();

@@ -84,7 +84,7 @@ public class UserProfileRepositoryTests(AuthSchemaFixture db)
 
     private async Task<long> CreateUserAsync(string userId)
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", "MAIN", None);
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         return (await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, db.Company.CompanyId, uow.Transaction, None))!.Id;
     }

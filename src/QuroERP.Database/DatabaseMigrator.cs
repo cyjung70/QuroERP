@@ -3,6 +3,7 @@ using DbUp;
 using DbUp.Engine;
 using DbUp.Engine.Output;
 using DbUp.Support;
+using Npgsql;
 
 namespace QuroERP.Database;
 
@@ -32,6 +33,33 @@ public static class DatabaseMigrator
 
     /// <param name="schema">적용 기록 테이블을 둘 스키마. 스크립트의 테이블은 연결의 search_path에 만들어진다.</param>
     public static DatabaseUpgradeResult Upgrade(string connectionString, bool includeDemo, string schema = "public", IUpgradeLog? log = null)
+    {
+        var result = UpgradeScripts(connectionString, includeDemo, schema, log);
+        if (result.Successful)
+        {
+            SyncCompanySeedData(connectionString);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Copies the Seed rows added since each company was made to that company (TASK-CORE-090, codes.md), so a new Seed script
+    /// reaches every company. Does nothing before the company basic data script or without a second company.
+    /// </summary>
+    public static void SyncCompanySeedData(string connectionString)
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        connection.Open();
+        using var exists = new NpgsqlCommand("SELECT to_regproc('sys_sync_company_seed_data') IS NOT NULL", connection);
+        if (exists.ExecuteScalar() is not true)
+        {
+            return;
+        }
+        using var sync = new NpgsqlCommand("SELECT sys_sync_company_seed_data()", connection);
+        sync.ExecuteNonQuery();
+    }
+
+    private static DatabaseUpgradeResult UpgradeScripts(string connectionString, bool includeDemo, string schema, IUpgradeLog? log)
     {
         var core = Run(connectionString, schema, JournalTable, log, ("Schema", 1), ("Seed", 2));
         if (!core.Successful || !includeDemo)

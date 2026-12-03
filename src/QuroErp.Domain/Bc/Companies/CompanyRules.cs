@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using QuroErp.Domain.Common;
 
 namespace QuroErp.Domain.Bc.Companies;
@@ -12,8 +13,16 @@ public sealed record CompanyFields(
 /// Company rules BC-BR-302, 303, 313, 316 and 318. Master data checks (currency, language) and trading checks are the caller's.
 /// Tax invoice supplier values are the business place's (BC-BR-315, BC-BR-320).
 /// </summary>
-public static class CompanyRules
+public static partial class CompanyRules
 {
+    /// <summary>BC-BR-301: company code missing or badly formed (400, arg: property name), or already used (409, arg: code).</summary>
+    public const string InvalidCodeCode = "BC-E-301";
+
+    public const string CodeField = "CompanyCode";
+
+    /// <summary>BC-BR-301: at most 10 characters.</summary>
+    public const int CodeMaxLength = 10;
+
     /// <summary>Name missing or too long. Arg: property name.</summary>
     public const string InvalidNameCode = "BC-E-302";
 
@@ -91,6 +100,18 @@ public static class CompanyRules
         return normalized;
     }
 
+    /// <summary>BC-BR-301: trimmed and upper-cased; 1~10 upper-case letters, digits, '-' or '_'.</summary>
+    /// <exception cref="DomainException">BC-E-301 with CompanyCode.</exception>
+    public static string NormalizeCode(string? companyCode)
+    {
+        var code = companyCode?.Trim().ToUpperInvariant() ?? "";
+        if (code.Length is 0 or > CodeMaxLength || !CodePattern().IsMatch(code))
+        {
+            throw new DomainException(InvalidCodeCode, CodeField);
+        }
+        return code;
+    }
+
     /// <summary>
     /// BC-BR-318: an IANA time zone name the system knows, e.g. America/New_York. Windows names such as
     /// "Korea Standard Time" are not IANA names and are refused.
@@ -105,4 +126,7 @@ public static class CompanyRules
         currentBillingMode == Separate && newBillingMode == WithShipment;
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    [GeneratedRegex("^[A-Z0-9_-]+$")]
+    private static partial Regex CodePattern();
 }

@@ -11,6 +11,27 @@ public class CompanyRulesTests
     private static readonly CompanyFields Us = new(
         "Quro", null, null, null, null, null, null, null, "US", "USD", "en", "America/New_York", null);
 
+    [Theory, Trait("Id", "BC-UT-301"), Trait("Rule", "BC-BR-301")]
+    [InlineData(" krco ", "KRCO")]
+    [InlineData("US-01_A", "US-01_A")]
+    [InlineData("ABCDEFGHIJ", "ABCDEFGHIJ")]
+    public void NormalizeCode_TrimsAndUpperCases(string code, string expected) =>
+        CompanyRules.NormalizeCode(code).Should().Be(expected);
+
+    [Theory, Trait("Id", "BC-UT-301"), Trait("Rule", "BC-BR-301")]
+    [InlineData(null)]
+    [InlineData("  ")]
+    [InlineData("ABCDEFGHIJK")]
+    [InlineData("BAD CODE")]
+    [InlineData("KR.CO")]
+    [InlineData("회사")]
+    public void NormalizeCode_MissingTooLongOrOtherCharacters_IsBcE301(string? code)
+    {
+        var act = () => CompanyRules.NormalizeCode(code);
+
+        act.Should().Throw<DomainException>().Which.Should().BeEquivalentTo(new { Code = "BC-E-301", Args = new object[] { "CompanyCode" } });
+    }
+
     [Fact, Trait("Id", "BC-UT-302")]
     public void Text_IsTrimmed_CodesAreCased_AndBillingModeDefaultsToWithShipment()
     {

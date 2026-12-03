@@ -16,7 +16,7 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     [DatabaseFact, Trait("Id", "CORE-003-IT-01")]
     public async Task CreateOrResetAsync_NewAdmin_StoresOnlyPbkdf2HashAndForcesPasswordChange()
     {
-        var created = await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin1", "Init-Pass-1", CancellationToken.None);
+        var created = await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin1", "Init-Pass-1", "MAIN", CancellationToken.None);
 
         var user = await FindAsync("admin1");
         created.Should().BeTrue();
@@ -31,9 +31,9 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     [DatabaseFact, Trait("Id", "CORE-003-IT-02")]
     public async Task CreateOrResetAsync_ExistingUser_ResetsPassword()
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin2", "First-Pass-1", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin2", "First-Pass-1", "MAIN", CancellationToken.None);
 
-        var created = await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin2", "Second-Pass-2", CancellationToken.None);
+        var created = await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin2", "Second-Pass-2", "MAIN", CancellationToken.None);
 
         var user = await FindAsync("admin2");
         created.Should().BeFalse();
@@ -45,7 +45,7 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     [DatabaseFact, Trait("Id", "CORE-003-IT-03")]
     public async Task FindByIdAsync_ExistingUser_MapsColumns()
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin3", "Pass-3", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin3", "Pass-3", "MAIN", CancellationToken.None);
         var id = (await FindAsync("admin3"))!.Id;
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
@@ -57,7 +57,7 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     [DatabaseFact, Trait("Id", "CORE-003-IT-04")]
     public async Task InsertAsync_SuccessAndFailureAtSameTime_StoresBoth()
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin4", "Pass-4", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin4", "Pass-4", "MAIN", CancellationToken.None);
         var userId = (await FindAsync("admin4"))!.Id;
         var logDt = new DateTimeOffset(2026, 10, 25, 9, 0, 0, TimeSpan.Zero);
 

@@ -113,7 +113,7 @@ public sealed class CompanyKeyMigrationTests : IDisposable
             Scalar(connection, "SELECT count(*) FROM sys_menu WHERE company_id IS NULL").Should().BeGreaterThan(0, "the Seed ran before any company");
         }
 
-        await CompanySetup.SetCountryAsync(_connectionString, "KR", "Quro", null, CancellationToken.None);
+        await CompanySetup.SetCountryAsync(_connectionString, "KR", "MAIN", "Quro", null, CancellationToken.None);
 
         using var after = Open();
         var tables = Rows("SELECT table_name FROM information_schema.columns WHERE table_schema = current_schema() AND column_name = 'company_id'");
