@@ -45,7 +45,7 @@ public sealed class AssemblyService(
         }
         var filter = new AssemblyFilter(query.From, query.To, query.SetItemId, string.IsNullOrEmpty(kind) ? null : kind, AssemblyRoutes.MaxListSize);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await assemblies.SearchAsync(filter, uow.Transaction, cancellationToken);
+        var rows = await assemblies.SearchAsync(filter, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(r => r.ToSummary())];
     }
@@ -55,8 +55,9 @@ public sealed class AssemblyService(
     public async Task<AssemblyDto> GetAsync(long id, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await assemblies.FindAsync(id, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        var lines = await assemblies.FindLinesAsync(id, uow.Transaction, cancellationToken);
+        var row = await assemblies.FindAsync(
+            id, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var lines = await assemblies.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new AssemblyDto(row.ToSummary(), row.Remarks, lines);
     }
@@ -75,7 +76,8 @@ public sealed class AssemblyService(
         var tx = uow.Transaction;
         await EnsureWarehouseAsync(warehouseId, tx, cancellationToken);
         var (set, components) = await ReadSetAsync(setItemId, tx, cancellationToken);
-        var items = (await assemblies.FindItemsAsync([.. components.Select(c => c.ComponentItemId)], tx, cancellationToken)).ToDictionary(i => i.Id);
+        var items = (await assemblies.FindItemsAsync(
+            [.. components.Select(c => c.ComponentItemId)], companyContext.CompanyId, tx, cancellationToken)).ToDictionary(i => i.Id);
         var rows = new List<AssemblyPreviewComponentDto>();
         foreach (var component in components)
         {
@@ -139,7 +141,7 @@ public sealed class AssemblyService(
         var assemblyNo = await numbers.NextAsync(DocumentNumberFormat.Assembly, dt, user, tx, cancellationToken);
         var id = await assemblies.InsertAsync(
             new NewAssembly(assemblyNo, AssemblyRules.Assemble, dt, set.Id, qty, warehouseId, location.Id, null, null, Trim(request.Remarks)),
-            user, tx, cancellationToken);
+            user, companyContext.CompanyId, tx, cancellationToken);
         for (var i = 0; i < picks.Count; i++)
         {
             var (itemId, pick) = picks[i];
@@ -163,10 +165,11 @@ public sealed class AssemblyService(
                 LotId: setLot?.Id, Amount: issueAmount, LocationId: location.Id)],
             user, tx, cancellationToken);
         var setLotId = received[0].LotId!.Value;
-        await assemblies.SetSetLotAsync(id, setLotId, setLot is not null, user, tx, cancellationToken);
+        await assemblies.SetSetLotAsync(id, setLotId, setLot is not null, user, companyContext.CompanyId, tx, cancellationToken);
 
         await assemblies.InsertLinesAsync(id, [.. issued.Select((m, i) => new NewAssemblyLine(
-            i + 1, m.ItemId, -m.Qty, warehouseId, m.LocationId!.Value, m.LotId!.Value, m.Prc, -m.Amount))], user, tx, cancellationToken);
+            i + 1, m.ItemId, -m.Qty, warehouseId, m.LocationId!.Value, m.LotId!.Value, m.Prc, -m.Amount))], user, companyContext.CompanyId, tx,
+            cancellationToken);
         if (setLot is not null)
         {
             // MM-BR-368: the component Lots that went into the Set Lot; plain components have no Lot to trace
@@ -174,7 +177,7 @@ public sealed class AssemblyService(
                 .GroupBy(p => p.Pick.LotId)
                 .Select(g => new NewLotLink(setLot.Id, g.Key, g.Sum(p => p.Pick.Qty)))
                 .ToList();
-            await assemblies.InsertLotLinksAsync(id, links, user, tx, cancellationToken);
+            await assemblies.InsertLotLinksAsync(id, links, user, companyContext.CompanyId, tx, cancellationToken);
         }
         await uow.CommitAsync(cancellationToken);
         return new AssemblyCreatedDto(id, assemblyNo, setLot?.LotNo ?? StockKeyRules.System);
@@ -201,7 +204,7 @@ public sealed class AssemblyService(
         var dt = request.DisassemblyDt ?? clock.Today();
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var source = await assemblies.LockAsync(id, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var source = await assemblies.LockAsync(id, companyContext.CompanyId, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (source.Kind != AssemblyRules.Assemble || source.Status != AssemblyRules.Open)
         {
             throw new DomainException(AssemblyRules.DisassemblyCode, source.AssemblyNo, 0m);
@@ -211,11 +214,11 @@ public sealed class AssemblyService(
         policy.Policy.EnsureQty(DecimalModule.Mm, qty, "qty");
         var location = await LocationAsync(source.WarehouseId, request.LocationId, tx, cancellationToken);
 
-        var used = (await assemblies.FindLinesAsync(id, tx, cancellationToken))
+        var used = (await assemblies.FindLinesAsync(id, companyContext.CompanyId, tx, cancellationToken))
             .Select(l => new AssemblyPart(l.Seq, l.ItemId, l.LotId, l.Qty, l.Prc)).ToList();
         var locked = (await stock.LockItemsAsync([.. used.Select(p => p.ItemId).Append(source.SetItemId).Distinct()], companyContext.CompanyId, tx, cancellationToken))
             .ToDictionary(i => i.ItemId);
-        var returned = await assemblies.FindReturnedQtyAsync(id, tx, cancellationToken);
+        var returned = await assemblies.FindReturnedQtyAsync(id, companyContext.CompanyId, tx, cancellationToken);
 
         // The Set Lot from its Locations in FIFO order; a short part stays on Location '*' for the stock checks to refuse
         var setLotId = source.SetLotId!.Value;
@@ -227,7 +230,7 @@ public sealed class AssemblyService(
         var number = await numbers.NextAsync(DocumentNumberFormat.Assembly, dt, user, tx, cancellationToken);
         var newId = await assemblies.InsertAsync(
             new NewAssembly(number, AssemblyRules.Disassemble, dt, source.SetItemId, qty, source.WarehouseId, location.Id, setLotId, id, null),
-            user, tx, cancellationToken);
+            user, companyContext.CompanyId, tx, cancellationToken);
         var issues = setPicks
             .Select(p => new StockMovementRequest(MovementType.DisassemblyIssue, dt, source.SetItemId, source.WarehouseId, -p.Qty,
                 RefKey: number, LotId: setLotId, LocationId: p.LocationId))
@@ -247,7 +250,8 @@ public sealed class AssemblyService(
             LocationId: locked[p.ItemId].LocationManaged ? location.Id : null)).ToList();
         var received = await inventory.PostAsync(receipts, user, tx, cancellationToken);
         await assemblies.InsertLinesAsync(newId, [.. received.Select((m, i) => new NewAssemblyLine(
-            i + 1, m.ItemId, m.Qty, source.WarehouseId, m.LocationId!.Value, m.LotId!.Value, m.Prc, m.Amount))], user, tx, cancellationToken);
+            i + 1, m.ItemId, m.Qty, source.WarehouseId, m.LocationId!.Value, m.LotId!.Value, m.Prc, m.Amount))], user, companyContext.CompanyId,
+            tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new AssemblyCreatedDto(newId, number, source.SetLotNo ?? StockKeyRules.System);
     }
@@ -264,7 +268,7 @@ public sealed class AssemblyService(
         ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var row = await assemblies.LockAsync(id, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await assemblies.LockAsync(id, companyContext.CompanyId, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (row.UpdatedAt != request.UpdatedAt || row.Status != AssemblyRules.Open)
         {
             throw new ConcurrencyException();
@@ -274,13 +278,13 @@ public sealed class AssemblyService(
             throw new ConflictException(AssemblyRules.DisassemblyCode, row.AssemblyNo, row.QtyLeft);
         }
         var today = clock.Today();
-        var movementIds = await assemblies.FindOpenMovementIdsAsync(row.AssemblyNo, tx, cancellationToken);
+        var movementIds = await assemblies.FindOpenMovementIdsAsync(row.AssemblyNo, companyContext.CompanyId, tx, cancellationToken);
         if (movementIds.Count > 0)
         {
             await inventory.ReverseAsync(movementIds, today < row.AssemblyDt ? row.AssemblyDt : today, user, tx, cancellationToken);
         }
-        await assemblies.VoidAsync(id, user, tx, cancellationToken);
-        var voided = await assemblies.FindAsync(id, tx, cancellationToken);
+        await assemblies.VoidAsync(id, user, companyContext.CompanyId, tx, cancellationToken);
+        var voided = await assemblies.FindAsync(id, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return voided!.ToSummary();
     }
@@ -298,7 +302,7 @@ public sealed class AssemblyService(
     }
 
     private async Task<string> EnsureWarehouseAsync(long warehouseId, IDbTransaction tx, CancellationToken cancellationToken) =>
-        await assemblies.FindWarehouseCodeAsync(warehouseId, tx, cancellationToken)
+        await assemblies.FindWarehouseCodeAsync(warehouseId, companyContext.CompanyId, tx, cancellationToken)
             ?? throw new DomainException(InvalidCode, "warehouseId", warehouseId);
 
     // The Location asked, null being '*'; one of another warehouse or not in use is refused here (MM-BR-713 checks the rest)
@@ -316,7 +320,7 @@ public sealed class AssemblyService(
     private async Task<(AssemblyItem Set, IReadOnlyList<SetComponent> Components)> ReadSetAsync(
         long setItemId, IDbTransaction tx, CancellationToken cancellationToken)
     {
-        var set = (await assemblies.FindItemsAsync([setItemId], tx, cancellationToken)).SingleOrDefault();
+        var set = (await assemblies.FindItemsAsync([setItemId], companyContext.CompanyId, tx, cancellationToken)).SingleOrDefault();
         if (set is null || set.Type != ItemStock.Set || !set.InUse)
         {
             throw new DomainException(InvalidCode, "setItemId", setItemId);

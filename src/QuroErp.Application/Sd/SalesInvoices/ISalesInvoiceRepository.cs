@@ -65,25 +65,29 @@ public sealed record SalesInvoiceApplied(decimal PaymentApplied, decimal CreditA
 /// <summary>A line of the sales invoice print and its tax kind.</summary>
 public sealed record SalesInvoiceTaxLine(int Seq, string TaxKind, decimal TaxRate);
 
-/// <summary>Sales invoices (SD-UC-003). Every query reads type IV only (SD-BR-120). Callers pass their own transaction.</summary>
+/// <summary>
+/// Sales invoices (SD-UC-003) of the company <c>companyId</c> (TASK-CORE-100). Every query reads type IV only (SD-BR-120). Callers pass
+/// their own transaction.
+/// </summary>
 public interface ISalesInvoiceRepository
 {
     /// <summary>Newest first (dn_dt, dn_no), at most <paramref name="limit"/> rows.</summary>
-    Task<IReadOnlyList<SalesInvoiceRow>> SearchAsync(SalesInvoiceSearchQuery query, int limit, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SalesInvoiceRow>> SearchAsync(
+        SalesInvoiceSearchQuery query, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <param name="forUpdate">Locks the header row until the transaction ends.</param>
-    Task<SalesInvoiceRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<SalesInvoiceRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Lines in seq order.</summary>
-    Task<IReadOnlyList<SalesInvoiceLineRow>> FindLinesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SalesInvoiceLineRow>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Locks the shipments of these lines (in id order) and reads the lines with their shipment.</summary>
     Task<IReadOnlyList<InvoiceShipmentSource>> LockShipmentLinesAsync(
-        IReadOnlyCollection<long> shipmentLineIds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<long> shipmentLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Locks the orders of these lines (in id order) and reads the lines with their order.</summary>
     Task<IReadOnlyList<InvoiceOrderSource>> LockOrderLinesAsync(
-        IReadOnlyCollection<long> salesOrderLineIds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<long> salesOrderLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Inserts the header (amounts 0, status OP) and lines.</summary>
     /// <returns>The new id and the new line ids by seq.</returns>
@@ -99,57 +103,65 @@ public interface ISalesInvoiceRepository
 
     /// <summary>Writes every line's amounts by seq and the totals with balance = total and status OP (SD-BR-109).</summary>
     Task UpdateAmountsAsync(
-        long id, IReadOnlyList<ShipmentInvoiceLineAmounts> amounts, ShipmentInvoiceTotals totals, string user, IDbTransaction transaction,
+        long id, IReadOnlyList<ShipmentInvoiceLineAmounts> amounts, ShipmentInvoiceTotals totals, string user,
+        long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken);
 
     /// <summary>Sets the Location and lot of the lines by seq, the key their stock left the line warehouse from (SD-BR-142).</summary>
     Task SetLineKeysAsync(
-        long id, IReadOnlyDictionary<int, (long LocationId, long LotId)> keyBySeq, IDbTransaction transaction, CancellationToken cancellationToken);
+        long id, IReadOnlyDictionary<int, (long LocationId, long LotId)> keyBySeq,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Deletes the invoice and its lines.</summary>
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
-    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Voids the invoice: line qty and amounts 0, header VO with total and balance 0 (SD-BR-113).</summary>
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
-    Task<bool> VoidAsync(long id, DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> VoidAsync(
+        long id, DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Marks the invoice changed (updated_at, updated_by), for a cancellation or its undo.</summary>
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
-    Task<bool> TouchAsync(long id, DateTimeOffset? updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> TouchAsync(
+        long id, DateTimeOffset? updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Adds to sd_shipment_line.billed_qty (SD-BR-108); a negative qty takes back.</summary>
     Task AddShipmentBilledQtyAsync(
-        IReadOnlyDictionary<long, decimal> qtyByShipmentLine, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyDictionary<long, decimal> qtyByShipmentLine, string user,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Adds to sd_sales_invoice_line.cancelled_qty (SD-BR-145); a negative qty takes back (SD-BR-146).</summary>
     Task AddCancelledQtyAsync(
-        IReadOnlyDictionary<long, decimal> qtyByInvoiceLine, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyDictionary<long, decimal> qtyByInvoiceLine, string user,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Line qty and status of these shipments.</summary>
     Task<IReadOnlyList<ShipmentBillingRow>> FindShipmentBillingAsync(
-        IReadOnlyCollection<long> shipmentIds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<long> shipmentIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task SetShipmentStatusAsync(long shipmentId, string status, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task SetShipmentStatusAsync(
+        long shipmentId, string status, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>TR movements with this ref key and these ref seqs that are neither reversals nor reversed, in id order.</summary>
     Task<IReadOnlyList<long>> FindOpenTransferIdsAsync(
-        string refKey, IReadOnlyCollection<int> seqs, IDbTransaction transaction, CancellationToken cancellationToken);
+        string refKey, IReadOnlyCollection<int> seqs, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Receipts and Credit Memos applied to the invoice.</summary>
-    Task<SalesInvoiceApplied> FindAppliedAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<SalesInvoiceApplied> FindAppliedAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>SD-BR-118: − the sum of the customer's Credit Memo balances.</summary>
-    Task<decimal> FindAvailableCreditAsync(long customerId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<decimal> FindAvailableCreditAsync(long customerId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The Credit Memos whose lines cancel lines of this invoice (SD-BR-145), in number order.</summary>
-    Task<IReadOnlyList<CancellationRow>> FindCancellationsAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CancellationRow>> FindCancellationsAsync(
+        long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// One Credit Memo of a cancellation of this invoice, or null when it is not one. forUpdate locks the Credit Memo row.
     /// </summary>
     Task<(CancellationRow Header, IReadOnlyList<CancellationLineRow> Lines)?> FindCancellationAsync(
-        long id, long creditMemoId, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken);
+        long id, long creditMemoId, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Inserts a Credit Memo (type CM, status OP, balance = total, restock false) and its lines.</summary>
     /// <returns>The new id.</returns>
@@ -158,15 +170,16 @@ public interface ISalesInvoiceRepository
         IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Deletes a Credit Memo and its lines.</summary>
-    Task DeleteCreditMemoAsync(long creditMemoId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task DeleteCreditMemoAsync(long creditMemoId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// SD-BR-141: lines of the customer's BILL_THEN_SHIP orders in this currency that are not closed and have qty left to bill, with
     /// the item's stock outside the consignment warehouse.
     /// </summary>
     Task<IReadOnlyList<OpenBillFirstOrderLineDto>> FindOpenOrderLinesAsync(
-        long customerId, string currencyCode, IDbTransaction transaction, CancellationToken cancellationToken);
+        long customerId, string currencyCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Tax kind and rate of each line's tax code, in seq order (SD-BR-133, SD-BR-134).</summary>
-    Task<IReadOnlyList<SalesInvoiceTaxLine>> FindTaxLinesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SalesInvoiceTaxLine>> FindTaxLinesAsync(
+        long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }
