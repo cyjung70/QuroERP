@@ -1,6 +1,7 @@
 -- Demo customers for the customer screen (--demo only). Fictional names, 555 phone numbers and example.com mail only.
 -- Sales reps are business data the seed leaves empty, so two demo reps are added. One customer is inactive and one has a
 -- state tax exemption certificate (BC-BR-524). An applied script is not changed; more demo customers go into a new script.
+-- Exception (approved, TASK-CORE-099): ON CONFLICT (company_id, c_name), the key that stays after schema script 0433 drops the one-column key (c_name).
 
 INSERT INTO sys_code_minor (major_id, minor_code, sort_order, created_by, updated_by)
 SELECT m.id, v.minor_code, v.sort_order, 'system', 'system'
@@ -35,7 +36,7 @@ FROM (VALUES
      '30 Test Court', 'Lakeside', 'CA', '90020', 0)
 ) AS v (c_name, contact, phone1, email, rep, terms, valid_flag, remarks, addr1, city, state, zip_code, credit_limit)
 LEFT JOIN bc_tax_code t ON t.tax_code = 'NONE'
-ON CONFLICT (c_name) DO NOTHING;
+ON CONFLICT (company_id, c_name) DO NOTHING;
 
 INSERT INTO sd_customer_tax_exemption (customer_id, certificate_no, state_code, valid_to, created_by, updated_by)
 SELECT c.id, 'EX-DEMO-0001', 'CA', DATE '2027-12-31', 'system', 'system'

@@ -165,7 +165,8 @@ public sealed class ShipmentService(
     }
 
     /// <summary>SD-BR-115: SHIP_THEN_BILL lines of the customer in this currency left to bill.</summary>
-    public async Task<IReadOnlyList<UnbilledShipmentLineDto>> UnbilledLinesAsync(long customerId, string currencyCode, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<UnbilledShipmentLineDto>> UnbilledLinesAsync(
+        long customerId, string currencyCode, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var rows = await shipments.FindUnbilledLinesAsync(customerId, currencyCode.Trim().ToUpperInvariant(), uow.Transaction, cancellationToken);
@@ -329,7 +330,8 @@ public sealed class ShipmentService(
     }
 
     // A void shipment cannot change any more; the screen that still shows it as open is stale
-    private async Task<ShipmentRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+    private async Task<ShipmentRow> LockAsync(
+        long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var row = await shipments.FindAsync(id, forUpdate: true, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         return row.UpdatedAt == updatedAt && row.Status != ShipmentStatus.Void ? row : throw new ConcurrencyException();
@@ -383,7 +385,7 @@ public sealed class ShipmentService(
         SaveShipmentRequest request, ShipmentRow? stored, IReadOnlyList<ShipmentLineRow> storedLines, string user,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, transaction, cancellationToken)
+        var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(ShipmentRules.NotFoundCode, request.CustomerId);
         var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         var baseCurrency = company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode;

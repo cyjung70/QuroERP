@@ -118,7 +118,8 @@ public sealed class SalesInvoiceService(
     /// <exception cref="ConfirmationRequiredException">As on <see cref="CreateAsync"/>.</exception>
     /// <exception cref="ConcurrencyException">updatedAt is missing or differs, the invoice is void, or a line id is not one of this invoice.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
-    public async Task<SalesInvoiceDto> UpdateAsync(long id, SaveSalesInvoiceRequest request, string user, CancellationToken cancellationToken)
+    public async Task<SalesInvoiceDto> UpdateAsync(
+        long id, SaveSalesInvoiceRequest request, string user, CancellationToken cancellationToken)
     {
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
@@ -251,7 +252,8 @@ public sealed class SalesInvoiceService(
     /// <exception cref="DomainException">SD-E-146 when the Credit Memo is applied; SD-E-141 when the order line was billed again meanwhile; the inventory checks of a reversal.</exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row, or the invoice is void.</exception>
     /// <exception cref="NotFoundException">Common-E-006 when the invoice or a cancellation Credit Memo of it does not exist.</exception>
-    public async Task UndoCancellationAsync(long id, long creditMemoId, DateTimeOffset? updatedAt, string user, CancellationToken cancellationToken)
+    public async Task UndoCancellationAsync(
+        long id, long creditMemoId, DateTimeOffset? updatedAt, string user, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
@@ -295,7 +297,8 @@ public sealed class SalesInvoiceService(
     }
 
     // A void invoice cannot change any more; the screen that still shows it as open is stale
-    private async Task<SalesInvoiceRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+    private async Task<SalesInvoiceRow> LockAsync(
+        long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var row = await invoices.FindAsync(id, forUpdate: true, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         return row.UpdatedAt == updatedAt && row.Status != SalesInvoiceStatus.Void ? row : throw new ConcurrencyException();
@@ -342,7 +345,7 @@ public sealed class SalesInvoiceService(
         SaveSalesInvoiceRequest request, SalesInvoiceRow? stored, IReadOnlyList<SalesInvoiceLineRow> storedLines, string user,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, transaction, cancellationToken)
+        var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(SalesInvoiceRules.NotFoundCode, request.CustomerId);
         var c = customer.Fields;
         var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
@@ -401,9 +404,9 @@ public sealed class SalesInvoiceService(
         var priceLevel = Clean(c.PriceLevel);
         var items = (await orders.FindItemsByIdAsync(
                 [.. addedRequests.Select(l => l.ItemId).Concat(addedShipments.Select(s => s.ItemId)).Concat(addedOrders.Select(o => o.ItemId)).Distinct()],
-                priceLevel, transaction, cancellationToken))
+                priceLevel, companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(i => i.Id);
-        var exemptCodeId = await orders.FindTaxCodeIdOfKindAsync(isKr ? TaxKind.VatExempt : TaxKind.SalesTaxExempt, transaction, cancellationToken);
+        var exemptCodeId = await orders.FindTaxCodeIdOfKindAsync(isKr ? TaxKind.VatExempt : TaxKind.SalesTaxExempt, companyContext.CompanyId, transaction, cancellationToken);
         TaxExemptionDefault? exemption = null;
         if (!isKr && shipTo.ShipState is { } state)
         {
@@ -423,7 +426,7 @@ public sealed class SalesInvoiceService(
             transaction, cancellationToken);
         var masters = new SalesInvoiceMasters(
             items.ToDictionary(i => i.Key, i => i.Value.ItemType ?? string.Empty), items.ToDictionary(i => i.Key, i => i.Value.ItemCd),
-            await orders.FindDiscountRatesAsync(transaction, cancellationToken), rates.Keys.ToHashSet(), usable, defaultTaxCodes);
+            await orders.FindDiscountRatesAsync(companyContext.CompanyId, transaction, cancellationToken), rates.Keys.ToHashSet(), usable, defaultTaxCodes);
 
         var nextSeq = storedLines.Count == 0 ? 1 : storedLines.Max(l => l.Seq) + 1;
         var added = SalesInvoiceRules.Lines(
@@ -520,7 +523,7 @@ public sealed class SalesInvoiceService(
             {
                 throw new ConfirmationRequiredException(SalesOrderEntryRules.ShipToWarningCode, SalesOrderEntryRules.UpdateCustomerShipToField);
             }
-            await orders.UpdateCustomerShipToAsync(customer.Id, header.ShipTo, user, transaction, cancellationToken);
+            await orders.UpdateCustomerShipToAsync(customer.Id, header.ShipTo, user, companyContext.CompanyId, transaction, cancellationToken);
         }
         if (request.ConfirmCreditLimit is null
             && SalesOrderEntryRules.CreditLimitExceeded(c.CreditLimit, customer.BalAmt, totals.TotBaseAmt, stored?.TotBaseAmt ?? 0m))
@@ -533,7 +536,8 @@ public sealed class SalesInvoiceService(
 
     // The side effects of a save in the invoice's transaction: amounts (SD-BR-109), consignment moves (SD-BR-142, SD-BR-144), billed
     // qty (SD-BR-108, SD-BR-143) and the shipment status (SD-BR-110)
-    private async Task ApplyAsync(long id, string dnNo, PreparedSave save, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+    private async Task ApplyAsync(
+        long id, string dnNo, PreparedSave save, string user, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         await invoices.UpdateAmountsAsync(id, save.Amounts, save.Totals, user, transaction, cancellationToken);
         // MM-BR-601: an edit reverses the consignment moves of its deleted lines on their own dates, the sending side before the

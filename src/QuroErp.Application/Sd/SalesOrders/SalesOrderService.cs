@@ -44,7 +44,7 @@ public sealed class SalesOrderService(
     public async Task<IReadOnlyList<SalesOrderSummaryDto>> SearchAsync(SalesOrderSearchQuery query, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await orders.SearchAsync(query, SalesOrderRoutes.MaxListSize, uow.Transaction, cancellationToken);
+        var rows = await orders.SearchAsync(query, SalesOrderRoutes.MaxListSize, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(r => new SalesOrderSummaryDto(r.Id, r.SoNo, r.Status, r.SoDt, r.CustomerId, r.CustomerName, r.CurrencyCode, r.TotSoAmt))];
     }
@@ -71,7 +71,7 @@ public sealed class SalesOrderService(
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var soNo = await numbers.NextAsync(DocumentNumberFormat.SalesOrder, request.SoDt, user, uow.Transaction, cancellationToken);
-        var id = await orders.InsertAsync(soNo, businessPlaceId, write, user, uow.Transaction, cancellationToken);
+        var id = await orders.InsertAsync(soNo, businessPlaceId, write, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -89,7 +89,7 @@ public sealed class SalesOrderService(
         var row = await LockAsync(id, request.UpdatedAt ?? default, uow.Transaction, cancellationToken);
         SalesOrderStatus.EnsureEditable(row.Status, row.SoNo);
         SalesOrderEntryRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
-        var lines = await orders.FindLinesAsync(id, uow.Transaction, cancellationToken);
+        var lines = await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
         // A line already shipped or invoiced stays: deleting it would break the shipment or invoice line (SD-BR-003)
         var keep = request.Lines.Select(l => l.Id).OfType<long>().ToHashSet();
         if (lines.Any(l => !keep.Contains(l.Id) && (l.ShipQty != 0 || l.DnQty != 0)))
@@ -98,11 +98,11 @@ public sealed class SalesOrderService(
         }
         var write = await PrepareAsync(request, row, lines, user, uow.Transaction, cancellationToken);
         if (SalesOrderEntryRules.BillingFlowLocked(
-                row.BillingFlow, write.Header.BillingFlow, await orders.HasShipmentOrInvoiceAsync(id, uow.Transaction, cancellationToken)))
+                row.BillingFlow, write.Header.BillingFlow, await orders.HasShipmentOrInvoiceAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken)))
         {
             throw new ConflictException(SalesOrderEntryRules.BillingFlowCode, write.Header.BillingFlow);
         }
-        if (!await orders.UpdateAsync(id, write, row.UpdatedAt, user, uow.Transaction, cancellationToken))
+        if (!await orders.UpdateAsync(id, write, row.UpdatedAt, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -119,11 +119,11 @@ public sealed class SalesOrderService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await LockAsync(id, updatedAt, uow.Transaction, cancellationToken);
         SalesOrderStatus.EnsureEditable(row.Status, row.SoNo);
-        if (await orders.HasShipmentOrInvoiceAsync(id, uow.Transaction, cancellationToken))
+        if (await orders.HasShipmentOrInvoiceAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new DomainException(SalesOrderStatus.NotEditableCode, row.SoNo);
         }
-        if (!await orders.DeleteAsync(id, updatedAt, uow.Transaction, cancellationToken))
+        if (!await orders.DeleteAsync(id, updatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -133,12 +133,13 @@ public sealed class SalesOrderService(
     /// <summary>The values of a new line for the item (SD-BR-016, 033, 401, 405).</summary>
     /// <exception cref="NotFoundException">Common-E-006 for an unknown customer or item code.</exception>
     /// <exception cref="DomainException">MM-E-809 when the item is not in use.</exception>
-    public async Task<SalesOrderLineDefaultsDto> GetLineDefaultsAsync(SalesOrderLineDefaultsQuery query, CancellationToken cancellationToken)
+    public async Task<SalesOrderLineDefaultsDto> GetLineDefaultsAsync(
+        SalesOrderLineDefaultsQuery query, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var context = await LineContextAsync(query.CustomerId, query.ShipState, query.SoDt, uow.Transaction, cancellationToken);
         var code = query.ItemCd.Trim().ToUpperInvariant();
-        var found = await orders.FindItemsByKeyAsync([code], byBarcode: false, context.PriceLevel, uow.Transaction, cancellationToken);
+        var found = await orders.FindItemsByKeyAsync([code], byBarcode: false, context.PriceLevel, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var item = found.Count > 0 ? found[0] : throw new NotFoundException(NotFoundCode, code);
         await uow.CommitAsync(cancellationToken);
         if (item.ValidFlag == Item.ValidFlagNo)
@@ -152,7 +153,7 @@ public sealed class SalesOrderService(
     public async Task<IReadOnlyList<SalesOrderDiscountRateDto>> GetDiscountRatesAsync(CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rates = await orders.FindDiscountRatesAsync(uow.Transaction, cancellationToken);
+        var rates = await orders.FindDiscountRatesAsync(companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. rates.OrderBy(r => r.Key, StringComparer.Ordinal).Select(r => new SalesOrderDiscountRateDto(r.Key, r.Value))];
     }
@@ -176,7 +177,7 @@ public sealed class SalesOrderService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var context = await LineContextAsync(query.CustomerId, query.ShipState, query.SoDt, uow.Transaction, cancellationToken);
         var keys = rows.Select(r => byBarcode ? r.Key : r.Key.ToUpperInvariant()).Distinct().ToList();
-        var items = (await orders.FindItemsByKeyAsync(keys, byBarcode, context.PriceLevel, uow.Transaction, cancellationToken))
+        var items = (await orders.FindItemsByKeyAsync(keys, byBarcode, context.PriceLevel, companyContext.CompanyId, uow.Transaction, cancellationToken))
             .GroupBy(i => byBarcode ? i.UpcCode! : i.ItemCd).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         await uow.CommitAsync(cancellationToken);
 
@@ -213,9 +214,10 @@ public sealed class SalesOrderService(
         await codes.EnsureValidAsync(CodeMajors.State, Clean(r.ShipState)?.ToUpperInvariant(), cancellationToken);
     }
 
-    private async Task<SalesOrderRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+    private async Task<SalesOrderRow> LockAsync(
+        long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await orders.FindAsync(id, forUpdate: true, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await orders.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
     }
 
@@ -224,7 +226,7 @@ public sealed class SalesOrderService(
         SaveSalesOrderRequest request, SalesOrderRow? stored, IReadOnlyList<SalesOrderLineRow> storedLines, string user,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, transaction, cancellationToken)
+        var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(SalesOrderEntryRules.NotFoundCode, request.CustomerId);
         var c = customer.Fields;
         var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
@@ -248,7 +250,7 @@ public sealed class SalesOrderService(
             Clean(request.Remarks));
 
         var context = await LineContextAsync(customer, header.ShipTo.ShipState, request.SoDt, company?.CountryCode, transaction, cancellationToken);
-        var items = (await orders.FindItemsByIdAsync([.. request.Lines.Select(l => l.ItemId).Distinct()], context.PriceLevel, transaction, cancellationToken))
+        var items = (await orders.FindItemsByIdAsync([.. request.Lines.Select(l => l.ItemId).Distinct()], context.PriceLevel, companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(i => i.Id);
         var lines = request.Lines.Select(l =>
         {
@@ -297,7 +299,7 @@ public sealed class SalesOrderService(
             {
                 throw new ConfirmationRequiredException(SalesOrderEntryRules.ShipToWarningCode, SalesOrderEntryRules.UpdateCustomerShipToField);
             }
-            await orders.UpdateCustomerShipToAsync(customer.Id, header.ShipTo, user, transaction, cancellationToken);
+            await orders.UpdateCustomerShipToAsync(customer.Id, header.ShipTo, user, companyContext.CompanyId, transaction, cancellationToken);
         }
 
         var priceLevel = Clean(c.PriceLevel);
@@ -317,7 +319,7 @@ public sealed class SalesOrderService(
                         SalesOrderEntryRules.PriceLevelWarningCode, SalesOrderEntryRules.UpdatePriceLevelField,
                         string.Join(", ", changes.Select(x => x.ItemCd)));
                 }
-                await orders.UpsertPriceLevelAsync(priceLevel, changes, user, transaction, cancellationToken);
+                await orders.UpsertPriceLevelAsync(priceLevel, changes, user, companyContext.CompanyId, transaction, cancellationToken);
             }
         }
 
@@ -352,7 +354,7 @@ public sealed class SalesOrderService(
     private async Task<LineContext> LineContextAsync(
         long customerId, string? shipState, DateOnly? soDt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var customer = await customers.FindAsync(customerId, forUpdate: false, transaction, cancellationToken)
+        var customer = await customers.FindAsync(customerId, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new NotFoundException(NotFoundCode, customerId);
         var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         return await LineContextAsync(
@@ -365,9 +367,9 @@ public sealed class SalesOrderService(
         CustomerRow customer, string? shipState, DateOnly soDt, string? country, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var c = customer.Fields;
-        var discountRates = await orders.FindDiscountRatesAsync(transaction, cancellationToken);
+        var discountRates = await orders.FindDiscountRatesAsync(companyContext.CompanyId, transaction, cancellationToken);
         var isKr = country == CountryProfiles.Kr;
-        var exemptCodeId = await orders.FindTaxCodeIdOfKindAsync(isKr ? TaxKind.VatExempt : TaxKind.SalesTaxExempt, transaction, cancellationToken);
+        var exemptCodeId = await orders.FindTaxCodeIdOfKindAsync(isKr ? TaxKind.VatExempt : TaxKind.SalesTaxExempt, companyContext.CompanyId, transaction, cancellationToken);
         TaxExemptionDefault? exemption = null;
         if (!isKr && shipState is not null)
         {
@@ -380,9 +382,9 @@ public sealed class SalesOrderService(
 
     private async Task<SalesOrderDto> ReadAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var r = await orders.FindAsync(id, forUpdate: false, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        var lines = await orders.FindLinesAsync(id, transaction, cancellationToken);
-        var locked = await orders.HasShipmentOrInvoiceAsync(id, transaction, cancellationToken);
+        var r = await orders.FindAsync(id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var lines = await orders.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var locked = await orders.HasShipmentOrInvoiceAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var s = r.ShipTo;
         return new SalesOrderDto(
             r.Id, r.SoNo, r.Status, r.CustomerId, r.CustomerName, r.SoDt, r.ExpShipDt, r.DueDt, r.CurrencyCode, r.ExchangeRate, r.BillingFlow, locked,

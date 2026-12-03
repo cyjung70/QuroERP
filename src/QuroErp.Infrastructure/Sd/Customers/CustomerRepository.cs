@@ -1,11 +1,16 @@
 using System.Data;
 using Dapper;
+using QuroErp.Infrastructure.Common.Persistence;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Sd.Customers;
 
 namespace QuroErp.Infrastructure.Sd.Customers;
 
+/// <summary>
+/// Customers of the signed-in company (TASK-CORE-099): the name is unique in the company, another company's customer is not found,
+/// and the balance and the documents that keep a customer are the company's own.
+/// </summary>
 internal sealed class CustomerRepository : ICustomerRepository
 {
     // SD-BR-308: the balance is the sum of the customer's invoice and Credit Memo balances; void documents are left out
@@ -16,26 +21,26 @@ internal sealed class CustomerRepository : ICustomerRepository
         c.credit_limit, c.dc_status, c.start_dt, c.billing_flow, c.currency_code, c.tax_code_id, c.tax_party_type, c.business_reg_no,
         c.ceo_name, c.business_type, c.business_item, c.created_at, c.created_by, c.updated_at, c.updated_by,
         coalesce((SELECT sum(coalesce(i.bal_amt, 0)) FROM sd_sales_invoice i
-                  WHERE i.customer_id = c.id AND coalesce(i.status, '') <> 'VO'), 0) AS bal_amt,
+                  WHERE i.company_id = c.company_id AND i.customer_id = c.id AND coalesce(i.status, '') <> 'VO'), 0) AS bal_amt,
         t.tax_code
         """;
 
-    private const string From = " FROM bc_customer c LEFT JOIN bc_tax_code t ON t.id = c.tax_code_id";
+    private const string From = " FROM bc_customer c LEFT JOIN bc_tax_code t ON t.id = c.tax_code_id WHERE c.company_id = @CompanyId";
 
-    private const string SelectById = "SELECT " + Columns + From + " WHERE c.id = @Id";
+    private const string SelectById = "SELECT " + Columns + From + " AND c.id = @Id";
 
     private const string SelectByIdForUpdate = SelectById + " FOR UPDATE OF c";
 
-    private const string SelectNameExists = "SELECT EXISTS (SELECT 1 FROM bc_customer WHERE c_name = @CName)";
+    private const string SelectNameExists = "SELECT EXISTS (SELECT 1 FROM bc_customer WHERE company_id = @CompanyId AND c_name = @CName)";
 
     private const string SelectNamesByBusinessRegNo = """
         SELECT c_name FROM bc_customer
-        WHERE business_reg_no = @BusinessRegNo AND (@ExceptId::bigint IS NULL OR id <> @ExceptId)
+        WHERE company_id = @CompanyId AND business_reg_no = @BusinessRegNo AND (@ExceptId::bigint IS NULL OR id <> @ExceptId)
         ORDER BY c_name
         """;
 
     private const string SearchCondition = """
-        WHERE (@NamePattern::text IS NULL OR c.c_name ILIKE @NamePattern ESCAPE '\')
+          AND (@NamePattern::text IS NULL OR c.c_name ILIKE @NamePattern ESCAPE '\')
           AND (@ValidFlag::text IS NULL OR c.valid_flag = @ValidFlag)
         """;
 
@@ -45,15 +50,15 @@ internal sealed class CustomerRepository : ICustomerRepository
         LIMIT @Limit OFFSET @Offset
         """;
 
-    private const string Count = "SELECT count(*) FROM bc_customer c " + SearchCondition;
+    private const string Count = "SELECT count(*) FROM bc_customer c WHERE c.company_id = @CompanyId " + SearchCondition;
 
     private const string Insert = """
-        INSERT INTO bc_customer (c_name, ship_name, contact, contact2, phone1, phone2, phone3, fax_no, email, rep, price_level,
+        INSERT INTO bc_customer (company_id, c_name, ship_name, contact, contact2, phone1, phone2, phone3, fax_no, email, rep, price_level,
                                  freight_charge, remarks, memo2, memo3, terms, valid_flag, addr1, addr2, city, state, country, zip_code,
                                  ship_addr1, ship_addr2, ship_city, ship_state, ship_country, ship_zip_code, ship_phone, ship_fax,
                                  credit_limit, dc_status, start_dt, billing_flow, currency_code, tax_code_id, tax_party_type,
                                  business_reg_no, ceo_name, business_type, business_item, created_by, updated_by)
-        VALUES (@CName, @ShipName, @Contact, @Contact2, @Phone1, @Phone2, @Phone3, @FaxNo, @Email, @Rep, @PriceLevel,
+        VALUES (@CompanyId, @CName, @ShipName, @Contact, @Contact2, @Phone1, @Phone2, @Phone3, @FaxNo, @Email, @Rep, @PriceLevel,
                 @FreightCharge, @Remarks, @Memo2, @Memo3, @Terms, @ValidFlag, @Addr1, @Addr2, @City, @State, @Country, @ZipCode,
                 @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipCountry, @ShipZipCode, @ShipPhone, @ShipFax,
                 @CreditLimit, @DcStatus, @StartDt, @BillingFlow, @CurrencyCode, @TaxCodeId, @TaxPartyType,
@@ -73,54 +78,58 @@ internal sealed class CustomerRepository : ICustomerRepository
             billing_flow = @BillingFlow, currency_code = @CurrencyCode, tax_code_id = @TaxCodeId, tax_party_type = @TaxPartyType,
             business_reg_no = @BusinessRegNo, ceo_name = @CeoName, business_type = @BusinessType, business_item = @BusinessItem,
             updated_at = now(), updated_by = @UserId
-        WHERE id = @Id AND updated_at = @ExpectedUpdatedAt
+        WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt
         """;
 
     // SD-BR-307: the documents that refer to a customer
     private const string SelectHasDocuments = """
-        SELECT EXISTS (SELECT 1 FROM sd_sales_order WHERE customer_id = @Id)
-            OR EXISTS (SELECT 1 FROM sd_shipment WHERE customer_id = @Id)
-            OR EXISTS (SELECT 1 FROM sd_sales_invoice WHERE customer_id = @Id)
-            OR EXISTS (SELECT 1 FROM sd_ar_receipt WHERE customer_id = @Id)
-            OR EXISTS (SELECT 1 FROM sd_customer_opening_balance WHERE customer_id = @Id)
+        SELECT EXISTS (SELECT 1 FROM sd_sales_order WHERE company_id = @CompanyId AND customer_id = @Id)
+            OR EXISTS (SELECT 1 FROM sd_shipment WHERE company_id = @CompanyId AND customer_id = @Id)
+            OR EXISTS (SELECT 1 FROM sd_sales_invoice WHERE company_id = @CompanyId AND customer_id = @Id)
+            OR EXISTS (SELECT 1 FROM sd_ar_receipt WHERE company_id = @CompanyId AND customer_id = @Id)
+            OR EXISTS (SELECT 1 FROM sd_customer_opening_balance WHERE company_id = @CompanyId AND customer_id = @Id)
         """;
 
     private const string Delete = """
-        WITH gone AS (DELETE FROM bc_customer WHERE id = @Id AND updated_at = @ExpectedUpdatedAt RETURNING id)
+        WITH gone AS (
+            DELETE FROM bc_customer WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt RETURNING id)
         SELECT count(*) FROM gone
         """;
 
-    private const string DeleteExemptionsOfCustomer = "DELETE FROM sd_customer_tax_exemption WHERE customer_id = @Id";
+    private const string DeleteExemptionsOfCustomer =
+        "DELETE FROM sd_customer_tax_exemption WHERE company_id = @CompanyId AND customer_id = @Id";
 
     private const string SelectExemptions = """
         SELECT id, certificate_no, state_code, valid_to, updated_at
         FROM sd_customer_tax_exemption
-        WHERE customer_id = @CustomerId
+        WHERE company_id = @CompanyId AND customer_id = @CustomerId
         ORDER BY state_code, certificate_no, id
         """;
 
     private const string InsertExemption = """
-        INSERT INTO sd_customer_tax_exemption (customer_id, certificate_no, state_code, valid_to, created_by, updated_by)
-        VALUES (@CustomerId, @CertificateNo, @StateCode, @ValidTo, @UserId, @UserId)
+        INSERT INTO sd_customer_tax_exemption (company_id, customer_id, certificate_no, state_code, valid_to, created_by, updated_by)
+        VALUES (@CompanyId, @CustomerId, @CertificateNo, @StateCode, @ValidTo, @UserId, @UserId)
         """;
 
     private const string UpdateExemption = """
         UPDATE sd_customer_tax_exemption
         SET certificate_no = @CertificateNo, state_code = @StateCode, valid_to = @ValidTo, updated_at = now(), updated_by = @UserId
-        WHERE id = @Id AND updated_at = @ExpectedUpdatedAt
+        WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt
         """;
 
-    private const string DeleteExemption = "DELETE FROM sd_customer_tax_exemption WHERE id = @Id AND updated_at = @ExpectedUpdatedAt";
+    private const string DeleteExemption =
+        "DELETE FROM sd_customer_tax_exemption WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt";
 
-    public async Task<CustomerRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    public async Task<CustomerRow?> FindAsync(
+        long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(
-            forUpdate ? SelectByIdForUpdate : SelectById, new { Id = id }, transaction, cancellationToken: cancellationToken));
+        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(CompanySql.Command(
+            forUpdate ? SelectByIdForUpdate : SelectById, companyId, new { Id = id }, transaction, cancellationToken));
         return row?.ToCustomerRow();
     }
 
     public async Task<(IReadOnlyList<CustomerRow> Items, int Total)> SearchAsync(
-        CustomerSearch search, IDbTransaction transaction, CancellationToken cancellationToken)
+        CustomerSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var parameters = new
         {
@@ -130,70 +139,79 @@ internal sealed class CustomerRepository : ICustomerRepository
             search.Offset,
         };
         var rows = await transaction.Connection!.QueryAsync<Row>(
-            new CommandDefinition(Search, parameters, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Search, companyId, parameters, transaction, cancellationToken));
         var total = await transaction.Connection!.ExecuteScalarAsync<int>(
-            new CommandDefinition(Count, parameters, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Count, companyId, parameters, transaction, cancellationToken));
         return (rows.Select(r => r.ToCustomerRow()).ToList(), total);
     }
 
-    public Task<bool> NameExistsAsync(string cName, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> NameExistsAsync(string cName, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
-            new CommandDefinition(SelectNameExists, new { CName = cName }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(SelectNameExists, companyId, new { CName = cName }, transaction, cancellationToken));
 
     public async Task<IReadOnlyList<string>> FindNamesByBusinessRegNoAsync(
-        string businessRegNo, long? exceptId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await transaction.Connection!.QueryAsync<string>(new CommandDefinition(
+        string businessRegNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<string>(CompanySql.Command(
             SelectNamesByBusinessRegNo,
+            companyId,
             new { BusinessRegNo = businessRegNo, ExceptId = exceptId },
             transaction,
-            cancellationToken: cancellationToken))).ToList();
+            cancellationToken))).ToList();
 
-    public Task<long> InsertAsync(Customer customer, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<long> InsertAsync(
+        Customer customer, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<long>(
-            new CommandDefinition(Insert, Parameters(customer, createdBy, null), transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Insert, companyId, Parameters(customer, createdBy, null), transaction, cancellationToken));
 
     public async Task<bool> UpdateAsync(
-        Customer customer, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
-            Update, Parameters(customer, updatedBy, expectedUpdatedAt), transaction, cancellationToken: cancellationToken)) == 1;
+        Customer customer, DateTimeOffset expectedUpdatedAt, string updatedBy,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            Update, companyId, Parameters(customer, updatedBy, expectedUpdatedAt), transaction, cancellationToken)) == 1;
 
-    public Task<bool> HasDocumentsAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> HasDocumentsAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
-            new CommandDefinition(SelectHasDocuments, new { Id = id }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(SelectHasDocuments, companyId, new { Id = id }, transaction, cancellationToken));
 
-    public async Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(
+        long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         await transaction.Connection!.ExecuteAsync(
-            new CommandDefinition(DeleteExemptionsOfCustomer, new { Id = id }, transaction, cancellationToken: cancellationToken));
-        return await transaction.Connection!.ExecuteScalarAsync<int>(new CommandDefinition(
+            CompanySql.Command(DeleteExemptionsOfCustomer, companyId, new { Id = id }, transaction, cancellationToken));
+        return await transaction.Connection!.ExecuteScalarAsync<int>(CompanySql.Command(
             Delete,
+            companyId,
             // Npgsql only accepts UTC values for timestamptz parameters
             new { Id = id, ExpectedUpdatedAt = expectedUpdatedAt.UtcDateTime },
             transaction,
-            cancellationToken: cancellationToken)) == 1;
+            cancellationToken)) == 1;
     }
 
     public async Task<IReadOnlyList<CustomerTaxExemptionRow>> FindExemptionsAsync(
-        long customerId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await transaction.Connection!.QueryAsync<ExemptionRow>(new CommandDefinition(
-            SelectExemptions, new { CustomerId = customerId }, transaction, cancellationToken: cancellationToken)))
+        long customerId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<ExemptionRow>(CompanySql.Command(
+            SelectExemptions, companyId, new { CustomerId = customerId }, transaction, cancellationToken)))
         .Select(r => new CustomerTaxExemptionRow(
             r.Id, new TaxExemptionCertificate(r.CertificateNo, r.StateCode, r.ValidTo), Utc(r.UpdatedAt)))
         .ToList();
 
     public Task InsertExemptionAsync(
-        long customerId, TaxExemptionCertificate certificate, string userId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteAsync(new CommandDefinition(
+        long customerId, TaxExemptionCertificate certificate, string userId,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(CompanySql.Command(
             InsertExemption,
+            companyId,
             new { CustomerId = customerId, certificate.CertificateNo, certificate.StateCode, certificate.ValidTo, UserId = userId },
             transaction,
-            cancellationToken: cancellationToken));
+            cancellationToken));
 
     public async Task<bool> UpdateExemptionAsync(
-        long id, TaxExemptionCertificate certificate, DateTimeOffset expectedUpdatedAt, string userId, IDbTransaction transaction,
+        long id, TaxExemptionCertificate certificate, DateTimeOffset expectedUpdatedAt, string userId,
+        long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
             UpdateExemption,
+            companyId,
             new
             {
                 Id = id,
@@ -204,13 +222,13 @@ internal sealed class CustomerRepository : ICustomerRepository
                 ExpectedUpdatedAt = expectedUpdatedAt.UtcDateTime,
             },
             transaction,
-            cancellationToken: cancellationToken)) == 1;
+            cancellationToken)) == 1;
 
     public async Task<bool> DeleteExemptionAsync(
-        long id, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
-            DeleteExemption, new { Id = id, ExpectedUpdatedAt = expectedUpdatedAt.UtcDateTime }, transaction,
-            cancellationToken: cancellationToken)) == 1;
+        long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            DeleteExemption, companyId, new { Id = id, ExpectedUpdatedAt = expectedUpdatedAt.UtcDateTime },
+            transaction, cancellationToken)) == 1;
 
     private static string EscapeLike(string value) => value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 

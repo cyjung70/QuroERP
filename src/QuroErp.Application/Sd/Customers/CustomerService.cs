@@ -31,7 +31,7 @@ public sealed class CustomerService(
         var page = Math.Max(query.Page, 1);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var (rows, total) = await customers.SearchAsync(
-            new CustomerSearch(query.CName, query.ValidFlag, (page - 1) * size, size), uow.Transaction, cancellationToken);
+            new CustomerSearch(query.CName, query.ValidFlag, (page - 1) * size, size), companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new CustomerListDto(rows.Select(r => ToDto(r)).ToList(), total);
     }
@@ -40,7 +40,7 @@ public sealed class CustomerService(
     public async Task<CustomerDto> GetAsync(long id, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await customers.FindAsync(id, forUpdate: false, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await customers.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         await uow.CommitAsync(cancellationToken);
         return ToDto(row);
     }
@@ -57,13 +57,13 @@ public sealed class CustomerService(
         var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var fields = await ResolveCurrencyAndTaxCodeAsync(ToFields(request), country, tx, cancellationToken);
         var customer = Customer.Create(request.CName, fields, country, clock.Today(), Customer.BillingFlowOf(company?.BillingMode));
-        if (await customers.NameExistsAsync(customer.CName, tx, cancellationToken))
+        if (await customers.NameExistsAsync(customer.CName, companyContext.CompanyId, tx, cancellationToken))
         {
             throw new DomainException(Customer.DuplicateNameCode, customer.CName);
         }
         var warnings = await WarningsAsync(customer, null, country, tx, cancellationToken);
-        var id = await customers.InsertAsync(customer, createdBy, tx, cancellationToken);
-        var saved = await customers.FindAsync(id, forUpdate: false, tx, cancellationToken);
+        var id = await customers.InsertAsync(customer, createdBy, companyContext.CompanyId, tx, cancellationToken);
+        var saved = await customers.FindAsync(id, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(saved!, warnings);
     }
@@ -73,12 +73,13 @@ public sealed class CustomerService(
     /// </exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
-    public async Task<CustomerDto> UpdateAsync(long id, UpdateCustomerRequest request, string updatedBy, CancellationToken cancellationToken)
+    public async Task<CustomerDto> UpdateAsync(
+        long id, UpdateCustomerRequest request, string updatedBy, CancellationToken cancellationToken)
     {
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var row = await customers.FindAsync(id, forUpdate: true, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await customers.FindAsync(id, forUpdate: true, companyContext.CompanyId, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (row.UpdatedAt != request.UpdatedAt)
         {
             throw new ConcurrencyException();
@@ -87,11 +88,11 @@ public sealed class CustomerService(
         var customer = Customer.Restore(row.Id, row.CName, row.Fields);
         customer.Change(await ResolveCurrencyAndTaxCodeAsync(ToFields(request), country, tx, cancellationToken), country);
         var warnings = await WarningsAsync(customer, id, country, tx, cancellationToken);
-        if (!await customers.UpdateAsync(customer, request.UpdatedAt, updatedBy, tx, cancellationToken))
+        if (!await customers.UpdateAsync(customer, request.UpdatedAt, updatedBy, companyContext.CompanyId, tx, cancellationToken))
         {
             throw new ConcurrencyException();
         }
-        var saved = await customers.FindAsync(id, forUpdate: false, tx, cancellationToken);
+        var saved = await customers.FindAsync(id, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(saved!, warnings);
     }
@@ -102,13 +103,13 @@ public sealed class CustomerService(
     public async Task DeleteAsync(long id, DateTimeOffset updatedAt, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await customers.FindAsync(id, forUpdate: true, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await customers.FindAsync(id, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (row.UpdatedAt != updatedAt)
         {
             throw new ConcurrencyException();
         }
-        Customer.Restore(row.Id, row.CName, row.Fields).EnsureDeletable(await customers.HasDocumentsAsync(id, uow.Transaction, cancellationToken));
-        if (!await customers.DeleteAsync(id, updatedAt, uow.Transaction, cancellationToken))
+        Customer.Restore(row.Id, row.CName, row.Fields).EnsureDeletable(await customers.HasDocumentsAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken));
+        if (!await customers.DeleteAsync(id, updatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -121,7 +122,7 @@ public sealed class CustomerService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         await EnsureExemptionCustomerAsync(id, forUpdate: false, uow.Transaction, cancellationToken);
-        var rows = await customers.FindExemptionsAsync(id, uow.Transaction, cancellationToken);
+        var rows = await customers.FindExemptionsAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows.Select(ToDto).ToList();
     }
@@ -145,14 +146,14 @@ public sealed class CustomerService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
         await EnsureExemptionCustomerAsync(id, forUpdate: true, tx, cancellationToken);
-        var stored = (await customers.FindExemptionsAsync(id, tx, cancellationToken)).ToDictionary(r => r.Id);
+        var stored = (await customers.FindExemptionsAsync(id, companyContext.CompanyId, tx, cancellationToken)).ToDictionary(r => r.Id);
         foreach (var key in request.Deleted)
         {
             if (!stored.Remove(key.Id))
             {
                 throw new DomainException(CustomerTaxExemptions.NotOfCustomerCode, key.Id);
             }
-            if (!await customers.DeleteExemptionAsync(key.Id, key.UpdatedAt, tx, cancellationToken))
+            if (!await customers.DeleteExemptionAsync(key.Id, key.UpdatedAt, companyContext.CompanyId, tx, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -163,7 +164,7 @@ public sealed class CustomerService(
             {
                 throw new DomainException(CustomerTaxExemptions.NotOfCustomerCode, row.Id ?? 0);
             }
-            if (row.UpdatedAt is not { } expected || !await customers.UpdateExemptionAsync(rowId, certificate, expected, userId, tx, cancellationToken))
+            if (row.UpdatedAt is not { } expected || !await customers.UpdateExemptionAsync(rowId, certificate, expected, userId, companyContext.CompanyId, tx, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -171,20 +172,21 @@ public sealed class CustomerService(
         }
         foreach (var certificate in added)
         {
-            await customers.InsertExemptionAsync(id, certificate, userId, tx, cancellationToken);
+            await customers.InsertExemptionAsync(id, certificate, userId, companyContext.CompanyId, tx, cancellationToken);
         }
         CustomerTaxExemptions.EnsureOneValidPerState(stored.Values.Select(s => s.Certificate).Concat(added), clock.Today());
 
-        var rows = await customers.FindExemptionsAsync(id, tx, cancellationToken);
+        var rows = await customers.FindExemptionsAsync(id, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows.Select(ToDto).ToList();
     }
 
     // Exemption certificates are a US sales tax feature: a KR company has none (BC-BR-524)
-    private async Task EnsureExemptionCustomerAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    private async Task EnsureExemptionCustomerAsync(
+        long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         if (await CountryAsync(transaction, cancellationToken) == CountryProfiles.Kr
-            || await customers.FindAsync(id, forUpdate, transaction, cancellationToken) is null)
+            || await customers.FindAsync(id, forUpdate, companyContext.CompanyId, transaction, cancellationToken) is null)
         {
             throw new NotFoundException(NotFoundCode, id);
         }
@@ -233,7 +235,7 @@ public sealed class CustomerService(
         {
             return [];
         }
-        var others = await customers.FindNamesByBusinessRegNoAsync(regNo, exceptId, transaction, cancellationToken);
+        var others = await customers.FindNamesByBusinessRegNoAsync(regNo, exceptId, companyContext.CompanyId, transaction, cancellationToken);
         return others.Count == 0 ? [] : [new ApiWarning(Customer.SameBusinessRegNoWarning, [string.Join(", ", others)])];
     }
 

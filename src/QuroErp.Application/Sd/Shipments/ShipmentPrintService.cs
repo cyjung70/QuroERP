@@ -50,7 +50,7 @@ public sealed class ShipmentPrintService(
         var lines = await repository.FindPrintLinesAsync(id, tx, cancellationToken);
         var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
-        var customer = await customers.FindAsync(shipment.CustomerId, forUpdate: false, tx, cancellationToken);
+        var customer = await customers.FindAsync(shipment.CustomerId, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var place = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
