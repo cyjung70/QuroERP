@@ -39,5 +39,5 @@
     "테스트: US 회사와 KR 회사가 한 DB에서 각자 기준 통화·세금 코드·세금 계산 방식을 쓴다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
