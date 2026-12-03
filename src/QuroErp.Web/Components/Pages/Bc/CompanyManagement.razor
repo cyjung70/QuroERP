@@ -1,0 +1,172 @@
+@using System.Net.Http
+@using QuroErp.Contracts.Bc.Companies
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Web.Bc.Companies
+@using QuroErp.Web.Common
+@inject CompanyApiClient CompanyApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* TASK-CORE-101, BC-BR-301: the company list and a new company, on the company screen for users with Full Access. A new company gets
+   its basic data and a first admin in one transaction; the admin's temporary password is shown here once and kept nowhere else.
+   Rules are checked by the API; empty currency, language and time zone take the country's defaults. *@
+
+<section aria-labelledby="company-management-title" data-testid="company-management">
+    <h2 id="company-management-title">@L["Bc.Company.Management"]</h2>
+    <p class="quro-hint">@L["Bc.Company.Management.Hint"]</p>
+
+    <table class="quro-table" data-testid="company-management-list">
+        <thead>
+            <tr>
+                <th>@L["Bc.Company.CompanyCode"]</th>
+                <th>@L["Bc.Company.Name"]</th>
+                <th>@L["Bc.Company.CountryCode"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var company in _companies)
+            {
+                <tr data-testid="@($"company-management-row-{company.CompanyCode.ToLowerInvariant()}")">
+                    <td>@company.CompanyCode</td>
+                    <td>@company.Name</td>
+                    <td>@CountryName(company.CountryCode)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <CascadingValue Value="_form" IsFixed="true">
+        <div class="quro-form" data-testid="company-management-new">
+            <QuroText Label="@L["Bc.Company.CompanyCode"]" @bind-Value="_new.CompanyCode" Required TestId="company-management-company-code" />
+            <QuroText Label="@L["Bc.Company.Name"]" @bind-Value="_new.Name" Required TestId="company-management-name" />
+            <QuroSelect Label="@L["Bc.Company.CountryCode"]" @bind-Value="_new.CountryCode" Options="Countries" Required
+                        TestId="company-management-country-code" />
+            <QuroSelect Label="@L["Bc.Company.BaseCurrencyCode"]" @bind-Value="_new.BaseCurrencyCode" Options="Currencies"
+                        TestId="company-management-base-currency-code" />
+            <QuroSelect Label="@L["Bc.Company.DefaultLangCode"]" @bind-Value="_new.DefaultLangCode" Options="Languages"
+                        TestId="company-management-default-lang-code" />
+            <QuroSelect Label="@L["Bc.Company.TimeZone"]" @bind-Value="_new.TimeZone" Options="TimeZones" TestId="company-management-time-zone" />
+            <QuroText Label="@L["Bc.Company.Management.AdminUserId"]" @bind-Value="_new.AdminUserId" Required
+                      TestId="company-management-admin-user-id" />
+        </div>
+    </CascadingValue>
+    <small>@L["Bc.Company.Management.CountryDefault"]</small>
+    <div>
+        <button type="button" disabled="@_busy" data-testid="company-management-create" @onclick="CreateAsync">
+            @L["Bc.Company.Management.Create"]
+        </button>
+    </div>
+
+    @if (_error is not null)
+    {
+        <p class="page-error" role="alert" data-testid="company-management-message">@_error</p>
+    }
+    @if (_created is not null)
+    {
+        @* Shown once: the API does not return it again and the page keeps it only until the next create or reload *@
+        <div class="page-notice" role="status" data-testid="company-management-created">
+            <p>@L["Bc.Company.Management.Created", _created.Code]</p>
+            <p>@L["Bc.Company.Management.TempPassword"]: <code data-testid="company-management-temp-password">@_created.Password</code></p>
+            <p>@L["Bc.Company.Management.TempPassword.Hint"]</p>
+        </div>
+    }
+</section>
+
+@code {
+    private const string UnavailableCode = "BC-E-003";
+    private const string InvalidCodeCode = "BC-E-301";
+    private const string InvalidUserIdCode = "BC-E-122";
+
+    private readonly QuroFormContext _form = new();
+    private NewCompanyModel _new = new();
+    private IReadOnlyList<CompanySummaryDto> _companies = [];
+    private Created? _created;
+    private string _enteredCode = "";
+    private string? _error;
+    private bool _busy;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CodeItemDto> Countries { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CodeItemDto> Currencies { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CodeItemDto> Languages { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CodeItemDto> TimeZones { get; set; } = [];
+
+    protected override Task OnInitializedAsync() => RunAsync(LoadAsync);
+
+    private async Task LoadAsync() => _companies = await CompanyApi.ListAsync(CancellationToken.None);
+
+    private async Task CreateAsync()
+    {
+        _created = null;
+        if (_form.FirstMissing() is { } missing)
+        {
+            _error = Messages.Get(QuroScreenBase.RequiredCode, missing.Label);
+            return;
+        }
+        var request = _new.ToRequest();
+        _enteredCode = request.CompanyCode!.Trim().ToUpperInvariant();
+        await RunAsync(async () =>
+        {
+            var created = await CompanyApi.CreateAsync(request, CancellationToken.None);
+            _created = new Created(_enteredCode, created.AdminTempPassword);
+            _new = new();
+            await LoadAsync();
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        // BC-E-301 names the property for a bad format and the code when it is used: the message shows the entered code either way
+        catch (ApiProblemException e) when (e.Problem.Code == InvalidCodeCode)
+        {
+            _error = Messages.Get(e.Problem with { Args = [_enteredCode] });
+        }
+        // BC-E-122 names the property; show the field label instead
+        catch (ApiProblemException e) when (e.Problem.Code == InvalidUserIdCode)
+        {
+            _error = Messages.Get(e.Problem with { Args = [L["Bc.Company.Management.AdminUserId"].Value] });
+        }
+        catch (ApiProblemException e)
+        {
+            _error = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _error = Messages.Get(UnavailableCode);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string CountryName(string code) => Countries.FirstOrDefault(c => c.Code == code)?.Name ?? code;
+
+    private sealed record Created(string Code, string Password);
+
+    private sealed class NewCompanyModel
+    {
+        public string? CompanyCode { get; set; }
+        public string? Name { get; set; }
+        public string? CountryCode { get; set; }
+        public string? BaseCurrencyCode { get; set; }
+        public string? DefaultLangCode { get; set; }
+        public string? TimeZone { get; set; }
+        public string? AdminUserId { get; set; }
+
+        public CreateCompanyRequest ToRequest() =>
+            new(CompanyCode, Name, CountryCode, BaseCurrencyCode, DefaultLangCode, TimeZone, AdminUserId);
+    }
+}

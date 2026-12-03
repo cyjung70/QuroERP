@@ -9,10 +9,11 @@ namespace QuroErp.Api.Bc.Companies;
 
 /// <summary>
 /// The company (BC-UC-007, docs/architecture/print-documents.md). Any signed-in user can read it and its logo. Changes need Full Access on the company screen
-/// (BC-BR-305), checked by the screen path policy. There is no POST or DELETE of the company (BC-BR-301, 405).
+/// (BC-BR-305), checked by the screen path policy. The company list and a new company (TASK-CORE-101) need the same. There is no
+/// DELETE of a company and no change of its code (BC-BR-301, 405).
 /// </summary>
 [ApiController]
-public sealed class CompanyController(CompanyService companies, CompanyLogoService logos) : ControllerBase
+public sealed class CompanyController(CompanyService companies, CompanyLogoService logos, CompanyBasicDataService basicData) : ControllerBase
 {
     private const string Screen = ScreenPolicy.Prefix + ScreenPaths.Company;
 
@@ -26,6 +27,23 @@ public sealed class CompanyController(CompanyService companies, CompanyLogoServi
     [HttpPut(CompanyRoutes.Base), Authorize(Policy = Screen)]
     public Task<CompanyDto> Update(UpdateCompanyRequest request, CancellationToken cancellationToken) =>
         companies.UpdateAsync(request, User.Identity!.Name!, cancellationToken);
+
+    [HttpGet(CompanyRoutes.List), Authorize(Policy = Screen)]
+    public Task<IReadOnlyList<CompanySummaryDto>> List(CancellationToken cancellationToken) => basicData.ListAsync(cancellationToken);
+
+    /// <summary>
+    /// 201 with the new id and the first admin's temporary password (BC-BR-301). 422 BC-E-301/302/312/313/314/318 or BC-E-122,
+    /// 409 BC-E-301 when the code is used, 400 for an unknown property.
+    /// </summary>
+    [HttpPost(CompanyRoutes.List), Authorize(Policy = Screen)]
+    public async Task<IActionResult> Create(CreateCompanyRequest request, CancellationToken cancellationToken)
+    {
+        var created = await basicData.CreateAsync(
+            new NewCompany(request.CompanyCode, request.Name, request.CountryCode, request.TimeZone, request.AdminUserId,
+                request.BaseCurrencyCode, request.DefaultLangCode),
+            User.Identity!.Name!, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, new CompanyCreatedDto(created.CompanyId, created.TemporaryPassword));
+    }
 
     [HttpGet(CompanyRoutes.Logo)]
     public async Task<IActionResult> GetLogo(CancellationToken cancellationToken)

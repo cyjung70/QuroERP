@@ -75,6 +75,8 @@ public class ScreenPolicyCoverageTests
             "ShipmentController.Search", "ShipmentController.Get", "ShipmentController.OpenOrderLines", "ShipmentController.UnbilledLines",
             "ShipmentController.UnshippedInvoiceLines", "ShipmentController.Pallets", "ShipmentController.Print",
             "SalesInvoiceController.Search", "SalesInvoiceController.Get", "SalesInvoiceController.OpenOrderLines",
-            "SalesInvoiceController.PrintInvoice", "SalesInvoiceController.PrintTaxInvoice");
+            "SalesInvoiceController.PrintInvoice", "SalesInvoiceController.PrintTaxInvoice",
+            // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
+            "CompanyController.List");
     }
 }

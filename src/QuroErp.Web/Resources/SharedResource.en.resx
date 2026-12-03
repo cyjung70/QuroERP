@@ -440,6 +440,7 @@
   <data name="BC-E-204" xml:space="preserve"><value>Choose a module for menu {0}.</value></data>
   <data name="BC-E-205" xml:space="preserve"><value>The upper menu of {0} must be empty or an existing menu group, and cannot be the menu itself or one of its sub-menus.</value></data>
   <data name="BC-E-207" xml:space="preserve"><value>Menu {0} is assigned to a role or has sub-menus, so it cannot be deleted. Set it to not in use instead.</value></data>
+  <data name="BC-E-301" xml:space="preserve"><value>Company code {0} cannot be used. Enter up to 10 capital letters, digits, - or _ that no other company uses.</value></data>
   <data name="BC-E-302" xml:space="preserve"><value>Enter a company name of up to 40 characters.</value></data>
   <data name="BC-E-303" xml:space="preserve"><value>{0} is too long or not in a valid format.</value></data>
   <data name="BC-E-309" xml:space="preserve"><value>{0} is outside the allowed range.</value></data>
@@ -449,6 +450,15 @@
   <data name="BC-E-316" xml:space="preserve"><value>The billing mode cannot change to {0}: the value is invalid or unbilled shipments exist.</value></data>
   <data name="BC-E-318" xml:space="preserve"><value>Unknown time zone {0}. Choose an IANA name such as America/New_York or Asia/Seoul.</value></data>
   <data name="Bc.Company.Name" xml:space="preserve"><value>Company name</value></data>
+  <data name="Bc.Company.CompanyCode" xml:space="preserve"><value>Company code</value></data>
+  <data name="Bc.Company.Management" xml:space="preserve"><value>Company management</value></data>
+  <data name="Bc.Company.Management.Hint" xml:space="preserve"><value>Sign in to a new company to see its data.</value></data>
+  <data name="Bc.Company.Management.AdminUserId" xml:space="preserve"><value>First admin ID</value></data>
+  <data name="Bc.Company.Management.CountryDefault" xml:space="preserve"><value>An empty base currency, default language or time zone takes the country's default.</value></data>
+  <data name="Bc.Company.Management.Create" xml:space="preserve"><value>Create company</value></data>
+  <data name="Bc.Company.Management.Created" xml:space="preserve"><value>Company {0} was created.</value></data>
+  <data name="Bc.Company.Management.TempPassword" xml:space="preserve"><value>First admin's temporary password</value></data>
+  <data name="Bc.Company.Management.TempPassword.Hint" xml:space="preserve"><value>Give it to the admin now. It is not shown again, and it must be changed at first sign-in.</value></data>
   <data name="Bc.Company.Billto" xml:space="preserve"><value>Bill-to address</value></data>
   <data name="Bc.Company.Shipto" xml:space="preserve"><value>Ship-to address</value></data>
   <data name="Bc.Company.Contact" xml:space="preserve"><value>Contact</value></data>

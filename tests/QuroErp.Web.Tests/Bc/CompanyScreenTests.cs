@@ -401,6 +401,74 @@ public class CompanyScreenTests : BunitContext
         page.WaitForAssertion(() => Form(page).IsDirty.Should().BeFalse());
     }
 
+    [Fact, Trait("Id", "CORE-101-WT-01"), Trait("Rule", "BC-BR-305")]
+    public void CompanyManagement_IsShownWithFullAccessOnly()
+    {
+        var admin = RenderAs("admin");
+        admin.WaitForAssertion(() => admin.FindAll("[data-testid^=company-management-row-]").Select(r => r.TextContent.Trim())
+            .Should().ContainSingle().Which.Should().StartWith("MAIN"));
+
+        var user = RenderAs("user");
+        user.FindAll("[data-testid=company-management]").Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "CORE-101-WT-02"), Trait("Rule", "BC-BR-301")]
+    public void CreateCompany_WithoutRequiredValues_ShowsTheMessage_AndDoesNotPost()
+    {
+        var page = RenderAs("admin");
+        page.Field("company-management-company-code").Change("KRCO");
+
+        page.Find("[data-testid=company-management-create]").Click();
+
+        page.Find("[data-testid=company-management-message]").TextContent.Should().Be("회사 이름을(를) 입력하세요.");
+        _api.CompanyCreates.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "CORE-101-WT-03"), Trait("Rule", "BC-BR-301")]
+    public void CreateCompany_PostsTheValues_ShowsTheTemporaryPasswordOnce_AndReloadsTheList()
+    {
+        var page = RenderAs("admin");
+        page.Field("company-management-company-code").Change("krco");
+        page.Field("company-management-name").Change("Quro Korea");
+        page.Field("company-management-country-code").Change("KR");
+        page.Field("company-management-admin-user-id").Change("admin");
+
+        page.Find("[data-testid=company-management-create]").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=company-management-temp-password]").TextContent.Should().Be("Temp-Pass-1234"));
+        page.Find("[data-testid=company-management-created]").TextContent.Should().Contain("KRCO");
+        _api.CompanyCreates.Should().ContainSingle().Which.Should().Be(
+            new CreateCompanyRequest("krco", "Quro Korea", "KR", null, null, null, "admin"));
+        page.FindAll("[data-testid^=company-management-row-]").Should().HaveCount(2);
+        page.Field("company-management-company-code").Value.Should().BeNullOrEmpty();
+
+        // The password is not shown again: the next attempt hides it
+        page.Find("[data-testid=company-management-create]").Click();
+        page.FindAll("[data-testid=company-management-temp-password]").Should().BeEmpty();
+    }
+
+    [Theory, Trait("Id", "CORE-101-WT-04"), Trait("Rule", "BC-BR-301")]
+    [InlineData(HttpStatusCode.Conflict, "BC-E-301", "MAIN",
+        "회사 코드 MAIN은(는) 쓸 수 없습니다. 대문자·숫자·-·_ 10자 이내로, 다른 회사와 겹치지 않게 입력하세요.")]
+    [InlineData(HttpStatusCode.UnprocessableEntity, "BC-E-301", "CompanyCode",
+        "회사 코드 MAIN은(는) 쓸 수 없습니다. 대문자·숫자·-·_ 10자 이내로, 다른 회사와 겹치지 않게 입력하세요.")]
+    [InlineData(HttpStatusCode.UnprocessableEntity, "BC-E-122", "UserId",
+        "첫 관리자 ID 값이 올바르지 않습니다. 입력 규칙(필수·길이·형식·사용 중인 역할)을 확인하세요.")]
+    public void CreateCompany_Refused_ShowsTheMessageWithTheCodeOrFieldLabel(HttpStatusCode status, string code, string arg, string expected)
+    {
+        var page = RenderAs("admin");
+        _api.CreateProblem = (status, JsonSerializer.Serialize(new { status = (int)status, code, args = new[] { arg } }));
+        page.Field("company-management-company-code").Change("main");
+        page.Field("company-management-name").Change("Again");
+        page.Field("company-management-country-code").Change("US");
+        page.Field("company-management-admin-user-id").Change("admin");
+
+        page.Find("[data-testid=company-management-create]").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=company-management-message]").TextContent.Should().Be(expected));
+        page.FindAll("[data-testid=company-management-temp-password]").Should().BeEmpty();
+    }
+
     private static readonly AuthSettingDto Security = new(5, 30, true, true, 30, 60, true, 8, 2, 0, 0, "ADMIN_ONLY", DateTimeOffset.UnixEpoch);
 
     private IRenderedComponent<Company> RenderAs(string role)
@@ -446,6 +514,12 @@ public class CompanyScreenTests : BunitContext
 
         public bool HasLogo { get; set; }
 
+        public List<CompanySummaryDto> Companies { get; } = [new(1, "MAIN", "Quro", "US")];
+
+        public List<CreateCompanyRequest> CompanyCreates { get; } = [];
+
+        public (HttpStatusCode Status, string Body)? CreateProblem { get; set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests.Add(request);
@@ -456,6 +530,18 @@ public class CompanyScreenTests : BunitContext
             }
             switch (path)
             {
+                case "/" + CompanyRoutes.List when request.Method == HttpMethod.Post && CreateProblem is { } refused:
+                    return new HttpResponseMessage(refused.Status) { Content = new StringContent(refused.Body, null, "application/problem+json") };
+                case "/" + CompanyRoutes.List when request.Method == HttpMethod.Post:
+                    var create = (await request.Content!.ReadFromJsonAsync<CreateCompanyRequest>(Web, cancellationToken))!;
+                    CompanyCreates.Add(create);
+                    Companies.Add(new(Companies.Count + 1, create.CompanyCode!.Trim().ToUpperInvariant(), create.Name!, create.CountryCode!));
+                    return new HttpResponseMessage(HttpStatusCode.Created)
+                    {
+                        Content = JsonContent.Create(new CompanyCreatedDto(Companies.Count, "Temp-Pass-1234")),
+                    };
+                case "/" + CompanyRoutes.List:
+                    return Json(Companies.OrderBy(c => c.CompanyCode, StringComparer.Ordinal).ToList());
                 case "/" + LocalizationRoutes.Base:
                     return Json(new LocalizationDto("US", "USD", "en", "America/New_York", "SALES_TAX", "MM/dd/yyyy", "DOCUMENT",
                         [new LanguageDto("ko", 1), new LanguageDto("en", 2)],
