@@ -32,5 +32,5 @@
     "테스트: 두 회사를 US·KR로 만들면 회사마다 기준 통화·언어·시간대·세금 코드가 다르다. 한 회사의 국가 변경이 다른 회사에 영향이 없다. 설치 순서(마이그레이션 → `--set-country` → `--create-admin`)가 Tester 테스트 DB 준비와 같게 통과한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
