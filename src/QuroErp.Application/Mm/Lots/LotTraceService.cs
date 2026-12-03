@@ -1,3 +1,4 @@
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Mm.Lots;
 using QuroErp.Domain.Common;
@@ -9,7 +10,7 @@ namespace QuroErp.Application.Mm.Lots;
 /// Lot trace (MM-UC-040): forward from a Lot to the customers it reached, backward from an issue to the vendors its Lots came
 /// from, across Set assembly one step (MM-BR-366~368). Read only. The screen, PDF and Excel use these rows (MM-BR-369).
 /// </summary>
-public sealed class LotTraceService(ILotTraceRepository repository, IUnitOfWorkFactory unitOfWork)
+public sealed class LotTraceService(ILotTraceRepository repository, IUnitOfWorkFactory unitOfWork, ICompanyContext companyContext)
 {
     /// <summary>A required condition is missing. Arg: its name.</summary>
     public const string RequiredCode = "Common-E-005";
@@ -30,16 +31,16 @@ public sealed class LotTraceService(ILotTraceRepository repository, IUnitOfWorkF
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var lot = await repository.FindLotAsync(itemId, lotNo, tx, cancellationToken);
+        var lot = await repository.FindLotAsync(itemId, lotNo, companyContext.CompanyId, tx, cancellationToken);
         if (lot is null)
         {
             await uow.CommitAsync(cancellationToken);
             return [];
         }
-        var links = (await repository.FindLinksAsync([lot.Id], tx, cancellationToken)).Where(l => l.ComponentLotId == lot.Id).ToList();
+        var links = (await repository.FindLinksAsync([lot.Id], companyContext.CompanyId, tx, cancellationToken)).Where(l => l.ComponentLotId == lot.Id).ToList();
         var setLotIds = links.Select(l => l.SetLotId).Distinct().ToList();
-        var setLots = setLotIds.Count == 0 ? [] : await repository.FindLotsAsync(setLotIds, tx, cancellationToken);
-        var movements = await repository.FindMovementsAsync([lot.Id, .. setLotIds], tx, cancellationToken);
+        var setLots = setLotIds.Count == 0 ? [] : await repository.FindLotsAsync(setLotIds, companyContext.CompanyId, tx, cancellationToken);
+        var movements = await repository.FindMovementsAsync([lot.Id, .. setLotIds], companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. LotTraceRules.Forward(lot, movements, links, setLots).Select(ToDto)];
     }
@@ -53,14 +54,14 @@ public sealed class LotTraceService(ILotTraceRepository repository, IUnitOfWorkF
         var source = SourceOf(query);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var issues = await repository.FindIssuesAsync(source, tx, cancellationToken);
+        var issues = await repository.FindIssuesAsync(source, companyContext.CompanyId, tx, cancellationToken);
         var lotIds = issues.Where(i => LotTraceRules.IsTraceable(i.LotNo)).Select(i => i.LotId).Distinct().ToList();
         IReadOnlyList<LotTraceLot> lots = [];
         IReadOnlyList<LotTraceLink> links = [];
         if (lotIds.Count > 0)
         {
-            links = [.. (await repository.FindLinksAsync(lotIds, tx, cancellationToken)).Where(l => lotIds.Contains(l.SetLotId))];
-            lots = await repository.FindLotsAsync([.. lotIds.Concat(links.Select(l => l.ComponentLotId)).Distinct()], tx, cancellationToken);
+            links = [.. (await repository.FindLinksAsync(lotIds, companyContext.CompanyId, tx, cancellationToken)).Where(l => lotIds.Contains(l.SetLotId))];
+            lots = await repository.FindLotsAsync([.. lotIds.Concat(links.Select(l => l.ComponentLotId)).Distinct()], companyContext.CompanyId, tx, cancellationToken);
         }
         await uow.CommitAsync(cancellationToken);
         return [.. LotTraceRules.Backward(issues, lots, links).Select(ToDto)];

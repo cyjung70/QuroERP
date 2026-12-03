@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Domain.Mm.Labels;
 
@@ -11,7 +12,7 @@ public sealed record LabelPrintRow(string LabelType, long RefId, int Copies, str
 /// <summary>The print history (mm_label_print).</summary>
 public interface ILabelPrintRepository
 {
-    Task AddAsync(IReadOnlyList<LabelPrintRow> rows, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task AddAsync(IReadOnlyList<LabelPrintRow> rows, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }
 
 /// <summary>Labels as PDF pages of the label size (TASK-CORE-033 PDF engine).</summary>
@@ -30,7 +31,8 @@ public sealed record LabelCopies(Label Label, int Copies);
 /// Prints labels in the format's output kind and keeps the history (MM-BR-917~919). The label print API and screens (TASK-MM-057,
 /// TASK-MM-058) read the data and call this.
 /// </summary>
-public sealed class LabelPrintService(ILabelPdfRenderer pdf, ILabelPrintRepository history, IUnitOfWorkFactory unitOfWork)
+public sealed class LabelPrintService(
+    ILabelPdfRenderer pdf, ILabelPrintRepository history, IUnitOfWorkFactory unitOfWork, ICompanyContext companyContext)
 {
     public const string ZplContentType = "application/vnd.zebra-zpl";
     public const string PdfContentType = "application/pdf";
@@ -56,7 +58,7 @@ public sealed class LabelPrintService(ILabelPdfRenderer pdf, ILabelPrintReposito
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         await history.AddAsync(
             [.. labels.Select(l => new LabelPrintRow(l.LabelType, l.RefId, copies, output.OutputKind, printerName, user))],
-            uow.Transaction, cancellationToken);
+            companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return output;
     }
@@ -89,7 +91,7 @@ public sealed class LabelPrintService(ILabelPdfRenderer pdf, ILabelPrintReposito
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         await history.AddAsync(
             [.. labels.Select(l => new LabelPrintRow(l.Label.LabelType, l.Label.RefId, l.Copies, output.OutputKind, printerName, user))],
-            uow.Transaction, cancellationToken);
+            companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return output;
     }

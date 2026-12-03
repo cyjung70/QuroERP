@@ -18,7 +18,7 @@ public sealed class InMemoryLabelFormatRepository : ILabelFormatRepository
         new(new(LabelType.Location, LabelType.Zpl, 100, 50, 203, ["warehouseCode", "locationCode"]), true, Stored),
     ];
 
-    public Task<LabelFormat?> FindAsync(string labelType, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<LabelFormat?> FindAsync(string labelType, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -26,7 +26,7 @@ public sealed class InMemoryLabelFormatRepository : ILabelFormatRepository
         }
     }
 
-    public Task<IReadOnlyList<LabelFormatRow>> ListAsync(IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<LabelFormatRow>> ListAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -35,7 +35,7 @@ public sealed class InMemoryLabelFormatRepository : ILabelFormatRepository
     }
 
     public Task<IReadOnlyList<LabelFormatRow>> LockAsync(
-        IReadOnlyCollection<string> labelTypes, IDbTransaction transaction, CancellationToken cancellationToken)
+        IReadOnlyCollection<string> labelTypes, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -43,7 +43,7 @@ public sealed class InMemoryLabelFormatRepository : ILabelFormatRepository
         }
     }
 
-    public Task UpdateAsync(LabelFormat format, bool useYn, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task UpdateAsync(LabelFormat format, bool useYn, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {

@@ -1,5 +1,6 @@
 using System.Data;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Mm.Labels;
 using QuroErp.Domain.Common;
@@ -18,7 +19,7 @@ public interface ILabelTargetRepository
     /// Location '*'.
     /// </summary>
     Task<IReadOnlyList<LabelTargetDto>> FindAsync(
-        string labelType, LabelTargetFilter filter, IDbTransaction transaction, CancellationToken cancellationToken);
+        string labelType, LabelTargetFilter filter, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }
 
 /// <summary>The print history read back (mm_label_print, MM-BR-919).</summary>
@@ -26,7 +27,7 @@ public interface ILabelPrintHistoryRepository
 {
     /// <summary>Prints at or after printedFrom and before printedBefore, of the label type when given, newest first.</summary>
     Task<IReadOnlyList<LabelPrintHistoryDto>> FindAsync(
-        DateTimeOffset? printedFrom, DateTimeOffset? printedBefore, string? labelType, int limit, IDbTransaction transaction, CancellationToken cancellationToken);
+        DateTimeOffset? printedFrom, DateTimeOffset? printedBefore, string? labelType, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -39,7 +40,8 @@ public sealed class LabelPrintRequestService(
     ILabelPrintHistoryRepository history,
     LabelPrintService printer,
     IBusinessClock clock,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>A value is missing or out of range. Arg: the field.</summary>
     public const string RequiredCode = "Common-E-005";
@@ -65,7 +67,7 @@ public sealed class LabelPrintRequestService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var rows = await targets.FindAsync(
             labelType, new LabelTargetFilter(query.GoodsReceiptId, query.ItemId, query.WarehouseId, null, LabelPrintRoutes.MaxListSize),
-            uow.Transaction, cancellationToken);
+            companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows;
     }
@@ -101,9 +103,9 @@ public sealed class LabelPrintRequestService(
         Dictionary<long, LabelTargetDto> found;
         await using (var uow = await unitOfWork.BeginAsync(cancellationToken))
         {
-            format = await formats.FindAsync(labelType, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, labelType);
+            format = await formats.FindAsync(labelType, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, labelType);
             var ids = chosen.Select(t => t.Id).Distinct().ToList();
-            found = (await targets.FindAsync(labelType, new LabelTargetFilter(null, null, null, ids, ids.Count), uow.Transaction, cancellationToken))
+            found = (await targets.FindAsync(labelType, new LabelTargetFilter(null, null, null, ids, ids.Count), companyContext.CompanyId, uow.Transaction, cancellationToken))
                 .ToDictionary(t => t.Id);
             await uow.CommitAsync(cancellationToken);
         }
@@ -127,7 +129,7 @@ public sealed class LabelPrintRequestService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var rows = await history.FindAsync(
             query.From is { } from ? StartOf(from) : null, query.To is { } to ? StartOf(to.AddDays(1)) : null, labelType,
-            LabelPrintRoutes.MaxListSize, uow.Transaction, cancellationToken);
+            LabelPrintRoutes.MaxListSize, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows;
     }

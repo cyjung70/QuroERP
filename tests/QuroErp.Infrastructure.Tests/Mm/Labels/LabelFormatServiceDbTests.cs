@@ -29,7 +29,7 @@ public class LabelFormatServiceDbTests(AuthSchemaFixture db)
 
     private readonly FakePdf _pdf = new();
 
-    private LabelFormatService Service => new(db.Get<ILabelFormatRepository>(), _pdf, db.Get<IUnitOfWorkFactory>());
+    private LabelFormatService Service => new(db.Get<ILabelFormatRepository>(), _pdf, db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private static BatchRequest<LabelFormatSaveRow, LabelFormatKey> Batch(params LabelFormatSaveRow[] updated) => new([], updated, []);
 
@@ -90,7 +90,7 @@ public class LabelFormatServiceDbTests(AuthSchemaFixture db)
     private async Task<LabelFormat?> FindForPrintAsync(string labelType)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        var format = await db.Get<ILabelFormatRepository>().FindAsync(labelType, uow.Transaction, None);
+        var format = await db.Get<ILabelFormatRepository>().FindAsync(labelType, db.Company.CompanyId, uow.Transaction, None);
         await uow.CommitAsync(None);
         return format;
     }

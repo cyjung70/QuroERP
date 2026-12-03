@@ -31,7 +31,8 @@ public class PalletServiceTests(AuthSchemaFixture db)
     private static readonly DateOnly Today = new(2026, 11, 15);
 
     private PalletService Service => new(
-        db.Get<IPalletRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>());
+        db.Get<IPalletRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(),
+        db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UC-035-T01"), Trait("Id", "MM-UC-035-T04"), Trait("Id", "MM-UT-914"), Trait("Id", "MM-UT-916"),
      Trait("Rule", "MM-BR-914"), Trait("Rule", "MM-BR-916")]

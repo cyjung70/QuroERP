@@ -31,8 +31,8 @@ public class LabelPrintRequestServiceDbTests(AuthSchemaFixture db)
 
     private LabelPrintRequestService Service => new(
         db.Get<ILabelTargetRepository>(), db.Get<ILabelFormatRepository>(), db.Get<ILabelPrintHistoryRepository>(),
-        new LabelPrintService(new NoPdf(), db.Get<ILabelPrintRepository>(), db.Get<IUnitOfWorkFactory>()), new UtcClock(),
-        db.Get<IUnitOfWorkFactory>());
+        new LabelPrintService(new NoPdf(), db.Get<ILabelPrintRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new UtcClock(),
+        db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UC-037-T01")]
     public async Task Targets_ReadEachType_WithItsValues_AndLeaveOutTheSystemLocationAndClosedPallets()

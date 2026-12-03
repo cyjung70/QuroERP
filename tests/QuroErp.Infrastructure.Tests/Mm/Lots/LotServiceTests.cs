@@ -364,7 +364,7 @@ public class LotServiceTests(AuthSchemaFixture db)
         {
             await db.Get<ILabelPrintRepository>().AddAsync(
                 [new LabelPrintRow("PALLET", refId, 2, "ZPL", "ZEBRA-1", "kim"), new LabelPrintRow("PALLET", refId, 1, "PDF", null, "kim")],
-                uow.Transaction, None);
+                db.Company.CompanyId, uow.Transaction, None);
             await uow.CommitAsync(None);
         }
 

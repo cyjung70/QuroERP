@@ -30,7 +30,7 @@ public sealed class InMemoryPalletRepository : IPalletRepository
 
     private long _nextId = 6;
 
-    public Task<IReadOnlyList<PalletRow>> SearchAsync(PalletFilter filter, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<PalletRow>> SearchAsync(PalletFilter filter, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(Where(p =>
             (filter.PalletNo is null || p.PalletNo.StartsWith(filter.PalletNo, StringComparison.Ordinal))
             && (filter.ItemId is null || p.ItemId == filter.ItemId)
@@ -39,13 +39,13 @@ public sealed class InMemoryPalletRepository : IPalletRepository
             && (filter.LocationId is null || p.LocationId == filter.LocationId)
             && (filter.Status is null || p.Status == filter.Status)));
 
-    public Task<PalletRow?> FindAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<PalletRow?> FindAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(Where(p => p.Id == id).SingleOrDefault());
 
-    public Task<PalletRow?> FindByNoAsync(string palletNo, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<PalletRow?> FindByNoAsync(string palletNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(Where(p => p.PalletNo == palletNo).SingleOrDefault());
 
-    public Task<IReadOnlyList<PalletEventRow>> FindEventsAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<PalletEventRow>> FindEventsAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -53,11 +53,11 @@ public sealed class InMemoryPalletRepository : IPalletRepository
         }
     }
 
-    public Task<IReadOnlyList<PalletRow>> LockAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<PalletRow>> LockAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(Where(p => ids.Contains(p.Id)));
 
     public Task<long> SplitAsync(
-        long sourceId, string palletNo, decimal qty, DateOnly eventDt, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        long sourceId, string palletNo, decimal qty, DateOnly eventDt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -73,7 +73,7 @@ public sealed class InMemoryPalletRepository : IPalletRepository
     }
 
     public Task MergeAsync(
-        long targetId, IReadOnlyCollection<long> sourceIds, DateOnly eventDt, string user, IDbTransaction transaction,
+        long targetId, IReadOnlyCollection<long> sourceIds, DateOnly eventDt, string user, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken)
     {
         lock (_gate)
@@ -92,24 +92,24 @@ public sealed class InMemoryPalletRepository : IPalletRepository
         }
     }
 
-    public Task InsertAsync(IReadOnlyList<NewPallet> pallets, string user, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task InsertAsync(IReadOnlyList<NewPallet> pallets, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task<IReadOnlyList<ReceiptPalletRow>> LockByReceiptLinesAsync(
-        IReadOnlyCollection<long> goodsReceiptLineIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        IReadOnlyCollection<long> goodsReceiptLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task CloseForDeletedLinesAsync(
-        IReadOnlyCollection<long> palletIds, DateOnly eventDt, string refKey, string user, IDbTransaction transaction,
+        IReadOnlyCollection<long> palletIds, DateOnly eventDt, string refKey, string user, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task<IReadOnlyDictionary<long, IReadOnlyList<string>>> FindNumbersByReceiptAsync(
-        long goodsReceiptId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        long goodsReceiptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task<IReadOnlyList<PalletLabelRow>> FindReceiptLabelsAsync(
-        long goodsReceiptId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        long goodsReceiptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     private IReadOnlyList<PalletRow> Where(Func<PalletRow, bool> match)

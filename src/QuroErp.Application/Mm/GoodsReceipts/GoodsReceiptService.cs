@@ -139,7 +139,8 @@ public sealed class GoodsReceiptService(
     /// <exception cref="ConfirmationRequiredException">MM-W-102 as on <see cref="CreateAsync"/>.</exception>
     /// <exception cref="ConcurrencyException">updatedAt is missing or differs, or a line id is not one of this receipt.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
-    public async Task<GoodsReceiptDto> UpdateAsync(long id, SaveGoodsReceiptRequest request, string user, CancellationToken cancellationToken)
+    public async Task<GoodsReceiptDto> UpdateAsync(
+        long id, SaveGoodsReceiptRequest request, string user, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
@@ -194,7 +195,8 @@ public sealed class GoodsReceiptService(
         await uow.CommitAsync(cancellationToken);
     }
 
-    private async Task<GoodsReceiptRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+    private async Task<GoodsReceiptRow> LockAsync(
+        long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var row = await receipts.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
@@ -386,7 +388,7 @@ public sealed class GoodsReceiptService(
             return;
         }
         var lineIds = save.Deleted.Select(l => l.Id).ToList();
-        var linePallets = await pallets.LockByReceiptLinesAsync(lineIds, transaction, cancellationToken);
+        var linePallets = await pallets.LockByReceiptLinesAsync(lineIds, companyContext.CompanyId, transaction, cancellationToken);
         foreach (var pallet in linePallets)
         {
             PalletRules.EnsureAsReceived(pallet.PalletNo, pallet.AsReceived);
@@ -394,7 +396,7 @@ public sealed class GoodsReceiptService(
         if (linePallets.Count > 0)
         {
             await pallets.CloseForDeletedLinesAsync(
-                [.. linePallets.Select(p => p.Id)], closeDt, grNo, user, transaction, cancellationToken);
+                [.. linePallets.Select(p => p.Id)], closeDt, grNo, user, companyContext.CompanyId, transaction, cancellationToken);
         }
         await receipts.UnlinkLotsAsync(lineIds, companyContext.CompanyId, transaction, cancellationToken);
     }
@@ -507,14 +509,14 @@ public sealed class GoodsReceiptService(
             [.. parts.Zip(palletNos, (p, no) => new NewPallet(
                 no, p.Line.ItemId, movements[p.Line.Seq].LotId!.Value, p.Line.WarehouseId, movements[p.Line.Seq].LocationId!.Value, p.Qty,
                 lineIds[p.Line.Seq], grDt, grNo, p.Line.Seq))],
-            user, transaction, cancellationToken);
+            user, companyContext.CompanyId, transaction, cancellationToken);
     }
 
     private async Task<GoodsReceiptDto> ReadAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var r = await receipts.FindAsync(id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
-        var palletNos = await pallets.FindNumbersByReceiptAsync(id, transaction, cancellationToken);
+        var palletNos = await pallets.FindNumbersByReceiptAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var status = GoodsReceiptRules.StatusOf(r.TotGrAmt, [.. lines.Select(l => (l.GrQty, l.InvoicedQty, l.ReturnedQty))]);
         return new GoodsReceiptDto(
             r.Id, r.GrNo, status, r.VendorId, r.VendorName, r.GrDt, r.WarehouseId, r.RefNo, r.Remarks, r.CurrencyCode, r.ExchangeRate,

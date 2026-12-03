@@ -24,7 +24,7 @@ public sealed class InMemoryLabelTargetRepository : ILabelTargetRepository
     ];
 
     public Task<IReadOnlyList<LabelTargetDto>> FindAsync(
-        string labelType, LabelTargetFilter filter, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        string labelType, LabelTargetFilter filter, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LabelTargetDto>>([.. All
             .Where(t => t.Target.LabelType == labelType
                 && (filter.Ids is null || filter.Ids.Contains(t.Target.Id))
@@ -43,7 +43,7 @@ public sealed class InMemoryLabelPrintRepository : ILabelPrintRepository, ILabel
 
     public IReadOnlyList<LabelPrintHistoryDto> Rows => [.. _rows];
 
-    public Task AddAsync(IReadOnlyList<LabelPrintRow> rows, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task AddAsync(IReadOnlyList<LabelPrintRow> rows, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         foreach (var row in rows)
         {
@@ -55,7 +55,7 @@ public sealed class InMemoryLabelPrintRepository : ILabelPrintRepository, ILabel
     }
 
     public Task<IReadOnlyList<LabelPrintHistoryDto>> FindAsync(
-        DateTimeOffset? printedFrom, DateTimeOffset? printedBefore, string? labelType, int limit, IDbTransaction transaction,
+        DateTimeOffset? printedFrom, DateTimeOffset? printedBefore, string? labelType, int limit, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LabelPrintHistoryDto>>([.. _rows
             .Where(r => (printedFrom is null || r.PrintedAt >= printedFrom) && (printedBefore is null || r.PrintedAt < printedBefore)

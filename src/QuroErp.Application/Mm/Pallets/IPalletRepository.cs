@@ -36,19 +36,19 @@ public sealed record PalletEventRow(string EventType, DateOnly EventDt, decimal 
 public interface IPalletRepository
 {
     /// <summary>Pallets that match every given condition, in number order, at most filter.Limit rows.</summary>
-    Task<IReadOnlyList<PalletRow>> SearchAsync(PalletFilter filter, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PalletRow>> SearchAsync(PalletFilter filter, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The Pallet, or null.</summary>
-    Task<PalletRow?> FindAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<PalletRow?> FindAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The Pallet with this exact number, or null.</summary>
-    Task<PalletRow?> FindByNoAsync(string palletNo, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<PalletRow?> FindByNoAsync(string palletNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The history of the Pallet, oldest first.</summary>
-    Task<IReadOnlyList<PalletEventRow>> FindEventsAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PalletEventRow>> FindEventsAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The Pallets that exist among the ids, locked until the transaction ends (in id order, so two callers cannot deadlock).</summary>
-    Task<IReadOnlyList<PalletRow>> LockAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PalletRow>> LockAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// MM-BR-914: a new ACTIVE Pallet with the number and qty on the source's item, Lot, warehouse and Location, whose parent is the
@@ -56,35 +56,35 @@ public interface IPalletRepository
     /// </summary>
     /// <returns>The new Pallet's id.</returns>
     Task<long> SplitAsync(
-        long sourceId, string palletNo, decimal qty, DateOnly eventDt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        long sourceId, string palletNo, decimal qty, DateOnly eventDt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// MM-BR-915: each source goes to 0 and CLOSED and the target takes their qty. A MERGE event of minus the qty on each source and
     /// one of plus the qty on the target per source, each naming the other Pallet.
     /// </summary>
     Task MergeAsync(
-        long targetId, IReadOnlyCollection<long> sourceIds, DateOnly eventDt, string user, IDbTransaction transaction,
+        long targetId, IReadOnlyCollection<long> sourceIds, DateOnly eventDt, string user, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken);
 
     /// <summary>Inserts the Pallets and a CREATE event of each with its qty.</summary>
-    Task InsertAsync(IReadOnlyList<NewPallet> pallets, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task InsertAsync(IReadOnlyList<NewPallet> pallets, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The Pallets of the given receipt lines, locked until the transaction ends, in number order.</summary>
     Task<IReadOnlyList<ReceiptPalletRow>> LockByReceiptLinesAsync(
-        IReadOnlyCollection<long> goodsReceiptLineIds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<long> goodsReceiptLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// Closes Pallets whose receipt line is deleted: qty 0, CLOSED, an ADJUST event of minus the qty, and no receipt line any more
     /// (MM-BR-911, MM-BR-916).
     /// </summary>
     Task CloseForDeletedLinesAsync(
-        IReadOnlyCollection<long> palletIds, DateOnly eventDt, string refKey, string user, IDbTransaction transaction,
+        IReadOnlyCollection<long> palletIds, DateOnly eventDt, string refKey, string user, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken);
 
     /// <summary>The Pallet numbers of each line of the receipt, in number order.</summary>
     Task<IReadOnlyDictionary<long, IReadOnlyList<string>>> FindNumbersByReceiptAsync(
-        long goodsReceiptId, IDbTransaction transaction, CancellationToken cancellationToken);
+        long goodsReceiptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The label values of the receipt's ACTIVE Pallets, in line and number order.</summary>
-    Task<IReadOnlyList<PalletLabelRow>> FindReceiptLabelsAsync(long goodsReceiptId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PalletLabelRow>> FindReceiptLabelsAsync(long goodsReceiptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

@@ -24,7 +24,8 @@ public class LabelPrintRequestServiceTests
     private readonly FakeBusinessClock _clock = new() { TimeZone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Seoul") };
 
     private LabelPrintRequestService Service => new(
-        _targets, _formats, _history, new LabelPrintService(_pdf, _history, _unitOfWork), _clock, _unitOfWork);
+        _targets, _formats, _history, new LabelPrintService(_pdf, _history, _unitOfWork, new FixedCompanyContext()), _clock, _unitOfWork,
+        new FixedCompanyContext());
 
     private static LabelPrintRequest Request(string labelType, params (long Id, int Copies)[] targets) =>
         new(labelType, [.. targets.Select(t => new LabelPrintTarget(t.Id, t.Copies))], null, "ZEBRA-1");
@@ -141,7 +142,7 @@ public class LabelPrintRequestServiceTests
         public List<(string LabelType, LabelTargetFilter Filter)> Filters { get; } = [];
 
         public Task<IReadOnlyList<LabelTargetDto>> FindAsync(
-            string labelType, LabelTargetFilter filter, IDbTransaction transaction, CancellationToken cancellationToken)
+            string labelType, LabelTargetFilter filter, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Filters.Add((labelType, filter));
             return Task.FromResult<IReadOnlyList<LabelTargetDto>>(
@@ -155,17 +156,17 @@ public class LabelPrintRequestServiceTests
 
         public bool InUse { get; set; } = true;
 
-        public Task<LabelFormat?> FindAsync(string labelType, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<LabelFormat?> FindAsync(string labelType, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(InUse ? new LabelFormat(labelType, OutputKind, 50, 25, 203, LabelFormatRules.FieldsOf(labelType)) : null);
 
-        public Task<IReadOnlyList<LabelFormatRow>> ListAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<LabelFormatRow>> ListAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<IReadOnlyList<LabelFormatRow>> LockAsync(
-            IReadOnlyCollection<string> labelTypes, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<string> labelTypes, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task UpdateAsync(LabelFormat format, bool useYn, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task UpdateAsync(LabelFormat format, bool useYn, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 
@@ -175,14 +176,14 @@ public class LabelPrintRequestServiceTests
 
         public List<(DateTimeOffset? From, DateTimeOffset? Before, string? LabelType)> Reads { get; } = [];
 
-        public Task AddAsync(IReadOnlyList<LabelPrintRow> rows, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task AddAsync(IReadOnlyList<LabelPrintRow> rows, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Rows.AddRange(rows);
             return Task.CompletedTask;
         }
 
         public Task<IReadOnlyList<LabelPrintHistoryDto>> FindAsync(
-            DateTimeOffset? printedFrom, DateTimeOffset? printedBefore, string? labelType, int limit, IDbTransaction transaction,
+            DateTimeOffset? printedFrom, DateTimeOffset? printedBefore, string? labelType, int limit, long companyId, IDbTransaction transaction,
             CancellationToken cancellationToken)
         {
             Reads.Add((printedFrom, printedBefore, labelType));

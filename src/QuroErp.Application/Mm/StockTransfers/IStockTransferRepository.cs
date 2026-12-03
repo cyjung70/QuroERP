@@ -38,39 +38,39 @@ public sealed record ScannedPallet(
 /// <summary>mm_stock_transfer and mm_stock_transfer_line, and the Pallet moves of their lines (MM-BR-705~708, MM-BR-912).</summary>
 public interface IStockTransferRepository
 {
-    Task<IReadOnlyList<StockTransferRow>> SearchAsync(StockTransferFilter filter, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<StockTransferRow>> SearchAsync(StockTransferFilter filter, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The row, locked when forUpdate so two changes of one transfer wait for each other.</summary>
-    Task<StockTransferRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<StockTransferRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The lines in seq order, each with the item's stock in the sending warehouse now.</summary>
-    Task<IReadOnlyList<StockTransferLineDto>> FindLinesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<StockTransferLineDto>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<TransferWarehouse>> FindWarehousesAsync(
-        IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task<long> InsertAsync(string transferNo, StockTransferHeader header, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<long> InsertAsync(string transferNo, StockTransferHeader header, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Writes the header over the stored one and deletes its lines; false when updatedAt is no longer the stored one.</summary>
     Task<bool> UpdateAsync(
-        long id, StockTransferHeader header, DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        long id, StockTransferHeader header, DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task InsertLinesAsync(long id, IReadOnlyList<NewStockTransferLine> lines, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task InsertLinesAsync(long id, IReadOnlyList<NewStockTransferLine> lines, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Deletes the transfer and its lines; false when updatedAt is no longer the stored one.</summary>
-    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The ids of the original movements of the transfer number that are not reversed yet, in id order.</summary>
-    Task<IReadOnlyList<long>> FindOpenMovementIdsAsync(string transferNo, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<long>> FindOpenMovementIdsAsync(string transferNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The Location with this warehouse code and Location code, as a Location label carries them.</summary>
     Task<ScannedLocation?> FindScannedLocationAsync(
-        string warehouseCode, string locationCode, IDbTransaction transaction, CancellationToken cancellationToken);
+        string warehouseCode, string locationCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task<ScannedPallet?> FindScannedPalletAsync(string palletNo, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<ScannedPallet?> FindScannedPalletAsync(string palletNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>MM-BR-912: puts the Pallet at the warehouse and Location and adds its MOVE event.</summary>
     Task MovePalletAsync(
-        long palletId, long warehouseId, long locationId, DateOnly eventDt, string refKey, int refSeq, string user, IDbTransaction transaction,
+        long palletId, long warehouseId, long locationId, DateOnly eventDt, string refKey, int refSeq, string user, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken);
 }
