@@ -72,6 +72,7 @@ public class PasswordChangeRedirectTests(WebFactory factory) : IClassFixture<Web
         var response = await browser.PostAsync(loginPath, new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["_handler"] = "login",
+            ["Input.CompanyCode"] = "MAIN",
             ["Input.UserId"] = "kim",
             ["Input.Password"] = "pass",
             ["__RequestVerificationToken"] = token,

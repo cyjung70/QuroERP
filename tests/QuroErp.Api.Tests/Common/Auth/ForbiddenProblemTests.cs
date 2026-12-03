@@ -70,7 +70,7 @@ public class ForbiddenProblemTests(ApiFactory factory) : IClassFixture<ApiFactor
     private async Task<HttpClient> SignInAsync(string userId)
     {
         var client = factory.CreateClient();
-        using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(userId, ApiFactory.Password));
+        using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.CompanyCode, userId, ApiFactory.Password));
         response.EnsureSuccessStatusCode();
         var login = (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);

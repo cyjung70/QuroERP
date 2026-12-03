@@ -54,6 +54,7 @@ public class DevelopmentHttpTests
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["_handler"] = "login",
+                ["Input.CompanyCode"] = "MAIN",
                 ["Input.UserId"] = "kim",
                 ["Input.Password"] = "test-password",
                 ["Input.KeepSignedIn"] = "true",

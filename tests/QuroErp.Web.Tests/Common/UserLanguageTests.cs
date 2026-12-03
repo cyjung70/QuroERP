@@ -24,6 +24,7 @@ public class UserLanguageTests(WebFactory factory) : IClassFixture<WebFactory>
         var response = await browser.PostAsync("/bc/login", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["_handler"] = "login",
+            ["Input.CompanyCode"] = "MAIN",
             ["Input.UserId"] = "kim",
             ["Input.Password"] = "secret",
             ["__RequestVerificationToken"] = token,

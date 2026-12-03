@@ -98,6 +98,7 @@ public sealed class ItemImageEndpointTests : IClassFixture<WebFactory>
         var form = new Dictionary<string, string>
         {
             ["_handler"] = "login",
+            ["Input.CompanyCode"] = "MAIN",
             ["Input.UserId"] = "kim",
             ["Input.Password"] = "pass",
             ["__RequestVerificationToken"] = WebFactory.AntiforgeryToken(await browser.GetStringAsync(WebAuthentication.LoginPath)),

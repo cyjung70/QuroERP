@@ -22,7 +22,7 @@ public class UserProfileRepositoryTests(AuthSchemaFixture db)
         var id = await CreateUserAsync("prof1");
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
 
-        var row = await db.Get<IUserProfileRepository>().FindAsync(id, forUpdate: true, uow.Transaction, None);
+        var row = await db.Get<IUserProfileRepository>().FindAsync(id, forUpdate: true, db.Company.CompanyId, uow.Transaction, None);
 
         row.Should().BeEquivalentTo(new { Id = id, UserId = "prof1", DefaultWarehouseId = (long?)null, DefaultWarehouseCode = "MAIN" });
     }
@@ -37,14 +37,14 @@ public class UserProfileRepositoryTests(AuthSchemaFixture db)
             "INSERT INTO bc_warehouse (warehouse_code, warehouse_name, business_place_id, created_by, updated_by) " +
             "VALUES ('PROF2', 'Second', (SELECT id FROM bc_business_place WHERE is_default), 't', 't') RETURNING id",
             transaction: uow.Transaction);
-        var before = (await repository.FindAsync(id, forUpdate: true, uow.Transaction, None))!;
-        var roleBefore = (await db.Get<IAppUserRepository>().FindByIdAsync(id, uow.Transaction, None))!.RoleCode;
+        var before = (await repository.FindAsync(id, forUpdate: true, db.Company.CompanyId, uow.Transaction, None))!;
+        var roleBefore = (await db.Get<IAppUserRepository>().FindByIdAsync(id, db.Company.CompanyId, uow.Transaction, None))!.RoleCode;
         var fields = new UserProfileFields("Prof Two", "p2@example.com", "010-2", "en", warehouseId);
 
-        var stale = await repository.UpdateAsync(id, fields, before.UpdatedAt.AddSeconds(-1), "prof2", uow.Transaction, None);
-        var saved = await repository.UpdateAsync(id, fields, before.UpdatedAt, "prof2", uow.Transaction, None);
-        var after = (await repository.FindAsync(id, forUpdate: false, uow.Transaction, None))!;
-        var user = (await db.Get<IAppUserRepository>().FindByIdAsync(id, uow.Transaction, None))!;
+        var stale = await repository.UpdateAsync(id, fields, before.UpdatedAt.AddSeconds(-1), "prof2", db.Company.CompanyId, uow.Transaction, None);
+        var saved = await repository.UpdateAsync(id, fields, before.UpdatedAt, "prof2", db.Company.CompanyId, uow.Transaction, None);
+        var after = (await repository.FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
+        var user = (await db.Get<IAppUserRepository>().FindByIdAsync(id, db.Company.CompanyId, uow.Transaction, None))!;
 
         stale.Should().BeFalse();
         saved.Should().BeTrue();
@@ -77,15 +77,15 @@ public class UserProfileRepositoryTests(AuthSchemaFixture db)
         (await repository.IsLanguageInUseAsync("ko", uow.Transaction, None)).Should().BeTrue();
         (await repository.IsLanguageInUseAsync("sw", uow.Transaction, None)).Should().BeFalse();
         (await repository.IsLanguageInUseAsync("xx", uow.Transaction, None)).Should().BeFalse();
-        (await repository.IsWarehouseInUseAsync(main, uow.Transaction, None)).Should().BeTrue();
-        (await repository.IsWarehouseInUseAsync(unused, uow.Transaction, None)).Should().BeFalse();
-        (await repository.IsWarehouseInUseAsync(-1, uow.Transaction, None)).Should().BeFalse();
+        (await repository.IsWarehouseInUseAsync(main, db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
+        (await repository.IsWarehouseInUseAsync(unused, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+        (await repository.IsWarehouseInUseAsync(-1, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
     }
 
     private async Task<long> CreateUserAsync(string userId)
     {
         await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", None);
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        return (await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, uow.Transaction, None))!.Id;
+        return (await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, db.Company.CompanyId, uow.Transaction, None))!.Id;
     }
 }

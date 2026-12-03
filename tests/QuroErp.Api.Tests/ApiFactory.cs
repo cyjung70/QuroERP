@@ -70,6 +70,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Company of every test user (bc_company.id, the token's company claim).</summary>
     public const long CompanyId = 1;
 
+    /// <summary>The code of <see cref="CompanyId"/> people type at login (BC-BR-017).</summary>
+    public const string CompanyCode = "MAIN";
+
+    /// <summary>The name of <see cref="CompanyId"/>.</summary>
+    public const string CompanyName = "Quro Test Co.";
+
     /// <summary>Company of the API keys. Another id than the users', so tests can tell where the company came from.</summary>
     public const long ApiKeyCompanyId = 3;
 
@@ -204,13 +210,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             var hash = new PasswordHasher<AppUser>().HashPassword(new AppUser(), Password);
             AppUser[] users =
             [
-                new() { CompanyId = CompanyId, Id = 7, UserId = UserId, UserName = "Kim", RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { CompanyId = CompanyId, Id = 11, UserId = LockUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { CompanyId = CompanyId, Id = 12, UserId = NewUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
-                new() { CompanyId = CompanyId, Id = 13, UserId = ChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { CompanyId = CompanyId, Id = 14, UserId = ForcedChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
-                new() { CompanyId = CompanyId, Id = 15, UserId = StaleUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { CompanyId = CompanyId, Id = ProfileUserKey, UserId = ProfileUserId, RoleCode = "user", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 7, UserId = UserId, UserName = "Kim", RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 11, UserId = LockUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 12, UserId = NewUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 13, UserId = ChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 14, UserId = ForcedChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 15, UserId = StaleUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = ProfileUserKey, UserId = ProfileUserId, RoleCode = "user", ValidFlag = "Y", PasswordHash = hash },
             ];
             services.AddSingleton<IUnitOfWorkFactory, FakeUnitOfWorkFactory>();
             services.AddSingleton<IAppUserRepository>(new FakeAppUserRepository(users));
@@ -287,31 +293,37 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     private sealed class FakeAppUserRepository(AppUser[] users) : IAppUserRepository
     {
-        public Task<AppUser?> FindByUserIdAsync(string userId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult(users.SingleOrDefault(u => u.UserId == userId));
+        public Task<LoginCompany?> FindCompanyByCodeAsync(string companyCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(companyCode == CompanyCode ? new LoginCompany(CompanyId, CompanyCode, CompanyName) : null);
 
-        public Task<AppUser?> FindByIdAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult(users.SingleOrDefault(u => u.Id == id));
+        public Task<AppUser?> FindByUserIdAsync(string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(users.SingleOrDefault(u => u.UserId == userId && u.CompanyId == companyId));
 
-        public Task<AppUser?> LockByUserIdAsync(string userId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            FindByUserIdAsync(userId, transaction, cancellationToken);
+        public Task<AppUser?> FindByIdAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(users.SingleOrDefault(u => u.Id == id && u.CompanyId == companyId));
 
-        public Task<AppUser?> LockByIdAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            FindByIdAsync(id, transaction, cancellationToken);
+        public Task<AppUser?> LockByUserIdAsync(string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            FindByUserIdAsync(userId, companyId, transaction, cancellationToken);
+
+        public Task<AppUser?> LockByIdAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            FindByIdAsync(id, companyId, transaction, cancellationToken);
 
         // The users are kept in memory, so their state is already saved
         public Task SaveLoginStateAsync(AppUser user, string? langCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.CompletedTask;
 
         public Task ChangePasswordAsync(
-            long id, string passwordHash, DateTimeOffset now, string auditUser, IDbTransaction transaction, CancellationToken cancellationToken)
+            long id, string passwordHash, DateTimeOffset now, string auditUser, long companyId, IDbTransaction transaction,
+            CancellationToken cancellationToken)
         {
-            var index = Array.FindIndex(users, u => u.Id == id);
+            var index = Array.FindIndex(users, u => u.Id == id && u.CompanyId == companyId);
             var u = users[index];
             users[index] = new AppUser
             {
                 Id = u.Id,
                 CompanyId = u.CompanyId,
+                CompanyCode = u.CompanyCode,
+                CompanyName = u.CompanyName,
                 UserId = u.UserId,
                 PasswordHash = passwordHash,
                 UserName = u.UserName,
@@ -327,10 +339,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public Task<IReadOnlyList<AuthMenu>> FindMenusAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<AuthMenu>>([new AuthMenu("BC01", "Company", "bc-company", "BC", null, "Y", "P")]);
 
-        public Task<string?> FindCompanyNameAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult<string?>("Quro Test Co.");
-
-        public Task<AuthWarehouse?> FindDefaultWarehouseAsync(long appUserId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<AuthWarehouse?> FindDefaultWarehouseAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<AuthWarehouse?>(new AuthWarehouse(1, "W01", "Main"));
     }
 
@@ -392,14 +401,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>sys_password_history in memory, oldest first.</summary>
     public sealed class InMemoryPasswordHistoryRepository : IPasswordHistoryRepository
     {
-        private readonly ConcurrentQueue<(long AppUserId, string PasswordHash)> _rows = new();
+        private readonly ConcurrentQueue<(long AppUserId, long CompanyId, string PasswordHash)> _rows = new();
 
-        public Task<IReadOnlyList<string>> FindRecentAsync(long appUserId, int count, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<string>>(_rows.Where(r => r.AppUserId == appUserId).Select(r => r.PasswordHash).Reverse().Take(count).ToList());
+        public Task<IReadOnlyList<string>> FindRecentAsync(
+            long appUserId, int count, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(_rows.Where(r => r.AppUserId == appUserId && r.CompanyId == companyId)
+                .Select(r => r.PasswordHash).Reverse().Take(count).ToList());
 
-        public Task InsertAsync(long appUserId, string passwordHash, string auditUser, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task InsertAsync(
+            long appUserId, string passwordHash, string auditUser, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            _rows.Enqueue((appUserId, passwordHash));
+            _rows.Enqueue((appUserId, companyId, passwordHash));
             return Task.CompletedTask;
         }
     }
@@ -413,25 +425,27 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             Task.FromResult(Tokens.GetValueOrDefault(tokenHash));
 
         public Task InsertAsync(
-            long appUserId, string tokenHash, DateTimeOffset expiresAt, string? userAgent, DateTimeOffset now,
+            long appUserId, string tokenHash, DateTimeOffset expiresAt, string? userAgent, DateTimeOffset now, long companyId,
             IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            Tokens[tokenHash] = new AutoLoginTokenRow(Tokens.Count + 1, appUserId, expiresAt, null, now);
+            Tokens[tokenHash] = new AutoLoginTokenRow(Tokens.Count + 1, appUserId, companyId, expiresAt, null, now);
             return Task.CompletedTask;
         }
 
-        public Task RevokeAsync(long appUserId, string tokenHash, DateTimeOffset now, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task RevokeAsync(
+            long appUserId, string tokenHash, DateTimeOffset now, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            if (Tokens.TryGetValue(tokenHash, out var token) && token.AppUserId == appUserId && token.RevokedAt is null)
+            if (Tokens.TryGetValue(tokenHash, out var token) && token.AppUserId == appUserId && token.CompanyId == companyId
+                && token.RevokedAt is null)
             {
                 Tokens[tokenHash] = token with { RevokedAt = now };
             }
             return Task.CompletedTask;
         }
 
-        public Task RevokeAllAsync(long appUserId, DateTimeOffset now, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task RevokeAllAsync(long appUserId, DateTimeOffset now, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            foreach (var (hash, token) in Tokens.Where(t => t.Value.AppUserId == appUserId && t.Value.RevokedAt is null))
+            foreach (var (hash, token) in Tokens.Where(t => t.Value.AppUserId == appUserId && t.Value.CompanyId == companyId && t.Value.RevokedAt is null))
             {
                 Tokens[hash] = token with { RevokedAt = now };
             }
@@ -470,7 +484,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     private sealed class FakeUserLoginLogRepository(ConcurrentQueue<UserLoginLog> logs) : IUserLoginLogRepository
     {
-        public Task InsertAsync(UserLoginLog log, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task InsertAsync(UserLoginLog log, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             logs.Enqueue(log);
             return Task.CompletedTask;
@@ -920,18 +934,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             [ProfileUserKey] = new UserProfileRow(ProfileUserKey, ProfileUserId, "Profile", null, null, "ko", null, "W01", "Main", Start),
         };
 
-        public Task<UserProfileRow?> FindAsync(long appUserId, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<UserProfileRow?> FindAsync(long appUserId, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Rows.GetValueOrDefault(appUserId));
 
         public Task<bool> IsLanguageInUseAsync(string langCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(langCode is "ko" or "en");
 
-        public Task<bool> IsWarehouseInUseAsync(long warehouseId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> IsWarehouseInUseAsync(long warehouseId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(warehouseId == 1);
 
         public Task<bool> UpdateAsync(
             long appUserId, UserProfileFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken)
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var row = Rows[appUserId];
             if (row.UpdatedAt != expectedUpdatedAt)

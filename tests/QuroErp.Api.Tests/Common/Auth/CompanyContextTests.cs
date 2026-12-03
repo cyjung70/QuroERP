@@ -82,7 +82,7 @@ public class CompanyContextTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static async Task<LoginResponse> LoginAsync(HttpClient client)
     {
-        using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.UserId, ApiFactory.Password));
+        using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, ApiFactory.Password));
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
     }

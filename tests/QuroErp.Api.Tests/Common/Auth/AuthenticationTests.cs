@@ -52,7 +52,7 @@ public class AuthenticationTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Login_WrongPassword_Returns401WithCodeAndLogsFailure()
     {
         using var response = await factory.CreateClient().PostAsJsonAsync(
-            AuthRoutes.Login, new LoginRequest(ApiFactory.UserId, "wrong-password"));
+            AuthRoutes.Login, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, "wrong-password"));
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -108,7 +108,7 @@ public class AuthenticationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
     private static async Task<LoginResponse> LoginAsync(HttpClient client, string password)
     {
-        using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.UserId, password));
+        using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, password));
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
     }

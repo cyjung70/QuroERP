@@ -22,12 +22,6 @@ public partial class CompanyFilterCheckTests(AuthSchemaFixture db)
     /// </summary>
     private static readonly Dictionary<string, string> NotYetFiltered = new(StringComparer.Ordinal)
     {
-        ["Bc.UserProfiles.UserProfileRepository"] = "TASK-CORE-092",
-        ["Bc.Users.UserRepository"] = "TASK-CORE-092",
-        ["Common.Auth.AppUserRepository"] = "TASK-CORE-092",
-        ["Common.Auth.AutoLoginTokenRepository"] = "TASK-CORE-092",
-        ["Common.Auth.PasswordHistoryRepository"] = "TASK-CORE-092",
-        ["Common.Auth.UserLoginLogRepository"] = "TASK-CORE-092",
         ["Mm.Locations.LocationRepository"] = "TASK-CORE-096",
         ["Mm.Vendors.VendorRepository"] = "TASK-CORE-096",
         ["Mm.Warehouses.WarehouseRepository"] = "TASK-CORE-096",
@@ -55,6 +49,11 @@ public partial class CompanyFilterCheckTests(AuthSchemaFixture db)
     {
         // An API key belongs to one company and is found by its hash; the row found decides the company (security.md)
         ["Common.Auth.ApiClientRepository.SelectByKeyHash"] = "API key lookup",
+        // An auto-login token is found by its hash before sign-in; the row found decides the company (login.md "자동 로그인")
+        ["Common.Auth.AutoLoginTokenRepository.SelectByHash"] = "auto-login token lookup",
+        ["Common.Auth.AutoLoginTokenRepository.LockByHash"] = "auto-login token lookup",
+        // Switching auto login off is a system-wide security setting, so every company's tokens go (login.md)
+        ["Common.Auth.AutoLoginTokenRepository.RevokeEveryUser"] = "system-wide auto-login switch",
     };
 
     [DatabaseFact, Trait("Id", "CORE-088-IT-05")]

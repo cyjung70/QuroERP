@@ -22,8 +22,8 @@ public class AppUserLangCodeTests(AuthSchemaFixture db)
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var users = db.Get<IAppUserRepository>();
-        var en = await users.FindByUserIdAsync("lang_en", uow.Transaction, CancellationToken.None);
-        var none = await users.FindByUserIdAsync("lang_none", uow.Transaction, CancellationToken.None);
+        var en = await users.FindByUserIdAsync("lang_en", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var none = await users.FindByUserIdAsync("lang_none", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         en!.LangCode.Should().Be("en");
         none!.LangCode.Should().BeNull();

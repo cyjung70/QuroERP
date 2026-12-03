@@ -253,7 +253,7 @@ public class WarehouseServiceTests(AuthSchemaFixture db)
     private async Task<AuthWarehouse?> DefaultWarehouseOfAsync(long appUserId)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        return await db.Get<IAppUserRepository>().FindDefaultWarehouseAsync(appUserId, uow.Transaction, None);
+        return await db.Get<IAppUserRepository>().FindDefaultWarehouseAsync(appUserId, db.Company.CompanyId, uow.Transaction, None);
     }
 
     private async Task PostAsync(StockMovementRequest request)

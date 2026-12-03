@@ -42,20 +42,27 @@ internal sealed class FakeAppUserRepository : IAppUserRepository
 
     public AuthWarehouse? DefaultWarehouse { get; set; }
 
-    public Task<AppUser?> FindByUserIdAsync(string userId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        Task.FromResult(Users.SingleOrDefault(u => u.UserId == userId));
+    /// <summary>Companies by code; company 1 is MAIN (TASK-CORE-092).</summary>
+    public List<LoginCompany> Companies { get; } = [new(1, "MAIN", "Main company")];
 
-    public Task<AppUser?> FindByIdAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        Task.FromResult(Users.SingleOrDefault(u => u.Id == id));
+    public Task<LoginCompany?> FindCompanyByCodeAsync(string companyCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        Task.FromResult(Companies.SingleOrDefault(c => c.CompanyCode == companyCode));
 
-    public Task<AppUser?> LockByUserIdAsync(string userId, IDbTransaction transaction, CancellationToken cancellationToken)
+    // A user is found only inside its company, as in the repository
+    public Task<AppUser?> FindByUserIdAsync(string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.SingleOrDefault(u => u.UserId == userId && u.CompanyId == companyId));
+
+    public Task<AppUser?> FindByIdAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        Task.FromResult(Users.SingleOrDefault(u => u.Id == id && u.CompanyId == companyId));
+
+    public Task<AppUser?> LockByUserIdAsync(string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         Locked.Add(userId);
-        return FindByUserIdAsync(userId, transaction, cancellationToken);
+        return FindByUserIdAsync(userId, companyId, transaction, cancellationToken);
     }
 
-    public Task<AppUser?> LockByIdAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        FindByIdAsync(id, transaction, cancellationToken);
+    public Task<AppUser?> LockByIdAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        FindByIdAsync(id, companyId, transaction, cancellationToken);
 
     public Task SaveLoginStateAsync(AppUser user, string? langCode, IDbTransaction transaction, CancellationToken cancellationToken)
     {
@@ -64,9 +71,10 @@ internal sealed class FakeAppUserRepository : IAppUserRepository
     }
 
     public Task ChangePasswordAsync(
-        long id, string passwordHash, DateTimeOffset now, string auditUser, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, string passwordHash, DateTimeOffset now, string auditUser, long companyId, IDbTransaction transaction,
+        CancellationToken cancellationToken)
     {
-        var index = Users.FindIndex(u => u.Id == id);
+        var index = Users.FindIndex(u => u.Id == id && u.CompanyId == companyId);
         Users[index] = WithNewPassword(Users[index], passwordHash, now);
         return Task.CompletedTask;
     }
@@ -74,16 +82,13 @@ internal sealed class FakeAppUserRepository : IAppUserRepository
     public Task<IReadOnlyList<AuthMenu>> FindMenusAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<AuthMenu>>(Menus);
 
-    public string? CompanyName { get; set; }
-
-    public Task<string?> FindCompanyNameAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
-        Task.FromResult(CompanyName);
-
     /// <summary>The user after ChangePasswordAsync: AppUser has init-only properties, so a copy replaces it.</summary>
     internal static AppUser WithNewPassword(AppUser u, string passwordHash, DateTimeOffset now) => new()
     {
         Id = u.Id,
         CompanyId = u.CompanyId,
+        CompanyCode = u.CompanyCode,
+        CompanyName = u.CompanyName,
         UserId = u.UserId,
         PasswordHash = passwordHash,
         MustChangePassword = false,
@@ -98,8 +103,7 @@ internal sealed class FakeAppUserRepository : IAppUserRepository
         TokenVersion = u.TokenVersion + 1,
     };
 
-
-    public Task<AuthWarehouse?> FindDefaultWarehouseAsync(long appUserId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<AuthWarehouse?> FindDefaultWarehouseAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(DefaultWarehouse);
 }
 
@@ -141,25 +145,27 @@ internal sealed class FakeAutoLoginTokenRepository : IAutoLoginTokenRepository
         Task.FromResult(Tokens.GetValueOrDefault(tokenHash));
 
     public Task InsertAsync(
-        long appUserId, string tokenHash, DateTimeOffset expiresAt, string? userAgent, DateTimeOffset now,
+        long appUserId, string tokenHash, DateTimeOffset expiresAt, string? userAgent, DateTimeOffset now, long companyId,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        Tokens.Add(tokenHash, new AutoLoginTokenRow(Tokens.Count + 1, appUserId, expiresAt, null, now));
+        Tokens.Add(tokenHash, new AutoLoginTokenRow(Tokens.Count + 1, appUserId, companyId, expiresAt, null, now));
         return Task.CompletedTask;
     }
 
-    public Task RevokeAsync(long appUserId, string tokenHash, DateTimeOffset now, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task RevokeAsync(
+        long appUserId, string tokenHash, DateTimeOffset now, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        if (Tokens.TryGetValue(tokenHash, out var token) && token.AppUserId == appUserId && token.RevokedAt is null)
+        if (Tokens.TryGetValue(tokenHash, out var token) && token.AppUserId == appUserId && token.CompanyId == companyId && token.RevokedAt is null)
         {
             Tokens[tokenHash] = token with { RevokedAt = now };
         }
         return Task.CompletedTask;
     }
 
-    public Task RevokeAllAsync(long appUserId, DateTimeOffset now, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task RevokeAllAsync(long appUserId, DateTimeOffset now, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        foreach (var (hash, token) in Tokens.Where(t => t.Value.AppUserId == appUserId && t.Value.RevokedAt is null).ToList())
+        foreach (var (hash, token) in Tokens
+                     .Where(t => t.Value.AppUserId == appUserId && t.Value.CompanyId == companyId && t.Value.RevokedAt is null).ToList())
         {
             Tokens[hash] = token with { RevokedAt = now };
         }
@@ -181,12 +187,19 @@ internal sealed class FakePasswordHistoryRepository : IPasswordHistoryRepository
 {
     public List<(long AppUserId, string PasswordHash, string AuditUser)> Rows { get; } = [];
 
-    public Task<IReadOnlyList<string>> FindRecentAsync(long appUserId, int count, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<string>>(Rows.Where(r => r.AppUserId == appUserId).Select(r => r.PasswordHash).Reverse().Take(count).ToList());
+    /// <summary>The company of each row in <see cref="Rows"/>.</summary>
+    public List<long> CompanyIds { get; } = [];
 
-    public Task InsertAsync(long appUserId, string passwordHash, string auditUser, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<string>> FindRecentAsync(
+        long appUserId, int count, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>(Rows.Where((r, i) => r.AppUserId == appUserId && CompanyIds[i] == companyId)
+            .Select(r => r.PasswordHash).Reverse().Take(count).ToList());
+
+    public Task InsertAsync(
+        long appUserId, string passwordHash, string auditUser, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         Rows.Add((appUserId, passwordHash, auditUser));
+        CompanyIds.Add(companyId);
         return Task.CompletedTask;
     }
 }
@@ -195,9 +208,13 @@ internal sealed class FakeUserLoginLogRepository : IUserLoginLogRepository
 {
     public List<UserLoginLog> Logs { get; } = [];
 
-    public Task InsertAsync(UserLoginLog log, IDbTransaction transaction, CancellationToken cancellationToken)
+    /// <summary>The company of each log in <see cref="Logs"/>.</summary>
+    public List<long> CompanyIds { get; } = [];
+
+    public Task InsertAsync(UserLoginLog log, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         Logs.Add(log);
+        CompanyIds.Add(companyId);
         return Task.CompletedTask;
     }
 }

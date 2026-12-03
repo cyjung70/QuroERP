@@ -20,8 +20,8 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var client = factory.CreateClient();
 
-        using var unknown = await PostLoginAsync(client, new LoginRequest("nobody", ApiFactory.Password));
-        using var wrong = await PostLoginAsync(client, new LoginRequest(ApiFactory.UserId, "wrong-password"));
+        using var unknown = await PostLoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, "nobody", ApiFactory.Password));
+        using var wrong = await PostLoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, "wrong-password"));
 
         unknown.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         wrong.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -37,7 +37,7 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("kim", "", "비밀번호을(를) 입력하세요.")]
     public async Task Login_EmptyField_Returns400Auth001NamingTheField(string loginId, string password, string detail)
     {
-        using var response = await PostLoginAsync(factory.CreateClient(), new LoginRequest(loginId, password));
+        using var response = await PostLoginAsync(factory.CreateClient(), new LoginRequest(ApiFactory.CompanyCode, loginId, password));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         var problem = await response.ReadProblemAsync();
@@ -51,12 +51,12 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var client = factory.CreateClient();
         for (var i = 0; i < 4; i++)
         {
-            using var failed = await PostLoginAsync(client, new LoginRequest(ApiFactory.LockUserId, "wrong-password"));
+            using var failed = await PostLoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.LockUserId, "wrong-password"));
             failed.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
-        using var fifth = await PostLoginAsync(client, new LoginRequest(ApiFactory.LockUserId, "wrong-password"));
-        using var correct = await PostLoginAsync(client, new LoginRequest(ApiFactory.LockUserId, ApiFactory.Password));
+        using var fifth = await PostLoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.LockUserId, "wrong-password"));
+        using var correct = await PostLoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.LockUserId, ApiFactory.Password));
 
         fifth.StatusCode.Should().Be((HttpStatusCode)423);
         correct.StatusCode.Should().Be((HttpStatusCode)423);
@@ -71,7 +71,7 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Login_MustChangePassword_OtherApisReturn403Auth005ButMeWorks()
     {
         var client = factory.CreateClient();
-        var login = await LoginAsync(client, new LoginRequest(ApiFactory.NewUserId, ApiFactory.Password));
+        var login = await LoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.NewUserId, ApiFactory.Password));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
 
         using var other = await client.GetAsync(ProtectedPath);
@@ -88,7 +88,7 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Me_SignedIn_ReturnsUserMenusAndDefaultWarehouse()
     {
         var client = factory.CreateClient();
-        var login = await LoginAsync(client, new LoginRequest(ApiFactory.UserId, ApiFactory.Password));
+        var login = await LoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, ApiFactory.Password));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
 
         var me = await client.GetFromJsonAsync<MeResponse>(AuthRoutes.Me);
@@ -103,7 +103,7 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Me_SignedIn_HasNoRoleName()
     {
         var client = factory.CreateClient();
-        var login = await LoginAsync(client, new LoginRequest(ApiFactory.UserId, ApiFactory.Password));
+        var login = await LoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, ApiFactory.Password));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
 
         // The role name is a Web resource (Role.<role_code>), not part of the response (app-shell.md 5)
@@ -139,7 +139,7 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         factory.AuthSetting = new AuthSetting { AutoLoginEnabled = true };
         var client = factory.CreateClient();
-        var login = await LoginAsync(client, new LoginRequest(ApiFactory.UserId, ApiFactory.Password, AutoLogin: true));
+        var login = await LoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, ApiFactory.Password, AutoLogin: true));
 
         using var first = await client.PostAsJsonAsync(AuthRoutes.AutoLogin, new AutoLoginRequest(login.AutoLoginToken));
         var rotated = (await first.Content.ReadFromJsonAsync<LoginResponse>())!.AutoLoginToken;
@@ -158,7 +158,7 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         factory.AuthSetting = new AuthSetting { AutoLoginEnabled = true };
         var client = factory.CreateClient();
-        var login = await LoginAsync(client, new LoginRequest(ApiFactory.UserId, ApiFactory.Password, AutoLogin: true));
+        var login = await LoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, ApiFactory.Password, AutoLogin: true));
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
 
         using var logout = await client.PostAsJsonAsync(AuthRoutes.Logout, new LogoutRequest(login.AutoLoginToken));
@@ -174,7 +174,7 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         factory.AuthSetting = new AuthSetting { AutoLoginEnabled = true };
         var client = factory.CreateClient();
-        var login = await LoginAsync(client, new LoginRequest(ApiFactory.UserId, ApiFactory.Password, AutoLogin: true));
+        var login = await LoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, ApiFactory.Password, AutoLogin: true));
 
         using var logout = await client.PostAsJsonAsync(AuthRoutes.Logout, new LogoutRequest(login.AutoLoginToken));
         using var unknown = await client.PostAsJsonAsync(AuthRoutes.Logout, new LogoutRequest("not-a-token"));
@@ -192,7 +192,7 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var client = limited.CreateClient();
         for (var i = 0; i < 10; i++)
         {
-            using var allowed = await PostLoginAsync(client, new LoginRequest("nobody", "x"));
+            using var allowed = await PostLoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, "nobody", "x"));
             allowed.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
@@ -214,7 +214,7 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             client.DefaultRequestHeaders.AcceptLanguage.Add(new StringWithQualityHeaderValue(acceptLanguage));
         }
 
-        using var response = await PostLoginAsync(client, new LoginRequest("nobody", "x", Language: bodyLanguage));
+        using var response = await PostLoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, "nobody", "x", Language: bodyLanguage));
 
         var problem = await response.ReadProblemAsync();
         problem.GetProperty("title").GetString().Should().Be(detail);
@@ -228,8 +228,8 @@ public class LoginApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var client = factory.CreateClient();
         const string wrongPassword = "Wrong-Secret-987";
 
-        using var failed = await PostLoginAsync(client, new LoginRequest(ApiFactory.UserId, wrongPassword));
-        var login = await LoginAsync(client, new LoginRequest(ApiFactory.UserId, ApiFactory.Password, AutoLogin: true));
+        using var failed = await PostLoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, wrongPassword));
+        var login = await LoginAsync(client, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, ApiFactory.Password, AutoLogin: true));
         using var autoLogin = await client.PostAsJsonAsync(AuthRoutes.AutoLogin, new AutoLoginRequest(login.AutoLoginToken));
 
         factory.LogMessages.Should().NotBeEmpty();

@@ -6,8 +6,8 @@ namespace QuroErp.Application.Common.Auth;
 public interface IPasswordHistoryRepository
 {
     /// <summary>The newest <paramref name="count"/> previous hashes, newest first.</summary>
-    Task<IReadOnlyList<string>> FindRecentAsync(long appUserId, int count, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<string>> FindRecentAsync(long appUserId, int count, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <param name="auditUser">User ID written to created_by and updated_by.</param>
-    Task InsertAsync(long appUserId, string passwordHash, string auditUser, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task InsertAsync(long appUserId, string passwordHash, string auditUser, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

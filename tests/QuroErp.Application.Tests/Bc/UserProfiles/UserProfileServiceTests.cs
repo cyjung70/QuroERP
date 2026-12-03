@@ -5,6 +5,7 @@ using QuroErp.Application.Bc.UserProfiles;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Mm.Warehouses;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.UserProfiles;
 using QuroErp.Contracts.Mm.Warehouses;
@@ -28,13 +29,13 @@ public class UserProfileServiceTests
 
     public UserProfileServiceTests()
     {
-        _users.Users.Add(new AppUser { Id = 7, UserId = "kim" });
-        _users.Users.Add(new AppUser { Id = 8, UserId = "lee" });
+        _users.Users.Add(new AppUser { CompanyId = 1, Id = 7, UserId = "kim" });
+        _users.Users.Add(new AppUser { CompanyId = 1, Id = 8, UserId = "lee" });
         _profiles.Rows[7] = new UserProfileRow(7, "kim", "Kim", null, null, "ko", null, "W01", "Main", Loaded);
         _profiles.Rows[8] = new UserProfileRow(8, "lee", "Lee", null, null, "en", null, "W01", "Main", Loaded);
     }
 
-    private UserProfileService Service => new(_profiles, _users, _tokens, new FakeWarehouseRepository(), _unitOfWork, new FakeTimeProvider(Now));
+    private UserProfileService Service => new(_profiles, _users, _tokens, new FakeWarehouseRepository(), _unitOfWork, new FakeTimeProvider(Now), new FixedCompanyContext());
 
     private static UpdateUserProfileRequest Request(string? lang = "en", long? warehouseId = 2, DateTimeOffset? updatedAt = null) =>
         new(" Kim Min ", "kim@example.com", "010-1234-5678", lang, warehouseId, updatedAt ?? Loaded);
@@ -131,9 +132,9 @@ public class UserProfileServiceTests
     [Fact, Trait("Id", "BC-UT-106")]
     public async Task RevokeTokens_RevokesEveryTokenOfTheUserOnly_AndKeepsTheTokenVersion()
     {
-        _tokens.Tokens["a"] = new AutoLoginTokenRow(1, 7, Now.AddDays(10), null, Now.AddDays(-1));
-        _tokens.Tokens["b"] = new AutoLoginTokenRow(2, 7, Now.AddDays(10), null, Now.AddDays(-2));
-        _tokens.Tokens["c"] = new AutoLoginTokenRow(3, 8, Now.AddDays(10), null, Now.AddDays(-1));
+        _tokens.Tokens["a"] = new AutoLoginTokenRow(1, 7, 1, Now.AddDays(10), null, Now.AddDays(-1));
+        _tokens.Tokens["b"] = new AutoLoginTokenRow(2, 7, 1, Now.AddDays(10), null, Now.AddDays(-2));
+        _tokens.Tokens["c"] = new AutoLoginTokenRow(3, 8, 1, Now.AddDays(10), null, Now.AddDays(-1));
 
         await Service.RevokeTokensAsync(7, CancellationToken.None);
 
@@ -194,18 +195,18 @@ public class UserProfileServiceTests
 
         public bool FailNextUpdate { get; set; }
 
-        public Task<UserProfileRow?> FindAsync(long appUserId, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<UserProfileRow?> FindAsync(long appUserId, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Rows.GetValueOrDefault(appUserId));
 
         public Task<bool> IsLanguageInUseAsync(string langCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(langCode is "ko" or "en");
 
-        public Task<bool> IsWarehouseInUseAsync(long warehouseId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> IsWarehouseInUseAsync(long warehouseId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(warehouseId is 1 or 2 or 3);
 
         public Task<bool> UpdateAsync(
             long appUserId, UserProfileFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken)
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (FailNextUpdate)
             {

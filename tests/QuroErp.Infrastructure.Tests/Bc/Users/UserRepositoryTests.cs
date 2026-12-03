@@ -22,8 +22,8 @@ public class UserRepositoryTests(AuthSchemaFixture db)
         var repository = db.Get<IUserRepository>();
         var roleId = await RoleIdAsync(uow.Transaction, "admin");
 
-        var id = await repository.InsertAsync("usr.new", "hash-1", Fields(roleId), "t", uow.Transaction, None);
-        var row = (await repository.FindAsync(id, forUpdate: true, uow.Transaction, None))!;
+        var id = await repository.InsertAsync("usr.new", "hash-1", Fields(roleId), "t", db.Company.CompanyId, uow.Transaction, None);
+        var row = (await repository.FindAsync(id, forUpdate: true, db.Company.CompanyId, uow.Transaction, None))!;
         var expiry = await uow.Transaction.Connection!.ExecuteScalarAsync<DateTime?>(
             "SELECT password_valid_dt FROM sys_app_user WHERE id = @id", new { id }, uow.Transaction);
 
@@ -39,8 +39,8 @@ public class UserRepositoryTests(AuthSchemaFixture db)
             FailedCount = 0,
         });
         expiry.Should().BeNull();
-        (await repository.FindPasswordHashAsync(id, uow.Transaction, None)).Should().Be("hash-1");
-        (await repository.UserIdExistsAsync("usr.new", uow.Transaction, None)).Should().BeTrue();
+        (await repository.FindPasswordHashAsync(id, db.Company.CompanyId, uow.Transaction, None)).Should().Be("hash-1");
+        (await repository.UserIdExistsAsync("usr.new", db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-004-IT-02")]
@@ -51,10 +51,10 @@ public class UserRepositoryTests(AuthSchemaFixture db)
         var roleId = await RoleIdAsync(uow.Transaction, "admin");
         foreach (var userId in new[] { "usr_b", "usr_a", "usrxc" })
         {
-            await repository.InsertAsync(userId, "h", Fields(roleId), "t", uow.Transaction, None);
+            await repository.InsertAsync(userId, "h", Fields(roleId), "t", db.Company.CompanyId, uow.Transaction, None);
         }
 
-        var (page, total) = await repository.SearchAsync(new UserSearch("USR_", null, null, null, 1, 1), uow.Transaction, None);
+        var (page, total) = await repository.SearchAsync(new UserSearch("USR_", null, null, null, 1, 1), db.Company.CompanyId, uow.Transaction, None);
 
         total.Should().Be(2);
         page.Select(u => u.UserId).Should().Equal("usr_b");
@@ -66,11 +66,11 @@ public class UserRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IUserRepository>();
         var roleId = await RoleIdAsync(uow.Transaction, "admin");
-        var first = await repository.InsertAsync("zz.adj1", "h", Fields(roleId), "t", uow.Transaction, None);
-        var second = await repository.InsertAsync("zz.adj2", "h", Fields(roleId), "t", uow.Transaction, None);
+        var first = await repository.InsertAsync("zz.adj1", "h", Fields(roleId), "t", db.Company.CompanyId, uow.Transaction, None);
+        var second = await repository.InsertAsync("zz.adj2", "h", Fields(roleId), "t", db.Company.CompanyId, uow.Transaction, None);
 
-        (await repository.FindAdjacentAsync(first, forward: true, uow.Transaction, None))!.Id.Should().Be(second);
-        (await repository.FindAdjacentAsync(second, forward: false, uow.Transaction, None))!.Id.Should().Be(first);
+        (await repository.FindAdjacentAsync(first, forward: true, db.Company.CompanyId, uow.Transaction, None))!.Id.Should().Be(second);
+        (await repository.FindAdjacentAsync(second, forward: false, db.Company.CompanyId, uow.Transaction, None))!.Id.Should().Be(first);
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-004-IT-04")]
@@ -79,13 +79,13 @@ public class UserRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IUserRepository>();
         var roleId = await RoleIdAsync(uow.Transaction, "admin");
-        var id = await repository.InsertAsync("usr.upd", "h", Fields(roleId), "t", uow.Transaction, None);
-        var before = (await repository.FindAsync(id, forUpdate: true, uow.Transaction, None))!;
+        var id = await repository.InsertAsync("usr.upd", "h", Fields(roleId), "t", db.Company.CompanyId, uow.Transaction, None);
+        var before = (await repository.FindAsync(id, forUpdate: true, db.Company.CompanyId, uow.Transaction, None))!;
         var version = await TokenVersionAsync(uow.Transaction, id);
 
-        var stale = await repository.UpdateAsync(id, Fields(roleId, "N"), true, before.UpdatedAt.AddSeconds(-1), "t", uow.Transaction, None);
-        var saved = await repository.UpdateAsync(id, Fields(roleId, "N"), true, before.UpdatedAt, "t", uow.Transaction, None);
-        var after = (await repository.FindAsync(id, forUpdate: false, uow.Transaction, None))!;
+        var stale = await repository.UpdateAsync(id, Fields(roleId, "N"), true, before.UpdatedAt.AddSeconds(-1), "t", db.Company.CompanyId, uow.Transaction, None);
+        var saved = await repository.UpdateAsync(id, Fields(roleId, "N"), true, before.UpdatedAt, "t", db.Company.CompanyId, uow.Transaction, None);
+        var after = (await repository.FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
 
         stale.Should().BeFalse();
         saved.Should().BeTrue();
@@ -99,11 +99,11 @@ public class UserRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IUserRepository>();
         var roleId = await RoleIdAsync(uow.Transaction, "admin");
-        var id = await repository.InsertAsync("usr.aud", "h", Fields(roleId), "kim", uow.Transaction, None);
-        var before = (await repository.FindAsync(id, forUpdate: true, uow.Transaction, None))!;
+        var id = await repository.InsertAsync("usr.aud", "h", Fields(roleId), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var before = (await repository.FindAsync(id, forUpdate: true, db.Company.CompanyId, uow.Transaction, None))!;
 
-        await repository.UpdateAsync(id, Fields(roleId, "N"), false, before.UpdatedAt, "lee", uow.Transaction, None);
-        var after = (await repository.FindAsync(id, forUpdate: false, uow.Transaction, None))!;
+        await repository.UpdateAsync(id, Fields(roleId, "N"), false, before.UpdatedAt, "lee", db.Company.CompanyId, uow.Transaction, None);
+        var after = (await repository.FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
 
         (before.CreatedBy, before.UpdatedBy).Should().Be(("kim", "kim"));
         before.CreatedAt.Should().NotBe(default);
@@ -116,20 +116,20 @@ public class UserRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IUserRepository>();
         var roleId = await RoleIdAsync(uow.Transaction, "admin");
-        var id = await repository.InsertAsync("usr.lock", "h", Fields(roleId), "t", uow.Transaction, None);
+        var id = await repository.InsertAsync("usr.lock", "h", Fields(roleId), "t", db.Company.CompanyId, uow.Transaction, None);
         await uow.Transaction.Connection!.ExecuteAsync(
             "UPDATE sys_app_user SET failed_count = 5, locked_until = now() + interval '1 hour' WHERE id = @id", new { id }, uow.Transaction);
         var version = await TokenVersionAsync(uow.Transaction, id);
 
-        await repository.UnlockAsync(id, uow.Transaction, None);
-        var unlocked = (await repository.FindAsync(id, forUpdate: false, uow.Transaction, None))!;
-        await repository.ResetPasswordAsync(id, "hash-2", DateTimeOffset.UtcNow, "t", uow.Transaction, None);
-        await repository.RaiseTokenVersionAsync(id, uow.Transaction, None);
+        await repository.UnlockAsync(id, db.Company.CompanyId, uow.Transaction, None);
+        var unlocked = (await repository.FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
+        await repository.ResetPasswordAsync(id, "hash-2", DateTimeOffset.UtcNow, "t", db.Company.CompanyId, uow.Transaction, None);
+        await repository.RaiseTokenVersionAsync(id, db.Company.CompanyId, uow.Transaction, None);
 
         unlocked.FailedCount.Should().Be(0);
         unlocked.LockedUntil.Should().BeNull();
-        (await repository.FindPasswordHashAsync(id, uow.Transaction, None)).Should().Be("hash-2");
-        (await repository.FindAsync(id, forUpdate: false, uow.Transaction, None))!.MustChangePassword.Should().BeTrue();
+        (await repository.FindPasswordHashAsync(id, db.Company.CompanyId, uow.Transaction, None)).Should().Be("hash-2");
+        (await repository.FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!.MustChangePassword.Should().BeTrue();
         (await TokenVersionAsync(uow.Transaction, id)).Should().Be(version + 2);
     }
 
@@ -139,8 +139,8 @@ public class UserRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IUserRepository>();
 
-        (await repository.IsRoleInUseAsync(await RoleIdAsync(uow.Transaction, "admin"), uow.Transaction, None)).Should().BeTrue();
-        (await repository.IsRoleInUseAsync(-1, uow.Transaction, None)).Should().BeFalse();
+        (await repository.IsRoleInUseAsync(await RoleIdAsync(uow.Transaction, "admin"), db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
+        (await repository.IsRoleInUseAsync(-1, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
     }
 
     private static UserAccountFields Fields(long roleId, string validFlag = "Y") => new("New", roleId, null, null, "ko", null, validFlag);

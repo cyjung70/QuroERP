@@ -12,7 +12,8 @@ namespace QuroErp.Application.Bc.UserProfiles;
 /// <summary>My info (BC-UC-003). Every method works on the signed-in user the caller passes in, never on an ID from the request (BC-BR-101).</summary>
 public sealed class UserProfileService(
     IUserProfileRepository profiles, IAppUserRepository users, IAutoLoginTokenRepository autoLoginTokens, IWarehouseRepository warehouses,
-    IUnitOfWorkFactory unitOfWork, TimeProvider clock)
+    IUnitOfWorkFactory unitOfWork, TimeProvider clock,
+    ICompanyContext companyContext)
 {
     /// <summary>The user row is gone. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -21,7 +22,7 @@ public sealed class UserProfileService(
     public async Task<UserProfileDto> GetAsync(long appUserId, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await profiles.FindAsync(appUserId, forUpdate: false, uow.Transaction, cancellationToken)
+        var row = await profiles.FindAsync(appUserId, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new NotFoundException(NotFoundCode, appUserId);
         await uow.CommitAsync(cancellationToken);
         return ToDto(row);
@@ -39,7 +40,7 @@ public sealed class UserProfileService(
             new UserProfileFields(request.UserName, request.Email, request.Phone, request.LangCode, request.DefaultWarehouseId));
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await profiles.FindAsync(appUserId, forUpdate: true, uow.Transaction, cancellationToken)
+        var row = await profiles.FindAsync(appUserId, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new NotFoundException(NotFoundCode, appUserId);
         if (row.UpdatedAt != request.UpdatedAt)
         {
@@ -49,17 +50,17 @@ public sealed class UserProfileService(
         {
             throw new DomainException(UserProfile.LanguageNotInUseCode, lang);
         }
-        if (fields.DefaultWarehouseId is { } warehouseId && !await profiles.IsWarehouseInUseAsync(warehouseId, uow.Transaction, cancellationToken))
+        if (fields.DefaultWarehouseId is { } warehouseId && !await profiles.IsWarehouseInUseAsync(warehouseId, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new DomainException(UserProfile.InvalidFieldCode, nameof(UserProfileFields.DefaultWarehouseId));
         }
         WarehouseRules.EnsureUserSelectable([fields.DefaultWarehouseId], await warehouses.FindConsignmentAsync(uow.Transaction, cancellationToken));
 
-        if (!await profiles.UpdateAsync(appUserId, fields, request.UpdatedAt, updatedBy, uow.Transaction, cancellationToken))
+        if (!await profiles.UpdateAsync(appUserId, fields, request.UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
-        var saved = await profiles.FindAsync(appUserId, forUpdate: false, uow.Transaction, cancellationToken);
+        var saved = await profiles.FindAsync(appUserId, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(saved!);
     }
@@ -73,8 +74,8 @@ public sealed class UserProfileService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         // Lock the user row before the tokens, as every token path does
-        _ = await users.LockByIdAsync(appUserId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, appUserId);
-        await autoLoginTokens.RevokeAllAsync(appUserId, clock.GetUtcNow(), uow.Transaction, cancellationToken);
+        _ = await users.LockByIdAsync(appUserId, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, appUserId);
+        await autoLoginTokens.RevokeAllAsync(appUserId, clock.GetUtcNow(), companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 

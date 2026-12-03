@@ -40,6 +40,13 @@
             <EditForm class="login-form" Model="Input" FormName="login" OnSubmit="LoginAsync" method="post" data-login-form
                       data-busy-text="@L["Bc.Login.Submitting"]">
                 <div class="login-field">
+                    <label for="company-code">@L["Bc.Login.CompanyCode"]</label>
+                    <InputText id="company-code" @bind-Value="Input!.CompanyCode" autocomplete="organization" maxlength="10"
+                               autocapitalize="characters" aria-describedby="company-code-error" data-testid="login-header-company-code"
+                               data-login-company-code />
+                    <span id="company-code-error" class="login-field-error" data-login-field-error>@_companyCodeError</span>
+                </div>
+                <div class="login-field">
                     <label for="user-id">@L["Bc.Login.UserId"]</label>
                     <InputText id="user-id" @bind-Value="Input!.UserId" autocomplete="username" maxlength="50" autofocus
                                aria-describedby="user-id-error" data-testid="login-header-user-id" data-login-user-id />
@@ -118,6 +125,7 @@
         typeof(Login).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "";
 
     private string? _error;
+    private string? _companyCodeError;
     private string? _userIdError;
     private string? _passwordError;
 
@@ -159,9 +167,12 @@
     private async Task LoginAsync()
     {
         // login.md "로그인 처리" 1: empty fields are reported below them without calling the server
+        _companyCodeError = string.IsNullOrWhiteSpace(Input!.CompanyCode)
+            ? Messages.Get(RequiredCode, L["Bc.Login.CompanyCode"].Value)
+            : null;
         _userIdError = string.IsNullOrWhiteSpace(Input!.UserId) ? Messages.Get(RequiredCode, L["Bc.Login.UserId"].Value) : null;
         _passwordError = string.IsNullOrEmpty(Input.Password) ? Messages.Get(RequiredCode, L["Bc.Login.Password"].Value) : null;
-        if (_userIdError is not null || _passwordError is not null)
+        if (_companyCodeError is not null || _userIdError is not null || _passwordError is not null)
         {
             return;
         }
@@ -170,7 +181,7 @@
         try
         {
             login = await AuthApi.LoginAsync(
-                new LoginRequest(Input.UserId, Input.Password, Input.KeepSignedIn && _options.AutoLoginEnabled,
+                new LoginRequest(Input.CompanyCode, Input.UserId, Input.Password, Input.KeepSignedIn && _options.AutoLoginEnabled,
                     CultureInfo.CurrentUICulture.TwoLetterISOLanguageName),
                 HttpContext.Connection.RemoteIpAddress?.ToString(),
                 HttpContext.Request.Headers.UserAgent.ToString(),
@@ -200,6 +211,9 @@
 
     private sealed class LoginInput
     {
+        // Maintainer decision (TASK-CORE-092): the field starts with MAIN; a remembered company code replaces it (js/quro.js)
+        public string CompanyCode { get; set; } = "MAIN";
+
         public string UserId { get; set; } = "";
 
         public string Password { get; set; } = "";

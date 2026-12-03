@@ -49,7 +49,7 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
         var id = (await FindAsync("admin3"))!.Id;
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        var user = await db.Get<IAppUserRepository>().FindByIdAsync(id, uow.Transaction, CancellationToken.None);
+        var user = await db.Get<IAppUserRepository>().FindByIdAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         user.Should().BeEquivalentTo(new { Id = id, UserId = "admin3", UserName = "admin3", ValidFlag = "Y" });
     }
@@ -64,8 +64,8 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
         await using (var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None))
         {
             var logs = db.Get<IUserLoginLogRepository>();
-            await logs.InsertAsync(new UserLoginLog(logDt, userId, "admin4", "10.0.0.1", true, LoginEvents.LoginOk, null, "Mozilla/5.0"), uow.Transaction, CancellationToken.None);
-            await logs.InsertAsync(new UserLoginLog(logDt, null, "ghost", "", false, LoginEvents.LoginFail, AuthCodes.InvalidCredentials, ""), uow.Transaction, CancellationToken.None);
+            await logs.InsertAsync(new UserLoginLog(logDt, userId, "admin4", "10.0.0.1", true, LoginEvents.LoginOk, null, "Mozilla/5.0"), db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+            await logs.InsertAsync(new UserLoginLog(logDt, null, "ghost", "", false, LoginEvents.LoginFail, AuthCodes.InvalidCredentials, ""), db.Company.CompanyId, uow.Transaction, CancellationToken.None);
             await uow.CommitAsync(CancellationToken.None);
         }
 
@@ -108,6 +108,6 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     private async Task<AppUser?> FindAsync(string userId)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        return await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, uow.Transaction, CancellationToken.None);
+        return await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
     }
 }

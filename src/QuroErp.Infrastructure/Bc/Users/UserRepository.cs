@@ -2,6 +2,7 @@ using System.Data;
 using Dapper;
 using QuroErp.Application.Bc.Users;
 using QuroErp.Domain.Bc.Users;
+using QuroErp.Infrastructure.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Bc.Users;
 
@@ -14,30 +15,31 @@ internal sealed class UserRepository : IUserRepository
         u.created_at, u.created_by, u.updated_at, u.updated_by
         """;
 
-    private const string From = " FROM sys_app_user u LEFT JOIN sys_role r ON r.id = u.role_id";
+    // Only the signed-in company's users (TASK-CORE-092)
+    private const string From = " FROM sys_app_user u LEFT JOIN sys_role r ON r.id = u.role_id WHERE u.company_id = @CompanyId";
 
-    private const string SelectById = "SELECT " + Columns + From + " WHERE u.id = @Id";
+    private const string SelectById = "SELECT " + Columns + From + " AND u.id = @Id";
 
     // FOR UPDATE OF u: lock only the user row, not the role row
     private const string SelectByIdForUpdate = SelectById + " FOR UPDATE OF u";
 
     private const string SelectNext = "SELECT " + Columns + From + """
 
-        WHERE u.userid > (SELECT userid FROM sys_app_user WHERE id = @Id)
+        AND u.userid > (SELECT userid FROM sys_app_user WHERE company_id = @CompanyId AND id = @Id)
         ORDER BY u.userid
         LIMIT 1
         """;
 
     private const string SelectPrevious = "SELECT " + Columns + From + """
 
-        WHERE u.userid < (SELECT userid FROM sys_app_user WHERE id = @Id)
+        AND u.userid < (SELECT userid FROM sys_app_user WHERE company_id = @CompanyId AND id = @Id)
         ORDER BY u.userid DESC
         LIMIT 1
         """;
 
     private const string SearchCondition = """
 
-        WHERE (@UserIdPattern IS NULL OR u.userid ILIKE @UserIdPattern ESCAPE '\')
+          AND (@UserIdPattern IS NULL OR u.userid ILIKE @UserIdPattern ESCAPE '\')
           AND (@NamePattern IS NULL OR u.username ILIKE @NamePattern ESCAPE '\')
           AND (@RoleId IS NULL OR u.role_id = @RoleId)
           AND (@ValidFlag IS NULL OR u.valid_flag = @ValidFlag)
@@ -51,17 +53,17 @@ internal sealed class UserRepository : IUserRepository
 
     private const string Count = "SELECT count(*)" + From + SearchCondition;
 
-    private const string SelectPasswordHash = "SELECT password_hash FROM sys_app_user WHERE id = @Id";
+    private const string SelectPasswordHash = "SELECT password_hash FROM sys_app_user WHERE company_id = @CompanyId AND id = @Id";
 
-    private const string SelectUserIdExists = "SELECT EXISTS (SELECT 1 FROM sys_app_user WHERE userid = @UserId)";
+    private const string SelectUserIdExists = "SELECT EXISTS (SELECT 1 FROM sys_app_user WHERE company_id = @CompanyId AND userid = @UserId)";
 
-    private const string SelectRoleInUse = "SELECT EXISTS (SELECT 1 FROM sys_role WHERE id = @Id AND use_yn)";
+    private const string SelectRoleInUse = "SELECT EXISTS (SELECT 1 FROM sys_role WHERE company_id = @CompanyId AND id = @Id AND use_yn)";
 
     // BC-BR-123: must change the password at sign-in; BC-BR-127: no per-user password expiry date
     private const string Insert = """
-        INSERT INTO sys_app_user (userid, password_hash, must_change_password, username, role_id, email, phone, lang_code,
+        INSERT INTO sys_app_user (company_id, userid, password_hash, must_change_password, username, role_id, email, phone, lang_code,
                                   user_valid_dt, valid_flag, password_valid_dt, created_by, updated_by)
-        VALUES (@UserId, @PasswordHash, true, @UserName, @RoleId, @Email, @Phone, @LangCode,
+        VALUES (@CompanyId, @UserId, @PasswordHash, true, @UserName, @RoleId, @Email, @Phone, @LangCode,
                 @UserValidDt, @ValidFlag, NULL, @CreatedBy, @CreatedBy)
         RETURNING id
         """;
@@ -72,22 +74,22 @@ internal sealed class UserRepository : IUserRepository
             user_valid_dt = @UserValidDt, valid_flag = @ValidFlag,
             token_version = token_version + CASE WHEN @RaiseTokenVersion THEN 1 ELSE 0 END,
             updated_at = now(), updated_by = @UpdatedBy
-        WHERE id = @Id AND updated_at = @ExpectedUpdatedAt
+        WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt
         """;
 
-    private const string Unlock = "UPDATE sys_app_user SET failed_count = 0, locked_until = NULL WHERE id = @Id";
+    private const string Unlock = "UPDATE sys_app_user SET failed_count = 0, locked_until = NULL WHERE company_id = @CompanyId AND id = @Id";
 
     private const string ResetPassword = """
         UPDATE sys_app_user
         SET password_hash = @PasswordHash, must_change_password = true, password_changed_at = @Now, password_valid_dt = NULL,
             token_version = token_version + 1, updated_at = @Now, updated_by = @UpdatedBy
-        WHERE id = @Id
+        WHERE company_id = @CompanyId AND id = @Id
         """;
 
-    private const string RaiseTokenVersion = "UPDATE sys_app_user SET token_version = token_version + 1 WHERE id = @Id";
+    private const string RaiseTokenVersion = "UPDATE sys_app_user SET token_version = token_version + 1 WHERE company_id = @CompanyId AND id = @Id";
 
     public async Task<(IReadOnlyList<UserRow> Users, int Total)> SearchAsync(
-        UserSearch search, IDbTransaction transaction, CancellationToken cancellationToken)
+        UserSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var parameters = new
         {
@@ -99,42 +101,43 @@ internal sealed class UserRepository : IUserRepository
             search.Offset,
         };
         var rows = await transaction.Connection!.QueryAsync<Row>(
-            new CommandDefinition(Search, parameters, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Search, companyId, parameters, transaction, cancellationToken));
         var total = await transaction.Connection!.ExecuteScalarAsync<int>(
-            new CommandDefinition(Count, parameters, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Count, companyId, parameters, transaction, cancellationToken));
         return (rows.Select(r => r.ToUserRow()).ToList(), total);
     }
 
-    public async Task<UserRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    public async Task<UserRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(
-            forUpdate ? SelectByIdForUpdate : SelectById, new { Id = id }, transaction, cancellationToken: cancellationToken));
+        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(CompanySql.Command(
+            forUpdate ? SelectByIdForUpdate : SelectById, companyId, new { Id = id }, transaction, cancellationToken));
         return row?.ToUserRow();
     }
 
-    public async Task<UserRow?> FindAdjacentAsync(long id, bool forward, IDbTransaction transaction, CancellationToken cancellationToken)
+    public async Task<UserRow?> FindAdjacentAsync(long id, bool forward, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(
-            forward ? SelectNext : SelectPrevious, new { Id = id }, transaction, cancellationToken: cancellationToken));
+        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(CompanySql.Command(
+            forward ? SelectNext : SelectPrevious, companyId, new { Id = id }, transaction, cancellationToken));
         return row?.ToUserRow();
     }
 
-    public Task<string?> FindPasswordHashAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<string?> FindPasswordHashAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<string?>(
-            new CommandDefinition(SelectPasswordHash, new { Id = id }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(SelectPasswordHash, companyId, new { Id = id }, transaction, cancellationToken));
 
-    public Task<bool> UserIdExistsAsync(string userId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> UserIdExistsAsync(string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
-            new CommandDefinition(SelectUserIdExists, new { UserId = userId }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(SelectUserIdExists, companyId, new { UserId = userId }, transaction, cancellationToken));
 
-    public Task<bool> IsRoleInUseAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> IsRoleInUseAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
-            new CommandDefinition(SelectRoleInUse, new { Id = roleId }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(SelectRoleInUse, companyId, new { Id = roleId }, transaction, cancellationToken));
 
     public Task<long> InsertAsync(
-        string userId, string passwordHash, UserAccountFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteScalarAsync<long>(new CommandDefinition(
+        string userId, string passwordHash, UserAccountFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
             Insert,
+            companyId,
             new
             {
                 UserId = userId,
@@ -149,13 +152,14 @@ internal sealed class UserRepository : IUserRepository
                 CreatedBy = createdBy,
             },
             transaction,
-            cancellationToken: cancellationToken));
+            cancellationToken));
 
     public async Task<bool> UpdateAsync(
         long id, UserAccountFields fields, bool raiseTokenVersion, DateTimeOffset expectedUpdatedAt, string updatedBy,
-        IDbTransaction transaction, CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
             Update,
+            companyId,
             new
             {
                 Id = id,
@@ -171,20 +175,19 @@ internal sealed class UserRepository : IUserRepository
                 ExpectedUpdatedAt = expectedUpdatedAt.UtcDateTime,
             },
             transaction,
-            cancellationToken: cancellationToken)) == 1;
+            cancellationToken)) == 1;
 
-    public Task UnlockAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteAsync(new CommandDefinition(Unlock, new { Id = id }, transaction, cancellationToken: cancellationToken));
+    public Task UnlockAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(CompanySql.Command(Unlock, companyId, new { Id = id }, transaction, cancellationToken));
 
     public Task ResetPasswordAsync(
-        long id, string passwordHash, DateTimeOffset now, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteAsync(new CommandDefinition(
-            ResetPassword, new { Id = id, PasswordHash = passwordHash, Now = now, UpdatedBy = updatedBy }, transaction,
-            cancellationToken: cancellationToken));
+        long id, string passwordHash, DateTimeOffset now, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            ResetPassword, companyId, new { Id = id, PasswordHash = passwordHash, Now = now, UpdatedBy = updatedBy }, transaction, cancellationToken));
 
-    public Task RaiseTokenVersionAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task RaiseTokenVersionAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteAsync(
-            new CommandDefinition(RaiseTokenVersion, new { Id = id }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(RaiseTokenVersion, companyId, new { Id = id }, transaction, cancellationToken));
 
     private static string EscapeLike(string value) => value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 

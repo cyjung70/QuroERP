@@ -153,6 +153,7 @@ public class CompanyPageTests(WebFactory factory) : IClassFixture<WebFactory>
         var response = await browser.PostAsync(WebAuthentication.LoginPath, new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["_handler"] = "login",
+            ["Input.CompanyCode"] = "MAIN",
             ["Input.UserId"] = "kim",
             ["Input.Password"] = "pass",
             ["__RequestVerificationToken"] = token,
