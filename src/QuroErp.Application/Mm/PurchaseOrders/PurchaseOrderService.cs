@@ -188,7 +188,7 @@ public sealed class PurchaseOrderService(
         var warehouseIds = lines.Select(l => l.WarehouseId).Append(header.WarehouseId).OfType<long>().Distinct().ToList();
         // MM-BR-710: the PO warehouse becomes the receipt warehouse, so users cannot pick the consignment warehouse
         WarehouseRules.EnsureUserSelectable(
-            warehouseIds.Select(id => (long?)id), await warehouseMasters.FindConsignmentAsync(transaction, cancellationToken));
+            warehouseIds.Select(id => (long?)id), await warehouseMasters.FindConsignmentAsync(companyContext.CompanyId, transaction, cancellationToken));
         var warehouses = await orders.FindUsableWarehousesAsync(warehouseIds, transaction, cancellationToken);
         var taxCodes = await taxes.FindTaxCodesAsync([.. lines.Select(l => l.TaxCodeId).Distinct()], companyContext.CompanyId, transaction, cancellationToken);
         var rates = new Dictionary<long, TaxCodeRate>();

@@ -1,6 +1,7 @@
 -- Demo vendors for the vendor screen (--demo only). Fictional names, 555 phone numbers and example.com mail only.
 -- Base currency and tax code NONE; one vendor is inactive so the active flag shows both values.
 -- An applied script is not changed. More demo vendors go into a new script.
+-- Exception (approved, TASK-CORE-096): ON CONFLICT (company_id, v_name), the key that stays after schema script 0432 drops the one-column key (v_name).
 
 INSERT INTO bc_vendor (v_name, contact, phone1, email, terms, valid_flag, remarks, addr1, city, state, country, zip_code,
                        ship_addr1, ship_city, ship_state, ship_country, ship_zip_code, vendor_price, tax_code_id, created_by, updated_by)
@@ -15,4 +16,4 @@ FROM (VALUES
      '300 Test Street', 'Lakeside', 'CA', '90002')
 ) AS v (v_name, contact, phone1, email, terms, valid_flag, remarks, addr1, city, state, zip_code)
 LEFT JOIN bc_tax_code t ON t.tax_code = 'NONE'
-ON CONFLICT (v_name) DO NOTHING;
+ON CONFLICT (company_id, v_name) DO NOTHING;

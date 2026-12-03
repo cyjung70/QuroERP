@@ -36,7 +36,7 @@ public class WarehouseServiceTests(AuthSchemaFixture db)
     private static readonly CancellationToken None = CancellationToken.None;
     private static readonly DateOnly Today = new(2026, 10, 1);
 
-    private WarehouseService Service => new(db.Get<IWarehouseRepository>(), new FixedClock(), db.Get<IUnitOfWorkFactory>());
+    private WarehouseService Service => new(db.Get<IWarehouseRepository>(), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UC-017-T01"), Trait("Id", "MM-UT-701"), Trait("Rule", "MM-BR-701")]
     public async Task Save_AddsAndChangesRowsInOneBatch_WithCodesInUpperCase()

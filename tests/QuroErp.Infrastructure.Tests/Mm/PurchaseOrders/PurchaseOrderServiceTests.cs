@@ -221,7 +221,7 @@ public partial class PurchaseOrderServiceTests(AuthSchemaFixture db)
         ConsignmentWarehouse consignment;
         await using (var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None))
         {
-            consignment = (await db.Get<IWarehouseRepository>().FindConsignmentAsync(uow.Transaction, None))!;
+            consignment = (await db.Get<IWarehouseRepository>().FindConsignmentAsync(db.Company.CompanyId, uow.Transaction, None))!;
         }
 
         var onHeader = () => Service.CreateAsync(Request(m, Line(m.Item)) with { WarehouseId = consignment.Id }, "kim", None);

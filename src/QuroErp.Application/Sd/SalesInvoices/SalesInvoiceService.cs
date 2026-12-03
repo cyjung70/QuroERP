@@ -302,7 +302,7 @@ public sealed class SalesInvoiceService(
     }
 
     private async Task<ConsignmentWarehouse> ConsignmentAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
-        await warehouseMasters.FindConsignmentAsync(transaction, cancellationToken)
+        await warehouseMasters.FindConsignmentAsync(companyContext.CompanyId, transaction, cancellationToken)
         ?? throw new DomainException(WarehouseRules.ConsignmentCode, "-");
 
     private async Task<IReadOnlyDictionary<long, InvoiceShipmentSource>> LockShipmentLinesAsync(
@@ -386,7 +386,7 @@ public sealed class SalesInvoiceService(
         CheckRate(currencyCode, exchangeRate, settings, rounder);
 
         // MM-BR-703, MM-BR-710: the default warehouse of BILL_THEN_SHIP and direct lines, never the consignment warehouse
-        var consignment = await warehouseMasters.FindConsignmentAsync(transaction, cancellationToken);
+        var consignment = await warehouseMasters.FindConsignmentAsync(companyContext.CompanyId, transaction, cancellationToken);
         var warehouseId = request.WarehouseId ?? stored?.WarehouseId
             ?? await shipments.FindDefaultWarehouseAsync(user, transaction, cancellationToken)
             ?? throw new DomainException(ShipmentRules.WarehouseCode, 0);

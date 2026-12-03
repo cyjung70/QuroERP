@@ -346,34 +346,34 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     private sealed class FakeWarehouseRepository(ApiFactory factory) : IWarehouseRepository
     {
         public Task<IReadOnlyList<WarehouseOptionDto>> FindOptionsAsync(
-            bool includeConsignment, bool includeInactive, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            bool includeConsignment, bool includeInactive, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<WarehouseOptionDto>>(
                 [.. factory.WarehouseOptions.Where(w => (includeConsignment || w.WarehouseType != WarehouseTypes.Consignment) && (includeInactive || w.UseYn))]);
 
-        public Task<ConsignmentWarehouse?> FindConsignmentAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<ConsignmentWarehouse?> FindConsignmentAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<ConsignmentWarehouse?>(new ConsignmentWarehouse(3, "CONSIGN"));
 
-        public Task<IReadOnlyList<WarehouseRow>> FindAllAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<WarehouseRow>> FindAllAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<WarehouseRow>>([.. factory.Warehouses]);
 
         public Task<IReadOnlyDictionary<long, string>> FindInactivationBlockersAsync(
-            IReadOnlyCollection<long> warehouseIds, DateOnly today, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<long> warehouseIds, DateOnly today, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<long, string>>(new Dictionary<long, string>());
 
         public Task<IReadOnlyDictionary<long, string>> FindDeleteBlockersAsync(
-            IReadOnlyCollection<long> warehouseIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<long> warehouseIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<long, string>>(new Dictionary<long, string>());
 
-        public Task ClearDefaultAsync(string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task ClearDefaultAsync(string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<long> InsertAsync(WarehouseState warehouse, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<long> InsertAsync(WarehouseState warehouse, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task UpdateAsync(WarehouseState warehouse, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task UpdateAsync(WarehouseState warehouse, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task DeleteAsync(IReadOnlyCollection<long> warehouseIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task DeleteAsync(IReadOnlyCollection<long> warehouseIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             warehouseIds.Count == 0 ? Task.CompletedTask : throw new NotSupportedException();
     }
 

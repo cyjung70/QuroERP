@@ -1,5 +1,6 @@
 using System.Data;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Mm.Warehouses;
@@ -9,7 +10,8 @@ using QuroErp.Domain.Mm.Warehouses;
 namespace QuroErp.Application.Mm.Warehouses;
 
 /// <summary>Warehouse master (MM-UC-017) and the warehouse choice list for select fields (TASK-CORE-022).</summary>
-public sealed class WarehouseService(IWarehouseRepository warehouses, IBusinessClock clock, IUnitOfWorkFactory unitOfWork)
+public sealed class WarehouseService(
+    IWarehouseRepository warehouses, IBusinessClock clock, IUnitOfWorkFactory unitOfWork, ICompanyContext companyContext)
 {
     /// <param name="includeConsignment">true for report conditions only; document and default warehouse fields leave it out (MM-BR-710).</param>
     /// <param name="includeInactive">true adds warehouses not in use, for report and search filters.</param>
@@ -17,7 +19,7 @@ public sealed class WarehouseService(IWarehouseRepository warehouses, IBusinessC
         bool includeConsignment, bool includeInactive, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var options = await warehouses.FindOptionsAsync(includeConsignment, includeInactive, uow.Transaction, cancellationToken);
+        var options = await warehouses.FindOptionsAsync(includeConsignment, includeInactive, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return options;
     }
@@ -26,7 +28,7 @@ public sealed class WarehouseService(IWarehouseRepository warehouses, IBusinessC
     public async Task<IReadOnlyList<WarehouseDto>> SearchAsync(bool includeInactive, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await warehouses.FindAllAsync(forUpdate: false, uow.Transaction, cancellationToken);
+        var rows = await warehouses.FindAllAsync(forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Where(r => includeInactive || r.UseYn).Select(ToDto)];
     }
@@ -44,8 +46,9 @@ public sealed class WarehouseService(IWarehouseRepository warehouses, IBusinessC
         IReadOnlyList<WarehouseSaveRow> updated = request.Updated ?? [];
         IReadOnlyList<WarehouseKey> deleted = request.Deleted ?? [];
 
+        var companyId = companyContext.CompanyId;
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var stored = (await warehouses.FindAllAsync(forUpdate: true, uow.Transaction, cancellationToken)).ToDictionary(w => w.Id);
+        var stored = (await warehouses.FindAllAsync(forUpdate: true, companyId, uow.Transaction, cancellationToken)).ToDictionary(w => w.Id);
 
         // Rows the save names must still be as they were read; otherwise someone else saved first
         foreach (var (id, updatedAt) in updated.Select(u => (u.Id ?? 0, u.UpdatedAt)).Concat(deleted.Select(d => (d.Id, (DateTimeOffset?)d.UpdatedAt))))
@@ -92,26 +95,26 @@ public sealed class WarehouseService(IWarehouseRepository warehouses, IBusinessC
 
         // MM-BR-704: stock and movements decide whether a warehouse can be set not in use or deleted
         var inactivated = changedRows.Where(r => !r.UseYn && stored[r.Id].UseYn).Select(r => r.Id).ToList();
-        EnsureNotBlocked(await warehouses.FindInactivationBlockersAsync(inactivated, clock.Today(), uow.Transaction, cancellationToken), stored);
-        EnsureNotBlocked(await warehouses.FindDeleteBlockersAsync([.. deletedIds], uow.Transaction, cancellationToken), stored);
+        EnsureNotBlocked(await warehouses.FindInactivationBlockersAsync(inactivated, clock.Today(), companyId, uow.Transaction, cancellationToken), stored);
+        EnsureNotBlocked(await warehouses.FindDeleteBlockersAsync([.. deletedIds], companyId, uow.Transaction, cancellationToken), stored);
 
         // Every row is locked and was checked against the values read, so the writes need no second updatedAt check.
         // Deletes first: a new row may reuse a deleted code. The old default goes off before another row becomes the default
-        await warehouses.DeleteAsync(deletedIds, uow.Transaction, cancellationToken);
+        await warehouses.DeleteAsync(deletedIds, companyId, uow.Transaction, cancellationToken);
         if (defaultMoves)
         {
-            await warehouses.ClearDefaultAsync(updatedBy, uow.Transaction, cancellationToken);
+            await warehouses.ClearDefaultAsync(updatedBy, companyId, uow.Transaction, cancellationToken);
         }
         foreach (var row in changedRows.OrderBy(r => r.IsDefault))
         {
-            await warehouses.UpdateAsync(row, updatedBy, uow.Transaction, cancellationToken);
+            await warehouses.UpdateAsync(row, updatedBy, companyId, uow.Transaction, cancellationToken);
         }
         foreach (var row in newRows)
         {
-            await warehouses.InsertAsync(row, updatedBy, uow.Transaction, cancellationToken);
+            await warehouses.InsertAsync(row, updatedBy, companyId, uow.Transaction, cancellationToken);
         }
 
-        var after = await warehouses.FindAllAsync(forUpdate: false, uow.Transaction, cancellationToken);
+        var after = await warehouses.FindAllAsync(forUpdate: false, companyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. after.Select(ToDto)];
     }

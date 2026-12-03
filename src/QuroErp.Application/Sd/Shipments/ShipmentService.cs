@@ -446,7 +446,7 @@ public sealed class ShipmentService(
         CheckRate(currencyCode, exchangeRate, settings, rounder);
 
         // MM-BR-710: only the system issues from the consignment warehouse, so a BILL_THEN_SHIP shipment takes it (SD-BR-176)
-        var consignment = await warehouseMasters.FindConsignmentAsync(transaction, cancellationToken);
+        var consignment = await warehouseMasters.FindConsignmentAsync(companyContext.CompanyId, transaction, cancellationToken);
         var warehouseId = billingFlow == Customer.BillThenShip && consignment is not null
             ? consignment.Id
             : request.WarehouseId ?? stored?.WarehouseId
