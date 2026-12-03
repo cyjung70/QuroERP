@@ -35,5 +35,5 @@
     "테스트: 한 회사의 메뉴·역할 변경이 다른 회사 권한 판정에 영향이 없다. 다른 회사 id는 404"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
