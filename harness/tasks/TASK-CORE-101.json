@@ -32,5 +32,5 @@
     "명세 테스트 시나리오, bUnit(입력 검사·임시 비밀번호 표시) 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
