@@ -21,7 +21,7 @@ public sealed class SetItemService(ISetItemRepository sets, ILocalizationReposit
     {
         var code = SetItemRules.NormalizeCode(itemCd, "itemCd");
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var set = SetItemRules.EnsureSet(code, await sets.FindItemAsync(code, forUpdate: false, uow.Transaction, cancellationToken));
+        var set = SetItemRules.EnsureSet(code, await sets.FindItemAsync(code, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken));
         var dto = await ReadAsync(set, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -43,8 +43,8 @@ public sealed class SetItemService(ISetItemRepository sets, ILocalizationReposit
         IReadOnlyList<SetComponentDeleteRequest> deleted = request.Deleted ?? [];
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var set = SetItemRules.EnsureSet(code, await sets.FindItemAsync(code, forUpdate: true, uow.Transaction, cancellationToken));
-        var stored = (await sets.FindComponentsAsync(set.Id, uow.Transaction, cancellationToken)).ToDictionary(r => r.Id);
+        var set = SetItemRules.EnsureSet(code, await sets.FindItemAsync(code, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken));
+        var stored = (await sets.FindComponentsAsync(set.Id, companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(r => r.Id);
 
         // Rows the save names must still be in this set as they were read; otherwise someone else saved first
         foreach (var (id, updatedAt) in updated.Select(u => (u.Id ?? 0, u.UpdatedAt ?? default)).Concat(deleted.Select(d => (d.Id, d.UpdatedAt))))
@@ -56,7 +56,7 @@ public sealed class SetItemService(ISetItemRepository sets, ILocalizationReposit
         }
 
         var rows = updated.Concat(added).Select(r => (r.Id, ItemCd: SetItemRules.NormalizeCode(r.ItemCd, "itemCd"), r.Qty)).ToList();
-        var items = (await sets.FindItemsAsync([.. rows.Select(r => r.ItemCd).Distinct()], uow.Transaction, cancellationToken))
+        var items = (await sets.FindItemsAsync([.. rows.Select(r => r.ItemCd).Distinct()], companyContext.CompanyId, uow.Transaction, cancellationToken))
             .ToDictionary(i => i.ItemCd, StringComparer.Ordinal);
         var decimals = await DecimalsAsync(uow.Transaction, cancellationToken);
         foreach (var row in rows)
@@ -70,7 +70,7 @@ public sealed class SetItemService(ISetItemRepository sets, ILocalizationReposit
         // Deletes first; the component key is checked at commit, so changed rows may swap components (0405)
         foreach (var row in deleted)
         {
-            if (!await sets.DeleteAsync(row.Id, row.UpdatedAt, uow.Transaction, cancellationToken))
+            if (!await sets.DeleteAsync(row.Id, row.UpdatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -78,7 +78,7 @@ public sealed class SetItemService(ISetItemRepository sets, ILocalizationReposit
         foreach (var row in updated)
         {
             var componentId = items[SetItemRules.NormalizeCode(row.ItemCd, "itemCd")].Id;
-            if (!await sets.UpdateAsync(row.Id!.Value, componentId, row.Qty, row.UpdatedAt!.Value, user, uow.Transaction, cancellationToken))
+            if (!await sets.UpdateAsync(row.Id!.Value, componentId, row.Qty, row.UpdatedAt!.Value, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -87,7 +87,7 @@ public sealed class SetItemService(ISetItemRepository sets, ILocalizationReposit
         foreach (var (row, seq) in added.Zip(seqs))
         {
             var componentId = items[SetItemRules.NormalizeCode(row.ItemCd, "itemCd")].Id;
-            await sets.InsertAsync(set.Id, seq, componentId, row.Qty, user, uow.Transaction, cancellationToken);
+            await sets.InsertAsync(set.Id, seq, componentId, row.Qty, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
 
         var dto = await ReadAsync(set, uow.Transaction, cancellationToken);
@@ -96,7 +96,7 @@ public sealed class SetItemService(ISetItemRepository sets, ILocalizationReposit
     }
 
     private async Task<SetItemDto> ReadAsync(SetItemCandidate set, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        new(set.Id, set.ItemCd, set.ItemName, (await sets.FindComponentsAsync(set.Id, transaction, cancellationToken))
+        new(set.Id, set.ItemCd, set.ItemName, (await sets.FindComponentsAsync(set.Id, companyContext.CompanyId, transaction, cancellationToken))
             .Select(r => new SetComponentDto(r.Id, r.Seq, r.ItemId, r.ItemCd, r.ItemName, r.Unit, r.Qty, r.UpdatedAt))
             .ToList());
 

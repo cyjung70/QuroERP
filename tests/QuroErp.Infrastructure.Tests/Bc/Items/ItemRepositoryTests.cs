@@ -24,8 +24,8 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
 
-        var id = await repository.InsertAsync(Item.Create("IT-B100", Fields), "kim", uow.Transaction, None);
-        var row = await repository.FindAsync(id, forUpdate: true, uow.Transaction, None);
+        var id = await repository.InsertAsync(Item.Create("IT-B100", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var row = await repository.FindAsync(id, forUpdate: true, db.Company.CompanyId, uow.Transaction, None);
 
         row.Should().BeEquivalentTo(new
         {
@@ -45,8 +45,8 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
             OnhandQty = 0m,
             StkVal = 0m,
         });
-        (await repository.CodeExistsAsync("IT-B100", uow.Transaction, None)).Should().BeTrue();
-        (await repository.CodeExistsAsync("IT-B101", uow.Transaction, None)).Should().BeFalse();
+        (await repository.CodeExistsAsync("IT-B100", db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
+        (await repository.CodeExistsAsync("IT-B101", db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-009-IT-02")]
@@ -54,14 +54,14 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
-        var id = await repository.InsertAsync(Item.Create("IT-B100", Fields), "kim", uow.Transaction, None);
-        var row = (await repository.FindAsync(id, forUpdate: false, uow.Transaction, None))!;
+        var id = await repository.InsertAsync(Item.Create("IT-B100", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var row = (await repository.FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
         var item = Item.Restore(id, row.ItemCd, Fields, row.Plating, row.MvgCost!.Value, 0, 0);
         item.Change(Fields with { ItemName = "NUT", UsdPrc = 9m }, typeLocked: false);
 
-        var stale = await repository.UpdateAsync(item, row.UpdatedAt.AddSeconds(-1), "lee", uow.Transaction, None);
-        var saved = await repository.UpdateAsync(item, row.UpdatedAt, "lee", uow.Transaction, None);
-        var after = await repository.FindAsync(id, forUpdate: false, uow.Transaction, None);
+        var stale = await repository.UpdateAsync(item, row.UpdatedAt.AddSeconds(-1), "lee", db.Company.CompanyId, uow.Transaction, None);
+        var saved = await repository.UpdateAsync(item, row.UpdatedAt, "lee", db.Company.CompanyId, uow.Transaction, None);
+        var after = await repository.FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, None);
 
         stale.Should().BeFalse();
         saved.Should().BeTrue();
@@ -75,13 +75,13 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
-        var id = await repository.InsertAsync(Item.Create("IT-AUD1", Fields), "kim", uow.Transaction, None);
-        var row = (await repository.FindAsync(id, forUpdate: false, uow.Transaction, None))!;
+        var id = await repository.InsertAsync(Item.Create("IT-AUD1", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var row = (await repository.FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
         var item = Item.Restore(id, row.ItemCd, Fields, row.Plating, row.MvgCost!.Value, 0, 0);
         item.Change(Fields with { ItemName = "NUT" }, typeLocked: false);
 
-        await repository.UpdateAsync(item, row.UpdatedAt, "lee", uow.Transaction, None);
-        var after = (await repository.FindAsync(id, forUpdate: false, uow.Transaction, None))!;
+        await repository.UpdateAsync(item, row.UpdatedAt, "lee", db.Company.CompanyId, uow.Transaction, None);
+        var after = (await repository.FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
 
         (row.CreatedBy, row.UpdatedBy).Should().Be(("kim", "kim"));
         row.CreatedAt.Should().NotBe(default).And.Be(row.UpdatedAt);
@@ -94,17 +94,17 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
         // Item class is required now (MM-E-802); a row without one can still come from migrated data
-        var noClass = await repository.InsertAsync(Item.Create("ZZZZ0", Fields), "kim", uow.Transaction, None);
+        var noClass = await repository.InsertAsync(Item.Create("ZZZZ0", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
         await uow.Transaction.Connection!.ExecuteAsync(
             "UPDATE bc_item SET class = NULL WHERE id = @Id", new { Id = noClass }, transaction: uow.Transaction);
-        var a = await repository.InsertAsync(Item.Create("NAV2", Fields with { ItemClass = "ZZZQ1" }), "kim", uow.Transaction, None);
-        var b = await repository.InsertAsync(Item.Create("NAV1", Fields with { ItemClass = "ZZZQ2" }), "kim", uow.Transaction, None);
+        var a = await repository.InsertAsync(Item.Create("NAV2", Fields with { ItemClass = "ZZZQ1" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var b = await repository.InsertAsync(Item.Create("NAV1", Fields with { ItemClass = "ZZZQ2" }), "kim", db.Company.CompanyId, uow.Transaction, None);
 
-        (await repository.FindAdjacentAsync(a, forward: true, uow.Transaction, None))!.Id.Should().Be(b);
-        (await repository.FindAdjacentAsync(b, forward: false, uow.Transaction, None))!.Id.Should().Be(a);
-        (await repository.FindAdjacentAsync(b, forward: true, uow.Transaction, None)).Should().BeNull();
-        (await repository.FindAdjacentAsync(noClass, forward: true, uow.Transaction, None))!.ItemClass.Should().NotBeNull();
-        (await repository.FindAdjacentAsync(-1, forward: true, uow.Transaction, None)).Should().BeNull();
+        (await repository.FindAdjacentAsync(a, forward: true, db.Company.CompanyId, uow.Transaction, None))!.Id.Should().Be(b);
+        (await repository.FindAdjacentAsync(b, forward: false, db.Company.CompanyId, uow.Transaction, None))!.Id.Should().Be(a);
+        (await repository.FindAdjacentAsync(b, forward: true, db.Company.CompanyId, uow.Transaction, None)).Should().BeNull();
+        (await repository.FindAdjacentAsync(noClass, forward: true, db.Company.CompanyId, uow.Transaction, None))!.ItemClass.Should().NotBeNull();
+        (await repository.FindAdjacentAsync(-1, forward: true, db.Company.CompanyId, uow.Transaction, None)).Should().BeNull();
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-009-IT-03")]
@@ -112,15 +112,15 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
-        await repository.InsertAsync(Item.Create("ITX_2", Fields with { ItemClass = "B" }), "kim", uow.Transaction, None);
-        await repository.InsertAsync(Item.Create("ITX_1", Fields with { ItemClass = "B" }), "kim", uow.Transaction, None);
-        await repository.InsertAsync(Item.Create("ITX_3", Fields with { ItemClass = "A", ItemName = "WASHER" }), "kim", uow.Transaction, None);
-        await repository.InsertAsync(Item.Create("ITXA9", Fields with { ValidFlag = "N" }), "kim", uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ITX_2", Fields with { ItemClass = "B" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ITX_1", Fields with { ItemClass = "B" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ITX_3", Fields with { ItemClass = "A", ItemName = "WASHER" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ITXA9", Fields with { ValidFlag = "N" }), "kim", db.Company.CompanyId, uow.Transaction, None);
 
-        var all = await repository.SearchAsync(new ItemSearch("itx_", null, null, null, 0, 2), uow.Transaction, None);
-        var second = await repository.SearchAsync(new ItemSearch("ITX_", null, null, null, 2, 2), uow.Transaction, None);
-        var byName = await repository.SearchAsync(new ItemSearch("ITX", "wash", null, null, 0, 50), uow.Transaction, None);
-        var byClassAndFlag = await repository.SearchAsync(new ItemSearch("ITX", null, "PART", "N", 0, 50), uow.Transaction, None);
+        var all = await repository.SearchAsync(new ItemSearch("itx_", null, null, null, 0, 2), db.Company.CompanyId, uow.Transaction, None);
+        var second = await repository.SearchAsync(new ItemSearch("ITX_", null, null, null, 2, 2), db.Company.CompanyId, uow.Transaction, None);
+        var byName = await repository.SearchAsync(new ItemSearch("ITX", "wash", null, null, 0, 50), db.Company.CompanyId, uow.Transaction, None);
+        var byClassAndFlag = await repository.SearchAsync(new ItemSearch("ITX", null, "PART", "N", 0, 50), db.Company.CompanyId, uow.Transaction, None);
 
         all.Total.Should().Be(3);
         all.Items.Select(i => i.ItemCd).Should().Equal("ITX_3", "ITX_1");
@@ -134,16 +134,16 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
-        var free = await repository.InsertAsync(Item.Create("IT-FREE", Fields), "kim", uow.Transaction, None);
-        var parent = await repository.InsertAsync(Item.Create("IT-SET", Fields with { ItemType = "SET" }), "kim", uow.Transaction, None);
-        var child = await repository.InsertAsync(Item.Create("IT-PART", Fields), "kim", uow.Transaction, None);
+        var free = await repository.InsertAsync(Item.Create("IT-FREE", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var parent = await repository.InsertAsync(Item.Create("IT-SET", Fields with { ItemType = "SET" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var child = await repository.InsertAsync(Item.Create("IT-PART", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
         await uow.Transaction.Connection!.ExecuteAsync(
             "INSERT INTO sd_bom (parent_item_id, seq, child_item_id, child_qty, created_by, updated_by) VALUES (@Parent, 1, @Child, 1, 's', 's')",
             new { Parent = parent, Child = child }, uow.Transaction);
 
-        (await repository.IsTypeLockedAsync(free, uow.Transaction, None)).Should().BeFalse();
-        (await repository.IsTypeLockedAsync(parent, uow.Transaction, None)).Should().BeTrue();
-        (await repository.IsTypeLockedAsync(child, uow.Transaction, None)).Should().BeTrue();
+        (await repository.IsTypeLockedAsync(free, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+        (await repository.IsTypeLockedAsync(parent, db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
+        (await repository.IsTypeLockedAsync(child, db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-009-IT-05")]
@@ -151,8 +151,8 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
-        var used = await repository.InsertAsync(Item.Create("IT-USED", Fields), "kim", uow.Transaction, None);
-        var unused = await repository.InsertAsync(Item.Create("IT-UNUSED", Fields), "kim", uow.Transaction, None);
+        var used = await repository.InsertAsync(Item.Create("IT-USED", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var unused = await repository.InsertAsync(Item.Create("IT-UNUSED", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
         await uow.Transaction.Connection!.ExecuteAsync(
             """
             WITH po AS (
@@ -162,13 +162,13 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
             SELECT id, 1, @Item, (SELECT id FROM bc_tax_code WHERE tax_code = 'NONE'), 's', 's' FROM po
             """,
             new { Item = used }, uow.Transaction);
-        var row = (await repository.FindAsync(unused, forUpdate: false, uow.Transaction, None))!;
+        var row = (await repository.FindAsync(unused, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
 
-        (await repository.IsInUseAsync(used, uow.Transaction, None)).Should().BeTrue();
-        (await repository.IsInUseAsync(unused, uow.Transaction, None)).Should().BeFalse();
-        (await repository.DeleteAsync(unused, row.UpdatedAt.AddSeconds(-1), uow.Transaction, None)).Should().BeFalse();
-        (await repository.DeleteAsync(unused, row.UpdatedAt, uow.Transaction, None)).Should().BeTrue();
-        (await repository.FindAsync(unused, forUpdate: false, uow.Transaction, None)).Should().BeNull();
+        (await repository.IsInUseAsync(used, db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
+        (await repository.IsInUseAsync(unused, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+        (await repository.DeleteAsync(unused, row.UpdatedAt.AddSeconds(-1), db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+        (await repository.DeleteAsync(unused, row.UpdatedAt, db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
+        (await repository.FindAsync(unused, forUpdate: false, db.Company.CompanyId, uow.Transaction, None)).Should().BeNull();
     }
 
     [DatabaseFact, Trait("Id", "MM-UT-363"), Trait("Rule", "MM-BR-363")]
@@ -176,16 +176,16 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
-        var id = await repository.InsertAsync(Item.Create("IT-STAR", Fields), "kim", uow.Transaction, None);
+        var id = await repository.InsertAsync(Item.Create("IT-STAR", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
 
         (await uow.Transaction.Connection!.QueryAsync<string>(
             "SELECT lot_no FROM mm_lot WHERE item_id = @Id", new { Id = id }, uow.Transaction)).Should().Equal("*");
-        (await repository.IsInUseAsync(id, uow.Transaction, None)).Should().BeFalse();
-        var row = (await repository.FindAsync(id, forUpdate: false, uow.Transaction, None))!;
-        (await repository.DeleteAsync(id, row.UpdatedAt.AddSeconds(-1), uow.Transaction, None)).Should().BeFalse();
+        (await repository.IsInUseAsync(id, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+        var row = (await repository.FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
+        (await repository.DeleteAsync(id, row.UpdatedAt.AddSeconds(-1), db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
         (await uow.Transaction.Connection!.ExecuteScalarAsync<long>(
             "SELECT count(*) FROM mm_lot WHERE item_id = @Id", new { Id = id }, uow.Transaction)).Should().Be(1, "a stale delete keeps the lot too");
-        (await repository.DeleteAsync(id, row.UpdatedAt, uow.Transaction, None)).Should().BeTrue();
+        (await repository.DeleteAsync(id, row.UpdatedAt, db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
         (await uow.Transaction.Connection!.ExecuteScalarAsync<long>(
             "SELECT count(*) FROM mm_lot WHERE item_id = @Id", new { Id = id }, uow.Transaction)).Should().Be(0);
     }
@@ -199,23 +199,23 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
         byte[] small = [0xFF, 0xD8, 0xFF, 0xDB];
         byte[] other = [0xFF, 0xD8, 0xFF, 0xE1, 7];
         // Plating other than R puts the item in the group of its code without the last letter (MM-BR-808)
-        var cover = await repository.InsertAsync(Item.Create("IMGG", Fields), "kim", uow.Transaction, None);
-        await repository.InsertAsync(Item.Restore(0, "IMGGX", Fields, "X", 1m, 0, 0), "kim", uow.Transaction, None);
-        await repository.InsertAsync(Item.Restore(0, "IMGGA", Fields, "A", 1m, 0, 0), "kim", uow.Transaction, None);
-        var before = (await repository.FindAsync(cover, forUpdate: false, uow.Transaction, None))!;
+        var cover = await repository.InsertAsync(Item.Create("IMGG", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Restore(0, "IMGGX", Fields, "X", 1m, 0, 0), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Restore(0, "IMGGA", Fields, "A", 1m, 0, 0), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var before = (await repository.FindAsync(cover, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
 
-        await repository.SaveImageAsync("IMGG", large, uow.Transaction, None);
-        await repository.SaveImageAsync("IMGG", small, uow.Transaction, None);
-        await repository.SaveImageAsync("IMGGA", other, uow.Transaction, None);
-        var own = await repository.FindImageAsync("IMGG", uow.Transaction, None);
-        var fromCover = await repository.FindImageAsync("IMGGX", uow.Transaction, None);
+        await repository.SaveImageAsync("IMGG", large, db.Company.CompanyId, uow.Transaction, None);
+        await repository.SaveImageAsync("IMGG", small, db.Company.CompanyId, uow.Transaction, None);
+        await repository.SaveImageAsync("IMGGA", other, db.Company.CompanyId, uow.Transaction, None);
+        var own = await repository.FindImageAsync("IMGG", db.Company.CompanyId, uow.Transaction, None);
+        var fromCover = await repository.FindImageAsync("IMGGX", db.Company.CompanyId, uow.Transaction, None);
         // The legacy Clear left an empty image, which counts as none
         await uow.Transaction.Connection!.ExecuteAsync("UPDATE bc_item SET img = ''::bytea WHERE item_cd = 'IMGG'", transaction: uow.Transaction);
-        var fromNextByCode = await repository.FindImageAsync("IMGGX", uow.Transaction, None);
-        var coverFromMember = await repository.FindImageAsync("IMGG", uow.Transaction, None);
-        await repository.SaveImageAsync("IMGGA", null, uow.Transaction, None);
-        var none = await repository.FindImageAsync("IMGGX", uow.Transaction, None);
-        var after = (await repository.FindAsync(cover, forUpdate: false, uow.Transaction, None))!;
+        var fromNextByCode = await repository.FindImageAsync("IMGGX", db.Company.CompanyId, uow.Transaction, None);
+        var coverFromMember = await repository.FindImageAsync("IMGG", db.Company.CompanyId, uow.Transaction, None);
+        await repository.SaveImageAsync("IMGGA", null, db.Company.CompanyId, uow.Transaction, None);
+        var none = await repository.FindImageAsync("IMGGX", db.Company.CompanyId, uow.Transaction, None);
+        var after = (await repository.FindAsync(cover, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!;
 
         own.Should().Equal(small);
         fromCover.Should().Equal(small);
@@ -223,8 +223,8 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
         coverFromMember.Should().Equal(other);
         none.Should().BeNull();
         after.UpdatedAt.Should().Be(before.UpdatedAt);
-        (await repository.SaveImageAsync("IMG-NONE", small, uow.Transaction, None)).Should().BeFalse();
-        (await repository.FindImageAsync("IMG-NONE", uow.Transaction, None)).Should().BeNull();
+        (await repository.SaveImageAsync("IMG-NONE", small, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+        (await repository.FindImageAsync("IMG-NONE", db.Company.CompanyId, uow.Transaction, None)).Should().BeNull();
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-011-T01"), Trait("Id", "MM-UT-815")]
@@ -233,14 +233,14 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
         var barcodeFields = Fields with { ItemClass = "ZZBC1" };
-        await repository.InsertAsync(Item.Create("ZBC2", barcodeFields), "kim", uow.Transaction, None);
-        await repository.InsertAsync(Item.Create("ZBC10", barcodeFields with { UpcCode = "9100000001" }), "kim", uow.Transaction, None);
-        await repository.InsertAsync(Item.Create("ZBC-1", barcodeFields), "kim", uow.Transaction, None);
-        await repository.InsertAsync(Item.Create("ZBC3", barcodeFields with { ValidFlag = "N" }), "kim", uow.Transaction, None);
-        await repository.InsertAsync(Item.Create("ZBC4", Fields with { ItemClass = "ZZBC2" }), "kim", uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ZBC2", barcodeFields), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ZBC10", barcodeFields with { UpcCode = "9100000001" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ZBC-1", barcodeFields), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ZBC3", barcodeFields with { ValidFlag = "N" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ZBC4", Fields with { ItemClass = "ZZBC2" }), "kim", db.Company.CompanyId, uow.Transaction, None);
 
-        var inUse = await repository.ListForBarcodeAsync("ZZBC1", "Y", forUpdate: true, uow.Transaction, None);
-        var all = await repository.ListForBarcodeAsync("ZZBC1", null, forUpdate: false, uow.Transaction, None);
+        var inUse = await repository.ListForBarcodeAsync("ZZBC1", "Y", forUpdate: true, db.Company.CompanyId, uow.Transaction, None);
+        var all = await repository.ListForBarcodeAsync("ZZBC1", null, forUpdate: false, db.Company.CompanyId, uow.Transaction, None);
 
         inUse.Select(r => r.ItemCd).Should().Equal("ZBC-1", "ZBC10", "ZBC2");
         inUse[1].Should().BeEquivalentTo(new { ItemName = "HEX BOLT", SoUsdPrc = 4m, UpcCode = "9100000001" });
@@ -252,16 +252,16 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
-        var a = await repository.InsertAsync(Item.Create("ZBCA", Fields with { UpcCode = "9200000001" }), "kim", uow.Transaction, None);
-        var b = await repository.InsertAsync(Item.Create("ZBCB", Fields with { UpcCode = "9200000002" }), "kim", uow.Transaction, None);
+        var a = await repository.InsertAsync(Item.Create("ZBCA", Fields with { UpcCode = "9200000001" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var b = await repository.InsertAsync(Item.Create("ZBCB", Fields with { UpcCode = "9200000002" }), "kim", db.Company.CompanyId, uow.Transaction, None);
 
-        await repository.SaveBarcodesAsync([(a, "9200000002"), (b, "9200000001")], "lee", uow.Transaction, None);
+        await repository.SaveBarcodesAsync([(a, "9200000002"), (b, "9200000001")], "lee", db.Company.CompanyId, uow.Transaction, None);
 
-        (await repository.FindAsync(a, forUpdate: false, uow.Transaction, None))!.UpcCode.Should().Be("9200000002");
-        (await repository.FindAsync(b, forUpdate: false, uow.Transaction, None))!.UpcCode.Should().Be("9200000001");
-        (await repository.FindBarcodeOwnersAsync(["9200000001", "9200000002", "9200000003"], [a], uow.Transaction, None))
+        (await repository.FindAsync(a, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!.UpcCode.Should().Be("9200000002");
+        (await repository.FindAsync(b, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!.UpcCode.Should().Be("9200000001");
+        (await repository.FindBarcodeOwnersAsync(["9200000001", "9200000002", "9200000003"], [a], db.Company.CompanyId, uow.Transaction, None))
             .Should().Equal(new ItemBarcodeOwner("9200000001", "ZBCB"));
-        (await repository.FindBarcodeOwnersAsync(["9200000001"], [a, b], uow.Transaction, None)).Should().BeEmpty();
+        (await repository.FindBarcodeOwnersAsync(["9200000001"], [a, b], db.Company.CompanyId, uow.Transaction, None)).Should().BeEmpty();
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-011-T05"), Trait("Id", "MM-UT-818")]
@@ -269,16 +269,16 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IItemRepository>();
-        var a = await repository.InsertAsync(Item.Create("ZBCC", Fields with { UpcCode = "9300000001" }), "kim", uow.Transaction, None);
-        var b = await repository.InsertAsync(Item.Create("ZBCD", Fields), "kim", uow.Transaction, None);
-        await repository.InsertAsync(Item.Create("ZBCE", Fields with { UpcCode = "9300000003" }), "kim", uow.Transaction, None);
+        var a = await repository.InsertAsync(Item.Create("ZBCC", Fields with { UpcCode = "9300000001" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var b = await repository.InsertAsync(Item.Create("ZBCD", Fields), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ZBCE", Fields with { UpcCode = "9300000003" }), "kim", db.Company.CompanyId, uow.Transaction, None);
         await uow.Transaction.Connection!.ExecuteAsync("SAVEPOINT barcodes", transaction: uow.Transaction);
 
-        var save = () => repository.SaveBarcodesAsync([(a, "9300000002"), (b, "9300000003")], "lee", uow.Transaction, None);
+        var save = () => repository.SaveBarcodesAsync([(a, "9300000002"), (b, "9300000003")], "lee", db.Company.CompanyId, uow.Transaction, None);
 
-        (await save.Should().ThrowAsync<Npgsql.PostgresException>()).Which.ConstraintName.Should().Be("uq_bc_item_upc_code");
+        (await save.Should().ThrowAsync<Npgsql.PostgresException>()).Which.ConstraintName.Should().Be("ux_bc_item_company_id_upc_code");
         await uow.Transaction.Connection!.ExecuteAsync("ROLLBACK TO SAVEPOINT barcodes", transaction: uow.Transaction);
-        (await repository.FindAsync(a, forUpdate: false, uow.Transaction, None))!.UpcCode.Should().Be("9300000001");
-        (await repository.FindAsync(b, forUpdate: false, uow.Transaction, None))!.UpcCode.Should().BeNull();
+        (await repository.FindAsync(a, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!.UpcCode.Should().Be("9300000001");
+        (await repository.FindAsync(b, forUpdate: false, db.Company.CompanyId, uow.Transaction, None))!.UpcCode.Should().BeNull();
     }
 }

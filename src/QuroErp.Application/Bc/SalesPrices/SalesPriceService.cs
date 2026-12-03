@@ -43,8 +43,8 @@ public sealed class SalesPriceService(
         IReadOnlyList<SalesPriceDeleteRequest> deleted = request.Deleted ?? [];
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        await prices.LockLevelAsync(level, uow.Transaction, cancellationToken);
-        var stored = (await prices.FindByLevelAsync(level, uow.Transaction, cancellationToken)).ToDictionary(r => r.Id);
+        await prices.LockLevelAsync(level, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var stored = (await prices.FindByLevelAsync(level, companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(r => r.Id);
 
         // Rows the save names must still be in this level as they were read; otherwise someone else saved first
         foreach (var (id, updatedAt) in updated.Select(u => (u.Id ?? 0, u.UpdatedAt ?? default)).Concat(deleted.Select(d => (d.Id, d.UpdatedAt))))
@@ -56,7 +56,7 @@ public sealed class SalesPriceService(
         }
 
         var rows = updated.Concat(added).Select(r => (r.Id, ItemCd: Required(r.ItemCd), r.SalesPrc)).ToList();
-        var items = (await prices.FindItemsAsync([.. rows.Select(r => r.ItemCd).Distinct()], uow.Transaction, cancellationToken))
+        var items = (await prices.FindItemsAsync([.. rows.Select(r => r.ItemCd).Distinct()], companyContext.CompanyId, uow.Transaction, cancellationToken))
             .ToDictionary(i => i.ItemCd, StringComparer.Ordinal);
         var decimals = await DecimalsAsync(uow.Transaction, cancellationToken);
         foreach (var row in rows)
@@ -71,7 +71,7 @@ public sealed class SalesPriceService(
         // Deletes first, so a deleted row's item can be added again in the same save
         foreach (var row in deleted)
         {
-            if (!await prices.DeleteAsync(row.Id, row.UpdatedAt, uow.Transaction, cancellationToken))
+            if (!await prices.DeleteAsync(row.Id, row.UpdatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -79,7 +79,7 @@ public sealed class SalesPriceService(
         foreach (var row in updated)
         {
             var write = new SalesPriceWrite(row.Id, items[row.ItemCd!.Trim()].Id, row.SalesPrc);
-            if (!await prices.UpdateAsync(write, row.UpdatedAt!.Value, user, uow.Transaction, cancellationToken))
+            if (!await prices.UpdateAsync(write, row.UpdatedAt!.Value, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -87,7 +87,7 @@ public sealed class SalesPriceService(
         foreach (var row in added)
         {
             await prices.InsertAsync(
-                level, new SalesPriceWrite(null, items[row.ItemCd!.Trim()].Id, row.SalesPrc), user, uow.Transaction, cancellationToken);
+                level, new SalesPriceWrite(null, items[row.ItemCd!.Trim()].Id, row.SalesPrc), user, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
 
         var list = await ReadAsync(level, uow.Transaction, cancellationToken);
@@ -96,7 +96,7 @@ public sealed class SalesPriceService(
     }
 
     private async Task<IReadOnlyList<SalesPriceDto>> ReadAsync(string level, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await prices.FindByLevelAsync(level, transaction, cancellationToken))
+        (await prices.FindByLevelAsync(level, companyContext.CompanyId, transaction, cancellationToken))
         .Select(r => new SalesPriceDto(r.Id, r.ItemId, r.ItemCd, r.ItemName, r.SalesPrc, r.StdPrc, r.UpdatedAt))
         .ToList();
 

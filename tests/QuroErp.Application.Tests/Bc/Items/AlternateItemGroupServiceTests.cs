@@ -1,6 +1,7 @@
 using FluentAssertions;
 using QuroErp.Application.Bc.Items;
 using QuroErp.Application.Common;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.Items;
@@ -22,7 +23,7 @@ public class AlternateItemGroupServiceTests
 
     public AlternateItemGroupServiceTests()
     {
-        _service = new AlternateItemGroupService(_groups, new FakeCodeValidator(), _uow);
+        _service = new AlternateItemGroupService(_groups, new FakeCodeValidator(), _uow, new FixedCompanyContext());
         _groups.Rows[1] = new(1, "BOLT", "Bolts", "PART", 2, Read);
         _groups.Rows[2] = new(2, "NUT", "Nuts", "PART", 0, Read);
         _groups.Rows[3] = new(3, "GEAR", "Gears", "TOOL", 0, Read);
@@ -127,5 +128,16 @@ public class AlternateItemGroupServiceTests
             majorCode == CodeMajors.ItemClass && value is not ("PART" or "TOOL")
                 ? throw new DomainException(InvalidCode, majorCode, value ?? "")
                 : Task.CompletedTask;
+    }
+
+    [Fact, Trait("Id", "CORE-095-UT-01")]
+    public async Task SearchAndSave_UseTheSignedInCompany()
+    {
+        var service = new AlternateItemGroupService(_groups, new FakeCodeValidator(), _uow, new FixedCompanyContext(7));
+
+        await service.SearchAsync(new AlternateItemGroupSearchQuery { ItemClass = "PART" }, None);
+        await service.SaveAsync(Request([new("WASHER", "Washers")], [new(1, "BOLT-M6", "M6 bolts", Read)], [new(2, Read)]), "kim", None);
+
+        _groups.CompanyIds.Should().NotBeEmpty().And.OnlyContain(id => id == 7);
     }
 }

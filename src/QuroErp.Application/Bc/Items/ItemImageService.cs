@@ -1,6 +1,7 @@
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Domain.Bc.Items;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Items;
 
@@ -8,7 +9,8 @@ namespace QuroErp.Application.Bc.Items;
 public sealed record ItemImageFile(byte[] Content, string ContentType);
 
 /// <summary>Item image view and upload (BC-UC-010, MM-BR-820~824).</summary>
-public sealed class ItemImageService(IItemRepository items, IUnitOfWorkFactory unitOfWork)
+public sealed class ItemImageService(IItemRepository items, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The item or its image does not exist; the screen then shows the default image. Arg: item code.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -18,7 +20,7 @@ public sealed class ItemImageService(IItemRepository items, IUnitOfWorkFactory u
     public async Task<ItemImageFile> GetAsync(string itemCd, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var image = await items.FindImageAsync(itemCd, uow.Transaction, cancellationToken)
+        var image = await items.FindImageAsync(itemCd, companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new NotFoundException(NotFoundCode, itemCd);
         await uow.CommitAsync(cancellationToken);
         return new ItemImageFile(image, ItemImage.ContentTypeOf(image));
@@ -43,7 +45,7 @@ public sealed class ItemImageService(IItemRepository items, IUnitOfWorkFactory u
         }
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        if (!await items.SaveImageAsync(itemCd, image, uow.Transaction, cancellationToken))
+        if (!await items.SaveImageAsync(itemCd, image, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new BadRequestException(ItemImage.InvalidFileCode);
         }
@@ -55,7 +57,7 @@ public sealed class ItemImageService(IItemRepository items, IUnitOfWorkFactory u
     public async Task DeleteAsync(string itemCd, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        if (!await items.SaveImageAsync(itemCd, null, uow.Transaction, cancellationToken))
+        if (!await items.SaveImageAsync(itemCd, null, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new NotFoundException(NotFoundCode, itemCd);
         }

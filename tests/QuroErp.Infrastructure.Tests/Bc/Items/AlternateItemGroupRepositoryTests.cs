@@ -20,20 +20,20 @@ public class AlternateItemGroupRepositoryTests(AuthSchemaFixture db)
         var repository = db.Get<IAlternateItemGroupRepository>();
         var connection = uow.Transaction.Connection!;
 
-        await repository.LockAsync(uow.Transaction, None);
-        await repository.InsertAsync([new("ZG1", "Bolt_%"), new("ZG2", "Nuts")], "ZZCLS", "kim", uow.Transaction, None);
+        await repository.LockAsync(db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync([new("ZG1", "Bolt_%"), new("ZG2", "Nuts")], "ZZCLS", "kim", db.Company.CompanyId, uow.Transaction, None);
         await connection.ExecuteAsync(
             "INSERT INTO bc_item (item_cd, alternate_item_group_id, created_by, updated_by) SELECT 'ZI1', id, 't', 't' FROM bc_alternate_item_group WHERE alt_item_group_cd = 'ZG1'",
             transaction: uow.Transaction);
-        var inserted = await repository.SearchAsync("ZZCLS", null, 200, uow.Transaction, None);
-        var byKeyword = await repository.SearchAsync(null, "t_%", 200, uow.Transaction, None);
-        var owners = await repository.FindCodeOwnersAsync(["ZG2", "ZZ9"], uow.Transaction, None);
+        var inserted = await repository.SearchAsync("ZZCLS", null, 200, db.Company.CompanyId, uow.Transaction, None);
+        var byKeyword = await repository.SearchAsync(null, "t_%", 200, db.Company.CompanyId, uow.Transaction, None);
+        var owners = await repository.FindCodeOwnersAsync(["ZG2", "ZZ9"], db.Company.CompanyId, uow.Transaction, None);
         var ids = inserted.Select(g => g.Id).ToList();
-        var locked = await repository.FindForUpdateAsync(ids, uow.Transaction, None);
-        await repository.UpdateAsync([(ids[0], new("ZG2", "Bolts")), (ids[1], new("ZG1", "Nuts"))], "lee", uow.Transaction, None);
-        var swapped = await repository.SearchAsync("ZZCLS", null, 200, uow.Transaction, None);
-        await repository.DeleteAsync([ids[1]], uow.Transaction, None);
-        var left = await repository.SearchAsync("ZZCLS", null, 200, uow.Transaction, None);
+        var locked = await repository.FindForUpdateAsync(ids, db.Company.CompanyId, uow.Transaction, None);
+        await repository.UpdateAsync([(ids[0], new("ZG2", "Bolts")), (ids[1], new("ZG1", "Nuts"))], "lee", db.Company.CompanyId, uow.Transaction, None);
+        var swapped = await repository.SearchAsync("ZZCLS", null, 200, db.Company.CompanyId, uow.Transaction, None);
+        await repository.DeleteAsync([ids[1]], db.Company.CompanyId, uow.Transaction, None);
+        var left = await repository.SearchAsync("ZZCLS", null, 200, db.Company.CompanyId, uow.Transaction, None);
 
         inserted.Select(g => (g.AltItemGroupCd, g.AltItemGroupName, g.ItemClass, g.ItemCount)).Should().Equal(
             ("ZG1", "Bolt_%", "ZZCLS", 1L), ("ZG2", "Nuts", "ZZCLS", 0L));

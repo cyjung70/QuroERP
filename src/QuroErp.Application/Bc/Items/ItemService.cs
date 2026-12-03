@@ -26,7 +26,7 @@ public sealed class ItemService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var (rows, total) = await items.SearchAsync(
             new ItemSearch(query.ItemCd, query.ItemName, query.ItemClass, query.ValidFlag, (page - 1) * size, size),
-            uow.Transaction, cancellationToken);
+            companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new ItemListDto(rows.Select(ToDto).ToList(), total);
     }
@@ -35,7 +35,7 @@ public sealed class ItemService(
     public async Task<ItemDto> GetAsync(long id, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await items.FindAsync(id, forUpdate: false, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await items.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         await uow.CommitAsync(cancellationToken);
         return ToDto(row);
     }
@@ -44,7 +44,7 @@ public sealed class ItemService(
     public async Task<ItemDto?> GetAdjacentAsync(long id, bool forward, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await items.FindAdjacentAsync(id, forward, uow.Transaction, cancellationToken);
+        var row = await items.FindAdjacentAsync(id, forward, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return row is null ? null : ToDto(row);
     }
@@ -62,13 +62,13 @@ public sealed class ItemService(
         await EnsureCodesAsync(item.Fields, cancellationToken);
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        if (await items.CodeExistsAsync(item.ItemCd, uow.Transaction, cancellationToken))
+        if (await items.CodeExistsAsync(item.ItemCd, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new DomainException(Item.InvalidCodeCode, item.ItemCd);
         }
         await EnsureBarcodeUnusedAsync(item.Fields.UpcCode, [], uow.Transaction, cancellationToken);
-        var id = await items.InsertAsync(item, createdBy, uow.Transaction, cancellationToken);
-        var saved = await items.FindAsync(id, forUpdate: false, uow.Transaction, cancellationToken);
+        var id = await items.InsertAsync(item, createdBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var saved = await items.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(saved!);
     }
@@ -85,13 +85,13 @@ public sealed class ItemService(
         await EnsureCodesAsync(fields, cancellationToken);
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await items.FindAsync(id, forUpdate: true, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await items.FindAsync(id, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (row.UpdatedAt != request.UpdatedAt)
         {
             throw new ConcurrencyException();
         }
         var item = ToItem(row);
-        var typeLocked = fields.ItemType != item.Fields.ItemType && await items.IsTypeLockedAsync(id, uow.Transaction, cancellationToken);
+        var typeLocked = fields.ItemType != item.Fields.ItemType && await items.IsTypeLockedAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var wasLotManaged = item.LotManaged;
         var wasLocationManaged = item.LocationManaged;
         item.Change(fields, typeLocked);
@@ -111,11 +111,11 @@ public sealed class ItemService(
         }
         await EnsureBarcodeUnusedAsync(item.Fields.UpcCode, [id], uow.Transaction, cancellationToken);
 
-        if (!await items.UpdateAsync(item, request.UpdatedAt, updatedBy, uow.Transaction, cancellationToken))
+        if (!await items.UpdateAsync(item, request.UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
-        var saved = await items.FindAsync(id, forUpdate: false, uow.Transaction, cancellationToken);
+        var saved = await items.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(saved!);
     }
@@ -126,13 +126,13 @@ public sealed class ItemService(
     public async Task DeleteAsync(long id, DateTimeOffset updatedAt, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await items.FindAsync(id, forUpdate: true, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await items.FindAsync(id, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (row.UpdatedAt != updatedAt)
         {
             throw new ConcurrencyException();
         }
-        ToItem(row).EnsureDeletable(await items.IsInUseAsync(id, uow.Transaction, cancellationToken));
-        if (!await items.DeleteAsync(id, updatedAt, uow.Transaction, cancellationToken))
+        ToItem(row).EnsureDeletable(await items.IsInUseAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken));
+        if (!await items.DeleteAsync(id, updatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -147,7 +147,7 @@ public sealed class ItemService(
         {
             return;
         }
-        var owners = await items.FindBarcodeOwnersAsync([upcCode], exceptIds, transaction, cancellationToken);
+        var owners = await items.FindBarcodeOwnersAsync([upcCode], exceptIds, companyContext.CompanyId, transaction, cancellationToken);
         if (owners.Count > 0)
         {
             throw ItemBarcode.Duplicate(owners.Select(o => o.ItemCd));

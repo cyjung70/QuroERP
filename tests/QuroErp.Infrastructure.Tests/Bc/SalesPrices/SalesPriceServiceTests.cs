@@ -4,6 +4,7 @@ using Npgsql;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.SalesPrices;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Bc.SalesPrices;
 using QuroErp.Contracts.Common;
@@ -89,6 +90,21 @@ public class SalesPriceServiceTests(AuthSchemaFixture db)
         again.Select(r => (r.ItemCd, r.SalesPrc)).Should().Equal((m.A, 12m));
     }
 
+    [DatabaseFact, Trait("Id", "CORE-095-IT-05")]
+    public async Task AnotherCompany_DoesNotSeeTheLevel_AndCannotPriceTheItem_IsSdE408()
+    {
+        var m = await MastersAsync();
+        await Service.SaveAsync(m.Level, Batch(added: [Row(m.A, 10m)]), "kim", None);
+        var other = new SalesPriceService(
+            db.Get<ISalesPriceRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(), new FixedCompany(await OtherCompanyAsync()));
+
+        var act = () => other.SaveAsync(m.Level, Batch(added: [Row(m.B, 10m)]), "kim", None);
+
+        (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(SalesPriceRules.ItemCode);
+        (await other.SearchAsync(m.Level, None)).Should().BeEmpty();
+        (await Service.SearchAsync(m.Level, None)).Select(r => r.ItemCd).Should().Equal(m.A);
+    }
+
     [DatabaseFact, Trait("Id", "SD-UT-408")]
     public async Task Batch_ServiceUnusedOrUnknownItem_IsSdE408()
     {
@@ -150,5 +166,23 @@ public class SalesPriceServiceTests(AuthSchemaFixture db)
             """,
             m);
         return m;
+    }
+
+    // A second company, committed like the service's own writes; the items of MastersAsync belong to the fixture company
+    private async Task<long> OtherCompanyAsync()
+    {
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        return await connection.QuerySingleAsync<long>(
+            """
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, tax_calc_mode,
+                                    created_by, updated_by)
+            VALUES (@Code, 'Other company', 'US', 'USD', 'en', 'America/New_York', 'DOCUMENT', 't', 't') RETURNING id
+            """,
+            new { Code = "OC-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant() });
+    }
+
+    private sealed class FixedCompany(long companyId) : ICompanyContext
+    {
+        public long CompanyId { get; } = companyId;
     }
 }

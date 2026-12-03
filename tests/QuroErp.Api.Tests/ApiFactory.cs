@@ -787,14 +787,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public HashSet<long> TypeLocked { get; } = [];
 
-        public Task<ItemRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<ItemRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(_rows.GetValueOrDefault(id));
 
-        public Task<bool> CodeExistsAsync(string itemCd, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> CodeExistsAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(_rows.Values.Any(r => r.ItemCd == itemCd));
 
         public Task<(IReadOnlyList<ItemRow> Items, int Total)> SearchAsync(
-            ItemSearch search, IDbTransaction transaction, CancellationToken cancellationToken)
+            ItemSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var matches = _rows.Values
                 .Where(r => search.ItemCd is null || r.ItemCd.StartsWith(search.ItemCd, StringComparison.OrdinalIgnoreCase))
@@ -802,7 +802,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult<(IReadOnlyList<ItemRow>, int)>((matches.Skip(search.Offset).Take(search.Limit).ToList(), matches.Count));
         }
 
-        public Task<long> InsertAsync(Item item, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<long> InsertAsync(Item item, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var id = Interlocked.Increment(ref _nextId);
             var created = new DateTimeOffset(2026, 10, 29, 0, 0, 0, TimeSpan.Zero);
@@ -811,7 +811,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }
 
         public Task<bool> UpdateAsync(
-            Item item, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            Item item, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (!_rows.TryGetValue(item.Id, out var row) || row.UpdatedAt != expectedUpdatedAt)
             {
@@ -821,13 +821,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult(true);
         }
 
-        public Task<bool> IsTypeLockedAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> IsTypeLockedAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(TypeLocked.Contains(id));
 
-        public Task<bool> IsInUseAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> IsInUseAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(InUse.Contains(id));
 
-        public Task<ItemRow?> FindAdjacentAsync(long id, bool forward, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<ItemRow?> FindAdjacentAsync(long id, bool forward, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var ordered = _rows.Values.OrderBy(r => r.ItemClass ?? "", StringComparer.Ordinal).ThenBy(r => r.ItemCd, StringComparer.Ordinal).ToList();
             var index = ordered.FindIndex(r => r.Id == id);
@@ -835,11 +835,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult(target >= 0 && target < ordered.Count ? ordered[target] : null);
         }
 
-        public Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(_rows.TryGetValue(id, out var row) && row.UpdatedAt == expectedUpdatedAt && _rows.TryRemove(id, out _));
 
         public Task<IReadOnlyList<ItemBarcodeRow>> ListForBarcodeAsync(
-            string itemClass, string? validFlag, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            string itemClass, string? validFlag, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ItemBarcodeRow>>(_rows.Values
                 .Where(r => r.ItemClass == itemClass && (validFlag is null || r.ValidFlag == validFlag))
                 .OrderBy(r => r.ItemCd, StringComparer.Ordinal)
@@ -847,14 +847,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 .ToList());
 
         public Task<IReadOnlyList<ItemBarcodeOwner>> FindBarcodeOwnersAsync(
-            IReadOnlyCollection<string> upcCodes, IReadOnlyCollection<long> exceptIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<string> upcCodes, IReadOnlyCollection<long> exceptIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ItemBarcodeOwner>>(_rows.Values
                 .Where(r => r.UpcCode is not null && upcCodes.Contains(r.UpcCode) && !exceptIds.Contains(r.Id))
                 .Select(r => new ItemBarcodeOwner(r.UpcCode!, r.ItemCd))
                 .ToList());
 
         public Task SaveBarcodesAsync(
-            IReadOnlyList<(long Id, string UpcCode)> barcodes, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            IReadOnlyList<(long Id, string UpcCode)> barcodes, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             foreach (var (id, upcCode) in barcodes)
             {
@@ -866,7 +866,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         /// <summary>Stored images by item code.</summary>
         public ConcurrentDictionary<string, byte[]> Images { get; } = new();
 
-        public Task<byte[]?> FindImageAsync(string itemCd, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<byte[]?> FindImageAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (_rows.Values.FirstOrDefault(r => r.ItemCd == itemCd) is not { } item)
             {
@@ -881,7 +881,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult(image);
         }
 
-        public Task<bool> SaveImageAsync(string itemCd, byte[]? image, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<bool> SaveImageAsync(string itemCd, byte[]? image, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (!_rows.Values.Any(r => r.ItemCd == itemCd))
             {

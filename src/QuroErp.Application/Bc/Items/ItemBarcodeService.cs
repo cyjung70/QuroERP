@@ -5,18 +5,20 @@ using QuroErp.Contracts.Bc.Items;
 using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Items;
 
 /// <summary>Item barcode list and bulk generation (BC-UC-011, MM-BR-815~818).</summary>
-public sealed class ItemBarcodeService(IItemRepository items, ICodeValidator codes, IUnitOfWorkFactory unitOfWork)
+public sealed class ItemBarcodeService(IItemRepository items, ICodeValidator codes, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <exception cref="DomainException">MM-E-802 without an item class; Common-E-002 for an unknown code value.</exception>
     public async Task<IReadOnlyList<ItemBarcodeDto>> ListAsync(ItemBarcodeQuery query, CancellationToken cancellationToken)
     {
         var (itemClass, validFlag) = await SelectionAsync(query.ItemClass, query.ValidFlag, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await items.ListForBarcodeAsync(itemClass, validFlag, forUpdate: false, uow.Transaction, cancellationToken);
+        var rows = await items.ListForBarcodeAsync(itemClass, validFlag, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows.Select(r => ToDto(r, r.UpcCode)).ToList();
     }
@@ -50,7 +52,7 @@ public sealed class ItemBarcodeService(IItemRepository items, ICodeValidator cod
             throw ItemBarcode.Duplicate(plan.Conflicts.Select(c => c.OtherItemCd));
         }
         await items.SaveBarcodesAsync(
-            plan.Rows.Select((r, i) => (r.Id, plan.Barcodes[i])).ToList(), updatedBy, uow.Transaction, cancellationToken);
+            plan.Rows.Select((r, i) => (r.Id, plan.Barcodes[i])).ToList(), updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new GenerateItemBarcodesResultDto(plan.Rows.Count);
     }
@@ -58,12 +60,12 @@ public sealed class ItemBarcodeService(IItemRepository items, ICodeValidator cod
     private async Task<Plan> PlanAsync(
         string itemClass, string? validFlag, string? startNo, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var rows = await items.ListForBarcodeAsync(itemClass, validFlag, forUpdate, transaction, cancellationToken);
+        var rows = await items.ListForBarcodeAsync(itemClass, validFlag, forUpdate, companyContext.CompanyId, transaction, cancellationToken);
         var barcodes = ItemBarcode.Generate(string.IsNullOrWhiteSpace(startNo) ? ItemBarcode.DefaultStartNo : startNo, rows.Count);
         // Barcodes of the selected items are overwritten, so only other items can conflict
         IReadOnlyList<ItemBarcodeOwner> owners = rows.Count == 0
             ? []
-            : await items.FindBarcodeOwnersAsync(barcodes, rows.Select(r => r.Id).ToList(), transaction, cancellationToken);
+            : await items.FindBarcodeOwnersAsync(barcodes, rows.Select(r => r.Id).ToList(), companyContext.CompanyId, transaction, cancellationToken);
         var ownerByBarcode = owners.ToDictionary(o => o.UpcCode, o => o.ItemCd, StringComparer.Ordinal);
         var conflicts = rows
             .Select((r, i) => ownerByBarcode.TryGetValue(barcodes[i], out var other) ? new ItemBarcodeConflictDto(r.ItemCd, barcodes[i], other) : null)

@@ -31,14 +31,14 @@ public class AlternateItemRepositoryTests(AuthSchemaFixture db)
         var connection = uow.Transaction.Connection!;
         await connection.ExecuteAsync(Seed, transaction: uow.Transaction);
 
-        var g1 = (await repository.FindGroupByCodeAsync("ZG1", uow.Transaction, None))!;
-        var locked = await repository.FindGroupAsync(g1.Id, forUpdate: true, uow.Transaction, None);
-        var members = await repository.FindMembersAsync(g1.Id, uow.Transaction, None);
-        var candidates = await repository.FindCandidatesAsync(["ZB1", "ZC1", "ZZ9"], uow.Transaction, None);
+        var g1 = (await repository.FindGroupByCodeAsync("ZG1", db.Company.CompanyId, uow.Transaction, None))!;
+        var locked = await repository.FindGroupAsync(g1.Id, forUpdate: true, db.Company.CompanyId, uow.Transaction, None);
+        var members = await repository.FindMembersAsync(g1.Id, db.Company.CompanyId, uow.Transaction, None);
+        var candidates = await repository.FindCandidatesAsync(["ZB1", "ZC1", "ZZ9"], db.Company.CompanyId, uow.Transaction, None);
         var za1 = members[0].Id;
         var zb1 = candidates.Single(c => c.ItemCd == "ZB1");
-        await repository.SaveAsync(g1.Id, [zb1.Id], [za1], "kim", uow.Transaction, None);
-        var after = await repository.FindMembersAsync(g1.Id, uow.Transaction, None);
+        await repository.SaveAsync(g1.Id, [zb1.Id], [za1], "kim", db.Company.CompanyId, uow.Transaction, None);
+        var after = await repository.FindMembersAsync(g1.Id, db.Company.CompanyId, uow.Transaction, None);
         var touched = (await connection.QueryAsync<string>(
             "SELECT alt_item_group_cd FROM bc_alternate_item_group WHERE updated_by = 'kim' ORDER BY 1", transaction: uow.Transaction)).ToList();
         var za1Group = await connection.ExecuteScalarAsync<long?>(
@@ -66,10 +66,10 @@ public class AlternateItemRepositoryTests(AuthSchemaFixture db)
 
         await connection.ExecuteAsync(
             "UPDATE bc_alternate_item_group SET alt_item_group_cd = 'ZG9' WHERE alt_item_group_cd = 'ZG1'", transaction: uow.Transaction);
-        var renamed = (await repository.FindGroupByCodeAsync("ZG9", uow.Transaction, None))!;
-        var old = await repository.FindGroupByCodeAsync("ZG1", uow.Transaction, None);
+        var renamed = (await repository.FindGroupByCodeAsync("ZG9", db.Company.CompanyId, uow.Transaction, None))!;
+        var old = await repository.FindGroupByCodeAsync("ZG1", db.Company.CompanyId, uow.Transaction, None);
 
         old.Should().BeNull();
-        (await repository.FindMembersAsync(renamed.Id, uow.Transaction, None)).Select(m => m.ItemCd).Should().Equal("ZA1", "ZA2");
+        (await repository.FindMembersAsync(renamed.Id, db.Company.CompanyId, uow.Transaction, None)).Select(m => m.ItemCd).Should().Equal("ZA1", "ZA2");
     }
 }

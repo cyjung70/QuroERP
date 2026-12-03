@@ -3,10 +3,11 @@
 -- FIFO order (SD-BR-518, MM-BR-716), and the bolts on Lot '*'. A saved Kit line shows these allocations under it (SD-BR-517).
 -- It runs once: an existing Kit or component row is kept as it is.
 -- An applied script is not changed. More demo Kits go into a new script.
+-- Exception (approved, TASK-CORE-095): ON CONFLICT (company_id, item_cd), the key that stays after schema script 0429 drops the one-column key (item_cd).
 
 INSERT INTO bc_item (item_cd, item_name, type, unit, valid_flag, so_usd_prc, show_components, created_by, updated_by)
 VALUES ('DEMO-KIT-01', 'Demo Cable Kit', 'KIT', 'EA', 'Y', 45.0000, true, 'system', 'system')
-ON CONFLICT (item_cd) DO NOTHING;
+ON CONFLICT (company_id, item_cd) DO NOTHING;
 
 INSERT INTO mm_lot (item_id, lot_no, created_by, updated_by)
 SELECT i.id, '*', 'system', 'system' FROM bc_item i WHERE i.item_cd = 'DEMO-KIT-01'

@@ -15,24 +15,24 @@ public interface ISetItemRepository
     /// Lock the item row until the transaction ends. Saves of one set wait for each other, and stock postings of the set wait for
     /// the save (inventory.md step 0).
     /// </param>
-    Task<SetItemCandidate?> FindItemAsync(string itemCd, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<SetItemCandidate?> FindItemAsync(string itemCd, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Items with these codes; codes that do not exist are left out.</summary>
     Task<IReadOnlyList<SetItemCandidate>> FindItemsAsync(
-        IReadOnlyCollection<string> itemCds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The set's components in sequence order.</summary>
-    Task<IReadOnlyList<SetComponentRow>> FindComponentsAsync(long setItemId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SetComponentRow>> FindComponentsAsync(long setItemId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     Task InsertAsync(
-        long setItemId, int seq, long componentItemId, decimal qty, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        long setItemId, int seq, long componentItemId, decimal qty, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Changes the component and qty; the sequence stays (SD-BR-505).</summary>
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
     Task<bool> UpdateAsync(
-        long id, long componentItemId, decimal qty, DateTimeOffset updatedAt, string user, IDbTransaction transaction,
+        long id, long componentItemId, decimal qty, DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken);
 
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
-    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

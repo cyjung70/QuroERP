@@ -103,8 +103,8 @@ public class LotServiceTests(AuthSchemaFixture db)
 
         (await LotsAsync(empty.Id)).Keys.Should().Equal("*");
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        (await db.Get<IItemRepository>().IsInUseAsync(empty.Id, uow.Transaction, None)).Should().BeFalse();
-        (await db.Get<IItemRepository>().IsInUseAsync(used.Id, uow.Transaction, None)).Should().BeTrue();
+        (await db.Get<IItemRepository>().IsInUseAsync(empty.Id, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+        (await db.Get<IItemRepository>().IsInUseAsync(used.Id, db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
     }
 
     [DatabaseFact, Trait("Id", "MM-UT-351"), Trait("Rule", "MM-BR-351")]
