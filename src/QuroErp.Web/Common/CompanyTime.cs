@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.Extensions.Caching.Memory;
 using QuroErp.Contracts.Common.Codes;
+using QuroErp.Web.Auth;
 using QuroErp.Web.Bc.Localization;
 
 namespace QuroErp.Web.Common;
@@ -11,15 +12,21 @@ namespace QuroErp.Web.Common;
 /// (localization.md "시간대", BC-BR-318).
 /// </summary>
 /// <param name="readTimeZone">Reads the company time zone (an IANA name).</param>
-public sealed class CompanyTime(Func<CancellationToken, Task<string>> readTimeZone, IMemoryCache cache)
+/// <param name="readCompany">
+/// The signed-in company (TASK-CORE-091): each company has its own zone, cached for every user of that company. Null reads one
+/// zone for everybody (tests).
+/// </param>
+public sealed class CompanyTime(
+    Func<CancellationToken, Task<string>> readTimeZone, IMemoryCache cache, Func<Task<long?>>? readCompany = null)
 {
-    private const string CacheKey = "quro:company-time-zone";
+    private const string CacheKeyPrefix = "quro:company-time-zone:";
     private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(10);
 
-    /// <summary>The company time zone, cached for every user (there is one company). UTC while the API cannot answer.</summary>
+    /// <summary>The time zone of the signed-in company, cached for every user of the company. UTC while the API cannot answer.</summary>
     public async Task<TimeZoneInfo> GetZoneAsync(CancellationToken cancellationToken)
     {
-        if (cache.TryGetValue(CacheKey, out TimeZoneInfo? zone) && zone is not null)
+        var cacheKey = await CacheKeyAsync();
+        if (cache.TryGetValue(cacheKey, out TimeZoneInfo? zone) && zone is not null)
         {
             return zone;
         }
@@ -31,12 +38,15 @@ public sealed class CompanyTime(Func<CancellationToken, Task<string>> readTimeZo
         {
             return TimeZoneInfo.Utc;
         }
-        cache.Set(CacheKey, zone, CacheFor);
+        cache.Set(cacheKey, zone, CacheFor);
         return zone;
     }
 
-    /// <summary>Forgets the cached time zone, after the company screen saved a new one.</summary>
-    public void Reset() => cache.Remove(CacheKey);
+    /// <summary>Forgets the cached time zone of the signed-in company, after the company screen saved a new one.</summary>
+    public async Task ResetAsync() => cache.Remove(await CacheKeyAsync());
+
+    private async Task<string> CacheKeyAsync() =>
+        CacheKeyPrefix + ((readCompany is null ? null : await readCompany())?.ToString(CultureInfo.InvariantCulture) ?? "-");
 
     /// <summary>
     /// The time in the zone, in the user language's fixed date and time patterns (<see cref="DisplayCulture"/>):
@@ -68,5 +78,6 @@ public sealed class CompanyTime(Func<CancellationToken, Task<string>> readTimeZo
     public static CompanyTime Create(IServiceProvider services) =>
         new(async cancellationToken => (await services.GetRequiredService<LocalizationApiClient>()
                 .GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, cancellationToken)).TimeZone,
-            services.GetRequiredService<IMemoryCache>());
+            services.GetRequiredService<IMemoryCache>(),
+            () => services.GetRequiredService<AccessTokenProvider>().GetCompanyIdAsync());
 }

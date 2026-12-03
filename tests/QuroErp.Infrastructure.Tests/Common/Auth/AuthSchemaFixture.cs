@@ -36,6 +36,10 @@ public sealed class AuthSchemaFixture : IDisposable
             })
             .Build();
         Services = new ServiceCollection().AddInfrastructure(configuration).BuildServiceProvider();
+
+        // Like an installation after its company setup: the first company owns the seed rows (TASK-CORE-091). A test that needs
+        // a database without a company removes the companies in its own transaction (TestDatabase.RemoveCompaniesSql)
+        _ = Company.CompanyId;
     }
 
     public string Schema { get; } = "";

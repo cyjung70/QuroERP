@@ -3,11 +3,13 @@ using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Mm.Lots;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.Lots;
 
 /// <summary>Lot search and FIFO stock suggestions of the stock document screens (MM-BR-362, MM-BR-716).</summary>
-public sealed class LotService(ILotRepository lots, IUnitOfWorkFactory unitOfWork, IBusinessClock clock)
+public sealed class LotService(ILotRepository lots, IUnitOfWorkFactory unitOfWork, IBusinessClock clock,
+    ICompanyContext companyContext)
 {
     /// <summary>A required condition is missing. Arg: its name.</summary>
     public const string RequiredCode = "Common-E-005";
@@ -52,7 +54,7 @@ public sealed class LotService(ILotRepository lots, IUnitOfWorkFactory unitOfWor
         long itemId, long warehouseId, DateOnly date, bool withoutPallets, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await lots.FindBalancesAsync(itemId, warehouseId, date, withoutPallets, uow.Transaction, cancellationToken);
+        var rows = await lots.FindBalancesAsync(itemId, warehouseId, date, withoutPallets, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows;
     }

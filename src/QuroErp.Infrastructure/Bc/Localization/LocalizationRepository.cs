@@ -14,6 +14,11 @@ internal sealed class LocalizationRepository : ILocalizationRepository
         LIMIT 1
         """;
 
+    // The business clock of a company (TASK-CORE-091); a request without a company yet uses the first one
+    private const string SelectTimeZone = """
+        SELECT time_zone FROM bc_company WHERE id = coalesce(@CompanyId, (SELECT min(id) FROM bc_company))
+        """;
+
     private const string SelectLanguages = """
         SELECT lang_code, sort_order, use_yn FROM sys_language ORDER BY sort_order, lang_code
         """;
@@ -33,6 +38,10 @@ internal sealed class LocalizationRepository : ILocalizationRepository
     public Task<CompanyLocalizationRow?> FindCompanyAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.QuerySingleOrDefaultAsync<CompanyLocalizationRow>(
             new CommandDefinition(SelectCompany, transaction: transaction, cancellationToken: cancellationToken));
+
+    public Task<string?> FindTimeZoneAsync(long? companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.QuerySingleOrDefaultAsync<string?>(
+            new CommandDefinition(SelectTimeZone, new { CompanyId = companyId }, transaction, cancellationToken: cancellationToken));
 
     public async Task<IReadOnlyList<LanguageRow>> FindLanguagesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
         (await transaction.Connection!.QueryAsync<LanguageRow>(

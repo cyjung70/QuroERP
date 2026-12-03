@@ -24,6 +24,8 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
     public async Task Update_ChecksUpdatedAt_AndStoresTheValues()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var companies = db.Get<ICompanyRepository>();
         await AddCompanyAsync(uow.Transaction);
 
@@ -44,6 +46,8 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
     public async Task Find_ReturnsTheFourAuditColumns_UpdateChangesOnlyTheUpdatedPair()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var companies = db.Get<ICompanyRepository>();
         await AddCompanyAsync(uow.Transaction);
         var loaded = (await companies.FindAsync(true, uow.Transaction, None))!;
@@ -60,6 +64,8 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
     public async Task DeleteLogo_ClearsImageAndType()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var companies = db.Get<ICompanyRepository>();
         (await companies.DeleteLogoAsync("kim", uow.Transaction, None)).Should().BeFalse();
         await AddCompanyAsync(uow.Transaction);

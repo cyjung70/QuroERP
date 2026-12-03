@@ -21,6 +21,7 @@ using QuroErp.Domain.Mm.Warehouses;
 using QuroErp.Domain.Sd.Customers;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Domain.Sd.Shipments;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Sd.Shipments;
 
@@ -42,7 +43,8 @@ public sealed class ShipmentService(
     DocumentNumberService numbers,
     ICodeValidator codes,
     IBusinessClock clock,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The shipment does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -250,7 +252,7 @@ public sealed class ShipmentService(
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var shipNo = await numbers.NextAsync(DocumentNumberFormat.Shipment, save.Header.ShipDt, user, transaction, cancellationToken);
         var (id, lineIds) = await shipments.InsertAsync(
-            shipNo, businessPlaceId, save.Header, ShipmentStatus.Open, save.Added, user, transaction, cancellationToken);
+            shipNo, businessPlaceId, save.Header, ShipmentStatus.Open, save.Added, user, companyContext.CompanyId, transaction, cancellationToken);
         await ApplyAsync(id, shipNo, stored: null, businessPlaceId, save, lineIds, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
@@ -277,7 +279,7 @@ public sealed class ShipmentService(
         var save = await PrepareAsync(request, row, lines, user, transaction, cancellationToken);
         ShipmentRules.EnsureNotBilled(row.BillingFlow, row.ShipNo, save.Deleted);
         var lineIds = await shipments.UpdateAsync(
-                id, save.Header, [.. save.Deleted.Select(l => l.Id)], save.Added, row.UpdatedAt, user, transaction, cancellationToken)
+                id, save.Header, [.. save.Deleted.Select(l => l.Id)], save.Added, row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new ConcurrencyException();
         await ApplyAsync(id, row.ShipNo, row, businessPlaceId: null, save, lineIds, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
@@ -752,7 +754,7 @@ public sealed class ShipmentService(
                 a.SupplyAmt, a.TaxAmt, lineIds[l.Seq]);
         }).ToList();
         await shipments.UpdateInvoiceAsync(
-            invoiceId.Value, invoiceHeader, added, amounts, totals, user, transaction, cancellationToken);
+            invoiceId.Value, invoiceHeader, added, amounts, totals, user, companyContext.CompanyId, transaction, cancellationToken);
         return invoiceId.Value;
     }
 

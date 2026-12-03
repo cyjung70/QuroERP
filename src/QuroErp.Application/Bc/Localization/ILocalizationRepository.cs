@@ -23,6 +23,10 @@ public interface ILocalizationRepository
     /// <returns>The company with the lowest id (BC-BR-301), or null when there is no company yet.</returns>
     Task<CompanyLocalizationRow?> FindCompanyAsync(IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>bc_company.time_zone of the company; the first company when companyId is null (TASK-CORE-091).</summary>
+    /// <returns>Null when there is no such company.</returns>
+    Task<string?> FindTimeZoneAsync(long? companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>All languages in sort_order.</summary>
     Task<IReadOnlyList<LanguageRow>> FindLanguagesAsync(IDbTransaction transaction, CancellationToken cancellationToken);
 

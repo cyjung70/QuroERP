@@ -40,11 +40,11 @@ public class AssemblyServiceTests(AuthSchemaFixture db)
 
     private AssemblyService Service => new(
         db.Get<IAssemblyRepository>(), db.Get<IInventoryRepository>(), db.Get<ISetComponentRepository>(), db.Get<ILocalizationRepository>(),
-        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>());
+        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     [DatabaseFact, Trait("Id", "SD-UC-055-T01"), Trait("Id", "SD-UT-514"), Trait("Id", "SD-UT-515"), Trait("Rule", "SD-BR-514"),
      Trait("Rule", "SD-BR-515")]

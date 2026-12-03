@@ -18,6 +18,7 @@ using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Lots;
 using QuroErp.Domain.Mm.PurchaseOrders;
 using QuroErp.Domain.Mm.Warehouses;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.GoodsReceipts;
 
@@ -39,7 +40,8 @@ public sealed class GoodsReceiptService(
     InventoryService inventory,
     DocumentNumberService numbers,
     IBusinessClock clock,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The goods receipt does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -121,7 +123,7 @@ public sealed class GoodsReceiptService(
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var grNo = await numbers.NextAsync(DocumentNumberFormat.GoodsReceipt, request.GrDt, user, transaction, cancellationToken);
-        var id = await receipts.InsertAsync(grNo, businessPlaceId, save.Write, user, transaction, cancellationToken);
+        var id = await receipts.InsertAsync(grNo, businessPlaceId, save.Write, user, companyContext.CompanyId, transaction, cancellationToken);
         await ApplyAsync(id, grNo, save, edit: false, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
@@ -154,7 +156,7 @@ public sealed class GoodsReceiptService(
         // MM-BR-601: an edit closes the Pallets of its deleted lines on the receipt's own date
         await ReleaseDeletedLinesAsync(row.GrNo, save, row.GrDt, transaction, user, cancellationToken);
         if (!await receipts.UpdateAsync(
-                id, save.Write, [.. save.Deleted.Select(l => l.Id)], row.UpdatedAt, user, transaction, cancellationToken))
+                id, save.Write, [.. save.Deleted.Select(l => l.Id)], row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }

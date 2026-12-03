@@ -19,6 +19,9 @@ internal sealed class FakeLocalizationRepository : ILocalizationRepository
     public Task<CompanyLocalizationRow?> FindCompanyAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(Company);
 
+    public Task<string?> FindTimeZoneAsync(long? companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        Task.FromResult(Company?.TimeZone);
+
     public Task<IReadOnlyList<LanguageRow>> FindLanguagesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LanguageRow>>(Languages);
 

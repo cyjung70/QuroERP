@@ -137,7 +137,7 @@ public interface IShipmentRepository
     /// <returns>The new id and the new line ids by seq.</returns>
     Task<(long Id, IReadOnlyDictionary<int, long> LineIds)> InsertAsync(
         string shipNo, long businessPlaceId, ShipmentHeader header, string status, IReadOnlyList<ShipmentLine> lines, string user,
-        IDbTransaction transaction, CancellationToken cancellationToken);
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// Writes the header fields a save can change, deletes these lines (with the SHIP_AND_BILL invoice lines that bill them,
@@ -146,7 +146,7 @@ public interface IShipmentRepository
     /// <returns>The new line ids by seq, or null when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
     Task<IReadOnlyDictionary<int, long>?> UpdateAsync(
         long id, ShipmentHeader header, IReadOnlyCollection<long> deletedLineIds, IReadOnlyList<ShipmentLine> added, DateTimeOffset updatedAt,
-        string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Sets the Location and lot the lines issued, by seq (MM-BR-355, MM-BR-713).</summary>
     Task SetLineKeysAsync(
@@ -222,8 +222,8 @@ public interface IShipmentRepository
     /// </summary>
     Task UpdateInvoiceAsync(
         long salesInvoiceId, ShipmentInvoiceHeader header, IReadOnlyList<ShipmentInvoiceLineWrite> added,
-        IReadOnlyList<ShipmentInvoiceLineAmounts> amounts, ShipmentInvoiceTotals totals, string user, IDbTransaction transaction,
-        CancellationToken cancellationToken);
+        IReadOnlyList<ShipmentInvoiceLineAmounts> amounts, ShipmentInvoiceTotals totals, string user, long companyId,
+        IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// Voids the SHIP_AND_BILL invoice: line qty and amounts 0, header VO with total and balance 0 (SD-BR-113, SD-BR-169).

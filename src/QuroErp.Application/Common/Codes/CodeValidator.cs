@@ -1,10 +1,12 @@
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Domain.Common;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Common.Codes;
 
 /// <summary>Runs before the save transaction (quro-api step 3.1), so it uses its own unit of work.</summary>
-public sealed class CodeValidator(ICodeRepository codes, IUnitOfWorkFactory unitOfWork) : ICodeValidator
+public sealed class CodeValidator(ICodeRepository codes, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext) : ICodeValidator
 {
     public async Task EnsureValidAsync(string majorCode, string? value, CancellationToken cancellationToken)
     {
@@ -14,7 +16,7 @@ public sealed class CodeValidator(ICodeRepository codes, IUnitOfWorkFactory unit
         }
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var exists = await codes.ExistsActiveAsync(majorCode, value, uow.Transaction, cancellationToken);
+        var exists = await codes.ExistsActiveAsync(majorCode, value, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         if (!exists)
         {

@@ -17,6 +17,8 @@ public class LocalizationRepositoryTests(AuthSchemaFixture db)
     public async Task Seeds_LanguagesCurrenciesAndUsDecimalSettings()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var repository = db.Get<ILocalizationRepository>();
 
         var languages = await repository.FindLanguagesAsync(uow.Transaction, CancellationToken.None);
@@ -38,6 +40,8 @@ public class LocalizationRepositoryTests(AuthSchemaFixture db)
     public async Task FindCompanyAsync_ReturnsLowestIdCountryValues_AndCurrencyNamesFallBack()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var repository = db.Get<ILocalizationRepository>();
         await uow.Transaction.Connection!.ExecuteAsync(
             """
@@ -64,6 +68,8 @@ public class LocalizationRepositoryTests(AuthSchemaFixture db)
         string countryCode, string baseCurrencyCode, string defaultLangCode, string taxCalcMode, string sqlState)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
 
         var act = () => uow.Transaction.Connection!.ExecuteAsync(
             """

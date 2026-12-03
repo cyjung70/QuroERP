@@ -494,10 +494,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         };
 
         public Task<IReadOnlyList<CodeMinorRow>?> FindActiveMinorsAsync(
-            string majorCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            string majorCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CodeMinorRow>?>(majorCode == "VALID_FLAG" ? ValidFlag : null);
 
-        public Task<bool> ExistsActiveAsync(string majorCode, string minorCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> ExistsActiveAsync(string majorCode, string minorCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(majorCode == "VALID_FLAG"
                 ? ValidFlag.Any(m => m.MinorCode == minorCode)
                 : ItemCodes.TryGetValue(majorCode, out var minors) && minors.Contains(minorCode));
@@ -676,6 +676,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public Task<CompanyLocalizationRow?> FindCompanyAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Company);
 
+        public Task<string?> FindTimeZoneAsync(long? companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(Company?.TimeZone);
+
         public Task<IReadOnlyList<LanguageRow>> FindLanguagesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<LanguageRow>>(Languages);
 
@@ -753,12 +756,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         public InventorySettingRow Row { get; private set; } = new("DENY", "DENY", false, new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.Zero), "system");
 
-        public Task<InventorySettingRow?> GetAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<InventorySettingRow?> GetAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<InventorySettingRow?>(Row);
 
         public Task<InventorySettingRow?> UpdateAsync(
             string negativeStockMode, string overReceiptMode, bool allowCostAdjustmentEdit, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken)
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (expectedUpdatedAt != Row.UpdatedAt)
             {

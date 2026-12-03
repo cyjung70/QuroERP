@@ -107,8 +107,8 @@ public class CodeMinorRepositoryTests(AuthSchemaFixture db)
         await minors.UpdateAsync(term.Id, new(new Dictionary<string, string?> { ["en"] = "x" }, term.SortOrder, false, null, null), term.UpdatedAt,
             "kim", uow.Transaction, None);
 
-        (await codes.FindActiveMinorsAsync("TERMS", uow.Transaction, None))!.Should().NotContain(m => m.MinorCode == term.MinorCode);
-        (await codes.ExistsActiveAsync("TERMS", term.MinorCode, uow.Transaction, None)).Should().BeFalse();
+        (await codes.FindActiveMinorsAsync("TERMS", db.Company.CompanyId, uow.Transaction, None))!.Should().NotContain(m => m.MinorCode == term.MinorCode);
+        (await codes.ExistsActiveAsync("TERMS", term.MinorCode, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-008-T02")]

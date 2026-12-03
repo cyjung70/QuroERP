@@ -333,7 +333,7 @@
     {
         var saved = await WithFieldLabelsAsync(() => CompanyApi.UpdateAsync(company.ToRequest(), CancellationToken.None));
         // Times on the next screens follow the saved time zone
-        CompanyTime.Reset();
+        await CompanyTime.ResetAsync();
         return CompanyModel.From(saved);
     }
 

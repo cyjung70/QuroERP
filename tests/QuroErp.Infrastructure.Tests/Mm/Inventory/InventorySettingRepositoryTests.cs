@@ -21,7 +21,7 @@ public class InventorySettingRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var connection = uow.Transaction.Connection!;
 
-        var row = await db.Get<IInventorySettingRepository>().GetAsync(uow.Transaction, CancellationToken.None);
+        var row = await db.Get<IInventorySettingRepository>().GetAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
         var count = await connection.ExecuteScalarAsync<int>("SELECT count(*) FROM mm_inventory_setting", transaction: uow.Transaction);
         var columns = await connection.QueryAsync<string>(
             """
@@ -45,10 +45,10 @@ public class InventorySettingRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var settings = db.Get<IInventorySettingRepository>();
-        var current = await settings.GetAsync(uow.Transaction, CancellationToken.None);
+        var current = await settings.GetAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
-        var updated = await settings.UpdateAsync("ALLOW_IN_MONTH", "WARN", true, current!.UpdatedAt, "kim", uow.Transaction, CancellationToken.None);
-        var reread = await settings.GetAsync(uow.Transaction, CancellationToken.None);
+        var updated = await settings.UpdateAsync("ALLOW_IN_MONTH", "WARN", true, current!.UpdatedAt, "kim", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var reread = await settings.GetAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         updated.Should().NotBeNull();
         updated!.NegativeStockMode.Should().Be("ALLOW_IN_MONTH");
@@ -64,10 +64,10 @@ public class InventorySettingRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var settings = db.Get<IInventorySettingRepository>();
-        var current = await settings.GetAsync(uow.Transaction, CancellationToken.None);
+        var current = await settings.GetAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
-        var updated = await settings.UpdateAsync("ALLOW_IN_MONTH", "WARN", true, current!.UpdatedAt.AddSeconds(-1), "kim", uow.Transaction, CancellationToken.None);
-        var reread = await settings.GetAsync(uow.Transaction, CancellationToken.None);
+        var updated = await settings.UpdateAsync("ALLOW_IN_MONTH", "WARN", true, current!.UpdatedAt.AddSeconds(-1), "kim", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var reread = await settings.GetAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         updated.Should().BeNull();
         reread.Should().Be(current);

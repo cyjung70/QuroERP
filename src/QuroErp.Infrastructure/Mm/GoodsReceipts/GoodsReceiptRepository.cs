@@ -5,6 +5,7 @@ using QuroErp.Contracts.Mm.GoodsReceipts;
 using QuroErp.Domain.Mm.GoodsReceipts;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.PurchaseOrders;
+using QuroErp.Infrastructure.Common.Persistence;
 using QuroErp.Infrastructure.Mm.Inventory;
 
 namespace QuroErp.Infrastructure.Mm.GoodsReceipts;
@@ -284,18 +285,19 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
             cancellationToken: cancellationToken));
 
     public async Task<long> InsertAsync(
-        string grNo, long businessPlaceId, GoodsReceiptWrite receipt, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        string grNo, long businessPlaceId, GoodsReceiptWrite receipt, string user, long companyId, IDbTransaction transaction,
+        CancellationToken cancellationToken)
     {
         var id = await transaction.Connection!.ExecuteScalarAsync<long>(new CommandDefinition(
             InsertHeader, HeaderParameters(receipt, user, new { GrNo = grNo, BusinessPlaceId = businessPlaceId }), transaction,
             cancellationToken: cancellationToken));
-        await InsertLinesAsync(id, receipt.Lines, user, transaction, cancellationToken);
+        await InsertLinesAsync(id, receipt.Lines, user, companyId, transaction, cancellationToken);
         return id;
     }
 
     public async Task<bool> UpdateAsync(
         long id, GoodsReceiptWrite receipt, IReadOnlyCollection<long> deletedLineIds, DateTimeOffset updatedAt, string user,
-        IDbTransaction transaction, CancellationToken cancellationToken)
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var connection = transaction.Connection!;
         if (await connection.ExecuteAsync(new CommandDefinition(
@@ -310,7 +312,7 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
             UpdateLineAmounts,
             receipt.Lines.Where(l => l.Id is not null).Select(l => new { Id = id, LineId = l.Id, l.SupplyAmt, l.TaxAmt }).ToList(),
             transaction, cancellationToken: cancellationToken));
-        await InsertLinesAsync(id, receipt.Lines.Where(l => l.Id is null), user, transaction, cancellationToken);
+        await InsertLinesAsync(id, receipt.Lines.Where(l => l.Id is null), user, companyId, transaction, cancellationToken);
         return true;
     }
 
@@ -362,12 +364,14 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
             SelectPdaPo, new { PoNo = poNo, ItemId = itemId }, transaction, cancellationToken: cancellationToken));
 
     private static async Task InsertLinesAsync(
-        long id, IEnumerable<GoodsReceiptLine> lines, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, IEnumerable<GoodsReceiptLine> lines, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
+        // The '*' Location and Lot of the line's warehouse and item are the company's (StockKeys, TASK-CORE-091)
         foreach (var l in lines)
         {
-            await transaction.Connection!.ExecuteAsync(new CommandDefinition(
+            await transaction.Connection!.ExecuteAsync(CompanySql.Command(
                 InsertLine,
+                companyId,
                 new
                 {
                     Id = id,
@@ -387,7 +391,7 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
                     l.PalletQty,
                     User = user,
                 },
-                transaction, cancellationToken: cancellationToken));
+                transaction, cancellationToken));
         }
     }
 

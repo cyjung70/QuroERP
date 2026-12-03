@@ -79,4 +79,49 @@ public class BusinessClockTests
     {
         new BusinessClock(new FakeTimeProvider(Utc0300), () => null).TimeZone.Id.Should().Be("America/New_York");
     }
+
+    [Fact, Trait("Id", "CORE-091-UT-01"), Trait("Rule", "BC-BR-318")]
+    public void EachCompany_HasItsOwnZoneAndDate_AndResetForgetsOnlyItsZone()
+    {
+        var reads = new List<long?>();
+        var zones = new CompanyTimeZones(id =>
+        {
+            reads.Add(id);
+            return id == 2 ? "America/New_York" : "Asia/Seoul";
+        });
+        var time = new FakeTimeProvider(Utc0300);
+        var seoul = new BusinessClock(time, zones, new FixedCompanyContext(1));
+        var newYork = new BusinessClock(time, zones, new FixedCompanyContext(2));
+
+        seoul.Today().Should().Be(new DateOnly(2026, 1, 1));
+        newYork.Today().Should().Be(new DateOnly(2025, 12, 31));
+        seoul.Today();
+        reads.Should().Equal(1, 2);
+
+        newYork.Reset();
+        seoul.Today();
+        newYork.Today();
+        reads.Should().Equal(1, 2, 2);
+    }
+
+    [Fact, Trait("Id", "CORE-091-UT-02"), Trait("Rule", "BC-BR-318")]
+    public void SignInRequest_WithoutACompany_ReadsTheFirstCompanysZone()
+    {
+        long? asked = -1;
+        var zones = new CompanyTimeZones(id =>
+        {
+            asked = id;
+            return "Asia/Seoul";
+        });
+
+        new BusinessClock(new FakeTimeProvider(Utc0300), zones, new NoCompanyYet()).TimeZone.Id.Should().Be("Asia/Seoul");
+        asked.Should().BeNull();
+    }
+
+    private sealed class NoCompanyYet : QuroErp.Application.Common.Auth.ICompanyContext
+    {
+        public long CompanyId => throw new InvalidOperationException("The request has no company claim.");
+
+        public long? CompanyIdOrNull => null;
+    }
 }

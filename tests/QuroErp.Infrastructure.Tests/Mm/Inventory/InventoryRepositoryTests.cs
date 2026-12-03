@@ -133,7 +133,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         }
 
         var (opening, balances) = await db.Get<IInventoryRepository>().GetDailyBalancesAsync(
-            itemId, warehouseId, new DateOnly(2026, 9, 30), new DateOnly(2026, 10, 10), tx, CancellationToken.None);
+            itemId, warehouseId, new DateOnly(2026, 9, 30), new DateOnly(2026, 10, 10), db.Company.CompanyId, tx, CancellationToken.None);
 
         // 9/15 is in the closed month and is already in the 202609 closing balance
         opening.Should().Be(3);
@@ -151,7 +151,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         var itemId = await InsertItemAsync(tx, onHand: 0, cost: 0);
 
         var (opening, balances) = await db.Get<IInventoryRepository>().GetDailyBalancesAsync(
-            itemId, await DefaultWarehouseAsync(tx), null, new DateOnly(2026, 10, 10), tx, CancellationToken.None);
+            itemId, await DefaultWarehouseAsync(tx), null, new DateOnly(2026, 10, 10), db.Company.CompanyId, tx, CancellationToken.None);
 
         opening.Should().Be(0);
         balances.Should().BeEmpty();
@@ -283,7 +283,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         db.Get<IInventoryRepository>(),
         db.Get<IInventorySettingRepository>(),
         db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     private static Task<long> DefaultWarehouseAsync(IDbTransaction tx) =>
         tx.Connection!.QuerySingleAsync<long>("SELECT id FROM bc_warehouse WHERE is_default", transaction: tx);

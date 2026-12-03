@@ -89,13 +89,13 @@ public interface ISalesInvoiceRepository
     /// <returns>The new id and the new line ids by seq.</returns>
     Task<(long Id, IReadOnlyDictionary<int, long> LineIds)> InsertAsync(
         string dnNo, long businessPlaceId, SalesInvoiceHeader header, IReadOnlyList<SalesInvoiceLineWrite> lines, string user,
-        IDbTransaction transaction, CancellationToken cancellationToken);
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Writes the header fields, deletes these lines and adds the new ones.</summary>
     /// <returns>The new line ids by seq, or null when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
     Task<IReadOnlyDictionary<int, long>?> UpdateAsync(
         long id, SalesInvoiceHeader header, IReadOnlyCollection<long> deletedLineIds, IReadOnlyList<SalesInvoiceLineWrite> added,
-        DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Writes every line's amounts by seq and the totals with balance = total and status OP (SD-BR-109).</summary>
     Task UpdateAmountsAsync(
@@ -154,8 +154,8 @@ public interface ISalesInvoiceRepository
     /// <summary>Inserts a Credit Memo (type CM, status OP, balance = total, restock false) and its lines.</summary>
     /// <returns>The new id.</returns>
     Task<long> InsertCreditMemoAsync(
-        string cmNo, CreditMemoHeader header, IReadOnlyList<CreditMemoLineWrite> lines, string user, IDbTransaction transaction,
-        CancellationToken cancellationToken);
+        string cmNo, CreditMemoHeader header, IReadOnlyList<CreditMemoLineWrite> lines, string user, long companyId,
+        IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Deletes a Credit Memo and its lines.</summary>
     Task DeleteCreditMemoAsync(long creditMemoId, IDbTransaction transaction, CancellationToken cancellationToken);

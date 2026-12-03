@@ -49,9 +49,29 @@ public class CompanyTimeTests : BunitContext
         await time.GetZoneAsync(CancellationToken.None);
         reads.Should().Be(1);
 
-        time.Reset();
+        await time.ResetAsync();
         await time.GetZoneAsync(CancellationToken.None);
         reads.Should().Be(2);
+    }
+
+    [Fact, Trait("Id", "CORE-091-WT-01"), Trait("Rule", "BC-BR-318")]
+    public async Task GetZone_KeepsEachCompanysZone_AndResetForgetsOnlyTheSignedInCompanys()
+    {
+        var zones = new Dictionary<long, string> { [1] = "Asia/Seoul", [2] = "America/New_York" };
+        var reads = 0;
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        CompanyTime For(long company) =>
+            new(_ => { reads++; return Task.FromResult(zones[company]); }, cache, () => Task.FromResult<long?>(company));
+
+        (await For(1).GetZoneAsync(CancellationToken.None)).Id.Should().Be("Asia/Seoul");
+        (await For(2).GetZoneAsync(CancellationToken.None)).Id.Should().Be("America/New_York");
+        (await For(1).GetZoneAsync(CancellationToken.None)).Id.Should().Be("Asia/Seoul", "the other company's zone is cached apart");
+        reads.Should().Be(2);
+
+        await For(2).ResetAsync();
+        await For(1).GetZoneAsync(CancellationToken.None);
+        await For(2).GetZoneAsync(CancellationToken.None);
+        reads.Should().Be(3);
     }
 
     [Fact, Trait("Id", "CORE-024-WT-06"), Trait("Rule", "BC-BR-318")]

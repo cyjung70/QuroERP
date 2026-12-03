@@ -24,6 +24,7 @@ using QuroErp.Domain.Sd.Customers;
 using QuroErp.Domain.Sd.SalesInvoices;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Domain.Sd.Shipments;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Sd.SalesInvoices;
 
@@ -48,7 +49,8 @@ public sealed class SalesInvoiceService(
     DocumentNumberService numbers,
     ICodeValidator codes,
     IBusinessClock clock,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The invoice or Credit Memo does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -101,7 +103,7 @@ public sealed class SalesInvoiceService(
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var dnNo = await numbers.NextAsync(DocumentNumberFormat.SalesInvoice, save.Header.DnDt, user, transaction, cancellationToken);
-        var (id, _) = await invoices.InsertAsync(dnNo, businessPlaceId, save.Header, save.AddedWrites, user, transaction, cancellationToken);
+        var (id, _) = await invoices.InsertAsync(dnNo, businessPlaceId, save.Header, save.AddedWrites, user, companyContext.CompanyId, transaction, cancellationToken);
         await ApplyAsync(id, dnNo, save, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
@@ -128,7 +130,7 @@ public sealed class SalesInvoiceService(
         var save = await PrepareAsync(request, row, lines, user, transaction, cancellationToken);
         SalesInvoiceRules.EnsureDeletable(row.DnNo, row.BillingFlow, save.Deleted);
         _ = await invoices.UpdateAsync(
-                id, save.Header, [.. save.Deleted.Select(l => l.Id)], save.AddedWrites, row.UpdatedAt, user, transaction, cancellationToken)
+                id, save.Header, [.. save.Deleted.Select(l => l.Id)], save.AddedWrites, row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new ConcurrencyException();
         await ApplyAsync(id, row.DnNo, save, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
@@ -214,7 +216,7 @@ public sealed class SalesInvoiceService(
             new CreditMemoHeader(
                 row.CustomerId, request.CancelDt, row.CurrencyCode, row.ExchangeRate, row.WarehouseId, row.BusinessPlaceId, reasons,
                 -totals.SupplyAmt, -totals.TaxAmt, -totals.TotDnAmt, -totals.TotBaseAmt, row.DnNo),
-            cmLines, user, transaction, cancellationToken);
+            cmLines, user, companyContext.CompanyId, transaction, cancellationToken);
 
         // The stock goes back the way it came, under the Credit Memo number (SD-BR-145, MM-BR-357): from the consignment warehouse's
         // Location '*' and the line's lot to the line's Location; a Kit's components back to Location '*' with their lots

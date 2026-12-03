@@ -25,9 +25,21 @@ public class CodeServiceTests
         new(2, "ko", "사용 안 함"), new(2, "en", "Not Used"),
     ]);
 
-    private CodeService Service => new(_codes, new TranslationService(_translations, new FakeLocalizationRepository()), _unitOfWork);
+    private readonly FixedCompanyContext _company = new(7);
 
-    private CodeValidator Validator => new(_codes, _unitOfWork);
+    private CodeService Service =>
+        new(_codes, new TranslationService(_translations, new FakeLocalizationRepository()), _unitOfWork, _company);
+
+    private CodeValidator Validator => new(_codes, _unitOfWork, _company);
+
+    [Fact, Trait("Id", "CORE-091-UT-03")]
+    public async Task CodeListAndCodeCheck_ReadTheSignedInCompanysCodes()
+    {
+        await Service.GetCodesAsync("VALID_FLAG", "en", CancellationToken.None);
+        await Validator.EnsureValidAsync("VALID_FLAG", "Y", CancellationToken.None);
+
+        _codes.Companies.Should().Equal(7, 7);
+    }
 
     [Fact, Trait("Id", "CORE-005-T01")]
     public async Task EnsureValidAsync_ActiveCode_Passes()
@@ -91,16 +103,20 @@ public class CodeServiceTests
     {
         public int Queries { get; private set; }
 
+        public List<long> Companies { get; } = [];
+
         public Task<IReadOnlyList<CodeMinorRow>?> FindActiveMinorsAsync(
-            string majorCode, IDbTransaction transaction, CancellationToken cancellationToken)
+            string majorCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Queries++;
+            Companies.Add(companyId);
             return Task.FromResult<IReadOnlyList<CodeMinorRow>?>(majors.GetValueOrDefault(majorCode));
         }
 
-        public Task<bool> ExistsActiveAsync(string majorCode, string minorCode, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<bool> ExistsActiveAsync(string majorCode, string minorCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Queries++;
+            Companies.Add(companyId);
             return Task.FromResult(majors.TryGetValue(majorCode, out var minors) && minors.Any(m => m.MinorCode == minorCode));
         }
     }

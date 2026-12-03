@@ -1,7 +1,9 @@
 using System.Data;
 using System.Globalization;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.DocumentNumbers;
+using QuroErp.Application.Common.Persistence;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Lots;
@@ -29,7 +31,9 @@ public sealed class InventoryService(
     IInventoryRepository inventory,
     IInventorySettingRepository settings,
     ISetComponentRepository sets,
-    DocumentNumberService numbers)
+    DocumentNumberService numbers,
+    ICompanyReferenceRepository references,
+    ICompanyContext company)
 {
     /// <summary>
     /// Posts original movements. Service items are skipped and set items are expanded into their components, which use
@@ -52,7 +56,8 @@ public sealed class InventoryService(
     public async Task<IReadOnlyList<GoodsMovement>> PostAsync(
         IReadOnlyList<StockMovementRequest> requests, string user, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var closeYearMonth = await inventory.GetCloseYearMonthAsync(transaction, cancellationToken);
+        var companyId = company.CompanyId;
+        var closeYearMonth = await inventory.GetCloseYearMonthAsync(companyId, transaction, cancellationToken);
         requests = [.. requests.Select(r => MovementType.IsAmountOnly(r.MovType)
             ? r with { DocumentDt = InventoryClosing.OpenDateFor(closeYearMonth, r.DocumentDt) }
             : r)];
@@ -69,12 +74,12 @@ public sealed class InventoryService(
         // documents cannot lock the same rows in a different order. Saving a Kit's components locks the Kit row too. Only a Kit
         // expands; a Set moves its own stock (MM-BR-007, SD-BR-513)
         var requestIds = requests.Select(r => r.ItemId).Distinct().ToList();
-        var read = await sets.GetComponentsAsync(requestIds, transaction, cancellationToken);
-        var items = await LockItemsAsync(requestIds.Concat(read.Select(c => c.ComponentItemId)), transaction, cancellationToken);
+        var read = await sets.GetComponentsAsync(requestIds, companyId, transaction, cancellationToken);
+        var items = await LockItemsAsync(requestIds.Concat(read.Select(c => c.ComponentItemId)), companyId, transaction, cancellationToken);
         var setIds = requestIds.Where(id => items[id].IsKit).ToList();
         var components = setIds.Count == 0
             ? []
-            : await sets.GetComponentsAsync(setIds, transaction, cancellationToken);
+            : await sets.GetComponentsAsync(setIds, companyId, transaction, cancellationToken);
         if (!SameComponents(read.Where(c => setIds.Contains(c.SetItemId)), components))
         {
             throw new ConcurrencyException();
@@ -112,7 +117,7 @@ public sealed class InventoryService(
         }
 
         var stockLines = lines.Where(l => items[l.ItemId].IsStockManaged).ToList();
-        return await ApplyAsync(stockLines, items, closeYearMonth, user, transaction, cancellationToken);
+        return await ApplyAsync(stockLines, items, closeYearMonth, user, companyId, transaction, cancellationToken);
     }
 
     /// <summary>
@@ -152,9 +157,10 @@ public sealed class InventoryService(
         {
             return [];
         }
-        var closeYearMonth = await inventory.GetCloseYearMonthAsync(transaction, cancellationToken);
+        var companyId = company.CompanyId;
+        var closeYearMonth = await inventory.GetCloseYearMonthAsync(companyId, transaction, cancellationToken);
 
-        var saved = (await inventory.LockMovementsAsync(movementIds, transaction, cancellationToken)).ToDictionary(s => s.Movement.Id);
+        var saved = (await inventory.LockMovementsAsync(movementIds, companyId, transaction, cancellationToken)).ToDictionary(s => s.Movement.Id);
         var reversedNow = new HashSet<long>();
         var reversals = new List<GoodsMovement>();
         foreach (var id in movementIds)
@@ -182,29 +188,31 @@ public sealed class InventoryService(
         // Set rows are locked with the components, in the same id order as posting, for the set code in errors
         var items = await LockItemsAsync(
             reversals.Select(r => r.ItemId).Concat(reversals.Where(r => r.SetItemId is not null).Select(r => r.SetItemId!.Value)),
-            transaction, cancellationToken);
+            companyId, transaction, cancellationToken);
         var lines = reversals.Select(r => new Line(
             r.ItemId, r.WarehouseId, r.DocumentDt, r.MovType, r.SetItemId is { } setId ? items[setId].ItemCd : "", r.Qty,
             r.LocationId, r.LotId, null, true, MovementType.IsAmountOnly(r.MovType), _ => r, PalletId: r.PalletId)).ToList();
-        return await ApplyAsync(lines, items, closeYearMonth, user, transaction, cancellationToken);
+        return await ApplyAsync(lines, items, closeYearMonth, user, companyId, transaction, cancellationToken);
     }
 
     // MM-BR-603: ① lock on-hand ② on-hand check ③ point-in-time and month-end check ④ update on-hand, item and ledger
     private async Task<IReadOnlyList<GoodsMovement>> ApplyAsync(
         IReadOnlyList<Line> lines, Dictionary<long, ItemStock> items, string? closeYearMonth, string user,
-        IDbTransaction transaction, CancellationToken cancellationToken)
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var mode = StockPolicy.ModeOrDefault((await settings.GetAsync(transaction, cancellationToken))?.NegativeStockMode);
+        var mode = StockPolicy.ModeOrDefault((await settings.GetAsync(companyId, transaction, cancellationToken))?.NegativeStockMode);
+        await EnsureSameCompanyAsync(lines, companyId, transaction, cancellationToken);
 
         // Lock in a fixed order so two documents touching the same rows cannot deadlock. The ('*', '*') row of each item +
         // warehouse comes first: saves of the same item + warehouse wait there, before any other row of it
         var onHand = new Dictionary<(long ItemId, long WarehouseId), OnHandRow>();
         foreach (var key in lines.Select(l => (l.ItemId, l.WarehouseId)).Distinct().Order())
         {
-            onHand[key] = await inventory.LockOnHandAsync(key.ItemId, key.WarehouseId, user, transaction, cancellationToken);
+            onHand[key] = await inventory.LockOnHandAsync(key.ItemId, key.WarehouseId, user, companyId, transaction, cancellationToken)
+                ?? throw new InvalidOperationException($"Item {key.ItemId} or warehouse {key.WarehouseId} is not of the company.");
         }
         var qty = onHand.ToDictionary(e => e.Key, e => e.Value.OnHandQty);
-        lines = await AllocateKitComponentsAsync(lines, items, onHand, transaction, cancellationToken);
+        lines = await AllocateKitComponentsAsync(lines, items, onHand, companyId, transaction, cancellationToken);
 
         // The Location and lot of every line, then their mm_onhand rows locked in (item, warehouse, Location, Lot) order
         // (MM-BR-714). A price difference changes the item's value only, so it has neither (MM-BR-360)
@@ -213,13 +221,13 @@ public sealed class InventoryService(
         {
             keys.Add(line.AmountOnly
                 ? null
-                : await ResolveKeyAsync(line, items[line.ItemId], onHand[(line.ItemId, line.WarehouseId)].WarehouseCode, user, transaction, cancellationToken));
+                : await ResolveKeyAsync(line, items[line.ItemId], onHand[(line.ItemId, line.WarehouseId)].WarehouseCode, user, companyId, transaction, cancellationToken));
         }
         var keyQty = new Dictionary<(long ItemId, long WarehouseId, long LocationId, long LotId), decimal>();
         foreach (var key in lines.Zip(keys).Where(p => p.Second is not null)
                      .Select(p => (p.First.ItemId, p.First.WarehouseId, p.Second!.Location.Id, p.Second.Lot.Id)).Distinct().Order())
         {
-            keyQty[key] = await inventory.LockKeyOnHandAsync(key.ItemId, key.WarehouseId, key.Item3, key.Item4, user, transaction, cancellationToken);
+            keyQty[key] = await inventory.LockKeyOnHandAsync(key.ItemId, key.WarehouseId, key.Item3, key.Item4, user, companyId, transaction, cancellationToken);
         }
         var keyStart = new Dictionary<(long, long, long, long), decimal>(keyQty);
 
@@ -240,7 +248,7 @@ public sealed class InventoryService(
             {
                 // Earlier lines of this document are already in the ledger, so they count
                 var (opening, balances) = await inventory.GetDailyBalancesAsync(
-                    line.ItemId, line.WarehouseId, lastClosedMonthEnd, movement.DocumentDt, transaction, cancellationToken);
+                    line.ItemId, line.WarehouseId, lastClosedMonthEnd, movement.DocumentDt, companyId, transaction, cancellationToken);
                 movement.NegativeStock |= PointInTimeStock.Check(
                     mode, movement.DocumentDt, movement.Qty, opening, balances, item.ItemCd, warehouseCode, line.SetItemCd);
             }
@@ -253,7 +261,7 @@ public sealed class InventoryService(
                 if (movement.Qty < 0 && StockKeyRules.MustStayNonNegative(mode, location.LocationCode, lot.LotNo))
                 {
                     var daily = await inventory.GetKeyDailyQtyAsync(
-                        line.ItemId, line.WarehouseId, location.Id, lot.Id, movement.DocumentDt, transaction, cancellationToken);
+                        line.ItemId, line.WarehouseId, location.Id, lot.Id, movement.DocumentDt, companyId, transaction, cancellationToken);
                     StockKeyRules.EnsureBalance(
                         movement.DocumentDt, movement.Qty, keyQty[stockKeyId], daily, item.ItemCd, warehouseCode, location.LocationCode, lot.LotNo);
                 }
@@ -262,7 +270,7 @@ public sealed class InventoryService(
                 if (movement.Qty < 0 && line.PalletId is null)
                 {
                     var palletQty = await inventory.GetKeyPalletQtyAsync(
-                        line.ItemId, line.WarehouseId, location.Id, lot.Id, transaction, cancellationToken);
+                        line.ItemId, line.WarehouseId, location.Id, lot.Id, companyId, transaction, cancellationToken);
                     if (palletQty > 0)
                     {
                         PalletRules.EnsurePalletsCovered(
@@ -276,7 +284,7 @@ public sealed class InventoryService(
             qty[key] += movement.Qty;
             item.Apply(movement.Qty, movement.Amount, movement.Prc, MovementType.RecalculatesCost(movement.MovType, movement.Qty));
             movement.DocumentNo = documentNo;
-            await inventory.InsertMovementAsync(movement, user, transaction, cancellationToken);
+            await inventory.InsertMovementAsync(movement, user, companyId, transaction, cancellationToken);
             posted.Add(movement);
         }
 
@@ -285,12 +293,12 @@ public sealed class InventoryService(
             var change = keyOnHandQty - keyStart[(itemId, warehouseId, locationId, lotId)];
             if (change != 0)
             {
-                await inventory.AddOnHandAsync(itemId, warehouseId, locationId, lotId, change, user, transaction, cancellationToken);
+                await inventory.AddOnHandAsync(itemId, warehouseId, locationId, lotId, change, user, companyId, transaction, cancellationToken);
             }
         }
         foreach (var itemId in lines.Select(l => l.ItemId).Distinct())
         {
-            await inventory.UpdateItemStockAsync(items[itemId], user, transaction, cancellationToken);
+            await inventory.UpdateItemStockAsync(items[itemId], user, companyId, transaction, cancellationToken);
         }
         return posted;
     }
@@ -301,7 +309,7 @@ public sealed class InventoryService(
     // ('*', '*') and follow the negative stock mode, and an increase (a Kit return) goes to ('*', '*') like other receipts (MM-BR-365)
     private async Task<IReadOnlyList<Line>> AllocateKitComponentsAsync(
         IReadOnlyList<Line> lines, Dictionary<long, ItemStock> items, Dictionary<(long ItemId, long WarehouseId), OnHandRow> onHand,
-        IDbTransaction transaction, CancellationToken cancellationToken)
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         bool Allocated(Line line) =>
             line.Split is not null && line.Qty < 0 && items[line.ItemId] is { } item && (item.LotManaged || item.LocationManaged);
@@ -322,7 +330,7 @@ public sealed class InventoryService(
             var key = (line.ItemId, line.WarehouseId, line.DocumentDt);
             if (!balances.TryGetValue(key, out var left))
             {
-                left = [.. await inventory.FindKeyBalancesAsync(line.ItemId, line.WarehouseId, line.DocumentDt, transaction, cancellationToken)];
+                left = [.. await inventory.FindKeyBalancesAsync(line.ItemId, line.WarehouseId, line.DocumentDt, companyId, transaction, cancellationToken)];
                 balances[key] = left;
             }
             var picks = SetComponent.AllocateFifo(
@@ -340,9 +348,9 @@ public sealed class InventoryService(
     // MM-BR-713, MM-BR-363, MM-BR-353, MM-BR-355, MM-BR-365: the Location and lot of one line. A reversal takes the original's
     // without checks: it puts back what the original did
     private async Task<StockKey> ResolveKeyAsync(
-        Line line, ItemStock item, string warehouseCode, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        Line line, ItemStock item, string warehouseCode, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var location = await inventory.FindLocationAsync(line.WarehouseId, line.LocationId, transaction, cancellationToken);
+        var location = await inventory.FindLocationAsync(line.WarehouseId, line.LocationId, companyId, transaction, cancellationToken);
         if (!line.Reversal)
         {
             StockKeyRules.EnsureLocation(item.ItemCd, item.LocationManaged, line.WarehouseId, warehouseCode, location,
@@ -350,20 +358,20 @@ public sealed class InventoryService(
         }
         return new StockKey(
             location ?? throw new InvalidOperationException($"Location {line.LocationId} does not exist."),
-            await ResolveLotAsync(line, item, user, transaction, cancellationToken));
+            await ResolveLotAsync(line, item, user, companyId, transaction, cancellationToken));
     }
 
     // The item row is locked, so automatic numbering cannot race
-    private async Task<LotRef> ResolveLotAsync(Line line, ItemStock item, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+    private async Task<LotRef> ResolveLotAsync(Line line, ItemStock item, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         if (line.Reversal)
         {
-            return await inventory.FindLotAsync(item.ItemId, line.LotId, line.LotId is null ? StockKeyRules.System : null, transaction, cancellationToken)
+            return await inventory.FindLotAsync(item.ItemId, line.LotId, line.LotId is null ? StockKeyRules.System : null, companyId, transaction, cancellationToken)
                 ?? throw new InvalidOperationException($"Lot {line.LotId} of item {item.ItemId} does not exist.");
         }
         if (line.LotId is { } lotId)
         {
-            var lot = await inventory.FindLotAsync(item.ItemId, lotId, null, transaction, cancellationToken);
+            var lot = await inventory.FindLotAsync(item.ItemId, lotId, null, companyId, transaction, cancellationToken);
             if (lot is null && line.Qty < 0)
             {
                 throw new DomainException(LotRules.RequiredCode, item.ItemCd);
@@ -383,44 +391,66 @@ public sealed class InventoryService(
             if (line.Qty > 0 && line.MovType == MovementType.GoodsReceipt && item.LotManaged && string.IsNullOrEmpty(number))
             {
                 var autoNo = LotRules.AutoNumber(line.DocumentDt, await inventory.GetLastAutoLotSeqAsync(
-                    item.ItemId, LotRules.AutoNumberPrefix(line.DocumentDt), transaction, cancellationToken));
-                return await inventory.EnsureLotAsync(item.ItemId, autoNo, line.DocumentDt, user, transaction, cancellationToken);
+                    item.ItemId, LotRules.AutoNumberPrefix(line.DocumentDt), companyId, transaction, cancellationToken));
+                return await inventory.EnsureLotAsync(item.ItemId, autoNo, line.DocumentDt, user, companyId, transaction, cancellationToken);
             }
-            return await inventory.FindLotAsync(item.ItemId, null, StockKeyRules.System, transaction, cancellationToken)
+            return await inventory.FindLotAsync(item.ItemId, null, StockKeyRules.System, companyId, transaction, cancellationToken)
                 ?? throw new InvalidOperationException($"Lot * of item {item.ItemId} does not exist.");
         }
         StockKeyRules.EnsureLot(item.ItemCd, item.LotManaged, number);
         if (line.Qty < 0)
         {
             // A decrease takes one existing lot of the item
-            return await inventory.FindLotAsync(item.ItemId, null, number, transaction, cancellationToken)
+            return await inventory.FindLotAsync(item.ItemId, null, number, companyId, transaction, cancellationToken)
                 ?? throw new DomainException(LotRules.RequiredCode, item.ItemCd);
         }
         var lotNo = LotRules.NormalizeNumber(item.ItemCd, number)!;
         if (line.MovType != MovementType.GoodsReceipt)
         {
             // MM-BR-365: only a purchase receipt makes a lot; another receipt names one the item already has (a return's original)
-            return await inventory.FindLotAsync(item.ItemId, null, lotNo, transaction, cancellationToken)
+            return await inventory.FindLotAsync(item.ItemId, null, lotNo, companyId, transaction, cancellationToken)
                 ?? throw new DomainException(LotRules.InvalidNumberCode, item.ItemCd, lotNo);
         }
         // A typed number of a purchase receipt line, until the receipt numbers every lot itself (TASK-CORE-073)
-        return await inventory.EnsureLotAsync(item.ItemId, lotNo, line.DocumentDt, user, transaction, cancellationToken);
+        return await inventory.EnsureLotAsync(item.ItemId, lotNo, line.DocumentDt, user, companyId, transaction, cancellationToken);
     }
 
-    private async Task<Dictionary<long, ItemStock>> LockItemsAsync(IEnumerable<long> itemIds, IDbTransaction transaction, CancellationToken cancellationToken)
+    private async Task<Dictionary<long, ItemStock>> LockItemsAsync(IEnumerable<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var ids = itemIds.Distinct().ToList();
         if (ids.Count == 0)
         {
             return [];
         }
-        var items = (await inventory.LockItemsAsync(ids, transaction, cancellationToken)).ToDictionary(i => i.ItemId);
+        var items = (await inventory.LockItemsAsync(ids, companyId, transaction, cancellationToken)).ToDictionary(i => i.ItemId);
         var missing = ids.Where(id => !items.ContainsKey(id)).ToList();
         if (missing.Count > 0)
         {
             throw new InvalidOperationException($"Items {string.Join(", ", missing)} do not exist.");
         }
         return items;
+    }
+
+    // inventory.md: the item, warehouse, Location, Lot and Pallet of a movement are of the signed-in company (TASK-CORE-091). Items,
+    // Locations and Lots are read with the company, so another company's one is not found; warehouses and Pallets are checked
+    // here, before any row is locked or made
+    private async Task EnsureSameCompanyAsync(
+        IReadOnlyList<Line> lines, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        var warehouses = await references.FindMissingAsync(
+            CompanyReference.Warehouse, [.. lines.Select(l => l.WarehouseId).Distinct()], companyId, transaction, cancellationToken);
+        if (warehouses.Count > 0)
+        {
+            throw new InvalidOperationException($"Warehouses {string.Join(", ", warehouses)} do not exist.");
+        }
+        var palletIds = lines.Where(l => l.PalletId is not null).Select(l => l.PalletId!.Value).Distinct().ToList();
+        var pallets = palletIds.Count == 0
+            ? []
+            : await references.FindMissingAsync(CompanyReference.Pallet, palletIds, companyId, transaction, cancellationToken);
+        if (pallets.Count > 0)
+        {
+            throw new InvalidOperationException($"Pallets {string.Join(", ", pallets)} do not exist.");
+        }
     }
 
     private static bool SameComponents(IEnumerable<SetComponent> read, IEnumerable<SetComponent> locked) =>

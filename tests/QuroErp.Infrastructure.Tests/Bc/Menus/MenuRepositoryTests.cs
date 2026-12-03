@@ -28,7 +28,7 @@ public class MenuRepositoryTests(AuthSchemaFixture db)
         {
             var unitOfWork = db.Get<IUnitOfWorkFactory>();
             return new MenuService(
-                db.Get<IMenuRepository>(), new CodeValidator(db.Get<ICodeRepository>(), unitOfWork),
+                db.Get<IMenuRepository>(), new CodeValidator(db.Get<ICodeRepository>(), unitOfWork, db.Company),
                 new MenuPermissionService(db.Get<IRoleRepository>(), unitOfWork), unitOfWork);
         }
     }

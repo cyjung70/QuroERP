@@ -56,14 +56,14 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
         db.Get<ISalesInvoiceRepository>(), db.Get<IShipmentRepository>(), db.Get<ISalesOrderRepository>(), db.Get<ICustomerRepository>(),
         db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()), db.Get<ILocalizationRepository>(),
         db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(), Rates, Inventory,
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>()),
-        new FixedClock(), db.Get<IUnitOfWorkFactory>());
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
+        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private ShipmentService Shipments => new(
         db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(), Rates, Inventory,
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>()),
-        new FixedClock(), db.Get<IUnitOfWorkFactory>());
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
+        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private ExchangeRateService Rates => new(
         db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
@@ -71,7 +71,7 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     [DatabaseFact, Trait("Id", "SD-UC-003-T01"), Trait("Id", "SD-UT-106"), Trait("Id", "SD-UT-108"), Trait("Id", "SD-UT-109"),
      Trait("Id", "SD-UT-110"), Trait("Id", "SD-UT-115"), Trait("Id", "SD-UT-116")]

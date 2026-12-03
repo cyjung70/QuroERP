@@ -42,7 +42,11 @@ public static class DependencyInjection
     /// <summary>Application 서비스를 등록한다. TimeProvider와 Repository 구현은 호스트·Infrastructure가 등록한다.</summary>
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        services.AddSingleton<IBusinessClock>(BusinessClock.Create);
+        // Time zones of every company are cached once for the host; the clock of a request uses the request's company
+        services.AddSingleton(CompanyTimeZones.Create);
+        services.AddScoped<IBusinessClock>(provider => new BusinessClock(
+            provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<CompanyTimeZones>(),
+            provider.GetRequiredService<ICompanyContext>()));
         services.AddScoped<LoginService>();
         services.AddScoped<ApiKeyAuthenticator>();
         services.AddScoped<TranslationService>();

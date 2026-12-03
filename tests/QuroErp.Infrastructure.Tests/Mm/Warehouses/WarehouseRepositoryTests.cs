@@ -80,7 +80,7 @@ public class WarehouseRepositoryTests(AuthSchemaFixture db)
             new { Item = stocked },
             uow.Transaction);
 
-        var sellable = await db.Get<IInventoryRepository>().GetSellableOnHandAsync([stocked, empty], uow.Transaction, None);
+        var sellable = await db.Get<IInventoryRepository>().GetSellableOnHandAsync([stocked, empty], db.Company.CompanyId, uow.Transaction, None);
 
         sellable.Should().BeEquivalentTo(new Dictionary<long, decimal> { [stocked] = 7.5m, [empty] = 0m });
     }

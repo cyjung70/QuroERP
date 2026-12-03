@@ -82,6 +82,8 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
     public async Task Updates_ChangeOnlyRowsWithNewValues()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var repository = db.Get<ILocalizationSettingRepository>();
         var localization = db.Get<ILocalizationRepository>();
         var connection = uow.Transaction.Connection!;

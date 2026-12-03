@@ -16,7 +16,7 @@ public class CodeRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
 
-        var minors = await db.Get<ICodeRepository>().FindActiveMinorsAsync("VALID_FLAG", uow.Transaction, CancellationToken.None);
+        var minors = await db.Get<ICodeRepository>().FindActiveMinorsAsync("VALID_FLAG", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         minors!.Select(m => (m.MinorCode, m.SortOrder)).Should().Equal(("Y", 10), ("N", 20), ("S", 30));
     }
@@ -26,7 +26,7 @@ public class CodeRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
 
-        var minors = await db.Get<ICodeRepository>().FindActiveMinorsAsync("NO_SUCH_MAJOR", uow.Transaction, CancellationToken.None);
+        var minors = await db.Get<ICodeRepository>().FindActiveMinorsAsync("NO_SUCH_MAJOR", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         minors.Should().BeNull();
     }
@@ -37,9 +37,9 @@ public class CodeRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var codes = db.Get<ICodeRepository>();
 
-        (await codes.ExistsActiveAsync("VALID_FLAG", "Y", uow.Transaction, CancellationToken.None)).Should().BeTrue();
-        (await codes.ExistsActiveAsync("VALID_FLAG", "X", uow.Transaction, CancellationToken.None)).Should().BeFalse();
-        (await codes.ExistsActiveAsync("NO_SUCH_MAJOR", "Y", uow.Transaction, CancellationToken.None)).Should().BeFalse();
+        (await codes.ExistsActiveAsync("VALID_FLAG", "Y", db.Company.CompanyId, uow.Transaction, CancellationToken.None)).Should().BeTrue();
+        (await codes.ExistsActiveAsync("VALID_FLAG", "X", db.Company.CompanyId, uow.Transaction, CancellationToken.None)).Should().BeFalse();
+        (await codes.ExistsActiveAsync("NO_SUCH_MAJOR", "Y", db.Company.CompanyId, uow.Transaction, CancellationToken.None)).Should().BeFalse();
     }
 
     [DatabaseFact, Trait("Id", "CORE-005-IT-04")]
@@ -56,12 +56,12 @@ public class CodeRepositoryTests(AuthSchemaFixture db)
             """,
             transaction: uow.Transaction);
 
-        var minors = await codes.FindActiveMinorsAsync("VALID_FLAG", uow.Transaction, CancellationToken.None);
-        var inactiveMinorValid = await codes.ExistsActiveAsync("VALID_FLAG", "S", uow.Transaction, CancellationToken.None);
+        var minors = await codes.FindActiveMinorsAsync("VALID_FLAG", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var inactiveMinorValid = await codes.ExistsActiveAsync("VALID_FLAG", "S", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         await connection.ExecuteAsync("UPDATE sys_code_major SET use_yn = false WHERE major_code = 'VALID_FLAG'", transaction: uow.Transaction);
-        var inactiveMajorMinors = await codes.FindActiveMinorsAsync("VALID_FLAG", uow.Transaction, CancellationToken.None);
-        var inactiveMajorValid = await codes.ExistsActiveAsync("VALID_FLAG", "Y", uow.Transaction, CancellationToken.None);
+        var inactiveMajorMinors = await codes.FindActiveMinorsAsync("VALID_FLAG", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var inactiveMajorValid = await codes.ExistsActiveAsync("VALID_FLAG", "Y", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         minors!.Select(m => m.MinorCode).Should().Equal("Y", "N");
         inactiveMinorValid.Should().BeFalse();

@@ -6,6 +6,7 @@ using QuroErp.Domain.Sd.SalesInvoices;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Domain.Sd.Shipments;
 
+using QuroErp.Infrastructure.Common.Persistence;
 using QuroErp.Infrastructure.Mm.Inventory;
 
 namespace QuroErp.Infrastructure.Sd.SalesInvoices;
@@ -328,17 +329,17 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
 
     public async Task<(long Id, IReadOnlyDictionary<int, long> LineIds)> InsertAsync(
         string dnNo, long businessPlaceId, SalesInvoiceHeader header, IReadOnlyList<SalesInvoiceLineWrite> lines, string user,
-        IDbTransaction transaction, CancellationToken cancellationToken)
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var id = await transaction.Connection!.ExecuteScalarAsync<long>(new CommandDefinition(
             InsertHeader, HeaderParameters(header, user, new { DnNo = dnNo, BusinessPlaceId = businessPlaceId }), transaction,
             cancellationToken: cancellationToken));
-        return (id, await InsertLinesAsync(id, lines, user, transaction, cancellationToken));
+        return (id, await InsertLinesAsync(id, lines, user, companyId, transaction, cancellationToken));
     }
 
     public async Task<IReadOnlyDictionary<int, long>?> UpdateAsync(
         long id, SalesInvoiceHeader header, IReadOnlyCollection<long> deletedLineIds, IReadOnlyList<SalesInvoiceLineWrite> added,
-        DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var connection = transaction.Connection!;
         if (await connection.ExecuteAsync(new CommandDefinition(
@@ -352,7 +353,7 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
             await connection.ExecuteAsync(new CommandDefinition(
                 DeleteLines, new { Id = id, Ids = deletedLineIds.ToArray() }, transaction, cancellationToken: cancellationToken));
         }
-        return await InsertLinesAsync(id, added, user, transaction, cancellationToken);
+        return await InsertLinesAsync(id, added, user, companyId, transaction, cancellationToken);
     }
 
     public async Task UpdateAmountsAsync(
@@ -456,8 +457,8 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
     }
 
     public async Task<long> InsertCreditMemoAsync(
-        string cmNo, CreditMemoHeader header, IReadOnlyList<CreditMemoLineWrite> lines, string user, IDbTransaction transaction,
-        CancellationToken cancellationToken)
+        string cmNo, CreditMemoHeader header, IReadOnlyList<CreditMemoLineWrite> lines, string user, long companyId,
+        IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var connection = transaction.Connection!;
         var r = header.Reasons;
@@ -490,8 +491,9 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
             transaction, cancellationToken: cancellationToken));
         foreach (var l in lines)
         {
-            await connection.ExecuteAsync(new CommandDefinition(
+            await connection.ExecuteAsync(CompanySql.Command(
                 InsertCreditMemoLine,
+                companyId,
                 new
                 {
                     Id = id,
@@ -510,7 +512,7 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
                     l.CancelledInvoiceLineId,
                     User = user,
                 },
-                transaction, cancellationToken: cancellationToken));
+                transaction, cancellationToken));
         }
         return id;
     }
@@ -529,14 +531,17 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
             new CommandDefinition(SelectTaxLines, new { Id = id }, transaction, cancellationToken: cancellationToken))).AsList();
 
     private static async Task<IReadOnlyDictionary<int, long>> InsertLinesAsync(
-        long id, IReadOnlyList<SalesInvoiceLineWrite> lines, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, IReadOnlyList<SalesInvoiceLineWrite> lines, string user, long companyId, IDbTransaction transaction,
+        CancellationToken cancellationToken)
     {
+        // The '*' Location and Lot of the line's warehouse and item are the company's (StockKeys, TASK-CORE-091)
         var ids = new Dictionary<int, long>(lines.Count);
         foreach (var w in lines)
         {
             var l = w.Line;
-            ids[l.Seq] = await transaction.Connection!.ExecuteScalarAsync<long>(new CommandDefinition(
+            ids[l.Seq] = await transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
                 InsertLine,
+                companyId,
                 new
                 {
                     Id = id,
@@ -558,7 +563,7 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
                     l.LocationId,
                     User = user,
                 },
-                transaction, cancellationToken: cancellationToken));
+                transaction, cancellationToken));
         }
         return ids;
     }

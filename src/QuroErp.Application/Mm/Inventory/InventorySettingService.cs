@@ -5,14 +5,16 @@ using QuroErp.Contracts.Mm.Inventory;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
 using DomainOverReceiptModes = QuroErp.Domain.Mm.GoodsReceipts.OverReceiptModes;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.Inventory;
 
 /// <summary>
-/// The global inventory setting, changed on the company screen (BC-UC-007): negative stock mode (MM-BR-003,
+/// The inventory setting of the signed-in company (TASK-CORE-091), changed on the company screen (BC-UC-007): negative stock mode (MM-BR-003,
 /// docs/architecture/inventory.md), over-receipt mode (MM-BR-102) and the cost adjustment edit switch (MM-BR-420).
 /// </summary>
-public sealed class InventorySettingService(IInventorySettingRepository settings, IUnitOfWorkFactory unitOfWork)
+public sealed class InventorySettingService(IInventorySettingRepository settings, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>Name shown as {0} in Common-E-002 for an unknown negative stock mode.</summary>
     public const string ModeName = "NegativeStockMode";
@@ -23,7 +25,7 @@ public sealed class InventorySettingService(IInventorySettingRepository settings
     public async Task<InventorySettingDto> GetAsync(CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await settings.GetAsync(uow.Transaction, cancellationToken) ?? throw MissingRow();
+        var row = await settings.GetAsync(companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw MissingRow();
         await uow.CommitAsync(cancellationToken);
         return ToDto(row);
     }
@@ -44,13 +46,13 @@ public sealed class InventorySettingService(IInventorySettingRepository settings
         }
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var current = await settings.GetAsync(uow.Transaction, cancellationToken) ?? throw MissingRow();
+        var current = await settings.GetAsync(companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw MissingRow();
         if (current.UpdatedAt != request.UpdatedAt)
         {
             throw new ConcurrencyException();
         }
         var updated = await settings.UpdateAsync(
-                mode.ToCode(), request.OverReceiptMode, request.AllowCostAdjustmentEdit, request.UpdatedAt, updatedBy, uow.Transaction, cancellationToken)
+                mode.ToCode(), request.OverReceiptMode, request.AllowCostAdjustmentEdit, request.UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new ConcurrencyException();
         await uow.CommitAsync(cancellationToken);
         return ToDto(updated);

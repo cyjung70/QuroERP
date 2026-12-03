@@ -7,12 +7,14 @@ using QuroErp.Contracts.Bc.Items;
 using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Items;
 
 /// <summary>The item master screen (BC-UC-009).</summary>
 public sealed class ItemService(
-    IItemRepository items, ILotRepository lots, ICodeValidator codes, IUnitOfWorkFactory unitOfWork, IBusinessClock clock)
+    IItemRepository items, ILotRepository lots, ICodeValidator codes, IUnitOfWorkFactory unitOfWork, IBusinessClock clock,
+    ICompanyContext companyContext)
 {
     /// <summary>The item does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -101,11 +103,11 @@ public sealed class ItemService(
         }
         else if (wasLotManaged && !item.LotManaged)
         {
-            item.StopLotManagement(await lots.HasLotStockAsync(id, uow.Transaction, cancellationToken));
+            item.StopLotManagement(await lots.HasLotStockAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken));
         }
         if (wasLocationManaged && !item.LocationManaged)
         {
-            item.StopLocationManagement(await lots.HasLocationStockAsync(id, uow.Transaction, cancellationToken));
+            item.StopLocationManagement(await lots.HasLocationStockAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken));
         }
         await EnsureBarcodeUnusedAsync(item.Fields.UpcCode, [id], uow.Transaction, cancellationToken);
 
