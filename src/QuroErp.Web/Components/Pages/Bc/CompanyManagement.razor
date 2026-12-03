@@ -1,15 +1,20 @@
 @using System.Net.Http
 @using QuroErp.Contracts.Bc.Companies
 @using QuroErp.Contracts.Common.Codes
+@using QuroErp.Web.Auth
 @using QuroErp.Web.Bc.Companies
 @using QuroErp.Web.Common
 @inject CompanyApiClient CompanyApi
 @inject IStringLocalizer<SharedResource> L
 @inject ProblemMessages Messages
+@inject IQuroConfirm Confirm
+@inject AuthenticationStateProvider Authentication
 
 @* TASK-CORE-101, BC-BR-301: the company list and a new company, on the company screen for users with Full Access. A new company gets
    its basic data and a first admin in one transaction; the admin's temporary password is shown here once and kept nowhere else.
-   Rules are checked by the API; empty currency, language and time zone take the country's defaults. *@
+   Rules are checked by the API; empty currency, language and time zone take the country's defaults.
+   TASK-CORE-103, BC-BR-323: the list shows whether each company is in use; a system admin deactivates or activates a company here.
+   The signed-in company has no Deactivate button. *@
 
 <section aria-labelledby="company-management-title" data-testid="company-management">
     <h2 id="company-management-title">@L["Bc.Company.Management"]</h2>
@@ -21,6 +26,11 @@
                 <th>@L["Bc.Company.CompanyCode"]</th>
                 <th>@L["Bc.Company.Name"]</th>
                 <th>@L["Bc.Company.CountryCode"]</th>
+                <th>@L["Bc.Company.Management.Active"]</th>
+                @if (SystemAdmin)
+                {
+                    <th></th>
+                }
             </tr>
         </thead>
         <tbody>
@@ -30,6 +40,30 @@
                     <td>@company.CompanyCode</td>
                     <td>@company.Name</td>
                     <td>@CountryName(company.CountryCode)</td>
+                    <td data-testid="@($"company-management-active-{company.CompanyCode.ToLowerInvariant()}")">
+                        @(company.Active ? L["Bc.Company.Management.InUse"] : L["Bc.Company.Management.NotInUse"])
+                    </td>
+                    @if (SystemAdmin)
+                    {
+                        <td>
+                            @if (!company.Active)
+                            {
+                                <button type="button" disabled="@_busy"
+                                        data-testid="@($"company-management-activate-{company.CompanyCode.ToLowerInvariant()}")"
+                                        @onclick="() => SetActiveAsync(company, true)">
+                                    @L["Bc.Company.Management.Activate"]
+                                </button>
+                            }
+                            else if (company.CompanyCode != _signedInCode)
+                            {
+                                <button type="button" disabled="@_busy"
+                                        data-testid="@($"company-management-deactivate-{company.CompanyCode.ToLowerInvariant()}")"
+                                        @onclick="() => SetActiveAsync(company, false)">
+                                    @L["Bc.Company.Management.Deactivate"]
+                                </button>
+                            }
+                        </td>
+                    }
                 </tr>
             }
         </tbody>
@@ -84,6 +118,7 @@
     private string _enteredCode = "";
     private string? _error;
     private bool _busy;
+    private string? _signedInCode;
 
     [Parameter, EditorRequired]
     public IReadOnlyList<CodeItemDto> Countries { get; set; } = [];
@@ -97,7 +132,15 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<CodeItemDto> TimeZones { get; set; } = [];
 
-    protected override Task OnInitializedAsync() => RunAsync(LoadAsync);
+    /// <summary>The signed-in user is a system admin (BC-BR-322) and may deactivate or activate companies.</summary>
+    [Parameter]
+    public bool SystemAdmin { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _signedInCode = (await Authentication.GetAuthenticationStateAsync()).User.FindFirst(WebAuthClaims.CompanyCode)?.Value;
+        await RunAsync(LoadAsync);
+    }
 
     private async Task LoadAsync() => _companies = await CompanyApi.ListAsync(CancellationToken.None);
 
@@ -116,6 +159,21 @@
             var created = await CompanyApi.CreateAsync(request, CancellationToken.None);
             _created = new Created(_enteredCode, created.AdminTempPassword);
             _new = new();
+            await LoadAsync();
+        });
+    }
+
+    private async Task SetActiveAsync(CompanySummaryDto company, bool active)
+    {
+        _created = null;
+        // Deactivating ends the sessions of the company's users, so it is confirmed first
+        if (!active && !await Confirm.ConfirmAsync(L["Bc.Company.Management.ConfirmDeactivate", company.CompanyCode]))
+        {
+            return;
+        }
+        await RunAsync(async () =>
+        {
+            await CompanyApi.SetActiveAsync(company.CompanyCode, active, CancellationToken.None);
             await LoadAsync();
         });
     }

@@ -166,6 +166,12 @@ public sealed class LoginService(
         {
             throw new AuthException(AuthCodes.AutoLoginExpired);
         }
+        // A company not in use is the same AUTH-002 as an unknown company code (BC-BR-323). The token stays, so it works again once
+        // the company is activated
+        if (!user.CompanyActive)
+        {
+            throw new AuthException(AuthCodes.InvalidCredentials);
+        }
 
         user.ReleaseExpiredLock(now);
         var valid = false;
@@ -266,7 +272,7 @@ public sealed class LoginService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
         var user = await users.FindByIdAsync(appUserId, companyId, tx, cancellationToken);
-        if (user is null || !user.CanLogin(today) || user.IsLocked(now))
+        if (user is null || !user.CompanyActive || !user.CanLogin(today) || user.IsLocked(now))
         {
             throw new AuthException(AuthCodes.SessionExpired);
         }
@@ -298,7 +304,7 @@ public sealed class LoginService(
         var setting = await GetSettingAsync(uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
-        return user is not null && user.TokenVersion == tokenVersion && user.CompanyId == companyId
+        return user is not null && user.TokenVersion == tokenVersion && user.CompanyId == companyId && user.CompanyActive
             && user.CanLogin(today) && !user.IsLocked(now)
             ? ToResponse(user, user.LangCode, setting, now, today, user.LastLoginAt, user.LastLoginIp, null)
             : null;
@@ -330,7 +336,7 @@ public sealed class LoginService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
         var user = await users.LockByIdAsync(appUserId, companyId, tx, cancellationToken);
-        if (user is null || !user.CanLogin(today) || user.IsLocked(now))
+        if (user is null || !user.CompanyActive || !user.CanLogin(today) || user.IsLocked(now))
         {
             throw new AuthException(AuthCodes.SessionExpired);
         }
@@ -396,6 +402,6 @@ public sealed class LoginService(
         var token = tokens.Issue(user, mustChangePassword, now);
         return new LoginResponse(
             token.Token, token.ExpiresAt, user.UserId, user.UserName, user.RoleCode, mustChangePassword, language,
-            lastLoginAt, lastLoginIp, autoLogin?.Token, autoLogin?.ExpiresAt, user.CompanyCode, user.CompanyName);
+            lastLoginAt, lastLoginIp, autoLogin?.Token, autoLogin?.ExpiresAt, user.CompanyCode, user.CompanyName, user.IsSystemAdmin);
     }
 }

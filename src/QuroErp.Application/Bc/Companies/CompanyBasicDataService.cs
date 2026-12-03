@@ -32,8 +32,12 @@ public sealed class CompanyBasicDataService(
     ILocalizationRepository localization,
     IAuthSettingRepository settings,
     IPasswordHashService passwords,
+    SystemAdminGuard systemAdmins,
     IUnitOfWorkFactory unitOfWork)
 {
+    /// <summary>The company code in the path is not a company (404).</summary>
+    public const string CompanyNotFoundCode = "Common-E-006";
+
     /// <summary>Every company in code order, for the company management area (BC-BR-301).</summary>
     public async Task<IReadOnlyList<CompanySummaryDto>> ListAsync(CancellationToken cancellationToken)
     {
@@ -90,5 +94,42 @@ public sealed class CompanyBasicDataService(
 
         await uow.CommitAsync(cancellationToken);
         return new CreatedCompany(companyId, code, adminId, adminUserId, temporaryPassword);
+    }
+
+    /// <summary>
+    /// Puts a company out of use or back in use (BC-BR-323). Deactivating raises the token version of its users in the same
+    /// transaction, so their sessions end at the next refresh; nobody signs in to it until it is activated again. Its data stays.
+    /// Changing a company to the state it already has changes nothing.
+    /// </summary>
+    /// <param name="appUserId">The signed-in user, who must be a system admin (BC-BR-322).</param>
+    /// <param name="companyId">The signed-in company, which cannot be deactivated.</param>
+    /// <exception cref="ForbiddenException">403 BC-E-322 when the user is not a system admin.</exception>
+    /// <exception cref="NotFoundException">404 Common-E-006 when no company has the code.</exception>
+    /// <exception cref="BadRequestException">400 BC-E-323 for the signed-in company or the last active company with a system admin.</exception>
+    public async Task SetActiveAsync(
+        string companyCode, bool active, long appUserId, long companyId, string updatedBy, CancellationToken cancellationToken)
+    {
+        var code = companyCode.Trim().ToUpperInvariant();
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var tx = uow.Transaction;
+        await systemAdmins.EnsureAsync(appUserId, companyId, tx, cancellationToken);
+        var states = await companies.LockStatesAsync(tx, cancellationToken);
+        var target = states.FirstOrDefault(s => s.CompanyCode == code) ?? throw new NotFoundException(CompanyNotFoundCode, code);
+        if (target.Active == active)
+        {
+            await uow.CommitAsync(cancellationToken);
+            return;
+        }
+        if (!active && !CompanyActivation.CanDeactivate(target, companyId, states))
+        {
+            throw new BadRequestException(CompanyActivation.CannotDeactivateCode, target.CompanyCode);
+        }
+
+        await companies.SetActiveAsync(target.Id, active, updatedBy, tx, cancellationToken);
+        if (!active)
+        {
+            await companies.RaiseTokenVersionsAsync(target.Id, tx, cancellationToken);
+        }
+        await uow.CommitAsync(cancellationToken);
     }
 }

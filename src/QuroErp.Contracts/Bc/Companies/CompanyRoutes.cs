@@ -11,6 +11,16 @@ public static class CompanyRoutes
     /// <summary>GET lists the companies; POST makes one with its basic data and first admin (BC-BR-301).</summary>
     public const string List = "api/bc/companies";
 
+    /// <summary>POST deactivates the company with the code in the path; only a system admin (BC-BR-322, BC-BR-323).</summary>
+    public const string Deactivate = List + "/{companyCode}/deactivate";
+
+    /// <summary>POST activates the company with the code in the path again; only a system admin (BC-BR-322, BC-BR-323).</summary>
+    public const string Activate = List + "/{companyCode}/activate";
+
+    public static string DeactivatePath(string companyCode) => $"{List}/{Uri.EscapeDataString(companyCode)}/deactivate";
+
+    public static string ActivatePath(string companyCode) => $"{List}/{Uri.EscapeDataString(companyCode)}/activate";
+
     /// <summary>GET returns the logo image; PUT uploads it as multipart/form-data field LogoFormField; DELETE removes it.</summary>
     public const string Logo = Base + "/logo";
 

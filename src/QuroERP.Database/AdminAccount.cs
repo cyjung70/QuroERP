@@ -7,6 +7,7 @@ namespace QuroERP.Database;
 /// 관리자 계정을 만들거나 비밀번호를 초기화한다 (security.md "비밀번호").
 /// 비밀번호는 PasswordHasher(PBKDF2) 해시만 저장하고, 다음 로그인 때 변경을 강제한다.
 /// The account belongs to the company named by its code, with that company's admin role (TASK-CORE-090, BC-BR-017).
+/// The first account of an installation is the system admin (BC-BR-322); a reset keeps the flag as it is.
 /// </summary>
 public static class AdminAccount
 {
@@ -39,8 +40,9 @@ public static class AdminAccount
         await using var command = new NpgsqlCommand(
             """
             INSERT INTO sys_app_user (company_id, userid, password_hash, must_change_password, username, role_id, valid_flag, created_by,
-                                      updated_by)
-            SELECT r.company_id, @userid, @password_hash, true, @userid, r.id, 'Y', @audit_user, @audit_user
+                                      updated_by, is_system_admin)
+            SELECT r.company_id, @userid, @password_hash, true, @userid, r.id, 'Y', @audit_user, @audit_user,
+                   NOT EXISTS (SELECT 1 FROM sys_app_user a WHERE a.is_system_admin)
             FROM sys_role r
             WHERE r.role_code = @role_code AND r.company_id = (SELECT id FROM bc_company WHERE company_code = @company_code)
             ON CONFLICT (company_id, userid) DO UPDATE

@@ -469,15 +469,74 @@ public class CompanyScreenTests : BunitContext
         page.FindAll("[data-testid=company-management-temp-password]").Should().BeEmpty();
     }
 
+    [Fact, Trait("Id", "CORE-103-WT-01"), Trait("Rule", "BC-BR-309"), Trait("Rule", "BC-BR-322")]
+    public void AdminWhoIsNotASystemAdmin_SeesTheSecuritySettingsReadOnly_AndNoActivationButtons()
+    {
+        _api.Companies.Add(new(2, "KRCO", "Quro Korea", "KR", false));
+        var page = RenderAs("admin", systemAdmin: false);
+
+        page.Find("[data-testid=company-security-lockout-minutes]").HasAttribute("readonly").Should().BeTrue();
+        page.Find("[data-testid=company-security-auto-login-enabled]").HasAttribute("disabled").Should().BeTrue();
+        page.FindAll("[data-testid=company-security-save]").Should().BeEmpty();
+        page.Find("[data-testid=company-security-system-admin-only]").TextContent.Should().Be(
+            "보안 설정은 모든 회사에 공통이라 시스템 관리자만 바꿀 수 있습니다.");
+        page.WaitForAssertion(() => page.Find("[data-testid=company-management-active-krco]").TextContent.Trim().Should().Be("비활성"));
+        page.FindAll("[data-testid^=company-management-deactivate-], [data-testid^=company-management-activate-]").Should().BeEmpty();
+        // Saving the company itself is still Full Access (BC-BR-305)
+        page.Field("company-header-name").IsReadOnly.Should().BeFalse();
+    }
+
+    [Fact, Trait("Id", "CORE-103-WT-02"), Trait("Rule", "BC-BR-323")]
+    public void SystemAdmin_DeactivatesAfterConfirming_AndActivatesAgain_ButNotTheSignedInCompany()
+    {
+        _api.Companies.Add(new(2, "KRCO", "Quro Korea", "KR"));
+        var page = RenderAs("admin");
+        page.WaitForAssertion(() => page.Find("[data-testid=company-management-active-krco]").TextContent.Trim().Should().Be("사용"));
+        page.FindAll("[data-testid=company-management-deactivate-main], [data-testid=company-management-activate-main]").Should().BeEmpty();
+        page.FindAll("[data-testid=company-security-save]").Should().ContainSingle();
+
+        page.Find("[data-testid=company-management-deactivate-krco]").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=company-management-active-krco]").TextContent.Trim().Should().Be("비활성"));
+        _confirm.Questions.Should().ContainSingle().Which.Should().StartWith("회사 KRCO를 비활성으로 바꿉니다.");
+        page.Find("[data-testid=company-management-activate-krco]").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=company-management-active-krco]").TextContent.Trim().Should().Be("사용"));
+        _api.ActiveChanges.Should().Equal(("KRCO", false), ("KRCO", true));
+        _confirm.Questions.Should().ContainSingle("activating asks nothing");
+    }
+
+    [Fact, Trait("Id", "CORE-103-WT-03"), Trait("Rule", "BC-BR-323")]
+    public void Deactivate_NotConfirmed_SendsNothing_AndARefusalShowsTheMessage()
+    {
+        _api.Companies.Add(new(2, "KRCO", "Quro Korea", "KR"));
+        var page = RenderAs("admin");
+        page.WaitForElement("[data-testid=company-management-deactivate-krco]");
+        _confirm.Answer = false;
+
+        page.Find("[data-testid=company-management-deactivate-krco]").Click();
+
+        _api.ActiveChanges.Should().BeEmpty();
+        _confirm.Answer = true;
+        _api.ActiveProblem = (HttpStatusCode.BadRequest, """{"status":400,"code":"BC-E-323","args":["KRCO"]}""");
+        page.Find("[data-testid=company-management-deactivate-krco]").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=company-management-message]").TextContent.Should().Be(
+            "회사 KRCO은(는) 비활성으로 바꿀 수 없습니다. 로그인한 회사이거나, 시스템 관리자가 있는 마지막 활성 회사입니다."));
+    }
+
     private static readonly AuthSettingDto Security = new(5, 30, true, true, 30, 60, true, 8, 2, 0, 0, "ADMIN_ONLY", DateTimeOffset.UnixEpoch);
 
-    private IRenderedComponent<Company> RenderAs(string role)
+    // The admin is the system admin of MAIN unless told otherwise (BC-BR-322)
+    private IRenderedComponent<Company> RenderAs(string role, bool systemAdmin = true)
     {
         var store = Services.GetRequiredService<AccessTokenStore>();
         var sessionId = store.Add(new LoginResponse($"token-{role}", DateTimeOffset.UtcNow.AddHours(24), "kim", "Kim", role, false, "ko"));
         _auth.SetAuthorized("kim");
         _auth.SetRoles(role);
-        _auth.SetClaims(new Claim(WebAuthClaims.SessionId, sessionId));
+        var principal = WebAuthClaims.CreatePrincipal(sessionId, new LoginResponse(
+            "t", DateTimeOffset.UtcNow, "kim", "Kim", role, false, "ko", CompanyCode: "MAIN", IsSystemAdmin: role == "admin" && systemAdmin));
+        _auth.SetClaims([.. principal.Claims.Where(c => c.Type is not (WebAuthClaims.Name or WebAuthClaims.Role))]);
         var page = Render<Company>();
         page.WaitForAssertion(() => Value(page, "company-header-name").Should().Be("Quro"));
         page.WaitForElement("[data-testid=company-security-lockout-minutes]");
@@ -520,6 +579,11 @@ public class CompanyScreenTests : BunitContext
 
         public (HttpStatusCode Status, string Body)? CreateProblem { get; set; }
 
+        /// <summary>Deactivations and activations asked for: (code, active).</summary>
+        public List<(string Code, bool Active)> ActiveChanges { get; } = [];
+
+        public (HttpStatusCode Status, string Body)? ActiveProblem { get; set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests.Add(request);
@@ -527,6 +591,24 @@ public class CompanyScreenTests : BunitContext
             if (request.Method == HttpMethod.Put && UpdateProblem is { } problem)
             {
                 return new HttpResponseMessage(problem.Status) { Content = new StringContent(problem.Body, null, "application/problem+json") };
+            }
+            // POST api/bc/companies/{code}/deactivate or /activate
+            if (request.Method == HttpMethod.Post && path.StartsWith("/" + CompanyRoutes.List + "/", StringComparison.Ordinal))
+            {
+                if (ActiveProblem is { } activeProblem)
+                {
+                    return new HttpResponseMessage(activeProblem.Status)
+                    {
+                        Content = new StringContent(activeProblem.Body, null, "application/problem+json"),
+                    };
+                }
+                var parts = path.Split('/');
+                var code = Uri.UnescapeDataString(parts[^2]);
+                var active = parts[^1] == "activate";
+                ActiveChanges.Add((code, active));
+                var index = Companies.FindIndex(c => c.CompanyCode == code);
+                Companies[index] = Companies[index] with { Active = active };
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
             switch (path)
             {

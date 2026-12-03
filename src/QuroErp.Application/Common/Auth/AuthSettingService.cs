@@ -6,7 +6,8 @@ namespace QuroErp.Application.Common.Auth;
 
 /// <summary>Security settings on the company screen (BC-UC-007, BC-BR-309, BC-BR-310, login.md "설정").</summary>
 public sealed class AuthSettingService(
-    IAuthSettingRepository settings, IAutoLoginTokenRepository autoLoginTokens, IUnitOfWorkFactory unitOfWork, TimeProvider clock)
+    IAuthSettingRepository settings, IAutoLoginTokenRepository autoLoginTokens, SystemAdminGuard systemAdmins, IUnitOfWorkFactory unitOfWork,
+    TimeProvider clock)
 {
     /// <summary>The settings row is made by the schema script.</summary>
     public const string SettingNotFoundCode = "Common-E-006";
@@ -26,7 +27,12 @@ public sealed class AuthSettingService(
     /// </summary>
     /// <exception cref="Domain.Common.DomainException">422 BC-E-309 with the property name.</exception>
     /// <exception cref="ConcurrencyException">409 when the settings changed after they were read.</exception>
-    public async Task<AuthSettingDto> UpdateAsync(AuthSettingDto request, string updatedBy, CancellationToken cancellationToken)
+    /// <exception cref="ForbiddenException">403 BC-E-322: the settings are shared by every company, so only a system admin saves them
+    /// (BC-BR-309, BC-BR-322).</exception>
+    /// <param name="appUserId">The signed-in user.</param>
+    /// <param name="companyId">The signed-in company.</param>
+    public async Task<AuthSettingDto> UpdateAsync(
+        AuthSettingDto request, long appUserId, long companyId, string updatedBy, CancellationToken cancellationToken)
     {
         var next = AuthSettingRules.Normalize(new AuthSetting
         {
@@ -45,6 +51,7 @@ public sealed class AuthSettingService(
         });
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        await systemAdmins.EnsureAsync(appUserId, companyId, uow.Transaction, cancellationToken);
         var current = await settings.FindForEditAsync(true, uow.Transaction, cancellationToken) ?? throw new NotFoundException(SettingNotFoundCode);
         if (current.UpdatedAt != request.UpdatedAt
             || !await settings.UpdateAsync(next, request.UpdatedAt, updatedBy, uow.Transaction, cancellationToken))

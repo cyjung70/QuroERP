@@ -62,6 +62,12 @@ public sealed class AppUser
     /// </summary>
     public int TokenVersion { get; init; }
 
+    /// <summary>System admin: saves the shared security settings and deactivates companies (BC-BR-322).</summary>
+    public bool IsSystemAdmin { get; init; }
+
+    /// <summary>The user's company is in use. Nobody signs in to a company not in use (BC-BR-323).</summary>
+    public bool CompanyActive { get; init; } = true;
+
     /// <summary>Consecutive failed logins. Reset to 0 on success.</summary>
     public int FailedCount { get; private set; }
 

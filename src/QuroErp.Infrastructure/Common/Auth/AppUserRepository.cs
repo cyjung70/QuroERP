@@ -14,7 +14,8 @@ internal sealed class AppUserRepository : IAppUserRepository
         SELECT u.id, u.userid AS user_id, u.password_hash, u.must_change_password, u.username AS user_name,
                r.role_code, u.valid_flag, u.user_valid_dt, u.password_valid_dt, u.lang_code,
                u.password_changed_at, u.default_warehouse_id, u.failed_count, u.locked_until, u.last_login_at, u.last_login_ip,
-               u.token_version, u.company_id, c.company_code, c.name AS company_name
+               u.token_version, u.is_system_admin, u.company_id, c.company_code, c.name AS company_name,
+               COALESCE(c.use_yn, true) AS company_active
         FROM sys_app_user u
         LEFT JOIN bc_company c ON c.id = u.company_id
         LEFT JOIN sys_role r ON r.id = u.role_id
@@ -85,8 +86,8 @@ internal sealed class AppUserRepository : IAppUserRepository
         ORDER BY m.menu_code
         """;
 
-    // The company code people type at login, upper case (login.md "로그인 처리" 3)
-    private const string SelectCompanyByCode = "SELECT id, company_code, name FROM bc_company WHERE company_code = @CompanyCode";
+    // The company code people type at login, upper case (login.md "로그인 처리" 3). A company not in use is not found (BC-BR-323)
+    private const string SelectCompanyByCode = "SELECT id, company_code, name FROM bc_company WHERE company_code = @CompanyCode AND use_yn";
 
     private const string SelectDefaultWarehouse = """
         SELECT w.id, w.warehouse_code, w.warehouse_name

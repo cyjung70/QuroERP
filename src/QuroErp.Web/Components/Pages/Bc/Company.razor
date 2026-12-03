@@ -28,7 +28,8 @@
    deleted here (BC-BR-301). Rules are checked by the API (BC-BR-302~316). The business place (BC-BR-319, 320), logo (BC-BR-306),
    inventory setting (MM-BR-003) and security settings (BC-BR-309, 310) are separate records, so each section below the form saves on its own. Search reads
    the sections again, and unsaved section changes are guarded like the form's own (BC-BR-317). The company management area
-   (TASK-CORE-101) lists the companies and makes new ones; only users with Full Access see it. *@
+   (TASK-CORE-101) lists the companies and makes new ones; only users with Full Access see it. The security settings are shared by
+   every company, so only a system admin saves them; others see them read-only (BC-BR-309, BC-BR-322, TASK-CORE-103). *@
 
 <PageTitle>@L["Bc.Company.Title"]</PageTitle>
 
@@ -215,9 +216,14 @@
                                 TestId="company-security-password-reset-mode" />
                     @* BC-BR-310: a new password policy applies from each user's next password change *@
                     <p class="quro-hint">@L["Bc.Company.Security.Hint"]</p>
+                    @* BC-BR-309: the settings are shared by every company, so only a system admin changes them *@
+                    @if (_canEdit && !_systemAdmin)
+                    {
+                        <p class="quro-hint" data-testid="company-security-system-admin-only">@L["Bc.Company.Security.SystemAdminOnly"]</p>
+                    }
                 </div>
             </CascadingValue>
-            @if (_canEdit)
+            @if (_canEdit && _systemAdmin)
             {
                 <button type="button" disabled="@_busy" data-testid="company-security-save" @onclick="SaveSecurityAsync">@L["Common.Save"]</button>
             }
@@ -226,7 +232,8 @@
 
     @if (_canEdit)
     {
-        <CompanyManagement Countries="_countries" Currencies="_currencies" Languages="_languages" TimeZones="CompanyTime.TimeZoneOptions" />
+        <CompanyManagement Countries="_countries" Currencies="_currencies" Languages="_languages" TimeZones="CompanyTime.TimeZoneOptions"
+                           SystemAdmin="_systemAdmin" />
     }
 }
 
@@ -265,6 +272,7 @@
     private string? _placeSnapshot;
     private string? _country;
     private bool _canEdit;
+    private bool _systemAdmin;
     private bool _ready;
     private bool _busy;
     private string? _loadError;
@@ -275,7 +283,8 @@
     {
         // Write access of this screen (security.md "화면 쓰기 권한")
         _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
-        _securityForm.ReadOnly = !_canEdit;
+        _systemAdmin = await ScreenAccess.IsSystemAdminAsync();
+        _securityForm.ReadOnly = !(_canEdit && _systemAdmin);
         _placeForm.ReadOnly = !_canEdit;
         _countries = Countries.Select(c => new CodeItemDto(c, L[$"Bc.Company.Country.{c}"])).ToList();
         _billingModes = BillingModes.Select(m => new CodeItemDto(m, L[$"Bc.Company.BillingMode.{m}"])).ToList();

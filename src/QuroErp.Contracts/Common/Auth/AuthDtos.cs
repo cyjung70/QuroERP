@@ -26,6 +26,7 @@ public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewP
 /// <param name="AutoLoginToken">New raw auto-login token for the token cookie. Null when none was issued.</param>
 /// <param name="CompanyCode">The signed-in company's code; the login screen saves it with the user ID (BC-BR-017).</param>
 /// <param name="CompanyName">The signed-in company's name.</param>
+/// <param name="IsSystemAdmin">The user is a system admin (BC-BR-322); the Web shows the security settings read-only otherwise.</param>
 public sealed record LoginResponse(
     string AccessToken,
     DateTimeOffset ExpiresAt,
@@ -39,7 +40,8 @@ public sealed record LoginResponse(
     string? AutoLoginToken = null,
     DateTimeOffset? AutoLoginExpiresAt = null,
     string? CompanyCode = null,
-    string? CompanyName = null);
+    string? CompanyName = null,
+    bool IsSystemAdmin = false);
 
 /// <summary>
 /// Login screen settings (GET /api/auth/login-options, anonymous). Only these three settings leave the server before sign-in.

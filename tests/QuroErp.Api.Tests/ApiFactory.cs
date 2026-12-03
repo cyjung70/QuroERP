@@ -94,6 +94,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public const string ProfileUserId = "profile";
     public const long ProfileUserKey = 16;
 
+    /// <summary>An admin with Full Access everywhere who is not a system admin (BC-BR-322); UserId is the system admin.</summary>
+    public const string PlainAdminUserId = "plain";
+
     /// <summary>Requests per minute per IP on /api/auth/*. High here; the rate limit test lowers it to the real 10.</summary>
     public const string TestRateLimit = "1000";
 
@@ -213,7 +216,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             var hash = new PasswordHasher<AppUser>().HashPassword(new AppUser(), Password);
             AppUser[] users =
             [
-                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 7, UserId = UserId, UserName = "Kim", RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 7, UserId = UserId, UserName = "Kim", RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, IsSystemAdmin = true },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 17, UserId = PlainAdminUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
                 new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 11, UserId = LockUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
                 new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 12, UserId = NewUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
                 new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 13, UserId = ChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
@@ -554,7 +558,29 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public List<NewCompanyRow> Inserted { get; } = [];
 
+        /// <summary>Companies whose users' token versions were raised (BC-BR-323).</summary>
+        public List<long> TokenRaises { get; } = [];
+
         public Task LockAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        // The signed-in company has the system admin
+        public Task<IReadOnlyList<QuroErp.Domain.Bc.Companies.CompanyState>> LockStatesAsync(
+            IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<QuroErp.Domain.Bc.Companies.CompanyState>>(
+                [.. Rows.Select(r => new QuroErp.Domain.Bc.Companies.CompanyState(r.Id, r.CompanyCode, r.Active, r.Id == CompanyId))]);
+
+        public Task SetActiveAsync(long companyId, bool active, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            var index = Rows.FindIndex(r => r.Id == companyId);
+            Rows[index] = Rows[index] with { Active = active };
+            return Task.CompletedTask;
+        }
+
+        public Task RaiseTokenVersionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            TokenRaises.Add(companyId);
+            return Task.CompletedTask;
+        }
 
         public Task<IReadOnlyList<CompanySummaryDto>> FindAllAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CompanySummaryDto>>([.. Rows.OrderBy(r => r.CompanyCode, StringComparer.Ordinal)]);

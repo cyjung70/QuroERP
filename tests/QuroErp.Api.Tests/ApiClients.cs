@@ -24,6 +24,18 @@ public static class ApiClients
         return client;
     }
 
+    /// <summary>An admin with Full Access who is not a system admin (BC-BR-322). Signs in each time, on the factory given.</summary>
+    public static async Task<HttpClient> PlainAdminAsync(this ApiFactory factory)
+    {
+        var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync(
+            AuthRoutes.Login, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.PlainAdminUserId, ApiFactory.Password));
+        response.EnsureSuccessStatusCode();
+        var login = (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
+        return client;
+    }
+
     public static HttpClient NonAdmin(this ApiFactory factory)
     {
         var client = factory.CreateClient();
