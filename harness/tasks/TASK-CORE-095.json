@@ -35,5 +35,5 @@
     "테스트: 두 회사에 같은 품목 코드, 다른 회사 품목 id 조회·수정·단가 참조는 404·400"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
