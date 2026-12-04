@@ -31,10 +31,12 @@ public sealed record TaxInvoiceParty(
 
 /// <summary>
 /// The KR tax invoice (SD-BR-134): written on the invoice date, the supplier is the invoice's business place (BC-BR-320) and the
-/// buyer the customer; each line's supply and tax and the totals. The printed number is the invoice number.
+/// buyer the customer; each line's supply and tax and the totals. The printed number is the invoice number. Amended is the amended
+/// tax invoice of a Credit Memo, whose qty, supply and tax are negative, with the original invoice number when there is one (SD-BR-232).
 /// </summary>
 public sealed record TaxInvoicePrint(
-    PrintCompany Company, TaxInvoiceParty Supplier, TaxInvoiceParty Buyer, SalesInvoiceDto Invoice, int AmountDecimals, int QtyDecimals);
+    PrintCompany Company, TaxInvoiceParty Supplier, TaxInvoiceParty Buyer, SalesInvoiceDto Invoice, int AmountDecimals, int QtyDecimals,
+    bool Amended = false, string? OriginalDnNo = null);
 
 /// <summary>Renders the sales invoice and the KR tax invoice as PDF (Infrastructure: HTML templates).</summary>
 public interface ISalesInvoiceDocument

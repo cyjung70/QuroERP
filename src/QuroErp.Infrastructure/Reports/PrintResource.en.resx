@@ -133,4 +133,18 @@
   <data name="Print.TaxInvoice.WrittenDt" xml:space="preserve"><value>Date Written</value></data>
   <data name="Print.TaxInvoice.SupplyAmt" xml:space="preserve"><value>Supply Amount</value></data>
   <data name="Print.TaxInvoice.TaxAmt" xml:space="preserve"><value>Tax</value></data>
+  <data name="Print.TaxInvoice.AmendedTitle" xml:space="preserve"><value>Amended Tax Invoice</value></data>
+  <data name="Print.TaxInvoice.OriginalDnNo" xml:space="preserve"><value>Original Invoice No.</value></data>
+  <data name="Print.CreditMemo.Title" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.CreditMemo.DnDt" xml:space="preserve"><value>Credit Memo Date</value></data>
+  <data name="Print.CreditMemo.Reasons" xml:space="preserve"><value>Reasons</value></data>
+  <data name="Print.CreditMemo.Reason01" xml:space="preserve"><value>Broken</value></data>
+  <data name="Print.CreditMemo.Reason02" xml:space="preserve"><value>Price Adjustment</value></data>
+  <data name="Print.CreditMemo.Reason03" xml:space="preserve"><value>Defective Merchandise</value></data>
+  <data name="Print.CreditMemo.Reason04" xml:space="preserve"><value>Wrong Order</value></data>
+  <data name="Print.CreditMemo.Reason05" xml:space="preserve"><value>Wrong Shipment</value></data>
+  <data name="Print.CreditMemo.Reason06" xml:space="preserve"><value>Unsatisfactory Design</value></data>
+  <data name="Print.CreditMemo.Reason07" xml:space="preserve"><value>Unsatisfactory Price</value></data>
+  <data name="Print.CreditMemo.Reason08" xml:space="preserve"><value>Exchange</value></data>
+  <data name="Print.CreditMemo.Total" xml:space="preserve"><value>Credit Total</value></data>
 </root>

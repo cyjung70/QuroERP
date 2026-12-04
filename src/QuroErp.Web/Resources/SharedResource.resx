@@ -1182,6 +1182,12 @@
   <data name="SD-E-708" xml:space="preserve"><value>받은 금액 {0}은(는) 0 이상이고 입금 합계 {1} 이상이어야 합니다.</value></data>
   <data name="SD-E-714" xml:space="preserve"><value>입금 {0}의 고객은 바꿀 수 없습니다. 입금을 지우고 새로 만드세요.</value></data>
   <data name="SD-E-721" xml:space="preserve"><value>송장 {0}의 통화가 입금 통화 {1}과(와) 다르거나, 줄이 있는 입금의 통화를 바꾸려 했습니다.</value></data>
+  <data name="SD-E-201" xml:space="preserve"><value>{0}번 줄: 수량은 0보다 커야 합니다.</value></data>
+  <data name="SD-E-202" xml:space="preserve"><value>{0}번 줄: 단가는 0일 수 없습니다.</value></data>
+  <data name="SD-E-203" xml:space="preserve"><value>Credit Memo {0}은(는) 송장에 적용되었거나 매출 반품·미출하 취소가 만든 것이어서 고치거나 지울 수 없습니다.</value></data>
+  <data name="SD-E-207" xml:space="preserve"><value>{0}번 줄: Credit Memo에는 Inventory·Service 품목만 쓸 수 있습니다 ({1}).</value></data>
+  <data name="SD-E-212" xml:space="preserve"><value>저장한 Credit Memo의 고객은 바꿀 수 없습니다.</value></data>
+  <data name="SD-E-231" xml:space="preserve"><value>Credit Memo 통화 {0}이(가) 원 송장 통화 {1}과(와) 다릅니다.</value></data>
   <data name="Sd.SalesInvoice.Title" xml:space="preserve"><value>매출 송장</value></data>
   <data name="Sd.SalesInvoice.DnNo" xml:space="preserve"><value>송장 번호</value></data>
   <data name="Sd.SalesInvoice.DnDt" xml:space="preserve"><value>송장 일자</value></data>
@@ -1486,6 +1492,7 @@
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA 출고</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>입금 처리</value></data>
+  <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ 메뉴</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>스캔</value></data>
   <data name="Pda.ScanHint" xml:space="preserve"><value>바코드를 스캔하세요</value></data>

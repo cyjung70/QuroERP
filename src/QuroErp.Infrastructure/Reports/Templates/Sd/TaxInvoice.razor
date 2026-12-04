@@ -1,9 +1,10 @@
 @* KR tax invoice (SD-BR-134): written date, supplier (the invoice's business place) and buyer (the business customer) with
    business number, name, CEO, address, business type and item; each line's supply and tax; the totals. The number is the invoice
-   number. A simple standard layout until the print layout is defined. Values use Razor output only. *@
+   number. A simple standard layout until the print layout is defined. Values use Razor output only. The amended tax invoice of a
+   Credit Memo (SD-BR-232) has its own title and the original invoice number. *@
 @using QuroErp.Application.Sd.SalesInvoices
 
-<PrintLayout Company="Print.Company" Title="@T("Print.TaxInvoice.Title")" DocumentNo="@Print.Invoice.DnNo" Culture="Culture">
+<PrintLayout Company="Print.Company" Title="@T(Print.Amended ? "Print.TaxInvoice.AmendedTitle" : "Print.TaxInvoice.Title")" DocumentNo="@Print.Invoice.DnNo" Culture="Culture">
     <table class="parties">
         <thead>
             <tr>
@@ -25,6 +26,10 @@
     <table class="fields">
         <tbody>
             <tr><th>@T("Print.TaxInvoice.WrittenDt")</th><td>@Print.Invoice.DnDt.ToString("d", Culture)</td></tr>
+            @if (Print.Amended)
+            {
+                <tr><th>@T("Print.TaxInvoice.OriginalDnNo")</th><td>@Print.OriginalDnNo</td></tr>
+            }
         </tbody>
     </table>
 
