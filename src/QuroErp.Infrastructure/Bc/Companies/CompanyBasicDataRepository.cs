@@ -64,8 +64,13 @@ public sealed class CompanyBasicDataRepository : ICompanyBasicDataRepository
             InsertCompany,
             new
             {
-                company.CompanyCode, company.Name, company.CountryCode, company.BaseCurrencyCode, company.DefaultLangCode,
-                company.TimeZone, CreatedBy = createdBy,
+                company.CompanyCode,
+                company.Name,
+                company.CountryCode,
+                company.BaseCurrencyCode,
+                company.DefaultLangCode,
+                company.TimeZone,
+                CreatedBy = createdBy,
             },
             transaction, cancellationToken: cancellationToken));
 
