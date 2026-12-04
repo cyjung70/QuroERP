@@ -67,7 +67,7 @@ public sealed class PurchaseOrderPrintService(
         var tx = uow.Transaction;
         var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
-        var vendor = await repository.FindPrintVendorAsync(order.VendorId, tx, cancellationToken);
+        var vendor = await repository.FindPrintVendorAsync(order.VendorId, companyContext.CompanyId, tx, cancellationToken);
         var place = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
         var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken);

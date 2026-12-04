@@ -4,9 +4,14 @@ using QuroErp.Application.Mm.SupplierInvoices;
 using QuroErp.Contracts.Mm.SupplierInvoices;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.SupplierInvoices;
+using QuroErp.Infrastructure.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Mm.SupplierInvoices;
 
+/// <summary>
+/// Supplier invoices of the signed-in company (TASK-CORE-097). Vendors and goods receipt lines are looked up in the company, so
+/// another company's id is not found.
+/// </summary>
 internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
 {
     private const string HeaderColumns = """
@@ -19,7 +24,8 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
         SELECT s.id, s.invoice_no, s.type, s.status, s.invoice_dt, s.due_dt, s.vendor_id, v.v_name AS vendor_name, s.ref_no,
                s.currency_code, s.tot_amt, s.bal_amt
         FROM mm_supplier_invoice s LEFT JOIN bc_vendor v ON v.id = s.vendor_id
-        WHERE (@InvoiceNo::varchar IS NULL OR starts_with(s.invoice_no, @InvoiceNo))
+        WHERE s.company_id = @CompanyId
+          AND (@InvoiceNo::varchar IS NULL OR starts_with(s.invoice_no, @InvoiceNo))
           AND (@VendorId::bigint IS NULL OR s.vendor_id = @VendorId)
           AND (@FromDt::date IS NULL OR s.invoice_dt >= @FromDt)
           AND (@ToDt::date IS NULL OR s.invoice_dt <= @ToDt)
@@ -32,10 +38,10 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
     private const string Find = $"""
         SELECT {HeaderColumns}
         FROM mm_supplier_invoice s LEFT JOIN bc_vendor v ON v.id = s.vendor_id
-        WHERE s.id = @Id
+        WHERE s.company_id = @CompanyId AND s.id = @Id
         """;
 
-    private const string Lock = "SELECT id FROM mm_supplier_invoice WHERE id = @Id FOR UPDATE";
+    private const string Lock = "SELECT id FROM mm_supplier_invoice WHERE company_id = @CompanyId AND id = @Id FOR UPDATE";
 
     private const string SelectLines = """
         SELECT l.id, l.seq, l.goods_receipt_line_id, g.gr_no, gl.seq AS gr_seq, l.item_id, i.item_cd,
@@ -46,16 +52,17 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
         LEFT JOIN mm_goods_receipt g ON g.id = gl.goods_receipt_id
         LEFT JOIN bc_item i ON i.id = l.item_id
         LEFT JOIN bc_tax_code t ON t.id = l.tax_code_id
-        WHERE l.supplier_invoice_id = @Id
+        WHERE l.company_id = @CompanyId AND l.supplier_invoice_id = @Id
         ORDER BY l.seq
         """;
 
-    private const string SelectVendor = "SELECT id, v_name, terms FROM bc_vendor WHERE id = @Id";
+    private const string SelectVendor = "SELECT id, v_name, terms FROM bc_vendor WHERE company_id = @CompanyId AND id = @Id";
 
     // Receipts first, in id order, so two invoices (or an invoice and a receipt save) cannot deadlock
     private const string LockReceipts = """
         SELECT g.id FROM mm_goods_receipt g
-        WHERE g.id IN (SELECT goods_receipt_id FROM mm_goods_receipt_line WHERE id = ANY(@Ids))
+        WHERE g.company_id = @CompanyId
+          AND g.id IN (SELECT goods_receipt_id FROM mm_goods_receipt_line WHERE company_id = @CompanyId AND id = ANY(@Ids))
         ORDER BY g.id
         FOR UPDATE
         """;
@@ -71,19 +78,20 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
         JOIN bc_tax_code t ON t.id = gl.tax_code_id
         LEFT JOIN bc_item i ON i.id = gl.item_id
         LEFT JOIN mm_purchase_order_line pl ON pl.id = gl.purchase_order_line_id
-        WHERE gl.id = ANY(@Ids) AND coalesce(g.type, 'ITEM') = 'ITEM'
+        WHERE gl.company_id = @CompanyId AND gl.id = ANY(@Ids) AND coalesce(g.type, 'ITEM') = 'ITEM'
         """;
 
     private const string SelectRefNoExists = """
         SELECT EXISTS (SELECT 1 FROM mm_supplier_invoice
-                       WHERE vendor_id = @VendorId AND ref_no = @RefNo AND status <> 'VO' AND (@ExceptId::bigint IS NULL OR id <> @ExceptId))
+                       WHERE company_id = @CompanyId AND vendor_id = @VendorId AND ref_no = @RefNo AND status <> 'VO'
+                         AND (@ExceptId::bigint IS NULL OR id <> @ExceptId))
         """;
 
     private const string InsertHeader = """
-        INSERT INTO mm_supplier_invoice (invoice_no, type, vendor_id, business_place_id, ref_no, invoice_dt, due_dt, terms, currency_code,
-                                         exchange_rate, supply_amt, tax_amt, tot_amt, tot_base_amt, bal_amt, status, tax_invoice_received,
-                                         remarks, created_by, updated_by)
-        VALUES (@InvoiceNo, 'INV', @VendorId, @BusinessPlaceId, @RefNo, @InvoiceDt, @DueDt, @Terms, @CurrencyCode, @ExchangeRate,
+        INSERT INTO mm_supplier_invoice (company_id, invoice_no, type, vendor_id, business_place_id, ref_no, invoice_dt, due_dt, terms,
+                                         currency_code, exchange_rate, supply_amt, tax_amt, tot_amt, tot_base_amt, bal_amt, status,
+                                         tax_invoice_received, remarks, created_by, updated_by)
+        VALUES (@CompanyId, @InvoiceNo, 'INV', @VendorId, @BusinessPlaceId, @RefNo, @InvoiceDt, @DueDt, @Terms, @CurrencyCode, @ExchangeRate,
                 @SupplyAmt, @TaxAmt, @TotAmt, @TotBaseAmt, @BalAmt, @Status, @TaxInvoiceReceived, @Remarks, @User, @User)
         RETURNING id
         """;
@@ -94,34 +102,42 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
             exchange_rate = @ExchangeRate, supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_amt = @TotAmt, tot_base_amt = @TotBaseAmt,
             bal_amt = @BalAmt, status = @Status, tax_invoice_received = @TaxInvoiceReceived, remarks = @Remarks, updated_at = now(),
             updated_by = @User
-        WHERE id = @Id AND updated_at = @UpdatedAt
+        WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt
         """;
 
-    private const string DeleteLines = "DELETE FROM mm_supplier_invoice_line WHERE supplier_invoice_id = @Id AND id = ANY(@Ids)";
+    private const string DeleteLines =
+        "DELETE FROM mm_supplier_invoice_line WHERE company_id = @CompanyId AND supplier_invoice_id = @Id AND id = ANY(@Ids)";
 
     private const string UpdateLineAmounts = """
-        UPDATE mm_supplier_invoice_line SET supply_amt = @SupplyAmt, tax_amt = @TaxAmt WHERE id = @LineId AND supplier_invoice_id = @Id
+        UPDATE mm_supplier_invoice_line
+        SET supply_amt = @SupplyAmt, tax_amt = @TaxAmt
+        WHERE company_id = @CompanyId AND id = @LineId AND supplier_invoice_id = @Id
         """;
 
     private const string InsertLine = """
-        INSERT INTO mm_supplier_invoice_line (supplier_invoice_id, seq, goods_receipt_line_id, item_id, qty, prc, tax_code_id, supply_amt,
-                                              tax_amt, deductible, pv_amt, created_by, updated_by)
-        VALUES (@Id, @Seq, @GoodsReceiptLineId, @ItemId, @Qty, @Prc, @TaxCodeId, @SupplyAmt, @TaxAmt, @Deductible, @PvAmt, @User, @User)
+        INSERT INTO mm_supplier_invoice_line (company_id, supplier_invoice_id, seq, goods_receipt_line_id, item_id, qty, prc, tax_code_id,
+                                              supply_amt, tax_amt, deductible, pv_amt, created_by, updated_by)
+        VALUES (@CompanyId, @Id, @Seq, @GoodsReceiptLineId, @ItemId, @Qty, @Prc, @TaxCodeId, @SupplyAmt, @TaxAmt, @Deductible, @PvAmt,
+                @User, @User)
         """;
 
     private const string AddInvoicedQty = """
-        UPDATE mm_goods_receipt_line SET invoiced_qty = invoiced_qty + @Qty, updated_at = now(), updated_by = @User WHERE id = @Id
+        UPDATE mm_goods_receipt_line
+        SET invoiced_qty = invoiced_qty + @Qty, updated_at = now(), updated_by = @User
+        WHERE company_id = @CompanyId AND id = @Id
         """;
 
     private const string SelectOpenMovements = """
         SELECT m.id FROM mm_goods_movement m
-        WHERE m.mov_type = @MovType AND m.ref_key = @InvoiceNo AND m.ref_seq = ANY(@Seqs) AND m.parent_movement_id IS NULL
+        WHERE m.company_id = @CompanyId AND m.mov_type = @MovType AND m.ref_key = @InvoiceNo AND m.ref_seq = ANY(@Seqs)
+          AND m.parent_movement_id IS NULL
           AND NOT EXISTS (SELECT 1 FROM mm_goods_movement r WHERE r.parent_movement_id = m.id)
         ORDER BY m.id
         """;
 
     // Lines go with the header (ON DELETE CASCADE)
-    private const string Delete = "DELETE FROM mm_supplier_invoice WHERE id = @Id AND updated_at = @UpdatedAt";
+    private const string Delete =
+        "DELETE FROM mm_supplier_invoice WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt";
 
     private const string SelectOpenReceiptLines = """
         SELECT gl.id AS goods_receipt_line_id, g.id AS goods_receipt_id, g.gr_no, gl.seq AS gr_seq, coalesce(g.gr_dt, g.created_at::date) AS gr_dt,
@@ -134,7 +150,7 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
         LEFT JOIN bc_item i ON i.id = gl.item_id
         LEFT JOIN bc_tax_code t ON t.id = gl.tax_code_id
         LEFT JOIN mm_purchase_order_line pl ON pl.id = gl.purchase_order_line_id
-        WHERE g.vendor_id = @VendorId AND coalesce(g.type, 'ITEM') = 'ITEM'
+        WHERE g.company_id = @CompanyId AND g.vendor_id = @VendorId AND coalesce(g.type, 'ITEM') = 'ITEM'
           AND (@CurrencyCode::varchar IS NULL OR g.currency_code = @CurrencyCode)
           AND coalesce(gl.gr_qty, 0) - gl.returned_qty - gl.invoiced_qty > 0
           AND (@ExcludeInvoiceId::bigint IS NULL OR NOT EXISTS (
@@ -143,9 +159,10 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
         """;
 
     public async Task<IReadOnlyList<SupplierInvoiceSummaryDto>> SearchAsync(
-        SupplierInvoiceSearchQuery query, int limit, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        [.. await transaction.Connection!.QueryAsync<SupplierInvoiceSummaryDto>(new CommandDefinition(
+        SupplierInvoiceSearchQuery query, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. await transaction.Connection!.QueryAsync<SupplierInvoiceSummaryDto>(CompanySql.Command(
             Search,
+            companyId,
             new
             {
                 InvoiceNo = Upper(query.InvoiceNo),
@@ -156,105 +173,119 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
                 Status = Upper(query.Status),
                 Limit = limit,
             },
-            transaction, cancellationToken: cancellationToken))];
+            transaction,
+            cancellationToken))];
 
-    public async Task<SupplierInvoiceRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    public async Task<SupplierInvoiceRow?> FindAsync(
+        long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         if (forUpdate)
         {
-            await transaction.Connection!.ExecuteAsync(new CommandDefinition(Lock, new { Id = id }, transaction, cancellationToken: cancellationToken));
+            await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+                Lock, companyId, new { Id = id }, transaction, cancellationToken));
         }
         var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(
-            new CommandDefinition(Find, new { Id = id }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Find, companyId, new { Id = id }, transaction, cancellationToken));
         return row?.ToSupplierInvoiceRow();
     }
 
-    public async Task<IReadOnlyList<SupplierInvoiceLineRow>> FindLinesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<SupplierInvoiceLineRow>> FindLinesAsync(
+        long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         [.. await transaction.Connection!.QueryAsync<SupplierInvoiceLineRow>(
-            new CommandDefinition(SelectLines, new { Id = id }, transaction, cancellationToken: cancellationToken))];
+            CompanySql.Command(SelectLines, companyId, new { Id = id }, transaction, cancellationToken))];
 
-    public Task<SupplierInvoiceVendorRow?> FindVendorAsync(long vendorId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<SupplierInvoiceVendorRow?> FindVendorAsync(
+        long vendorId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.QuerySingleOrDefaultAsync<SupplierInvoiceVendorRow>(
-            new CommandDefinition(SelectVendor, new { Id = vendorId }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(SelectVendor, companyId, new { Id = vendorId }, transaction, cancellationToken));
 
     public async Task<IReadOnlyList<InvoiceReceiptLine>> LockReceiptLinesAsync(
-        IReadOnlyCollection<long> goodsReceiptLineIds, IDbTransaction transaction, CancellationToken cancellationToken)
+        IReadOnlyCollection<long> goodsReceiptLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         if (goodsReceiptLineIds.Count == 0)
         {
             return [];
         }
         var ids = goodsReceiptLineIds.ToArray();
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(LockReceipts, new { Ids = ids }, transaction, cancellationToken: cancellationToken));
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            LockReceipts, companyId, new { Ids = ids }, transaction, cancellationToken));
         return [.. await transaction.Connection!.QueryAsync<InvoiceReceiptLine>(
-            new CommandDefinition(SelectReceiptLines, new { Ids = ids }, transaction, cancellationToken: cancellationToken))];
+            CompanySql.Command(SelectReceiptLines, companyId, new { Ids = ids }, transaction, cancellationToken))];
     }
 
-    public Task<bool> RefNoExistsAsync(long vendorId, string refNo, long? exceptId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteScalarAsync<bool>(new CommandDefinition(
-            SelectRefNoExists, new { VendorId = vendorId, RefNo = refNo, ExceptId = exceptId }, transaction, cancellationToken: cancellationToken));
+    public Task<bool> RefNoExistsAsync(
+        long vendorId, string refNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteScalarAsync<bool>(CompanySql.Command(
+            SelectRefNoExists, companyId, new { VendorId = vendorId, RefNo = refNo, ExceptId = exceptId }, transaction, cancellationToken));
 
     public async Task<long> InsertAsync(
-        string invoiceNo, long businessPlaceId, SupplierInvoiceWrite invoice, string user, IDbTransaction transaction,
+        string invoiceNo, long businessPlaceId, SupplierInvoiceWrite invoice, string user, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken)
     {
-        var id = await transaction.Connection!.ExecuteScalarAsync<long>(new CommandDefinition(
-            InsertHeader, HeaderParameters(invoice, user, new { InvoiceNo = invoiceNo, BusinessPlaceId = businessPlaceId }), transaction,
-            cancellationToken: cancellationToken));
-        await InsertLinesAsync(id, invoice.Lines, user, transaction, cancellationToken);
+        var id = await transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
+            InsertHeader, companyId, HeaderParameters(invoice, user, new { InvoiceNo = invoiceNo, BusinessPlaceId = businessPlaceId }),
+            transaction, cancellationToken));
+        await InsertLinesAsync(id, invoice.Lines, user, companyId, transaction, cancellationToken);
         return id;
     }
 
     public async Task<bool> UpdateAsync(
         long id, SupplierInvoiceWrite invoice, IReadOnlyCollection<long> deletedLineIds, DateTimeOffset updatedAt, string user,
-        IDbTransaction transaction, CancellationToken cancellationToken)
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var connection = transaction.Connection!;
-        if (await connection.ExecuteAsync(new CommandDefinition(
-                UpdateHeader, HeaderParameters(invoice, user, new { Id = id, UpdatedAt = updatedAt }), transaction,
-                cancellationToken: cancellationToken)) == 0)
+        if (await connection.ExecuteAsync(CompanySql.Command(
+                UpdateHeader, companyId, HeaderParameters(invoice, user, new { Id = id, UpdatedAt = updatedAt }),
+                transaction, cancellationToken)) == 0)
         {
             return false;
         }
-        await connection.ExecuteAsync(new CommandDefinition(
-            DeleteLines, new { Id = id, Ids = deletedLineIds.ToArray() }, transaction, cancellationToken: cancellationToken));
-        await connection.ExecuteAsync(new CommandDefinition(
+        await connection.ExecuteAsync(CompanySql.Command(
+            DeleteLines, companyId, new { Id = id, Ids = deletedLineIds.ToArray() }, transaction, cancellationToken));
+        await connection.ExecuteAsync(CompanySql.CommandPerRow(
             UpdateLineAmounts,
-            invoice.Lines.Where(l => l.Id is not null).Select(l => new { Id = id, LineId = l.Id, l.SupplyAmt, l.TaxAmt }).ToList(),
-            transaction, cancellationToken: cancellationToken));
-        await InsertLinesAsync(id, invoice.Lines.Where(l => l.Id is null), user, transaction, cancellationToken);
+            companyId,
+            invoice.Lines.Where(l => l.Id is not null).Select(l => new { Id = id, LineId = l.Id, l.SupplyAmt, l.TaxAmt }),
+            transaction,
+            cancellationToken));
+        await InsertLinesAsync(id, invoice.Lines.Where(l => l.Id is null), user, companyId, transaction, cancellationToken);
         return true;
     }
 
     public Task AddInvoicedQtyAsync(
-        IReadOnlyDictionary<long, decimal> qtyByReceiptLine, string user, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteAsync(new CommandDefinition(
-            AddInvoicedQty, qtyByReceiptLine.Select(e => new { Id = e.Key, Qty = e.Value, User = user }).ToList(), transaction,
-            cancellationToken: cancellationToken));
+        IReadOnlyDictionary<long, decimal> qtyByReceiptLine, string user,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(CompanySql.CommandPerRow(
+            AddInvoicedQty, companyId, qtyByReceiptLine.Select(e => new { Id = e.Key, Qty = e.Value, User = user }), transaction,
+            cancellationToken));
 
     public async Task<IReadOnlyList<long>> FindOpenMovementIdsAsync(
-        string invoiceNo, IReadOnlyCollection<int> seqs, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        [.. await transaction.Connection!.QueryAsync<long>(new CommandDefinition(
-            SelectOpenMovements, new { MovType = MovementType.PriceVariance, InvoiceNo = invoiceNo, Seqs = seqs.ToArray() }, transaction,
-            cancellationToken: cancellationToken))];
+        string invoiceNo, IReadOnlyCollection<int> seqs, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. await transaction.Connection!.QueryAsync<long>(CompanySql.Command(
+            SelectOpenMovements, companyId, new { MovType = MovementType.PriceVariance, InvoiceNo = invoiceNo, Seqs = seqs.ToArray() },
+            transaction, cancellationToken))];
 
-    public async Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
-            Delete, new { Id = id, UpdatedAt = updatedAt }, transaction, cancellationToken: cancellationToken)) == 1;
+    public async Task<bool> DeleteAsync(
+        long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            Delete, companyId, new { Id = id, UpdatedAt = updatedAt }, transaction, cancellationToken)) == 1;
 
     public async Task<IReadOnlyList<OpenReceiptLineRow>> FindOpenReceiptLinesAsync(
-        long vendorId, string? currencyCode, long? excludeInvoiceId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        [.. await transaction.Connection!.QueryAsync<OpenReceiptLineRow>(new CommandDefinition(
-            SelectOpenReceiptLines, new { VendorId = vendorId, CurrencyCode = currencyCode, ExcludeInvoiceId = excludeInvoiceId }, transaction,
-            cancellationToken: cancellationToken))];
+        long vendorId, string? currencyCode, long? excludeInvoiceId,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. await transaction.Connection!.QueryAsync<OpenReceiptLineRow>(CompanySql.Command(
+            SelectOpenReceiptLines, companyId, new { VendorId = vendorId, CurrencyCode = currencyCode, ExcludeInvoiceId = excludeInvoiceId },
+            transaction, cancellationToken))];
 
     private static async Task InsertLinesAsync(
-        long id, IEnumerable<SupplierInvoiceLine> lines, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, IEnumerable<SupplierInvoiceLine> lines, string user,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         foreach (var l in lines)
         {
-            await transaction.Connection!.ExecuteAsync(new CommandDefinition(
+            await transaction.Connection!.ExecuteAsync(CompanySql.Command(
                 InsertLine,
+                companyId,
                 new
                 {
                     Id = id,
@@ -270,7 +301,8 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
                     l.PvAmt,
                     User = user,
                 },
-                transaction, cancellationToken: cancellationToken));
+                transaction,
+                cancellationToken));
         }
     }
 

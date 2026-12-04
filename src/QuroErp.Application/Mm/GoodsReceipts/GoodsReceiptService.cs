@@ -49,7 +49,7 @@ public sealed class GoodsReceiptService(
     public async Task<IReadOnlyList<GoodsReceiptSummaryDto>> SearchAsync(GoodsReceiptSearchQuery query, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await receipts.SearchAsync(query, GoodsReceiptRoutes.MaxListSize, uow.Transaction, cancellationToken);
+        var rows = await receipts.SearchAsync(query, GoodsReceiptRoutes.MaxListSize, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(r => new GoodsReceiptSummaryDto(
             r.Id, r.GrNo, GoodsReceiptRules.StatusOf(r.TotGrAmt, r.AnyInvoiced, r.AllInvoiced), r.GrDt, r.VendorId, r.VendorName,
@@ -90,13 +90,13 @@ public sealed class GoodsReceiptService(
         IReadOnlyList<OpenPoLineDto> lines;
         if (no is null)
         {
-            lines = await receipts.FindOpenPoLinesAsync(vendorId, null, uow.Transaction, cancellationToken);
+            lines = await receipts.FindOpenPoLinesAsync(vendorId, null, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
         else
         {
-            var po = await receipts.FindPdaPoAsync(no, itemId, uow.Transaction, cancellationToken);
+            var po = await receipts.FindPdaPoAsync(no, itemId, companyContext.CompanyId, uow.Transaction, cancellationToken);
             GoodsReceiptRules.EnsurePdaPo(no, po is not null, po?.Status, po?.VendorId, vendorId);
-            lines = await receipts.FindOpenPoLinesAsync(null, no, uow.Transaction, cancellationToken);
+            lines = await receipts.FindOpenPoLinesAsync(null, no, companyContext.CompanyId, uow.Transaction, cancellationToken);
             if (itemId is { } id)
             {
                 GoodsReceiptRules.EnsureItemOnPo(id, po!.ItemCd, lines.Select(l => l.ItemId));
@@ -144,7 +144,7 @@ public sealed class GoodsReceiptService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
-        var lines = await receipts.FindLinesAsync(id, transaction, cancellationToken);
+        var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         if (GoodsReceiptRules.IsLocked(lines.Select(l => l.ToStored())))
         {
             await UpdateLotAttributesAsync(row, lines, request, user, transaction, cancellationToken);
@@ -181,13 +181,13 @@ public sealed class GoodsReceiptService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
-        var lines = await receipts.FindLinesAsync(id, transaction, cancellationToken);
+        var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         GoodsReceiptRules.EnsureEditable(row.GrNo, lines.Select(l => l.ToStored()));
         var poLines = await LockPoLinesAsync(lines.Select(l => l.PurchaseOrderLineId), transaction, cancellationToken);
         var save = new PreparedSave(new GoodsReceiptWrite(Header(row), new(0, 0, 0, 0), []), [], lines, poLines, BaseCurrencyCode: "");
         await ReleaseDeletedLinesAsync(row.GrNo, save, ReversalDt(save.Write.Header), transaction, user, cancellationToken);
         await ApplyAsync(id, row.GrNo, save, edit: false, user, transaction, cancellationToken);
-        if (!await receipts.DeleteAsync(id, updatedAt, transaction, cancellationToken))
+        if (!await receipts.DeleteAsync(id, updatedAt, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -196,7 +196,7 @@ public sealed class GoodsReceiptService(
 
     private async Task<GoodsReceiptRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await receipts.FindAsync(id, forUpdate: true, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await receipts.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
     }
 
@@ -206,7 +206,7 @@ public sealed class GoodsReceiptService(
         var ids = purchaseOrderLineIds.OfType<long>().Distinct().ToList();
         return ids.Count == 0
             ? new Dictionary<long, ReceiptPoLine>()
-            : (await receipts.LockPoLinesAsync(ids, transaction, cancellationToken)).ToDictionary(l => l.Id);
+            : (await receipts.LockPoLinesAsync(ids, companyContext.CompanyId, transaction, cancellationToken)).ToDictionary(l => l.Id);
     }
 
     // Applies the defaults (MM-BR-161, MM-BR-703, BC-BR-542), reads the masters, lets the Domain check and compute, and asks
@@ -215,7 +215,7 @@ public sealed class GoodsReceiptService(
         SaveGoodsReceiptRequest request, GoodsReceiptRow? stored, IReadOnlyList<GoodsReceiptLineRow> storedLines, string user,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var vendor = await receipts.FindVendorAsync(request.VendorId, transaction, cancellationToken)
+        var vendor = await receipts.FindVendorAsync(request.VendorId, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(GoodsReceiptRules.NotFoundCode, request.VendorId);
         var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         var currencies = (await localization.FindCurrenciesAsync(transaction, cancellationToken)).Where(c => c.UseYn);
@@ -249,7 +249,7 @@ public sealed class GoodsReceiptService(
             addedRequests.Select(l => l.PurchaseOrderLineId).OfType<long>().Select(id => poLines.GetValueOrDefault(id)).OfType<ReceiptPoLine>(),
             transaction, cancellationToken);
         var warehouseId = request.WarehouseId ?? stored?.WarehouseId
-            ?? await receipts.FindDefaultWarehouseAsync(user, transaction, cancellationToken)
+            ?? await receipts.FindDefaultWarehouseAsync(user, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(GoodsReceiptRules.WarehouseCode, 0);
         var header = new GoodsReceiptHeader(
             request.VendorId, request.GrDt, warehouseId, Clean(request.RefNo)?.ToUpperInvariant(), Clean(request.Remarks), currencyCode,
@@ -266,12 +266,12 @@ public sealed class GoodsReceiptService(
         WarehouseRules.EnsureUserSelectable(
             warehouseIds.Select(id => (long?)id), await warehouseMasters.FindConsignmentAsync(companyContext.CompanyId, transaction, cancellationToken));
         var masters = new GoodsReceiptMasters(
-            await receipts.FindItemTypesAsync([.. added.Select(l => l.ItemId).Distinct()], transaction, cancellationToken),
-            await receipts.FindUsableWarehousesAsync(warehouseIds, transaction, cancellationToken),
+            await receipts.FindItemTypesAsync([.. added.Select(l => l.ItemId).Distinct()], companyContext.CompanyId, transaction, cancellationToken),
+            await receipts.FindUsableWarehousesAsync(warehouseIds, companyContext.CompanyId, transaction, cancellationToken),
             await TaxCodesAsync(kept.Select(l => l.TaxCodeId).Concat(added.Select(l => l.TaxCodeId)), header.GrDt, transaction, cancellationToken),
             poLines,
             await receipts.FindLotManagedItemsAsync(
-                [.. kept.Select(l => l.ItemId).Concat(added.Select(l => l.ItemId)).Distinct()], transaction, cancellationToken));
+                [.. kept.Select(l => l.ItemId).Concat(added.Select(l => l.ItemId)).Distinct()], companyContext.CompanyId, transaction, cancellationToken));
 
         var rounder = new AmountRounder(currencies.Select(c => new Currency(c.CurrencyCode, c.Decimals)));
         var nextSeq = storedLines.Count == 0 ? 1 : storedLines.Max(l => l.Seq) + 1;
@@ -332,7 +332,7 @@ public sealed class GoodsReceiptService(
             return;
         }
         var first = over[0];
-        var mode = OverReceiptModes.OrDefault(await receipts.FindOverReceiptModeAsync(transaction, cancellationToken));
+        var mode = OverReceiptModes.OrDefault(await receipts.FindOverReceiptModeAsync(companyContext.CompanyId, transaction, cancellationToken));
         if (mode == OverReceiptModes.Deny)
         {
             throw new DomainException(GoodsReceiptRules.OverReceiptCode, first.PoNo, first.Seq, first.RemainingQty);
@@ -360,7 +360,7 @@ public sealed class GoodsReceiptService(
             Clean(request.Remarks), Clean(request.CurrencyCode)?.ToUpperInvariant() ?? row.CurrencyCode, request.ExchangeRate ?? row.ExchangeRate);
         GoodsReceiptRules.EnsureLotAttributesOnly(row.GrNo, Header(row), header, [.. lines.Select(l => l.ToStored())], inputs);
 
-        var lotManaged = await receipts.FindLotManagedItemsAsync([.. lines.Select(l => l.ItemId).Distinct()], transaction, cancellationToken);
+        var lotManaged = await receipts.FindLotManagedItemsAsync([.. lines.Select(l => l.ItemId).Distinct()], companyContext.CompanyId, transaction, cancellationToken);
         var writes = inputs.Select(i => (Saved: storedById[i.Id!.Value], i.Line.Lot))
             .Where(x => x.Saved.LotId is not null)
             .Select(x => new ReceiptLotWrite(
@@ -369,8 +369,8 @@ public sealed class GoodsReceiptService(
                     x.Saved.Seq, lotManaged.Contains(x.Saved.ItemId), x.Lot?.SupplierLotNo, x.Lot?.MfgDt, x.Lot?.ExpiryDt),
                 null))
             .ToList();
-        await receipts.SetLotAttributesAsync(writes, user, transaction, cancellationToken);
-        if (!await receipts.TouchAsync(row.Id, row.UpdatedAt, user, transaction, cancellationToken))
+        await receipts.SetLotAttributesAsync(writes, user, companyContext.CompanyId, transaction, cancellationToken);
+        if (!await receipts.TouchAsync(row.Id, row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -396,7 +396,7 @@ public sealed class GoodsReceiptService(
             await pallets.CloseForDeletedLinesAsync(
                 [.. linePallets.Select(p => p.Id)], closeDt, grNo, user, transaction, cancellationToken);
         }
-        await receipts.UnlinkLotsAsync(lineIds, transaction, cancellationToken);
+        await receipts.UnlinkLotsAsync(lineIds, companyContext.CompanyId, transaction, cancellationToken);
     }
 
     // MM-BR-601: a delete is reversed on the day it is made, never before the receipt itself
@@ -418,7 +418,7 @@ public sealed class GoodsReceiptService(
         // Service lines have no movement to reverse
         var movementIds = save.Deleted.Count == 0
             ? []
-            : await receipts.FindOpenMovementIdsAsync(grNo, [.. save.Deleted.Select(l => l.Seq)], transaction, cancellationToken);
+            : await receipts.FindOpenMovementIdsAsync(grNo, [.. save.Deleted.Select(l => l.Seq)], companyContext.CompanyId, transaction, cancellationToken);
         if (edit)
         {
             await inventory.ReverseOnOriginalDatesAsync(movementIds, ReversalSide.Decreases, user, transaction, cancellationToken);
@@ -442,8 +442,8 @@ public sealed class GoodsReceiptService(
             if (movements.Count > 0)
             {
                 await receipts.SetLineKeysAsync(
-                    id, movements.ToDictionary(m => m.Key, m => (m.Value.LocationId!.Value, m.Value.LotId!.Value)), transaction, cancellationToken);
-                var lineIds = (await receipts.FindLinesAsync(id, transaction, cancellationToken)).ToDictionary(l => l.Seq, l => l.Id);
+                    id, movements.ToDictionary(m => m.Key, m => (m.Value.LocationId!.Value, m.Value.LotId!.Value)), companyContext.CompanyId, transaction, cancellationToken);
+                var lineIds = (await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken)).ToDictionary(l => l.Seq, l => l.Id);
                 var added = save.Added.Where(l => movements.ContainsKey(l.Seq)).ToList();
                 lotWrites.AddRange(added.Select(l => new ReceiptLotWrite(
                     movements[l.Seq].LotId!.Value, l.Lot ?? LotAttributes.None, lineIds[l.Seq])));
@@ -453,7 +453,7 @@ public sealed class GoodsReceiptService(
             if (header.CurrencyCode == save.BaseCurrencyCode)
             {
                 await receipts.SetStandardPricesAsync(
-                    save.Added.GroupBy(l => l.ItemId).ToDictionary(g => g.Key, g => g.Last().GrPrc), user, transaction, cancellationToken);
+                    save.Added.GroupBy(l => l.ItemId).ToDictionary(g => g.Key, g => g.Last().GrPrc), user, companyContext.CompanyId, transaction, cancellationToken);
             }
         }
         if (edit)
@@ -463,7 +463,7 @@ public sealed class GoodsReceiptService(
 
         if (lotWrites.Count > 0)
         {
-            await receipts.SetLotAttributesAsync(lotWrites, user, transaction, cancellationToken);
+            await receipts.SetLotAttributesAsync(lotWrites, user, companyContext.CompanyId, transaction, cancellationToken);
         }
 
         var qtyByPoLine = save.Added.Where(l => l.PurchaseOrderLineId is not null).Select(l => (Line: l.PurchaseOrderLineId!.Value, Qty: l.GrQty))
@@ -473,9 +473,9 @@ public sealed class GoodsReceiptService(
         {
             return;
         }
-        await receipts.AddReceiptQtyAsync(qtyByPoLine, user, transaction, cancellationToken);
+        await receipts.AddReceiptQtyAsync(qtyByPoLine, user, companyContext.CompanyId, transaction, cancellationToken);
         var orderIds = qtyByPoLine.Keys.Where(save.PoLines.ContainsKey).Select(l => save.PoLines[l].PurchaseOrderId).Distinct().ToList();
-        foreach (var order in (await receipts.FindPoQuantitiesAsync(orderIds, transaction, cancellationToken)).GroupBy(q => q.PurchaseOrderId))
+        foreach (var order in (await receipts.FindPoQuantitiesAsync(orderIds, companyContext.CompanyId, transaction, cancellationToken)).GroupBy(q => q.PurchaseOrderId))
         {
             if (!PoStatusCode.TryParse(order.First().Status, out var status))
             {
@@ -484,7 +484,7 @@ public sealed class GoodsReceiptService(
             var after = PoStatusRules.AfterReceipt(status, [.. order.Select(q => (q.PoQty, q.ReceivedQty))]);
             if (after != status)
             {
-                await receipts.SetPoStatusAsync(order.Key, after, user, transaction, cancellationToken);
+                await receipts.SetPoStatusAsync(order.Key, after, user, companyContext.CompanyId, transaction, cancellationToken);
             }
         }
     }
@@ -512,8 +512,8 @@ public sealed class GoodsReceiptService(
 
     private async Task<GoodsReceiptDto> ReadAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var r = await receipts.FindAsync(id, forUpdate: false, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        var lines = await receipts.FindLinesAsync(id, transaction, cancellationToken);
+        var r = await receipts.FindAsync(id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var palletNos = await pallets.FindNumbersByReceiptAsync(id, transaction, cancellationToken);
         var status = GoodsReceiptRules.StatusOf(r.TotGrAmt, [.. lines.Select(l => (l.GrQty, l.InvoicedQty, l.ReturnedQty))]);
         return new GoodsReceiptDto(
