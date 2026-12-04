@@ -883,6 +883,15 @@
   <data name="MM-E-760" xml:space="preserve"><value>송장 {0}: 지급한 송장은 고치거나 지울 수 없습니다. 저장한 줄은 고칠 수 없으니 지우고 다시 넣고, 저장한 줄이 있는 송장은 일자·통화·환율을 바꿀 수 없으니 줄을 지우고 저장한 뒤 바꾸세요.</value></data>
   <data name="MM-E-762" xml:space="preserve"><value>송장 {0}은(는) Debit Memo라 여기서 고치거나 지울 수 없습니다. 공급자 반품을 Void하세요.</value></data>
   <data name="MM-E-764" xml:space="preserve"><value>공급자 송장 번호 {0}은(는) 이 공급자의 다른 송장에 이미 있습니다.</value></data>
+  <data name="MM-E-952" xml:space="preserve"><value>필수 항목 {0}이(가) 비어 있거나 사용 중인 지급 방법이 아닙니다.</value></data>
+  <data name="MM-E-953" xml:space="preserve"><value>송장 {0}은(는) 이 공급자의 지급할 잔액이 있는 송장이 아니거나, 이미 이 지급에 들어 있습니다.</value></data>
+  <data name="MM-E-954" xml:space="preserve"><value>송장 {0}: 지급 금액 {1}은(는) 0이 아니고 송장 잔액과 부호가 같아야 합니다 (Debit Memo는 음수).</value></data>
+  <data name="MM-E-955" xml:space="preserve"><value>송장 {0}: 지급 금액이 잔액 {1}보다 큽니다. 저장하지 않았습니다.</value></data>
+  <data name="MM-E-956" xml:space="preserve"><value>송장 {0}: 저장한 지급 줄은 고칠 수 없습니다. 줄을 지우고 다시 넣으세요.</value></data>
+  <data name="MM-E-957" xml:space="preserve"><value>지급 합계 {0}이(가) 0보다 작습니다. Debit Memo가 송장보다 클 수 없습니다.</value></data>
+  <data name="MM-E-958" xml:space="preserve"><value>지급액 {0}은(는) 0 이상이고 지급 합계 {1} 이상이어야 합니다.</value></data>
+  <data name="MM-E-964" xml:space="preserve"><value>송장 {0}의 통화가 지급 통화 {1}과(와) 다르거나, 줄이 있는 지급의 통화를 바꾸려 했습니다.</value></data>
+  <data name="MM-E-966" xml:space="preserve"><value>지급 {0}의 공급자는 바꿀 수 없습니다. 지급을 지우고 새로 만드세요.</value></data>
   <data name="Common.Audit.Approved" xml:space="preserve"><value>승인</value></data>
   <data name="Mm.PurchaseOrder.Title" xml:space="preserve"><value>발주 등록</value></data>
   <data name="Mm.PurchaseOrder.PoNo" xml:space="preserve"><value>발주 번호</value></data>
@@ -1389,6 +1398,7 @@
   <data name="Menu.G2MM08" xml:space="preserve"><value>PDA 입고</value></data>
   <data name="Menu.G2MM09" xml:space="preserve"><value>PDA 이동</value></data>
   <data name="Menu.G2MM10" xml:space="preserve"><value>재고 이동</value></data>
+  <data name="Menu.G2MM11" xml:space="preserve"><value>지급 처리</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA 출고</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ 메뉴</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>스캔</value></data>
