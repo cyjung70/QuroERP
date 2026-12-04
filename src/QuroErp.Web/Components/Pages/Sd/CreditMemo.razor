@@ -1,0 +1,471 @@
+@page "/sd/credit-memo"
+@page "/sd/credit-memo/{DnNo}"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Bc.Localization
+@using QuroErp.Contracts.Bc.Tax
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.CreditMemos
+@using QuroErp.Contracts.Sd.Customers
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.Tax
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Mm.PurchaseOrders
+@using QuroErp.Web.Sd.CreditMemos
+@using QuroErp.Web.Sd.Customers
+@implements IDisposable
+@inject CreditMemoApiClient Api
+@inject CustomerApiClient CustomerApi
+@inject ItemApiClient ItemApi
+@inject LocalizationApiClient LocalizationApi
+@inject TaxCodeApiClient TaxCodeApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* SD-UC-004 Credit Memo (price adjustment), screen type SM on the entry frame (entry-frame.md). The API checks every rule, turns
+   the positive qty and amounts negative and keeps the stock as it is (SD-BR-201~212); this screen shows defaults, locks and
+   display amounts. An applied Credit Memo or one a document made is read only (SD-BR-203). There is no void, and an invoice
+   number does not open here (SD-BR-120). *@
+
+<PageTitle>@L["Sd.CreditMemo.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="credit-memo-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="CreditMemoHeader" TLine="CreditMemoLine" Title="@L["Sd.CreditMemo.Title"]"
+                      TestId="credit-memo" Path="@L["Menu.G3SD"]" PolicyScreen="Sd.CreditMemo" ReadOnly="!_canEdit"
+                      DocumentNo="s => s.DnNo" Audit="s => s.ToAudit()"
+                      Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine" Save="SaveAsync"
+                      Definition="sd.credit-memo.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
+                      ColumnFormats="CreditMemoFormats.Of(_decimals)" IsCellLocked="(l, field) => l.IsCellLocked(field)"
+                      CanSave="CreditMemoStatus.CanSave" CanDelete="s => _canEdit && s.IsSaved && s.IsEditable"
+                      Delete="DeleteAsync" DeleteText="@L["Sd.CreditMemo.Delete"]" OnPdf="CreditMemoPdfAsync" LinesHint="LinesHint">
+        <FindColumns>
+            <QuroColumn TRow="CreditMemoHeader" Title="@L["Sd.CreditMemo.DnNo"]" Value="s => s.DnNo" />
+            <QuroColumn TRow="CreditMemoHeader" Title="@L["Sd.CreditMemo.DnDt"]" Value="s => s.DnDt" />
+            <QuroColumn TRow="CreditMemoHeader" Title="@L["Sd.CreditMemo.CustomerId"]" Value="s => s.CustomerName" />
+            <QuroColumn TRow="CreditMemoHeader" Title="@L["Sd.CreditMemo.Status"]" Value="s => StatusText(s.Status)" />
+            <QuroColumn TRow="CreditMemoHeader" Title="@L["Sd.CreditMemo.TotDnAmt"]" Value="s => s.TotDnAmt" />
+            <QuroColumn TRow="CreditMemoHeader" Title="@L["Sd.CreditMemo.BalAmt"]" Value="s => s.BalAmt" />
+        </FindColumns>
+        <StatusChip Context="s">
+            <QuroStatusChip Code="@(s.Status ?? CreditMemoStatus.Open)" Kind="CreditMemoStatus.ChipOf(s.Status ?? CreditMemoStatus.Open)"
+                            Text="@StatusText(s.Status ?? CreditMemoStatus.Open)" />
+        </StatusChip>
+        <OutputCommands Context="s">
+            @* SD-BR-232: the amended tax invoice of a KR company *@
+            <button type="button" disabled="@(!s.IsSaved || !IsKr)" data-testid="credit-memo-toolbar-tax-invoice"
+                    @onclick="TaxInvoicePdfAsync">@L["Sd.CreditMemo.TaxInvoice"]</button>
+        </OutputCommands>
+        <HeaderFields Context="s">
+            @* SD-BR-203, SD-BR-558: why a saved Credit Memo is read only *@
+            @if (s.IsSaved && !s.IsEditable)
+            {
+                <p class="quro-hint quro-span-4" role="note" data-testid="credit-memo-header-locked">@LockedText(s)</p>
+            }
+            @* 1: customer (2), date, total *@
+            <div class="quro-lookup-field quro-span-2">
+                <QuroText Label="@L["Sd.CreditMemo.CustomerId"]" Field="CustomerName" Required TextCase="TextCase.Upper"
+                          LockMode="@(s.IsSaved ? LockMode.Always : LockMode.None)" TestId="credit-memo-header-customer-name" />
+                <button type="button" aria-label="@L["Sd.CreditMemo.FindCustomer"]" disabled="@(!_canEdit || s.IsSaved)"
+                        data-testid="credit-memo-header-customer-lookup" @onclick="() => _customerLookupOpen = true">…</button>
+            </div>
+            <QuroDate Label="@L["Sd.CreditMemo.DnDt"]" Field="DnDt" Required TestId="credit-memo-header-dn-dt" />
+            <QuroNumber Label="@L["Sd.CreditMemo.TotDnAmt"]" Value="TotalsOf(ActiveLines()).Total" Decimals="_decimals.Amount"
+                        LockMode="LockMode.Always" TestId="credit-memo-header-tot-dn-amt" />
+            @* 2: sales rep, currency (the customer's, SD-BR-231), the original invoice of a document's Credit Memo *@
+            <QuroCodeSelect Major="SALES_REP" Label="@L["Sd.CreditMemo.Rep"]" Field="Rep" Required TestId="credit-memo-header-rep" />
+            <QuroText Label="@L["Sd.CreditMemo.CurrencyCode"]" Field="CurrencyCode" LockMode="LockMode.Always"
+                      TestId="credit-memo-header-currency-code" />
+            @if (s.OriginalDnNo is not null)
+            {
+                <QuroText Label="@L["Sd.CreditMemo.OriginalDnNo"]" Field="OriginalDnNo" LockMode="LockMode.Always"
+                          TestId="credit-memo-header-original-dn-no" />
+            }
+            @* 3: the customer's address, shown only *@
+            <QuroText Label="@L["Sd.CreditMemo.Addr1"]" Field="Addr1" LockMode="LockMode.Always" Span="2" TestId="credit-memo-header-addr1" />
+            <QuroText Label="@L["Sd.CreditMemo.Addr2"]" Field="Addr2" LockMode="LockMode.Always" Span="2" TestId="credit-memo-header-addr2" />
+            <QuroText Label="@L["Sd.CreditMemo.City"]" Field="City" LockMode="LockMode.Always" TestId="credit-memo-header-city" />
+            <QuroText Label="@L["Sd.CreditMemo.State"]" Field="State" LockMode="LockMode.Always" TestId="credit-memo-header-state" />
+            <QuroText Label="@L["Sd.CreditMemo.Country"]" Field="Country" LockMode="LockMode.Always" TestId="credit-memo-header-country" />
+            <QuroText Label="@L["Sd.CreditMemo.ZipCode"]" Field="ZipCode" LockMode="LockMode.Always" TestId="credit-memo-header-zip-code" />
+            <QuroText Label="@L["Sd.CreditMemo.Remarks"]" Field="Remarks" Rows="3" Span="4" TestId="credit-memo-header-remarks" />
+            @* 4: the eight reasons (SD-BR-208) *@
+            <fieldset class="quro-span-4 credit-memo-reasons" data-testid="credit-memo-header-reasons">
+                <legend>@L["Sd.CreditMemo.CmReasons"]</legend>
+                @for (var i = 0; i < CreditMemoHeader.ReasonCount; i++)
+                {
+                    var field = CreditMemoHeader.ReasonField(i);
+                    <QuroCheckbox Label="@L["Sd.CreditMemo." + field]" Field="@field"
+                                  TestId="@("credit-memo-header-reason-" + (i + 1).ToString("00", CultureInfo.InvariantCulture))" />
+                }
+            </fieldset>
+        </HeaderFields>
+        <Totals Context="lines">
+            @{ var totals = TotalsOf(lines); }
+            @* Supply, tax and total: stored once saved, a preview of the lines while they change (the API calculates) *@
+            <QuroTotals Subtotal="totals.Supply" Tax="totals.Tax" SubtotalLabel="@L["Sd.CreditMemo.SupplyAmt"]"
+                        CurrencyCode="@_decimals.CurrencyCode" Decimals="_decimals.Amount" TestId="credit-memo-totals" />
+            <div class="quro-totals-row" data-testid="credit-memo-totals-bal-amt">
+                <span>@L["Sd.CreditMemo.BalAmt"]</span><b>@AmountText(BalanceOf(totals.Total))</b>
+            </div>
+        </Totals>
+    </QuroHeaderDetail>
+
+    <QuroLookupDialog TItem="CustomerDto" Title="@L["Sd.CreditMemo.FindCustomer"]" TestId="credit-memo-customer-lookup"
+                      @bind-Visible="_customerLookupOpen" Search="k => CustomerApi.LookupAsync(k, CancellationToken.None)"
+                      OnSelected="SelectCustomerAsync">
+        <Columns>
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.CreditMemo.CustomerId"]" Value="c => c.CName" />
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.CreditMemo.City"]" Value="c => c.City" />
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.CreditMemo.State"]" Value="c => c.State" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string ScreenPath = "/sd/credit-memo";
+
+    private const string UnavailableCode = "BC-E-003";
+    private const string NotFoundCode = "Common-E-006";
+    private const string ItemNotInUse = "N";
+    private const string Korea = "KR";
+    private static readonly string[] UsableItemTypes = ["INVENTORY", "SERVICE"];
+    private static readonly string[] UpperCase = ["itemCd", "taxCode"];
+
+    private QuroHeaderDetail<CreditMemoHeader, CreditMemoLine>? _frame;
+    private QuroDataSet<CreditMemoLine>? _watchedLines;
+    private LocalizationDto? _localization;
+    private SalesOrderDecimals _decimals = new("USD", 2, 2, 2, PurchaseOrderCalculator.HalfUp, PurchaseOrderCalculator.LineMode, "USD", 2);
+    private IReadOnlyList<TaxCodeDto> _taxCodes = [];
+    private readonly Dictionary<string, long> _itemIds = new(StringComparer.OrdinalIgnoreCase);
+    private bool _canEdit;
+    private bool _ready;
+    private bool _customerLookupOpen;
+    private bool _applying;
+    private string? _loadError;
+
+    /// <summary>Credit Memo number from the address /sd/credit-memo/{DnNo}.</summary>
+    [Parameter]
+    public string? DnNo { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        try
+        {
+            _localization = await LocalizationApi.GetAsync(lang, CancellationToken.None);
+            _decimals = SalesOrderDecimals.Of(_localization, null);
+            _taxCodes = await TaxCodeApi.InUseAsync(lang, CancellationToken.None);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The frame exists after its first render; its lines are watched once for the ids and display amounts
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_frame is not null && _watchedLines is null)
+        {
+            _watchedLines = _frame.Lines;
+            _watchedLines.ValueChanged += OnLineValueChanged;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_watchedLines is not null)
+        {
+            _watchedLines.ValueChanged -= OnLineValueChanged;
+        }
+    }
+
+    // A new Credit Memo is dated today, in the base currency until a customer is picked
+    private CreditMemoHeader CreateHeader()
+    {
+        UseDecimals(_localization?.BaseCurrencyCode);
+        return new CreditMemoHeader
+        {
+            Status = CreditMemoStatus.Open,
+            DnDt = DateOnly.FromDateTime(DateTime.Today),
+            CurrencyCode = _localization?.BaseCurrencyCode,
+        };
+    }
+
+    private CreditMemoLine CreateLine(CreditMemoHeader s) => new() { DnQty = 1m };
+
+    private Func<Task<HeaderLines<CreditMemoHeader, CreditMemoLine>?>>? Initial => DnNo is null
+        ? null
+        : async () => await Api.FindByNoAsync(DnNo, CancellationToken.None) is { } memo ? Document(memo) : null;
+
+    // The find dialog (F3): a keyword that starts like a Credit Memo number searches by number, any other keyword by customer name
+    private async Task<IReadOnlyList<CreditMemoHeader>> FindAsync(string? keyword)
+    {
+        var text = keyword?.Trim();
+        var byNumber = text is { Length: > 0 } && text.StartsWith("CM", StringComparison.OrdinalIgnoreCase);
+        var memos = await Api.SearchAsync(new CreditMemoSearchQuery(byNumber ? text : null, null, null, null), CancellationToken.None);
+        return [.. memos
+            .Where(s => byNumber || string.IsNullOrEmpty(text) || (s.CustomerName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Select(CreditMemoHeader.From)];
+    }
+
+    private async Task<HeaderLines<CreditMemoHeader, CreditMemoLine>?> LoadAsync(CreditMemoHeader picked) =>
+        Document(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    private HeaderLines<CreditMemoHeader, CreditMemoLine> Document(CreditMemoDto memo)
+    {
+        UseDecimals(memo.CurrencyCode);
+        foreach (var line in memo.Lines.Where(l => l.ItemCd is not null))
+        {
+            _itemIds[line.ItemCd!] = line.ItemId;
+        }
+        var taxCodes = _taxCodes.ToDictionary(t => t.Id, t => t.TaxCode);
+        return new HeaderLines<CreditMemoHeader, CreditMemoLine>(
+            CreditMemoHeader.From(memo), [.. memo.Lines.OrderBy(l => l.Seq).Select(l => CreditMemoLine.From(l, taxCodes))]);
+    }
+
+    // The lines kept, in screen order, go in one request (saved lines left out are deleted, SD-BR-211). The qty and price checks
+    // are shown before the request; the API checks them again (SD-BR-201, SD-BR-202)
+    private async Task<HeaderLines<CreditMemoHeader, CreditMemoLine>> SaveAsync(
+        CreditMemoHeader s, bool isNew, BatchChanges<CreditMemoLine> changes)
+    {
+        var lines = ActiveLines();
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].Problem() is { } code)
+            {
+                throw new ApiProblemException(new ApiProblem(422, code, [(i + 1).ToString(CultureInfo.InvariantCulture)]));
+            }
+        }
+        var request = s.ToRequest(isNew, lines);
+        var saved = isNew
+            ? await Api.CreateAsync(request, CancellationToken.None)
+            : await Api.UpdateAsync(s.Id, request, CancellationToken.None);
+        return Document(saved);
+    }
+
+    private Task DeleteAsync(CreditMemoHeader s) => Api.DeleteAsync(s.Id, s.UpdatedAt!.Value, CancellationToken.None);
+
+    // Saved Credit Memos only; the files come straight from the API
+    private Task CreditMemoPdfAsync() => DownloadAsync(s => Api.CreditMemoPdfAsync(s.Id, s.DnNo!, CancellationToken.None));
+
+    private Task TaxInvoicePdfAsync() => DownloadAsync(s => Api.TaxInvoicePdfAsync(s.Id, s.DnNo!, CancellationToken.None));
+
+    private Task DownloadAsync(Func<CreditMemoHeader, Task<DownloadedFile>> read) => _frame!.RunCommandAsync(async () =>
+    {
+        var s = Header();
+        if (!s.IsSaved)
+        {
+            return;
+        }
+        var file = await read(s);
+        await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+    });
+
+    private string? LinesHint(CreditMemoHeader s) => s.CustomerId is null ? L["Common.SelectPartnerFirst"].Value : null;
+
+    private string StatusText(string? status) => status is null ? "" : L["Sd.CreditMemo.Status." + status].Value;
+
+    private string LockedText(CreditMemoHeader s) => s.MadeByDocument
+        ? string.Format(CultureInfo.CurrentCulture, L["Sd.CreditMemo.LockedByDocument"], s.OriginalDnNo)
+        : L["Sd.CreditMemo.LockedApplied"].Value;
+
+    private bool IsKr => _localization?.CountryCode == Korea;
+
+    // A typed customer name is matched exactly
+    private void HeaderChanged(string field)
+    {
+        if (!_applying && Is(field, nameof(CreditMemoHeader.CustomerName)))
+        {
+            var name = Header().CustomerName;
+            _ = InvokeAsync(() => _frame!.RunCommandAsync(() => FindCustomerAsync(name)));
+        }
+    }
+
+    private async Task FindCustomerAsync(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            SetQuietly(nameof(CreditMemoHeader.CustomerId), null);
+            return;
+        }
+        if (await CustomerApi.FindByNameAsync(name, CancellationToken.None) is { } customer)
+        {
+            ApplyCustomer(customer);
+            return;
+        }
+        SetQuietly(nameof(CreditMemoHeader.CustomerId), null);
+        throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [name]));
+    }
+
+    private Task SelectCustomerAsync(CustomerDto customer) => _frame!.RunCommandAsync(() =>
+    {
+        ApplyCustomer(customer);
+        return Task.CompletedTask;
+    });
+
+    // The customer fills the address, the currency (SD-BR-231) and the rep
+    private void ApplyCustomer(CustomerDto customer)
+    {
+        _applying = true;
+        try
+        {
+            _frame!.SetHeaderValue(nameof(CreditMemoHeader.CustomerName), customer.CName);
+            _frame.SetHeaderValue(nameof(CreditMemoHeader.CustomerId), customer.Id);
+            _frame.SetHeaderValue(nameof(CreditMemoHeader.Addr1), customer.Addr1);
+            _frame.SetHeaderValue(nameof(CreditMemoHeader.Addr2), customer.Addr2);
+            _frame.SetHeaderValue(nameof(CreditMemoHeader.City), customer.City);
+            _frame.SetHeaderValue(nameof(CreditMemoHeader.State), customer.State);
+            _frame.SetHeaderValue(nameof(CreditMemoHeader.Country), customer.Country);
+            _frame.SetHeaderValue(nameof(CreditMemoHeader.ZipCode), customer.ZipCode);
+            _frame.SetHeaderValue(nameof(CreditMemoHeader.CurrencyCode), customer.CurrencyCode ?? _localization?.BaseCurrencyCode);
+            _frame.SetHeaderValue(nameof(CreditMemoHeader.Rep), customer.Rep);
+        }
+        finally
+        {
+            _applying = false;
+        }
+        UseDecimals(Header().CurrencyCode);
+        StateHasChanged();
+    }
+
+    private void SetQuietly(string field, object? value)
+    {
+        var applying = _applying;
+        _applying = true;
+        try
+        {
+            _frame!.SetHeaderValue(field, value);
+        }
+        finally
+        {
+            _applying = applying;
+        }
+    }
+
+    // Line lookups: Inventory and Service items in use (SD-BR-207) and tax codes in use
+    private async Task<IReadOnlyList<LookupRow>> LookupAsync(LookupQuery query)
+    {
+        switch (query.LookupId)
+        {
+            case "sdCmItem":
+                IReadOnlyList<ItemDto> items = query.Codes is { } codes
+                    ? [.. (await Task.WhenAll(codes.Select(c => ItemApi.FindByCodeAsync(c, CancellationToken.None)))).OfType<ItemDto>()]
+                    : await ItemApi.LookupAsync(query.Keyword, CancellationToken.None);
+                var usable = items.Where(i => i.ValidFlag != ItemNotInUse && UsableItemTypes.Contains(i.ItemType)).ToList();
+                usable.ForEach(i => _itemIds[i.ItemCd] = i.Id);
+                return [.. usable.Select(i => LookupRow.Of(
+                    ("itemCd", i.ItemCd), ("itemName", i.ItemName), ("stdPrc", i.SoUsdPrc)))];
+            case "sdSoTaxCode":
+                return [.. _taxCodes.Where(t => Matches(query, t.TaxCode, t.Name)).Select(t => LookupRow.Of(
+                    ("taxCode", t.TaxCode), ("name", t.Name), ("rate", t.Rate)))];
+            default:
+                return [];
+        }
+    }
+
+    private static bool Matches(LookupQuery query, string code, string? name) =>
+        query.Codes is { } codes
+            ? codes.Contains(code, StringComparer.OrdinalIgnoreCase)
+            : string.IsNullOrWhiteSpace(query.Keyword)
+              || code.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase)
+              || (name?.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase) ?? false);
+
+    // The ids of the codes a line names and the display amount of a changed line
+    private void OnLineValueChanged(object? sender, DataSetValueChangedEventArgs e)
+    {
+        var lines = _frame!.Lines;
+        if (lines.GetState(e.RowKey) is RowState.Normal or RowState.Deleted)
+        {
+            return;
+        }
+        var line = lines.GetItem(e.RowKey);
+        if (Is(e.Field, nameof(CreditMemoLine.ItemCd)))
+        {
+            lines.SetValue(e.RowKey, nameof(CreditMemoLine.ItemId), line.ItemCd is { } code && _itemIds.TryGetValue(code, out var id) ? id : null);
+        }
+        else if (Is(e.Field, nameof(CreditMemoLine.TaxCode)))
+        {
+            lines.SetValue(e.RowKey, nameof(CreditMemoLine.TaxCodeId), _taxCodes.FirstOrDefault(t => Is(t.TaxCode, line.TaxCode ?? ""))?.Id);
+        }
+        else if (Is(e.Field, nameof(CreditMemoLine.DnQty)) || Is(e.Field, nameof(CreditMemoLine.DnPrc)))
+        {
+            lines.SetValue(e.RowKey, nameof(CreditMemoLine.DnAmt), AmountOf(lines.GetItem(e.RowKey)));
+        }
+    }
+
+    private decimal AmountOf(CreditMemoLine line) =>
+        SalesOrderCalculator.Line(line.DnQty ?? 0, line.DnPrc ?? 0, 0m, _decimals.Amount, _decimals.RoundingMode).Amount;
+
+    // A saved Credit Memo shows its stored balance; a new or changed one owes its whole total (SD-BR-209)
+    private decimal BalanceOf(decimal total) =>
+        _frame is { Header.IsSaved: true, IsDirty: false } frame ? frame.Header.BalAmt : total;
+
+    private string AmountText(decimal amount) =>
+        amount.ToString("N" + _decimals.Amount.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture);
+
+    // Stored totals while nothing changed; otherwise the lines with the rates of their tax codes (a line without one shows no tax
+    // until the API takes the item's default)
+    private SoDisplayTotals TotalsOf(IEnumerable<CreditMemoLine> lines)
+    {
+        if (_frame is { Header.IsSaved: true, IsDirty: false } frame)
+        {
+            var h = frame.Header;
+            return new SoDisplayTotals(h.SupplyAmt, 0m, h.SupplyAmt, h.TaxAmt, h.TotDnAmt);
+        }
+        return SalesOrderCalculator.Totals(
+            lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
+                ? new SoLineInput(l.DnQty ?? 0, l.DnPrc ?? 0, 0m, tax.Id, tax.Rate, tax.PriceIncluded)
+                : new SoLineInput(l.DnQty ?? 0, l.DnPrc ?? 0, 0m, l.TaxCodeId ?? 0, 0m)),
+            _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
+    }
+
+    private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private TaxCodeDto? TaxOf(long? taxCodeId) => taxCodeId is { } id ? _taxCodes.FirstOrDefault(t => t.Id == id) : null;
+
+    // The line formats are a frame parameter, so the page draws again when the currency changes
+    private void UseDecimals(string? currencyCode)
+    {
+        var decimals = _localization is null ? _decimals : SalesOrderDecimals.Of(_localization, currencyCode);
+        if (decimals != _decimals)
+        {
+            _decimals = decimals;
+            StateHasChanged();
+        }
+    }
+
+    // The lines kept (lines marked for delete left out)
+    private List<CreditMemoLine> ActiveLines()
+    {
+        if (_frame is null)
+        {
+            return [];
+        }
+        var lines = _frame.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).Select(lines.GetItem)];
+    }
+
+    // The header as the frame holds it (the inputs write to this object)
+    private CreditMemoHeader Header() => _frame!.Header;
+}

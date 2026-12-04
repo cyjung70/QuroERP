@@ -25,6 +25,7 @@ using QuroErp.Web.Mm.SupplierInvoices;
 using QuroErp.Web.Mm.PurchaseOrders;
 using QuroErp.Web.Mm.Vendors;
 using QuroErp.Web.Sd.ArReceipts;
+using QuroErp.Web.Sd.CreditMemos;
 using QuroErp.Web.Sd.Customers;
 using QuroErp.Web.Sd.SalesInvoices;
 using QuroErp.Web.Sd.SalesOrders;
@@ -74,6 +75,7 @@ public static class WebApiClients
         services.AddHttpClient<LotTraceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<InventoryStatementApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesInvoiceApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<CreditMemoApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<LotApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<PurchaseOrderApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<GoodsReceiptApiClient>(http => http.BaseAddress = apiBaseUrl);

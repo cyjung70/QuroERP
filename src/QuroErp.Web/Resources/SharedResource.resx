@@ -1282,6 +1282,51 @@
   <data name="Sd.SalesInvoice.CmApplied.N" xml:space="preserve"><value>아니요</value></data>
   <data name="Sd.SalesInvoice.UndoCancel" xml:space="preserve"><value>취소 되돌리기</value></data>
   <data name="Sd.SalesInvoice.ConfirmUndoCancel" xml:space="preserve"><value>Credit Memo {0}을(를) 지우고 미출하 취소를 되돌릴까요? 재고는 위탁 창고로 돌아갑니다.</value></data>
+  <data name="Sd.CreditMemo.Title" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.CreditMemo.DnNo" xml:space="preserve"><value>Credit Memo 번호</value></data>
+  <data name="Sd.CreditMemo.Status" xml:space="preserve"><value>상태</value></data>
+  <data name="Sd.CreditMemo.Status.OP" xml:space="preserve"><value>미결</value></data>
+  <data name="Sd.CreditMemo.Status.PA" xml:space="preserve"><value>일부 적용</value></data>
+  <data name="Sd.CreditMemo.Status.CL" xml:space="preserve"><value>완결</value></data>
+  <data name="Sd.CreditMemo.Status.VO" xml:space="preserve"><value>취소</value></data>
+  <data name="Sd.CreditMemo.CustomerId" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.CreditMemo.FindItem" xml:space="preserve"><value>품목 찾기</value></data>
+  <data name="Sd.CreditMemo.FindCustomer" xml:space="preserve"><value>고객 찾기</value></data>
+  <data name="Sd.CreditMemo.Addr1" xml:space="preserve"><value>주소 1</value></data>
+  <data name="Sd.CreditMemo.Addr2" xml:space="preserve"><value>주소 2</value></data>
+  <data name="Sd.CreditMemo.City" xml:space="preserve"><value>시</value></data>
+  <data name="Sd.CreditMemo.State" xml:space="preserve"><value>주</value></data>
+  <data name="Sd.CreditMemo.Country" xml:space="preserve"><value>국가</value></data>
+  <data name="Sd.CreditMemo.ZipCode" xml:space="preserve"><value>우편번호</value></data>
+  <data name="Sd.CreditMemo.DnDt" xml:space="preserve"><value>Credit Memo 일자</value></data>
+  <data name="Sd.CreditMemo.TotDnAmt" xml:space="preserve"><value>합계</value></data>
+  <data name="Sd.CreditMemo.SupplyAmt" xml:space="preserve"><value>공급가액</value></data>
+  <data name="Sd.CreditMemo.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Sd.CreditMemo.Rep" xml:space="preserve"><value>영업 담당</value></data>
+  <data name="Sd.CreditMemo.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.CreditMemo.OriginalDnNo" xml:space="preserve"><value>원 송장 번호</value></data>
+  <data name="Sd.CreditMemo.Remarks" xml:space="preserve"><value>비고</value></data>
+  <data name="Sd.CreditMemo.CmReasons" xml:space="preserve"><value>Credit Memo 사유</value></data>
+  <data name="Sd.CreditMemo.CmReason01" xml:space="preserve"><value>파손</value></data>
+  <data name="Sd.CreditMemo.CmReason02" xml:space="preserve"><value>가격 조정</value></data>
+  <data name="Sd.CreditMemo.CmReason03" xml:space="preserve"><value>불량 상품</value></data>
+  <data name="Sd.CreditMemo.CmReason04" xml:space="preserve"><value>주문 착오</value></data>
+  <data name="Sd.CreditMemo.CmReason05" xml:space="preserve"><value>출하 착오</value></data>
+  <data name="Sd.CreditMemo.CmReason06" xml:space="preserve"><value>디자인 불만</value></data>
+  <data name="Sd.CreditMemo.CmReason07" xml:space="preserve"><value>가격 불만</value></data>
+  <data name="Sd.CreditMemo.CmReason08" xml:space="preserve"><value>교환</value></data>
+  <data name="Sd.CreditMemo.Seq" xml:space="preserve"><value>순번</value></data>
+  <data name="Sd.CreditMemo.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.CreditMemo.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Sd.CreditMemo.DnQty" xml:space="preserve"><value>수량</value></data>
+  <data name="Sd.CreditMemo.DnPrc" xml:space="preserve"><value>단가</value></data>
+  <data name="Sd.CreditMemo.DnAmt" xml:space="preserve"><value>금액</value></data>
+  <data name="Sd.CreditMemo.StdPrc" xml:space="preserve"><value>표준 단가</value></data>
+  <data name="Sd.CreditMemo.TaxCode" xml:space="preserve"><value>세금 코드</value></data>
+  <data name="Sd.CreditMemo.Delete" xml:space="preserve"><value>Credit Memo 삭제</value></data>
+  <data name="Sd.CreditMemo.TaxInvoice" xml:space="preserve"><value>수정세금계산서</value></data>
+  <data name="Sd.CreditMemo.LockedApplied" xml:space="preserve"><value>송장에 적용된 Credit Memo는 고치거나 지울 수 없습니다.</value></data>
+  <data name="Sd.CreditMemo.LockedByDocument" xml:space="preserve"><value>송장 {0}의 매출 반품·미출하 취소가 만든 Credit Memo여서 이 화면에서 고치거나 지울 수 없습니다.</value></data>
   <data name="Mm.GoodsReceipt.Title" xml:space="preserve"><value>입고 등록</value></data>
   <data name="Mm.GoodsReceipt.GrNo" xml:space="preserve"><value>입고 번호</value></data>
   <data name="Mm.GoodsReceipt.Status" xml:space="preserve"><value>상태</value></data>
