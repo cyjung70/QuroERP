@@ -1370,6 +1370,34 @@
   <data name="Mm.SupplierInvoice.Deductible" xml:space="preserve"><value>Deductible</value></data>
   <data name="Mm.SupplierInvoice.PvAmt" xml:space="preserve"><value>Price Variance</value></data>
   <data name="Mm.SupplierInvoice.PriceDifferenceNotSaved" xml:space="preserve"><value>Not saved. Check the invoice prices.</value></data>
+  <data name="Mm.ApPayment.Title" xml:space="preserve"><value>Pay Bills</value></data>
+  <data name="Mm.ApPayment.ClsApNo" xml:space="preserve"><value>Payment No.</value></data>
+  <data name="Mm.ApPayment.VendorId" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Mm.ApPayment.FindVendor" xml:space="preserve"><value>Find Vendor</value></data>
+  <data name="Mm.ApPayment.ClsDt" xml:space="preserve"><value>Payment Date</value></data>
+  <data name="Mm.ApPayment.PayMethod" xml:space="preserve"><value>Payment Method</value></data>
+  <data name="Mm.ApPayment.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Mm.ApPayment.ExchangeRate" xml:space="preserve"><value>Exchange Rate</value></data>
+  <data name="Mm.ApPayment.RefNo" xml:space="preserve"><value>Reference No.</value></data>
+  <data name="Mm.ApPayment.PayAmt" xml:space="preserve"><value>Payment Amount</value></data>
+  <data name="Mm.ApPayment.TotalAmt" xml:space="preserve"><value>Payment Total</value></data>
+  <data name="Mm.ApPayment.UnappliedAmt" xml:space="preserve"><value>Unapplied Amount</value></data>
+  <data name="Mm.ApPayment.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Mm.ApPayment.Delete" xml:space="preserve"><value>Delete Payment</value></data>
+  <data name="Mm.ApPayment.ImportInvoices" xml:space="preserve"><value>Import Invoices</value></data>
+  <data name="Mm.ApPayment.ImportHint" xml:space="preserve"><value>Add lines with Import Invoices.</value></data>
+  <data name="Mm.ApPayment.OpenInvoice" xml:space="preserve"><value>Open Invoice</value></data>
+  <data name="Mm.ApPayment.FindFrom" xml:space="preserve"><value>Payment Date From</value></data>
+  <data name="Mm.ApPayment.FindTo" xml:space="preserve"><value>Payment Date To</value></data>
+  <data name="Mm.ApPayment.Seq" xml:space="preserve"><value>No</value></data>
+  <data name="Mm.ApPayment.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Mm.ApPayment.InvoiceNo" xml:space="preserve"><value>Invoice No.</value></data>
+  <data name="Mm.ApPayment.InvoiceDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Mm.ApPayment.InvoiceRefNo" xml:space="preserve"><value>Vendor Invoice No.</value></data>
+  <data name="Mm.ApPayment.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Mm.ApPayment.TotAmt" xml:space="preserve"><value>Invoice Total</value></data>
+  <data name="Mm.ApPayment.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Mm.ApPayment.ClsAmt" xml:space="preserve"><value>Payment</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>Barcode Label Printing</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>Label Type</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>

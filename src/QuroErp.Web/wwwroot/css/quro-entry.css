@@ -190,6 +190,7 @@ button:enabled:is(:hover, :active, [aria-pressed="true"]) .quro-command-icon img
 .quro-totals-row b, .quro-totals-total b { font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; color: var(--q-ink); }
 .quro-totals-row b { font-weight: 400; }
 .quro-totals-discount b { color: var(--q-danger); }
+.quro-totals-danger b { color: var(--q-danger); }
 .quro-totals-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; border-top: 1px solid var(--q-line); }
 .quro-totals-total b { font-size: 22px; line-height: 28px; font-weight: 600; }
 .quro-totals-total small, .quro-totals-base { font: 400 11px/16px var(--q-font-sans); color: var(--q-ink-muted); margin-left: 6px; }
