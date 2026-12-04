@@ -1,9 +1,14 @@
 using System.Data;
 using Dapper;
+using QuroErp.Infrastructure.Common.Persistence;
 using QuroErp.Application.Mm.Pallets;
 
 namespace QuroErp.Infrastructure.Mm.Pallets;
 
+/// <summary>
+/// Pallets of the signed-in company (TASK-CORE-098): another company's Pallet number or id is not found, and every new Pallet and
+/// event row gets the company.
+/// </summary>
 internal sealed class PalletRepository : IPalletRepository
 {
     // PalletRow in constructor order
@@ -16,11 +21,12 @@ internal sealed class PalletRepository : IPalletRepository
         JOIN bc_warehouse w ON w.id = p.warehouse_id
         JOIN bc_location loc ON loc.id = p.location_id
         LEFT JOIN mm_pallet parent ON parent.id = p.parent_pallet_id
+        WHERE p.company_id = @CompanyId
         """;
 
     private const string Search = SelectPallet + """
 
-        WHERE (@PalletNo::varchar IS NULL OR p.pallet_no LIKE @PalletNo || '%')
+          AND (@PalletNo::varchar IS NULL OR p.pallet_no LIKE @PalletNo || '%')
           AND (@ItemId::bigint IS NULL OR p.item_id = @ItemId)
           AND (@LotNo::varchar IS NULL OR lot.lot_no = @LotNo)
           AND (@WarehouseId::bigint IS NULL OR p.warehouse_id = @WarehouseId)
@@ -30,17 +36,17 @@ internal sealed class PalletRepository : IPalletRepository
         LIMIT @Limit
         """;
 
-    private const string SelectById = SelectPallet + "\nWHERE p.id = @Id";
+    private const string SelectById = SelectPallet + "\n  AND p.id = @Id";
 
-    private const string SelectByNo = SelectPallet + "\nWHERE p.pallet_no = @PalletNo";
+    private const string SelectByNo = SelectPallet + "\n  AND p.pallet_no = @PalletNo";
 
-    private const string Lock = SelectPallet + "\nWHERE p.id = ANY(@Ids) ORDER BY p.id FOR UPDATE OF p";
+    private const string Lock = SelectPallet + "\n  AND p.id = ANY(@Ids) ORDER BY p.id FOR UPDATE OF p";
 
     private const string SelectEvents = """
         SELECT e.event_type, e.event_dt, e.qty, r.pallet_no AS related_pallet_no, e.ref_key
         FROM mm_pallet_event e
         LEFT JOIN mm_pallet r ON r.id = e.related_pallet_id
-        WHERE e.pallet_id = @Id
+        WHERE e.company_id = @CompanyId AND e.pallet_id = @Id
         ORDER BY e.id
         """;
 
@@ -48,19 +54,20 @@ internal sealed class PalletRepository : IPalletRepository
     private const string SplitSql = """
         WITH source AS (
           UPDATE mm_pallet SET qty = qty - @Qty, updated_at = now(), updated_by = @User
-          WHERE id = @Id
-          RETURNING id, item_id, lot_id, warehouse_id, location_id
+          WHERE company_id = @CompanyId AND id = @Id
+          RETURNING id, company_id, item_id, lot_id, warehouse_id, location_id
         ),
         pallet AS (
-          INSERT INTO mm_pallet (pallet_no, item_id, lot_id, warehouse_id, location_id, qty, parent_pallet_id, created_by, updated_by)
-          SELECT @PalletNo, item_id, lot_id, warehouse_id, location_id, @Qty, id, @User, @User FROM source
-          RETURNING id, parent_pallet_id
+          INSERT INTO mm_pallet (company_id, pallet_no, item_id, lot_id, warehouse_id, location_id, qty, parent_pallet_id, created_by,
+                                 updated_by)
+          SELECT company_id, @PalletNo, item_id, lot_id, warehouse_id, location_id, @Qty, id, @User, @User FROM source
+          RETURNING id, company_id, parent_pallet_id
         ),
         event AS (
-          INSERT INTO mm_pallet_event (pallet_id, event_type, event_dt, qty, related_pallet_id, created_by, updated_by)
-          SELECT parent_pallet_id, 'SPLIT', @EventDt, -@Qty, id, @User, @User FROM pallet
+          INSERT INTO mm_pallet_event (company_id, pallet_id, event_type, event_dt, qty, related_pallet_id, created_by, updated_by)
+          SELECT company_id, parent_pallet_id, 'SPLIT', @EventDt, -@Qty, id, @User, @User FROM pallet
           UNION ALL
-          SELECT id, 'SPLIT', @EventDt, @Qty, parent_pallet_id, @User, @User FROM pallet
+          SELECT company_id, id, 'SPLIT', @EventDt, @Qty, parent_pallet_id, @User, @User FROM pallet
         )
         SELECT id FROM pallet
         """;
@@ -68,31 +75,32 @@ internal sealed class PalletRepository : IPalletRepository
     // MM-BR-915: the events take the qty before the change (the CTEs and the updates read the same snapshot)
     private const string MergeSql = """
         WITH sources AS (
-          SELECT id, qty FROM mm_pallet WHERE id = ANY(@SourceIds)
+          SELECT id, qty FROM mm_pallet WHERE company_id = @CompanyId AND id = ANY(@SourceIds)
         ),
         event AS (
-          INSERT INTO mm_pallet_event (pallet_id, event_type, event_dt, qty, related_pallet_id, created_by, updated_by)
-          SELECT id, 'MERGE', @EventDt, -qty, @TargetId, @User, @User FROM sources
+          INSERT INTO mm_pallet_event (company_id, pallet_id, event_type, event_dt, qty, related_pallet_id, created_by, updated_by)
+          SELECT @CompanyId, id, 'MERGE', @EventDt, -qty, @TargetId, @User, @User FROM sources
           UNION ALL
-          SELECT @TargetId, 'MERGE', @EventDt, qty, id, @User, @User FROM sources
+          SELECT @CompanyId, @TargetId, 'MERGE', @EventDt, qty, id, @User, @User FROM sources
         ),
         closed AS (
           UPDATE mm_pallet SET qty = 0, status = 'CLOSED', updated_at = now(), updated_by = @User
-          WHERE id = ANY(@SourceIds)
+          WHERE company_id = @CompanyId AND id = ANY(@SourceIds)
         )
         UPDATE mm_pallet SET qty = qty + (SELECT coalesce(sum(qty), 0) FROM sources), updated_at = now(), updated_by = @User
-        WHERE id = @TargetId
+        WHERE company_id = @CompanyId AND id = @TargetId
         """;
 
     // MM-BR-910, MM-BR-916: the Pallet and its CREATE event with its qty
     private const string Insert = """
         WITH pallet AS (
-          INSERT INTO mm_pallet (pallet_no, item_id, lot_id, warehouse_id, location_id, qty, goods_receipt_line_id, created_by, updated_by)
-          VALUES (@PalletNo, @ItemId, @LotId, @WarehouseId, @LocationId, @Qty, @GoodsReceiptLineId, @User, @User)
+          INSERT INTO mm_pallet (company_id, pallet_no, item_id, lot_id, warehouse_id, location_id, qty, goods_receipt_line_id, created_by,
+                                 updated_by)
+          VALUES (@CompanyId, @PalletNo, @ItemId, @LotId, @WarehouseId, @LocationId, @Qty, @GoodsReceiptLineId, @User, @User)
           RETURNING id
         )
-        INSERT INTO mm_pallet_event (pallet_id, event_type, event_dt, qty, ref_key, ref_seq, created_by, updated_by)
-        SELECT id, 'CREATE', @EventDt, @Qty, @RefKey, @RefSeq, @User, @User FROM pallet
+        INSERT INTO mm_pallet_event (company_id, pallet_id, event_type, event_dt, qty, ref_key, ref_seq, created_by, updated_by)
+        SELECT @CompanyId, id, 'CREATE', @EventDt, @Qty, @RefKey, @RefSeq, @User, @User FROM pallet
         """;
 
     // MM-BR-911: as received = ACTIVE on the line's warehouse and Location with its CREATE qty, and nothing else happened to it
@@ -100,11 +108,14 @@ internal sealed class PalletRepository : IPalletRepository
         SELECT p.id, p.pallet_no, p.goods_receipt_line_id,
                coalesce(p.status = 'ACTIVE' AND p.warehouse_id = l.warehouse_id AND p.location_id = l.location_id
                         AND p.qty = (SELECT e.qty FROM mm_pallet_event e
-                                     WHERE e.pallet_id = p.id AND e.event_type = 'CREATE' ORDER BY e.id LIMIT 1)
-                        AND NOT EXISTS (SELECT 1 FROM mm_pallet_event e WHERE e.pallet_id = p.id AND e.event_type <> 'CREATE')
-                        AND NOT EXISTS (SELECT 1 FROM mm_pallet_event e WHERE e.related_pallet_id = p.id), false) AS as_received
+                                     WHERE e.company_id = p.company_id AND e.pallet_id = p.id AND e.event_type = 'CREATE'
+                                     ORDER BY e.id LIMIT 1)
+                        AND NOT EXISTS (SELECT 1 FROM mm_pallet_event e
+                                        WHERE e.company_id = p.company_id AND e.pallet_id = p.id AND e.event_type <> 'CREATE')
+                        AND NOT EXISTS (SELECT 1 FROM mm_pallet_event e
+                                        WHERE e.company_id = p.company_id AND e.related_pallet_id = p.id), false) AS as_received
         FROM mm_pallet p JOIN mm_goods_receipt_line l ON l.id = p.goods_receipt_line_id
-        WHERE p.goods_receipt_line_id = ANY(@Ids)
+        WHERE p.company_id = @CompanyId AND p.goods_receipt_line_id = ANY(@Ids)
         ORDER BY p.pallet_no
         FOR UPDATE OF p
         """;
@@ -112,18 +123,18 @@ internal sealed class PalletRepository : IPalletRepository
     // The ADJUST event takes the old qty: the CTEs and the UPDATE read the same snapshot
     private const string CloseForDeletedLines = """
         WITH event AS (
-          INSERT INTO mm_pallet_event (pallet_id, event_type, event_dt, qty, ref_key, created_by, updated_by)
-          SELECT id, 'ADJUST', @EventDt, -qty, @RefKey, @User, @User FROM mm_pallet WHERE id = ANY(@Ids)
+          INSERT INTO mm_pallet_event (company_id, pallet_id, event_type, event_dt, qty, ref_key, created_by, updated_by)
+          SELECT company_id, id, 'ADJUST', @EventDt, -qty, @RefKey, @User, @User FROM mm_pallet WHERE company_id = @CompanyId AND id = ANY(@Ids)
         )
         UPDATE mm_pallet
         SET qty = 0, status = 'CLOSED', goods_receipt_line_id = NULL, updated_at = now(), updated_by = @User
-        WHERE id = ANY(@Ids)
+        WHERE company_id = @CompanyId AND id = ANY(@Ids)
         """;
 
     private const string SelectNumbersByReceipt = """
         SELECT p.goods_receipt_line_id, p.pallet_no
         FROM mm_pallet p JOIN mm_goods_receipt_line l ON l.id = p.goods_receipt_line_id
-        WHERE l.goods_receipt_id = @Id
+        WHERE p.company_id = @CompanyId AND l.goods_receipt_id = @Id
         ORDER BY p.pallet_no
         """;
 
@@ -133,13 +144,15 @@ internal sealed class PalletRepository : IPalletRepository
         JOIN mm_goods_receipt_line l ON l.id = p.goods_receipt_line_id
         JOIN bc_item i ON i.id = p.item_id
         JOIN mm_lot lot ON lot.id = p.lot_id
-        WHERE l.goods_receipt_id = @Id AND p.status = 'ACTIVE'
+        WHERE p.company_id = @CompanyId AND l.goods_receipt_id = @Id AND p.status = 'ACTIVE'
         ORDER BY l.seq, p.pallet_no
         """;
 
-    public Task InsertAsync(IReadOnlyList<NewPallet> pallets, string user, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteAsync(new CommandDefinition(
+    public Task InsertAsync(
+        IReadOnlyList<NewPallet> pallets, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(CompanySql.CommandPerRow(
             Insert,
+            companyId,
             pallets.Select(p => new
             {
                 p.PalletNo,
@@ -153,66 +166,71 @@ internal sealed class PalletRepository : IPalletRepository
                 p.RefKey,
                 p.RefSeq,
                 User = user,
-            }).ToList(),
-            transaction, cancellationToken: cancellationToken));
+            }),
+            transaction,
+            cancellationToken));
 
     public async Task<IReadOnlyList<ReceiptPalletRow>> LockByReceiptLinesAsync(
-        IReadOnlyCollection<long> goodsReceiptLineIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        [.. await transaction.Connection!.QueryAsync<ReceiptPalletRow>(new CommandDefinition(
-            LockByReceiptLines, new { Ids = goodsReceiptLineIds.ToArray() }, transaction, cancellationToken: cancellationToken))];
+        IReadOnlyCollection<long> goodsReceiptLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. await transaction.Connection!.QueryAsync<ReceiptPalletRow>(CompanySql.Command(
+            LockByReceiptLines, companyId, new { Ids = goodsReceiptLineIds.ToArray() }, transaction, cancellationToken))];
 
     public Task CloseForDeletedLinesAsync(
-        IReadOnlyCollection<long> palletIds, DateOnly eventDt, string refKey, string user, IDbTransaction transaction,
+        IReadOnlyCollection<long> palletIds, DateOnly eventDt, string refKey, string user, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteAsync(new CommandDefinition(
-            CloseForDeletedLines, new { Ids = palletIds.ToArray(), EventDt = eventDt, RefKey = refKey, User = user }, transaction,
-            cancellationToken: cancellationToken));
+        transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            CloseForDeletedLines, companyId, new { Ids = palletIds.ToArray(), EventDt = eventDt, RefKey = refKey, User = user },
+            transaction, cancellationToken));
 
     public async Task<IReadOnlyDictionary<long, IReadOnlyList<string>>> FindNumbersByReceiptAsync(
-        long goodsReceiptId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await transaction.Connection!.QueryAsync<(long LineId, string PalletNo)>(new CommandDefinition(
-            SelectNumbersByReceipt, new { Id = goodsReceiptId }, transaction, cancellationToken: cancellationToken)))
+        long goodsReceiptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<(long LineId, string PalletNo)>(CompanySql.Command(
+            SelectNumbersByReceipt, companyId, new { Id = goodsReceiptId }, transaction, cancellationToken)))
         .GroupBy(r => r.LineId)
         .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)[.. g.Select(r => r.PalletNo)]);
 
     public async Task<IReadOnlyList<PalletLabelRow>> FindReceiptLabelsAsync(
-        long goodsReceiptId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        [.. await transaction.Connection!.QueryAsync<PalletLabelRow>(new CommandDefinition(
-            SelectReceiptLabels, new { Id = goodsReceiptId }, transaction, cancellationToken: cancellationToken))];
+        long goodsReceiptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. await transaction.Connection!.QueryAsync<PalletLabelRow>(CompanySql.Command(
+            SelectReceiptLabels, companyId, new { Id = goodsReceiptId }, transaction, cancellationToken))];
 
-    public async Task<IReadOnlyList<PalletRow>> SearchAsync(PalletFilter filter, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        [.. (await transaction.Connection!.QueryAsync<StoredRow>(new CommandDefinition(
-            Search, filter, transaction, cancellationToken: cancellationToken))).Select(ToRow)];
+    public async Task<IReadOnlyList<PalletRow>> SearchAsync(
+        PalletFilter filter, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. (await transaction.Connection!.QueryAsync<StoredRow>(CompanySql.Command(
+            Search, companyId, filter, transaction, cancellationToken))).Select(ToRow)];
 
-    public async Task<PalletRow?> FindAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        ToRowOrNull(await transaction.Connection!.QuerySingleOrDefaultAsync<StoredRow?>(new CommandDefinition(
-            SelectById, new { Id = id }, transaction, cancellationToken: cancellationToken)));
+    public async Task<PalletRow?> FindAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        ToRowOrNull(await transaction.Connection!.QuerySingleOrDefaultAsync<StoredRow?>(CompanySql.Command(
+            SelectById, companyId, new { Id = id }, transaction, cancellationToken)));
 
-    public async Task<PalletRow?> FindByNoAsync(string palletNo, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        ToRowOrNull(await transaction.Connection!.QuerySingleOrDefaultAsync<StoredRow?>(new CommandDefinition(
-            SelectByNo, new { PalletNo = palletNo }, transaction, cancellationToken: cancellationToken)));
+    public async Task<PalletRow?> FindByNoAsync(
+        string palletNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        ToRowOrNull(await transaction.Connection!.QuerySingleOrDefaultAsync<StoredRow?>(CompanySql.Command(
+            SelectByNo, companyId, new { PalletNo = palletNo }, transaction, cancellationToken)));
 
-    public async Task<IReadOnlyList<PalletEventRow>> FindEventsAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        [.. await transaction.Connection!.QueryAsync<PalletEventRow>(new CommandDefinition(
-            SelectEvents, new { Id = id }, transaction, cancellationToken: cancellationToken))];
+    public async Task<IReadOnlyList<PalletEventRow>> FindEventsAsync(
+        long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. await transaction.Connection!.QueryAsync<PalletEventRow>(CompanySql.Command(
+            SelectEvents, companyId, new { Id = id }, transaction, cancellationToken))];
 
     public async Task<IReadOnlyList<PalletRow>> LockAsync(
-        IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        [.. (await transaction.Connection!.QueryAsync<StoredRow>(new CommandDefinition(
-            Lock, new { Ids = ids.ToArray() }, transaction, cancellationToken: cancellationToken))).Select(ToRow)];
+        IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. (await transaction.Connection!.QueryAsync<StoredRow>(CompanySql.Command(
+            Lock, companyId, new { Ids = ids.ToArray() }, transaction, cancellationToken))).Select(ToRow)];
 
     public Task<long> SplitAsync(
-        long sourceId, string palletNo, decimal qty, DateOnly eventDt, string user, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteScalarAsync<long>(new CommandDefinition(
-            SplitSql, new { Id = sourceId, PalletNo = palletNo, Qty = qty, EventDt = eventDt, User = user }, transaction,
-            cancellationToken: cancellationToken));
+        long sourceId, string palletNo, decimal qty, DateOnly eventDt, string user,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
+            SplitSql, companyId, new { Id = sourceId, PalletNo = palletNo, Qty = qty, EventDt = eventDt, User = user },
+            transaction, cancellationToken));
 
     public Task MergeAsync(
-        long targetId, IReadOnlyCollection<long> sourceIds, DateOnly eventDt, string user, IDbTransaction transaction,
+        long targetId, IReadOnlyCollection<long> sourceIds, DateOnly eventDt, string user, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteAsync(new CommandDefinition(
-            MergeSql, new { TargetId = targetId, SourceIds = sourceIds.ToArray(), EventDt = eventDt, User = user }, transaction,
-            cancellationToken: cancellationToken));
+        transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            MergeSql, companyId, new { TargetId = targetId, SourceIds = sourceIds.ToArray(), EventDt = eventDt, User = user },
+            transaction, cancellationToken));
 
     // PalletRow as the driver gives it: updated_at comes as a DateTime in UTC
     private sealed record StoredRow(

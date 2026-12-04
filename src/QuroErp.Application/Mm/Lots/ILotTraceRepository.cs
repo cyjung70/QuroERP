@@ -15,21 +15,21 @@ public sealed record LotTraceIssueSource(
 public interface ILotTraceRepository
 {
     /// <summary>The Lot of the item with that number, or null.</summary>
-    Task<LotTraceLot?> FindLotAsync(long itemId, string lotNo, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<LotTraceLot?> FindLotAsync(long itemId, string lotNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<LotTraceLot>> FindLotsAsync(IReadOnlyCollection<long> lotIds, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<LotTraceLot>> FindLotsAsync(IReadOnlyCollection<long> lotIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Every stock movement of the Lots, reversals included, oldest first.</summary>
     Task<IReadOnlyList<LotTraceMovement>> FindMovementsAsync(
-        IReadOnlyCollection<long> lotIds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<long> lotIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The links of open assemblies whose Set Lot or component Lot is one of the Lots (MM-BR-368).</summary>
-    Task<IReadOnlyList<LotTraceLink>> FindLinksAsync(IReadOnlyCollection<long> lotIds, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<LotTraceLink>> FindLinksAsync(IReadOnlyCollection<long> lotIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// The stock movements of the shipment and invoice lines the source names: a shipment's delivery (DN) and an invoice's own
     /// issue (bill first, TR), with their reversals. An invoice line of a shipped line gives that shipment line's movements.
     /// </summary>
     Task<IReadOnlyList<LotTraceMovement>> FindIssuesAsync(
-        LotTraceIssueSource source, IDbTransaction transaction, CancellationToken cancellationToken);
+        LotTraceIssueSource source, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

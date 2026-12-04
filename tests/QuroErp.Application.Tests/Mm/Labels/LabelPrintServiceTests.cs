@@ -2,6 +2,7 @@ using System.Data;
 using System.Text;
 using FluentAssertions;
 using QuroErp.Application.Mm.Labels;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Domain.Mm.Labels;
 
@@ -17,7 +18,7 @@ public class LabelPrintServiceTests
     private readonly FakeHistory _history = new();
     private readonly FakeUnitOfWorkFactory _unitOfWork = new();
 
-    private LabelPrintService Service => new(_pdf, _history, _unitOfWork);
+    private LabelPrintService Service => new(_pdf, _history, _unitOfWork, new FixedCompanyContext());
 
     [Fact, Trait("Id", "MM-UT-919"), Trait("Rule", "MM-BR-919")]
     public async Task PrintAsync_Zpl_MatchesTheSample_EscapesData_AndKeepsTheHistory()
@@ -104,7 +105,7 @@ public class LabelPrintServiceTests
     {
         public List<LabelPrintRow> Rows { get; } = [];
 
-        public Task AddAsync(IReadOnlyList<LabelPrintRow> rows, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task AddAsync(IReadOnlyList<LabelPrintRow> rows, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Rows.AddRange(rows);
             return Task.CompletedTask;

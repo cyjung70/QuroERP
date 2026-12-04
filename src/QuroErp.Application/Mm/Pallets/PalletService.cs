@@ -1,4 +1,5 @@
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Mm.Pallets;
@@ -12,7 +13,8 @@ namespace QuroErp.Application.Mm.Pallets;
 /// stock: the ACTIVE Pallet qty of the stock key stays the same, so MM-BR-916 holds.
 /// </summary>
 public sealed class PalletService(
-    IPalletRepository pallets, DocumentNumberService numbers, IBusinessClock clock, IUnitOfWorkFactory unitOfWork)
+    IPalletRepository pallets, DocumentNumberService numbers, IBusinessClock clock, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>No Pallet with this id or number. Arg: the id or number.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -24,7 +26,7 @@ public sealed class PalletService(
             Upper(query.PalletNo), query.ItemId, Upper(query.LotNo), query.WarehouseId, query.LocationId, Upper(query.Status),
             PalletRoutes.MaxListSize);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await pallets.SearchAsync(filter, uow.Transaction, cancellationToken);
+        var rows = await pallets.SearchAsync(filter, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(r => ToDto(r))];
     }
@@ -34,8 +36,8 @@ public sealed class PalletService(
     public async Task<PalletDto> GetAsync(long id, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await pallets.FindAsync(id, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        var events = await pallets.FindEventsAsync(id, uow.Transaction, cancellationToken);
+        var row = await pallets.FindAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var events = await pallets.FindEventsAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(row, events);
     }
@@ -46,7 +48,7 @@ public sealed class PalletService(
     {
         var number = Upper(palletNo) ?? throw new NotFoundException(NotFoundCode, palletNo);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await pallets.FindByNoAsync(number, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, number);
+        var row = await pallets.FindByNoAsync(number, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, number);
         await uow.CommitAsync(cancellationToken);
         return ToDto(row);
     }
@@ -58,11 +60,12 @@ public sealed class PalletService(
     /// <exception cref="NotFoundException">404 Common-E-006.</exception>
     /// <exception cref="ConcurrencyException">409 Common-E-004 when the Pallet changed after it was read.</exception>
     /// <exception cref="DomainException">422 MM-E-914.</exception>
-    public async Task<SplitPalletResultDto> SplitAsync(long id, SplitPalletRequest request, string user, CancellationToken cancellationToken)
+    public async Task<SplitPalletResultDto> SplitAsync(
+        long id, SplitPalletRequest request, string user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var pallet = (await pallets.LockAsync([id], uow.Transaction, cancellationToken)).SingleOrDefault()
+        var pallet = (await pallets.LockAsync([id], companyContext.CompanyId, uow.Transaction, cancellationToken)).SingleOrDefault()
             ?? throw new NotFoundException(NotFoundCode, id);
         if (pallet.UpdatedAt != request.UpdatedAt)
         {
@@ -72,7 +75,7 @@ public sealed class PalletService(
 
         var today = clock.Today();
         var palletNo = await numbers.NextAsync(DocumentNumberFormat.Pallet, today, user, uow.Transaction, cancellationToken);
-        var newId = await pallets.SplitAsync(id, palletNo, request.Qty, today, user, uow.Transaction, cancellationToken);
+        var newId = await pallets.SplitAsync(id, palletNo, request.Qty, today, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new SplitPalletResultDto(newId, palletNo);
     }
@@ -90,7 +93,7 @@ public sealed class PalletService(
         var ids = sourceIds.Append(request.TargetPalletId).ToHashSet();
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var locked = (await pallets.LockAsync(ids, uow.Transaction, cancellationToken)).ToDictionary(p => p.Id);
+        var locked = (await pallets.LockAsync(ids, companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(p => p.Id);
         var missing = ids.FirstOrDefault(i => !locked.ContainsKey(i));
         if (missing != 0 || ids.Contains(0))
         {
@@ -98,9 +101,9 @@ public sealed class PalletService(
         }
         PalletRules.Merge(locked[request.TargetPalletId].ToState(), [.. sourceIds.Select(i => locked[i].ToState())]);
 
-        await pallets.MergeAsync(request.TargetPalletId, sourceIds, clock.Today(), user, uow.Transaction, cancellationToken);
-        var target = await pallets.FindAsync(request.TargetPalletId, uow.Transaction, cancellationToken);
-        var events = await pallets.FindEventsAsync(request.TargetPalletId, uow.Transaction, cancellationToken);
+        await pallets.MergeAsync(request.TargetPalletId, sourceIds, clock.Today(), user, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var target = await pallets.FindAsync(request.TargetPalletId, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var events = await pallets.FindEventsAsync(request.TargetPalletId, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(target!, events);
     }

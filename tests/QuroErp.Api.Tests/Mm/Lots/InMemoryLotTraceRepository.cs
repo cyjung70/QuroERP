@@ -24,20 +24,20 @@ public sealed class InMemoryLotTraceRepository : ILotTraceRepository
         new(1, "DN", ShipNo, 1, Day.AddDays(1), 1, "MAIN", ItemId, "CABLE", "Cable", LotNo, -3m, "SHIP", "Customer A"),
     ];
 
-    public Task<LotTraceLot?> FindLotAsync(long itemId, string lotNo, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<LotTraceLot?> FindLotAsync(long itemId, string lotNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(itemId == ItemId && lotNo == LotNo ? Lot : null);
 
-    public Task<IReadOnlyList<LotTraceLot>> FindLotsAsync(IReadOnlyCollection<long> lotIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<LotTraceLot>> FindLotsAsync(IReadOnlyCollection<long> lotIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LotTraceLot>>(lotIds.Contains(Lot.Id) ? [Lot] : []);
 
     public Task<IReadOnlyList<LotTraceMovement>> FindMovementsAsync(
-        IReadOnlyCollection<long> lotIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        IReadOnlyCollection<long> lotIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LotTraceMovement>>([.. Movements.Where(m => lotIds.Contains(m.LotId))]);
 
-    public Task<IReadOnlyList<LotTraceLink>> FindLinksAsync(IReadOnlyCollection<long> lotIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<LotTraceLink>> FindLinksAsync(IReadOnlyCollection<long> lotIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LotTraceLink>>([]);
 
     public Task<IReadOnlyList<LotTraceMovement>> FindIssuesAsync(
-        LotTraceIssueSource source, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        LotTraceIssueSource source, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LotTraceMovement>>(source.DocNo == ShipNo ? [Movements[1]] : []);
 }

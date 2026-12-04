@@ -1,4 +1,5 @@
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Mm.Labels;
@@ -8,7 +9,8 @@ using QuroErp.Domain.Mm.Labels;
 namespace QuroErp.Application.Mm.Labels;
 
 /// <summary>Label formats (MM-UC-036): the four formats, saving changes to them and a sample PDF of each (MM-BR-917, MM-BR-918).</summary>
-public sealed class LabelFormatService(ILabelFormatRepository formats, ILabelPdfRenderer pdf, IUnitOfWorkFactory unitOfWork)
+public sealed class LabelFormatService(
+    ILabelFormatRepository formats, ILabelPdfRenderer pdf, IUnitOfWorkFactory unitOfWork, ICompanyContext companyContext)
 {
     /// <summary>No label type of this name. Arg: the label type.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -17,7 +19,7 @@ public sealed class LabelFormatService(ILabelFormatRepository formats, ILabelPdf
     public async Task<IReadOnlyList<LabelFormatDto>> ListAsync(CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await formats.ListAsync(uow.Transaction, cancellationToken);
+        var rows = await formats.ListAsync(companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(ToDto)];
     }
@@ -54,7 +56,7 @@ public sealed class LabelFormatService(ILabelFormatRepository formats, ILabelPdf
             types[i], row.OutputKind ?? "", row.WidthMm ?? 0, row.HeightMm ?? 0, row.Dpi ?? 0, row.Fields ?? [])))).ToList();
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var stored = (await formats.LockAsync(types, uow.Transaction, cancellationToken))
+        var stored = (await formats.LockAsync(types, companyContext.CompanyId, uow.Transaction, cancellationToken))
             .ToDictionary(r => r.Format.LabelType, StringComparer.Ordinal);
         // Rows the save names must still be as they were read; otherwise someone else saved first
         if (changed.Any(c => !stored.TryGetValue(c.Format.LabelType, out var row) || row.UpdatedAt != c.Row.UpdatedAt))
@@ -63,9 +65,9 @@ public sealed class LabelFormatService(ILabelFormatRepository formats, ILabelPdf
         }
         foreach (var (row, format) in changed)
         {
-            await formats.UpdateAsync(format, row.UseYn ?? true, updatedBy, uow.Transaction, cancellationToken);
+            await formats.UpdateAsync(format, row.UseYn ?? true, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
-        var after = await formats.ListAsync(uow.Transaction, cancellationToken);
+        var after = await formats.ListAsync(companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. after.Select(ToDto)];
     }
@@ -83,7 +85,7 @@ public sealed class LabelFormatService(ILabelFormatRepository formats, ILabelPdf
             throw new NotFoundException(NotFoundCode, labelType ?? "");
         }
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = (await formats.ListAsync(uow.Transaction, cancellationToken)).FirstOrDefault(r => r.Format.LabelType == type)
+        var row = (await formats.ListAsync(companyContext.CompanyId, uow.Transaction, cancellationToken)).FirstOrDefault(r => r.Format.LabelType == type)
             ?? throw new NotFoundException(NotFoundCode, type);
         await uow.CommitAsync(cancellationToken);
         return await pdf.RenderAsync(row.Format, LabelPages.For([LabelFormatRules.Sample(type)]), 1, cancellationToken);

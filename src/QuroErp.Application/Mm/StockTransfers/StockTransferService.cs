@@ -41,7 +41,8 @@ public sealed class StockTransferService(
 
     /// <summary>Transfers, newest first, at most <see cref="StockTransferRoutes.MaxListSize"/> rows.</summary>
     /// <exception cref="DomainException">422 Common-E-002 for a movement type other than TR or LT.</exception>
-    public async Task<IReadOnlyList<StockTransferSummaryDto>> SearchAsync(StockTransferSearchQuery query, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<StockTransferSummaryDto>> SearchAsync(
+        StockTransferSearchQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         var movType = Upper(query.MovType);
@@ -51,7 +52,7 @@ public sealed class StockTransferService(
         }
         var filter = new StockTransferFilter(query.From, query.To, Upper(query.TransferNo), query.WarehouseId, movType, StockTransferRoutes.MaxListSize);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await transfers.SearchAsync(filter, uow.Transaction, cancellationToken);
+        var rows = await transfers.SearchAsync(filter, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(r => r.ToSummary())];
     }
@@ -77,14 +78,14 @@ public sealed class StockTransferService(
         StockTransferPlaceDto place;
         if (scan.Kind == LabelCode.Location)
         {
-            var location = await transfers.FindScannedLocationAsync(scan.Parts[0], scan.Parts[1], tx, cancellationToken);
+            var location = await transfers.FindScannedLocationAsync(scan.Parts[0], scan.Parts[1], companyContext.CompanyId, tx, cancellationToken);
             PdaMoveRules.EnsurePlace(location is not null, location?.WarehouseInUse == true, location?.LocationInUse == true, null, scanned);
             place = new StockTransferPlaceDto(
                 LabelCode.Location, location!.WarehouseId, location.WarehouseCode, location.LocationId, location.LocationCode, null);
         }
         else
         {
-            var pallet = await transfers.FindScannedPalletAsync(scan.Parts[0], tx, cancellationToken);
+            var pallet = await transfers.FindScannedPalletAsync(scan.Parts[0], companyContext.CompanyId, tx, cancellationToken);
             PdaMoveRules.EnsurePlace(
                 pallet is not null, pallet?.WarehouseInUse == true, pallet?.LocationInUse == true, pallet?.Status, scanned);
             place = new StockTransferPlaceDto(
@@ -121,7 +122,7 @@ public sealed class StockTransferService(
         var tx = uow.Transaction;
         var save = await PrepareAsync(request, tx, cancellationToken);
         var transferNo = await numbers.NextAsync(DocumentNumberFormat.StockTransfer, save.Header.TransferDt, user, tx, cancellationToken);
-        var id = await transfers.InsertAsync(transferNo, save.Header, user, tx, cancellationToken);
+        var id = await transfers.InsertAsync(transferNo, save.Header, user, companyContext.CompanyId, tx, cancellationToken);
         await PostAsync(id, transferNo, save, user, tx, cancellationToken);
         var dto = await ReadAsync(id, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
@@ -138,7 +139,8 @@ public sealed class StockTransferService(
     /// </exception>
     /// <exception cref="ConcurrencyException">409 when updatedAt is missing or no longer the stored one.</exception>
     /// <exception cref="NotFoundException">404 Common-E-006.</exception>
-    public async Task<StockTransferDto> UpdateAsync(long id, SaveStockTransferRequest request, string user, CancellationToken cancellationToken)
+    public async Task<StockTransferDto> UpdateAsync(
+        long id, SaveStockTransferRequest request, string user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
@@ -148,7 +150,7 @@ public sealed class StockTransferService(
         // new ones are in, so no step leaves a balance below both the old and the new content
         var movementIds = await UndoAsync(row, reversalDt: null, user, tx, cancellationToken);
         var save = await PrepareAsync(request, tx, cancellationToken);
-        if (!await transfers.UpdateAsync(id, save.Header, row.UpdatedAt, user, tx, cancellationToken))
+        if (!await transfers.UpdateAsync(id, save.Header, row.UpdatedAt, user, companyContext.CompanyId, tx, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -173,16 +175,17 @@ public sealed class StockTransferService(
         var row = await LockAsync(id, updatedAt, tx, cancellationToken);
         var today = clock.Today();
         await UndoAsync(row, today < row.TransferDt ? row.TransferDt : today, user, tx, cancellationToken);
-        if (!await transfers.DeleteAsync(id, row.UpdatedAt, tx, cancellationToken))
+        if (!await transfers.DeleteAsync(id, row.UpdatedAt, companyContext.CompanyId, tx, cancellationToken))
         {
             throw new ConcurrencyException();
         }
         await uow.CommitAsync(cancellationToken);
     }
 
-    private async Task<StockTransferRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction tx, CancellationToken cancellationToken)
+    private async Task<StockTransferRow> LockAsync(
+        long id, DateTimeOffset updatedAt, IDbTransaction tx, CancellationToken cancellationToken)
     {
-        var row = await transfers.FindAsync(id, forUpdate: true, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await transfers.FindAsync(id, forUpdate: true, companyContext.CompanyId, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
     }
 
@@ -194,11 +197,11 @@ public sealed class StockTransferService(
         StockTransferRow row, DateOnly? reversalDt, string user, IDbTransaction tx, CancellationToken cancellationToken)
     {
         InventoryClosing.EnsureOpen(await stock.GetCloseYearMonthAsync(companyContext.CompanyId, tx, cancellationToken), row.TransferDt);
-        var lines = await transfers.FindLinesAsync(row.Id, tx, cancellationToken);
+        var lines = await transfers.FindLinesAsync(row.Id, companyContext.CompanyId, tx, cancellationToken);
         var palletLines = lines.Where(l => l.PalletId is not null).ToList();
         if (palletLines.Count > 0)
         {
-            var locked = (await pallets.LockAsync([.. palletLines.Select(l => l.PalletId!.Value)], tx, cancellationToken))
+            var locked = (await pallets.LockAsync([.. palletLines.Select(l => l.PalletId!.Value)], companyContext.CompanyId, tx, cancellationToken))
                 .ToDictionary(p => p.Id, p => p.ToState());
             foreach (var line in palletLines)
             {
@@ -207,7 +210,7 @@ public sealed class StockTransferService(
                     line.Seq, palletId, locked.GetValueOrDefault(palletId), line.ItemId, line.Qty, row.ToWarehouseId, line.ToLocationId, line.LotId);
             }
         }
-        var movementIds = await transfers.FindOpenMovementIdsAsync(row.TransferNo, tx, cancellationToken);
+        var movementIds = await transfers.FindOpenMovementIdsAsync(row.TransferNo, companyContext.CompanyId, tx, cancellationToken);
         if (reversalDt is { } dt)
         {
             await inventory.ReverseAsync(movementIds, dt, user, tx, cancellationToken);
@@ -220,7 +223,7 @@ public sealed class StockTransferService(
         {
             await transfers.MovePalletAsync(
                 line.PalletId!.Value, row.FromWarehouseId, line.FromLocationId, reversalDt ?? row.TransferDt, row.TransferNo, line.Seq, user,
-                tx, cancellationToken);
+                companyContext.CompanyId, tx, cancellationToken);
         }
         return movementIds;
     }
@@ -246,7 +249,7 @@ public sealed class StockTransferService(
         }
         var header = new StockTransferHeader(movType, request.TransferDt ?? clock.Today(), fromId, toId, Trim(request.Remarks));
 
-        var warehouses = (await transfers.FindWarehousesAsync([fromId, toId], tx, cancellationToken)).ToDictionary(w => w.Id);
+        var warehouses = (await transfers.FindWarehousesAsync([fromId, toId], companyContext.CompanyId, tx, cancellationToken)).ToDictionary(w => w.Id);
         var from = Warehouse(warehouses, fromId, "fromWarehouseId");
         var to = Warehouse(warehouses, toId, "toWarehouseId");
         WarehouseRules.EnsureUserSelectable([fromId, toId], await warehouseMasters.FindConsignmentAsync(companyContext.CompanyId, tx, cancellationToken));
@@ -259,7 +262,7 @@ public sealed class StockTransferService(
         var palletIds = requested.Where(l => l.PalletId is not null).Select(l => l.PalletId!.Value).ToList();
         var lockedPallets = palletIds.Count == 0
             ? new Dictionary<long, PalletState>()
-            : (await pallets.LockAsync(palletIds, tx, cancellationToken)).ToDictionary(p => p.Id, p => p.ToState());
+            : (await pallets.LockAsync(palletIds, companyContext.CompanyId, tx, cancellationToken)).ToDictionary(p => p.Id, p => p.ToState());
 
         var lines = new List<PreparedLine>();
         for (var i = 0; i < requested.Count; i++)
@@ -296,7 +299,8 @@ public sealed class StockTransferService(
 
     // MM-BR-705, MM-BR-706, MM-BR-357: the sending side first, at the moving average cost and the rounded amount; the receiving
     // side then takes the Lot each issue used and the same price and amount. Pallets follow their stock (MM-BR-912)
-    private async Task PostAsync(long id, string transferNo, PreparedSave save, string user, IDbTransaction tx, CancellationToken cancellationToken)
+    private async Task PostAsync(
+        long id, string transferNo, PreparedSave save, string user, IDbTransaction tx, CancellationToken cancellationToken)
     {
         var header = save.Header;
         var issued = await inventory.PostAsync(
@@ -311,18 +315,18 @@ public sealed class StockTransferService(
                 Amount: l.Amount, LocationId: l.ToLocationId, PalletId: l.PalletId))],
             user, tx, cancellationToken);
         await transfers.InsertLinesAsync(id, [.. save.Lines.Select(l => new NewStockTransferLine(
-            l.Seq, l.ItemId, l.Qty, lotBySeq[l.Seq], l.FromLocationId, l.ToLocationId, l.PalletId, l.Price, l.Amount))], user, tx, cancellationToken);
+            l.Seq, l.ItemId, l.Qty, lotBySeq[l.Seq], l.FromLocationId, l.ToLocationId, l.PalletId, l.Price, l.Amount))], user, companyContext.CompanyId, tx, cancellationToken);
         foreach (var line in save.Lines.Where(l => l.PalletId is not null))
         {
             await transfers.MovePalletAsync(
-                line.PalletId!.Value, header.ToWarehouseId, line.ToLocationId, header.TransferDt, transferNo, line.Seq, user, tx, cancellationToken);
+                line.PalletId!.Value, header.ToWarehouseId, line.ToLocationId, header.TransferDt, transferNo, line.Seq, user, companyContext.CompanyId, tx, cancellationToken);
         }
     }
 
     private async Task<StockTransferDto> ReadAsync(long id, IDbTransaction tx, CancellationToken cancellationToken)
     {
-        var row = await transfers.FindAsync(id, forUpdate: false, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        var lines = await transfers.FindLinesAsync(id, tx, cancellationToken);
+        var row = await transfers.FindAsync(id, forUpdate: false, companyContext.CompanyId, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var lines = await transfers.FindLinesAsync(id, companyContext.CompanyId, tx, cancellationToken);
         return new StockTransferDto(row.ToSummary(), lines);
     }
 

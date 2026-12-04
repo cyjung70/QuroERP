@@ -30,9 +30,9 @@ public sealed class GoodsReceiptLabelService(
         await using (var uow = await unitOfWork.BeginAsync(cancellationToken))
         {
             _ = await receipts.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-            format = await formats.FindAsync(LabelType.Pallet, uow.Transaction, cancellationToken)
+            format = await formats.FindAsync(LabelType.Pallet, companyContext.CompanyId, uow.Transaction, cancellationToken)
                 ?? throw new NotFoundException(NotFoundCode, LabelType.Pallet);
-            rows = await pallets.FindReceiptLabelsAsync(id, uow.Transaction, cancellationToken);
+            rows = await pallets.FindReceiptLabelsAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
             await uow.CommitAsync(cancellationToken);
         }
         if (rows.Count == 0)

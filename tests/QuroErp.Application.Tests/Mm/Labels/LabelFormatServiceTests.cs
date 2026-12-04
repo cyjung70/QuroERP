@@ -2,6 +2,7 @@ using System.Data;
 using FluentAssertions;
 using QuroErp.Application.Common;
 using QuroErp.Application.Mm.Labels;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Mm.Labels;
@@ -20,7 +21,7 @@ public class LabelFormatServiceTests
     private readonly FakePdf _pdf = new();
     private readonly FakeUnitOfWorkFactory _unitOfWork = new();
 
-    private LabelFormatService Service => new(_formats, _pdf, _unitOfWork);
+    private LabelFormatService Service => new(_formats, _pdf, _unitOfWork, new FixedCompanyContext());
 
     private static BatchRequest<LabelFormatSaveRow, LabelFormatKey> Batch(
         LabelFormatSaveRow[]? updated = null, LabelFormatSaveRow[]? added = null, LabelFormatKey[]? deleted = null) =>
@@ -122,17 +123,17 @@ public class LabelFormatServiceTests
 
         public List<(LabelFormat Format, bool UseYn, string UpdatedBy)> Updates { get; } = [];
 
-        public Task<LabelFormat?> FindAsync(string labelType, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<LabelFormat?> FindAsync(string labelType, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Rows.FirstOrDefault(r => r.Format.LabelType == labelType && r.UseYn)?.Format);
 
-        public Task<IReadOnlyList<LabelFormatRow>> ListAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<LabelFormatRow>> ListAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<LabelFormatRow>>(Rows);
 
         public Task<IReadOnlyList<LabelFormatRow>> LockAsync(
-            IReadOnlyCollection<string> labelTypes, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<string> labelTypes, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<LabelFormatRow>>([.. Rows.Where(r => labelTypes.Contains(r.Format.LabelType))]);
 
-        public Task UpdateAsync(LabelFormat format, bool useYn, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task UpdateAsync(LabelFormat format, bool useYn, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Updates.Add((format, useYn, updatedBy));
             return Task.CompletedTask;

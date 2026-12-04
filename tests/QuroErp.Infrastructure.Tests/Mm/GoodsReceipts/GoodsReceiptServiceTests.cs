@@ -325,7 +325,7 @@ public partial class GoodsReceiptServiceTests(AuthSchemaFixture db)
         var pdf = new FakePdf();
         var labels = new GoodsReceiptLabelService(
             db.Get<IGoodsReceiptRepository>(), db.Get<IPalletRepository>(), db.Get<ILabelFormatRepository>(),
-            new LabelPrintService(pdf, db.Get<ILabelPrintRepository>(), db.Get<IUnitOfWorkFactory>()), db.Get<IUnitOfWorkFactory>(),
+            new LabelPrintService(pdf, db.Get<ILabelPrintRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), db.Get<IUnitOfWorkFactory>(),
             db.Company);
 
         var output = await labels.PrintPalletLabelsAsync(gr.Id, "kim", None);

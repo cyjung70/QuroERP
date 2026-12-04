@@ -35,7 +35,7 @@ public class LotTraceServiceTests(AuthSchemaFixture db)
     private static readonly CancellationToken None = CancellationToken.None;
     private static readonly DateOnly Day = new(2026, 11, 4);
 
-    private LotTraceService Service => new(db.Get<ILotTraceRepository>(), db.Get<IUnitOfWorkFactory>());
+    private LotTraceService Service => new(db.Get<ILotTraceRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),

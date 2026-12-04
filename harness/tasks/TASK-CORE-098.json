@@ -37,5 +37,5 @@
     "테스트: 다른 회사 Pallet 번호·Location 바코드 스캔은 \"없음\", 두 회사의 같은 달 창고 이동 번호가 각자 1부터"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
