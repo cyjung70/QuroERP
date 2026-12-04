@@ -12,7 +12,7 @@
     },
     {
       "path": ".agents/skills/quro-code-review/SKILL.md",
-      "sha256": "ff345d068dc374976fa357d975f7a0f865cf529a157fd1c7395c90b7f7515fd7"
+      "sha256": "4529590c35c25414536a182039c1c8bd505bf4392d49f62ba0afe4490fd0691f"
     },
     {
       "path": ".agents/skills/quro-dapper/SKILL.md",
@@ -40,7 +40,7 @@
     },
     {
       "path": ".claude/skills/quro-code-review/SKILL.md",
-      "sha256": "ff345d068dc374976fa357d975f7a0f865cf529a157fd1c7395c90b7f7515fd7"
+      "sha256": "4529590c35c25414536a182039c1c8bd505bf4392d49f62ba0afe4490fd0691f"
     },
     {
       "path": ".claude/skills/quro-dapper/SKILL.md",
@@ -60,11 +60,11 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "7a1e8c9e498738f0d872d965a8a341fe7113086b68c8b49824d1257ebee4c02a"
+      "sha256": "dd834a1745cfbe743bb654388b9c9cd08e34fdbdf13c9c212ca4fd5426f9119a"
     },
     {
       "path": "CLAUDE.md",
-      "sha256": "a2643d82adffc6203bf329aa537773a84bbe294890f1aeafc997c9e50d4dc51c"
+      "sha256": "042790daf97ab18c3329bcad7d2ca4e45157dfa678c527e50f213b3bf36d387d"
     },
     {
       "path": "docs/architecture/api.md",
