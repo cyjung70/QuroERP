@@ -82,6 +82,48 @@ public partial class MigrationTests
             """).Should().Equal("G4RP01 /sd/report-open-sales-order", "G4RP03 /mm/report-inventory-statement Y");
     }
 
+    // 0738 (TASK-SD-035): a database where earlier builds put AR Receipt on G3SD06 and PDA Issue on G3SD07 gets the codes
+    // swapped, so each screen shows its own name; another database gets G3SD07 for AR Receipt; running it again changes nothing
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_ArReceiptMenu_SwapsCodesWithPdaIssue_OrIsAddedOnce()
+    {
+        using var swapped = new ScratchSchema();
+        swapped.ApplySchemaScriptsBefore("9999");
+        swapped.Execute("""
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G3SD', 'Sales', 'M', 'sd', 'Y', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT v.code, v.name, 'P', v.path, 'sd', g.id, 'Y', 't', 't'
+            FROM sys_menu g, (VALUES ('G3SD06', 'AR Receipt', '/sd/ar-receipt'), ('G3SD07', 'PDA Issue', '/sd/pda-issue')) AS v (code, name, path)
+            WHERE g.menu_code = 'G3SD';
+            INSERT INTO sys_role_menu (role_id, menu_id, full_access, created_by, updated_by)
+            SELECT r.id, m.id, 'Y', 't', 't' FROM sys_role r, sys_menu m WHERE m.program_id = '/sd/pda-issue';
+            """);
+        using var added = new ScratchSchema();
+        added.ApplySchemaScriptsBefore("9999");
+        added.Execute("""
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G3SD', 'Sales', 'M', 'sd', 'Y', 't', 't');
+            """);
+
+        foreach (var schema in new[] { swapped, added })
+        {
+            schema.ApplyScript("Seed", "0738_seed_sys_menu_ar_receipt.sql");
+            schema.ApplyScript("Seed", "0738_seed_sys_menu_ar_receipt.sql");
+        }
+
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        swapped.Rows(Menus).Should().Equal("G3SD06 /sd/pda-issue Y", "G3SD07 /sd/ar-receipt Y");
+        added.Rows(Menus).Should().Equal("G3SD07 /sd/ar-receipt Y");
+    }
+
     // 0729 (TASK-SD-071): a database where G3SD06 held another program before 0728 gets the PDA Issue menu back
     [DatabaseFact, Trait("Id", "SD-071-IT-01"), Trait("Rule", "BC-BR-214")]
     public void Seed_PdaIssueFix_SetsG3SD06ToThePdaIssueScreen_WhenNoMenuOpensIt()

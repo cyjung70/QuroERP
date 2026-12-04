@@ -1174,6 +1174,14 @@
   <data name="SD-E-144" xml:space="preserve"><value>Line {1} of invoice {0} has shipped or cancelled qty, so it can&apos;t be deleted or voided.</value></data>
   <data name="SD-E-145" xml:space="preserve"><value>Invoice {0} line {1}: the qty to cancel must be above 0 and not above the unshipped qty {2} (bill-first invoices only).</value></data>
   <data name="SD-E-146" xml:space="preserve"><value>Credit Memo {0} is applied, so the cancellation can&apos;t be undone.</value></data>
+  <data name="SD-E-702" xml:space="preserve"><value>Required field {0} is empty, or the payment method is not in use.</value></data>
+  <data name="SD-E-703" xml:space="preserve"><value>Invoice {0} isn't an invoice of this customer with a balance to receive, or it's already on this receipt.</value></data>
+  <data name="SD-E-704" xml:space="preserve"><value>Invoice {0}: the amount {1} and discount {2} must be 0 or more, and more than 0 together.</value></data>
+  <data name="SD-E-705" xml:space="preserve"><value>Invoice {0}: the amount and discount are more than the balance {1}. Nothing was saved.</value></data>
+  <data name="SD-E-706" xml:space="preserve"><value>Invoice {0}: a saved receipt line can't be changed. Delete the line and add it again.</value></data>
+  <data name="SD-E-708" xml:space="preserve"><value>The received amount {0} must be 0 or more and not less than the receipt total {1}.</value></data>
+  <data name="SD-E-714" xml:space="preserve"><value>The customer of receipt {0} can't be changed. Delete the receipt and create a new one.</value></data>
+  <data name="SD-E-721" xml:space="preserve"><value>Invoice {0} is in another currency than the receipt currency {1}, or the currency of a receipt with lines was changed.</value></data>
   <data name="Sd.SalesInvoice.Title" xml:space="preserve"><value>Sales Invoice</value></data>
   <data name="Sd.SalesInvoice.DnNo" xml:space="preserve"><value>Invoice No.</value></data>
   <data name="Sd.SalesInvoice.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
@@ -1447,6 +1455,7 @@
   <data name="Menu.G2MM11" xml:space="preserve"><value>Pay Bills</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
+  <data name="Menu.G3SD07" xml:space="preserve"><value>AR Receipt</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ Menu</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>Scan</value></data>
   <data name="Pda.ScanHint" xml:space="preserve"><value>Scan a barcode</value></data>
