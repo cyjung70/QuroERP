@@ -1,0 +1,188 @@
+@page "/mm/report-inventory-statement"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Reports
+@using QuroErp.Web.Mm.Warehouses
+@inject InventoryStatementApiClient Api
+@inject WarehouseApiClient WarehouseApi
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-014 inventory statement with the MM-UC-015 detail, screen type M, read only. The report date (default today), item type,
+   item class, use flag and warehouse give one row per item class: opening, purchase, sales, other, closing, F.O.B, stock and sales
+   amounts (MM-BR-657). "Show detail" gives one row per item of one item class with the same columns (MM-BR-658). Quantities follow
+   the chosen warehouse; amounts are per item. Print gives the same rows as PDF. The API checks the conditions. *@
+
+<PageTitle>@L["Mm.InventoryStatementReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="inventory-statement-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @* The grid is made again when the view changes, so the detail columns show or hide *@
+    <QuroMultiGrid @key="_detail" @ref="_grid" TRow="InventoryStatementRow" Title="@L["Mm.InventoryStatementReport.Title"]"
+                   TestId="inventory-statement" Path="@L["Menu.G4RP"]" Definition="mm.report-inventory-statement.list" Adjust="AdjustGrid"
+                   Load="LoadAsync" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroDate Label="@L["Mm.InventoryStatementReport.CurDt"]" @bind-Value="_curDt" Required TestId="inventory-statement-search-cur-dt" />
+            <QuroCodeSelect Major="ITEM_TYPE" Label="@L["Mm.InventoryStatementReport.ItemType"]" @bind-Value="_itemType"
+                            TestId="inventory-statement-search-item-type" />
+            <QuroCodeSelect Major="ITEM_CLASS" Label="@L["Mm.InventoryStatementReport.ItemClass"]" @bind-Value="_itemClass" Required="_detail"
+                            TestId="inventory-statement-search-item-class" />
+            <QuroSelect Label="@L["Mm.InventoryStatementReport.WarehouseId"]" @bind-Value="_warehouseId" Options="_warehouses"
+                        TestId="inventory-statement-search-warehouse" />
+            <QuroCodeSelect Major="DISPLAY_OPTIONS" Label="@L["Mm.InventoryStatementReport.CvalidFlag"]" @bind-Value="_validFlag" Radio
+                            TestId="inventory-statement-search-valid-flag" />
+            <QuroCheckbox Label="@L["Mm.InventoryStatementReport.ShowDetail"]" Value="_detail" ValueChanged="SetDetail"
+                          TestId="inventory-statement-search-detail" />
+            <QuroText Label="@L["Mm.InventoryStatementReport.ItemCd"]" @bind-Value="_itemCd" TextCase="TextCase.Upper"
+                      LockMode="@(_detail ? LockMode.None : LockMode.Always)" TestId="inventory-statement-search-item-cd" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="inventory-statement-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    private QuroMultiGrid<InventoryStatementRow>? _grid;
+    private DateOnly? _curDt = DateOnly.FromDateTime(DateTime.Today);
+    private string? _itemType;
+    private string? _itemClass;
+    private string? _warehouseId;
+    private string? _validFlag = "Y";
+    private bool _detail;
+    private string? _itemCd;
+    private IReadOnlyList<CodeItemDto> _warehouses = [];
+    private int _qtyDecimals = 2;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions and view the shown rows were read with: Print sends the same ones
+    private (InventoryStatementQuery Query, bool Detail)? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            var decimals = PurchaseOrderDecimals.Of(localization, null);
+            _qtyDecimals = decimals.Qty;
+            _amountDecimals = decimals.BaseAmount;
+            _warehouses = [.. (await WarehouseApi.GetOptionsAsync(CancellationToken.None))
+                .Where(w => w.UseYn)
+                .Select(w => new CodeItemDto(w.Id.ToString(CultureInfo.InvariantCulture), $"{w.WarehouseCode} {w.WarehouseName}"))];
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // Quantities show the MM qty decimals, amounts the base currency's (BC-BR-421, BC-BR-423)
+    private GridDef AdjustGrid(GridDef grid) => InventoryStatementGrid.Adjust(grid, _detail, _qtyDecimals, _amountDecimals);
+
+    private void SetDetail(bool detail)
+    {
+        _detail = detail;
+        _searched = null;
+        if (!detail)
+        {
+            _itemCd = null;
+        }
+    }
+
+    private async Task<IReadOnlyList<InventoryStatementRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        var query = Query();
+        var rows = await Api.RowsAsync(query, _detail, CancellationToken.None);
+        _searched = (query, _detail);
+        return [.. rows.Select(InventoryStatementRow.From)];
+    }
+
+    // MM-BR-657: a report date; the detail also needs an item class (MM-BR-658)
+    private InventoryStatementQuery Query()
+    {
+        if (_curDt is null)
+        {
+            throw Required("Mm.InventoryStatementReport.CurDt");
+        }
+        if (_detail && string.IsNullOrWhiteSpace(_itemClass))
+        {
+            throw Required("Mm.InventoryStatementReport.ItemClass");
+        }
+        return new InventoryStatementQuery
+        {
+            CurDt = _curDt,
+            ItemType = _itemType,
+            ItemClass = _itemClass,
+            ValidFlag = _validFlag,
+            WarehouseId = long.TryParse(_warehouseId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null,
+            ItemCd = _detail ? _itemCd?.Trim().ToUpperInvariant() : null,
+        };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Mm.InventoryStatementReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.FileAsync(searched.Query, searched.Detail, pdf: true, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _curDt = DateOnly.FromDateTime(DateTime.Today);
+        _itemType = null;
+        _itemClass = null;
+        _warehouseId = null;
+        _validFlag = "Y";
+        _itemCd = null;
+        _searched = null;
+        _printError = null;
+    }
+}

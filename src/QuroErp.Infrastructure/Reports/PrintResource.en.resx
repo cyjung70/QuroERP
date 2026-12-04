@@ -88,6 +88,24 @@
   <data name="Print.LotTrace.DocType.INV" xml:space="preserve"><value>Sales Invoice</value></data>
   <data name="Print.LotTrace.DocType.ASM" xml:space="preserve"><value>Set Assembly</value></data>
   <data name="Print.LotTrace.DocType.MOVE" xml:space="preserve"><value>Stock Movement</value></data>
+  <data name="Print.InventoryStatement.Title" xml:space="preserve"><value>Inventory Statement</value></data>
+  <data name="Print.InventoryStatement.Title.Detail" xml:space="preserve"><value>Inventory Statement Detail</value></data>
+  <data name="Print.InventoryStatement.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.InventoryStatement.CurDt" xml:space="preserve"><value>Report Date</value></data>
+  <data name="Print.InventoryStatement.ItemType" xml:space="preserve"><value>Item Type</value></data>
+  <data name="Print.InventoryStatement.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Print.InventoryStatement.Warehouse" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Print.InventoryStatement.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Print.InventoryStatement.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.InventoryStatement.CarryOverQty" xml:space="preserve"><value>Carry Over</value></data>
+  <data name="Print.InventoryStatement.PurchaseQty" xml:space="preserve"><value>Purchase</value></data>
+  <data name="Print.InventoryStatement.SalesQty" xml:space="preserve"><value>Sales</value></data>
+  <data name="Print.InventoryStatement.DiffQty" xml:space="preserve"><value>Diff</value></data>
+  <data name="Print.InventoryStatement.OnhandQty" xml:space="preserve"><value>Onhand</value></data>
+  <data name="Print.InventoryStatement.FobAmt" xml:space="preserve"><value>FOB Amount</value></data>
+  <data name="Print.InventoryStatement.StockAmt" xml:space="preserve"><value>Stock Amount</value></data>
+  <data name="Print.InventoryStatement.SalesAmt" xml:space="preserve"><value>Sales Amount</value></data>
+  <data name="Print.InventoryStatement.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>Delivery Note</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>Ship Date</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>Order No.</value></data>

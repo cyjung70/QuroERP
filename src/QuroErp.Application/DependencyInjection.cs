@@ -35,6 +35,7 @@ using QuroErp.Application.Mm.StockTransfers;
 using QuroErp.Application.Sd.SalesInvoices;
 using QuroErp.Application.Sd.Assemblies;
 using QuroErp.Application.Sd.Shipments;
+using QuroErp.Application.Mm.Reports;
 
 namespace QuroErp.Application;
 
@@ -107,6 +108,8 @@ public static class DependencyInjection
         services.AddScoped<LotService>();
         services.AddScoped<LotTraceService>();
         services.AddScoped<LotTracePrintService>();
+        services.AddScoped<InventoryStatementService>();
+        services.AddScoped<InventoryStatementPrintService>();
         services.AddScoped<LabelPrintService>();
         services.AddScoped<LabelFormatService>();
         services.AddScoped<LabelPrintRequestService>();

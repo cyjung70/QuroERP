@@ -55,6 +55,33 @@ public partial class MigrationTests
         menus.Should().Equal("G2MM08 /mm/pda-receipt", "G2MM09 /mm/pda-move", "G3SD06 /sd/pda-issue");
     }
 
+    // 0735 (TASK-MM-022): a database where G4RP01 already opens another report keeps it, and the inventory statement gets its own
+    // menu G4RP03, found by its path, once
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_InventoryStatementMenu_TakesNoOtherScreensCode_AndIsAddedOnce()
+    {
+        using var schema = new ScratchSchema();
+        schema.ApplySchemaScriptsBefore("9999");
+        schema.Execute("""
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP01', 'Open Sales Orders', 'P', '/sd/report-open-sales-order', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        schema.ApplyScript("Seed", "0735_seed_sys_menu_inventory_statement.sql");
+        schema.ApplyScript("Seed", "0735_seed_sys_menu_inventory_statement.sql");
+
+        schema.Rows("""
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """).Should().Equal("G4RP01 /sd/report-open-sales-order", "G4RP03 /mm/report-inventory-statement Y");
+    }
+
     // 0729 (TASK-SD-071): a database where G3SD06 held another program before 0728 gets the PDA Issue menu back
     [DatabaseFact, Trait("Id", "SD-071-IT-01"), Trait("Rule", "BC-BR-214")]
     public void Seed_PdaIssueFix_SetsG3SD06ToThePdaIssueScreen_WhenNoMenuOpensIt()

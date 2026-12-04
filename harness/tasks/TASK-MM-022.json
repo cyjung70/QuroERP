@@ -47,5 +47,5 @@
     "통합 테스트: 공급자 반품 `VR` 이동이 기타 증감에 들어가고, 기준일이 오늘이면 기말 = 현재고다 (MM-BR-657·659)"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }
