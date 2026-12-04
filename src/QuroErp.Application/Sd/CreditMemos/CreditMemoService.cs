@@ -67,8 +67,9 @@ public sealed class CreditMemoService(
 
     /// <summary>Saves a new Credit Memo with the next CM number (SD-BR-206).</summary>
     /// <exception cref="DomainException">
-    /// SD-E-004, 201, 202, 207; Common-E-002 for a rep code not in use; Common-E-005 without rep or tax code; Common-E-006 for an
-    /// unknown customer; SD-E-031, BC-E-412, BC-E-423 for the currency and rate; MM-E-703 without a default warehouse.
+    /// SD-E-004, 201, 202, 207; Common-E-002 for a rep code not in use (the request's or the customer's); Common-E-005 without rep,
+    /// tax code or lines; Common-E-006 for an unknown customer; SD-E-031, BC-E-412, BC-E-423 for the currency and rate; MM-E-703
+    /// without a default warehouse.
     /// </exception>
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
     public async Task<CreditMemoDto> CreateAsync(SaveCreditMemoRequest request, string user, CancellationToken cancellationToken)
@@ -89,10 +90,13 @@ public sealed class CreditMemoService(
 
     /// <summary>
     /// Changes the header and the saved lines' qty, price and tax code, adds lines and deletes the lines left out, then computes the
-    /// totals again (SD-BR-209, SD-BR-211). Only before the Credit Memo is applied, and not for one a document made (SD-BR-203).
+    /// totals again (SD-BR-209, SD-BR-211). Only before the Credit Memo is applied, and not for one a document made or a void one
+    /// (SD-BR-203).
     /// </summary>
     /// <exception cref="DomainException">SD-E-203, SD-E-212 and the checks of <see cref="CreateAsync"/>.</exception>
-    /// <exception cref="ConcurrencyException">updatedAt is missing or differs, or a line id is not one of this Credit Memo.</exception>
+    /// <exception cref="ConcurrencyException">
+    /// updatedAt is missing or differs, or a line id is not one of this Credit Memo or comes twice.
+    /// </exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
     public async Task<CreditMemoDto> UpdateAsync(long id, SaveCreditMemoRequest request, string user, CancellationToken cancellationToken)
     {
@@ -100,7 +104,7 @@ public sealed class CreditMemoService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
-        CreditMemoRules.EnsureEditable(row.DnNo, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
+        CreditMemoRules.EnsureEditable(row.DnNo, row.Status, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
         CreditMemoRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         var storedLines = await memos.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var (header, lines, deleted) = await PrepareAsync(request, row, storedLines, user, transaction, cancellationToken);
@@ -114,7 +118,7 @@ public sealed class CreditMemoService(
     }
 
     /// <summary>Deletes the Credit Memo and its lines; nothing else changes, as it moved no stock (SD-BR-205).</summary>
-    /// <exception cref="DomainException">SD-E-203 once applied or when a document made it.</exception>
+    /// <exception cref="DomainException">SD-E-203 once applied, when a document made it or when it is void.</exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
     public async Task DeleteAsync(long id, DateTimeOffset updatedAt, CancellationToken cancellationToken)
@@ -122,7 +126,7 @@ public sealed class CreditMemoService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
-        CreditMemoRules.EnsureEditable(row.DnNo, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
+        CreditMemoRules.EnsureEditable(row.DnNo, row.Status, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
         if (!await memos.DeleteAsync(id, row.UpdatedAt, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
@@ -143,6 +147,11 @@ public sealed class CreditMemoService(
         SaveCreditMemoRequest request, CreditMemoRow? stored, IReadOnlyList<CreditMemoLineRow> storedLines, string user,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
+        // The line list is the whole Credit Memo; a request without one is malformed (an empty list is a Credit Memo without lines)
+        if (request.Lines is null)
+        {
+            throw new DomainException(CreditMemoRules.RequiredCode, "lines");
+        }
         var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(NotFoundCode, request.CustomerId);
         var c = customer.Fields;
@@ -156,13 +165,16 @@ public sealed class CreditMemoService(
             ?? throw new DomainException(ShipmentRules.WarehouseCode, 0);
 
         // SD-BR-211: a saved line comes back with its id and keeps its seq and item (its qty, price and tax code may change); a line id
-        // of another Credit Memo means the screen is stale
+        // of another Credit Memo, or the same saved line twice, means the screen is stale
         var storedById = storedLines.ToDictionary(l => l.Id);
         var nextSeq = storedLines.Count == 0 ? 1 : storedLines.Max(l => l.Seq) + 1;
         var inputs = new List<(CreditMemoLineInput Input, int Seq)>();
+        var seenIds = new HashSet<long>();
         foreach (var line in request.Lines)
         {
-            var saved = line.Id is { } lineId ? storedById.GetValueOrDefault(lineId) ?? throw new ConcurrencyException() : null;
+            var saved = line.Id is { } lineId
+                ? (seenIds.Add(lineId) ? storedById.GetValueOrDefault(lineId) : null) ?? throw new ConcurrencyException()
+                : null;
             inputs.Add((
                 new CreditMemoLineInput(line.Id, saved?.ItemId ?? line.ItemId, Clean(line.ItemName), line.DnQty, line.DnPrc, line.TaxCodeId),
                 saved?.Seq ?? nextSeq++));
@@ -201,6 +213,12 @@ public sealed class CreditMemoService(
         if (string.IsNullOrWhiteSpace(rep))
         {
             throw new DomainException(CreditMemoRules.RequiredCode, "rep");
+        }
+        if (Clean(request.Rep) is null)
+        {
+            // The customer's rep was not checked before the transaction like a requested one (Common-E-002 when not in use). Only a new
+            // Credit Memo takes it, so no row is locked yet
+            await codes.EnsureValidAsync(CodeMajors.SalesRep, rep, cancellationToken);
         }
         var header = new CreditMemoSave(
             request.CustomerId, dnDt, currencyCode, exchangeRate, warehouseId, rep, Clean(request.Remarks), CreditMemoRules.Reasons(request.Reasons),

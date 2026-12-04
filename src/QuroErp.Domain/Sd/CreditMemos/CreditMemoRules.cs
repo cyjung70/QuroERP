@@ -72,12 +72,13 @@ public static class CreditMemoRules
 
     /// <summary>
     /// SD-BR-203, SD-BR-211: a Credit Memo changes or is deleted only before it is applied (total = balance), and never when a sales
-    /// return (SD-BR-558) or an unshipped cancellation (SD-BR-146) made it.
+    /// return (SD-BR-558) or an unshipped cancellation (SD-BR-146) made it. A void Credit Memo (VO, a migrated one or one a voided
+    /// return left) is never changed: its total and balance are both 0, so the balance check alone would let it open again.
     /// </summary>
     /// <exception cref="DomainException">SD-E-203 with the Credit Memo number.</exception>
-    public static void EnsureEditable(string dnNo, decimal totDnAmt, decimal balAmt, bool madeByDocument)
+    public static void EnsureEditable(string dnNo, string? storedStatus, decimal totDnAmt, decimal balAmt, bool madeByDocument)
     {
-        if (madeByDocument || totDnAmt != balAmt)
+        if (storedStatus == SalesInvoiceStatus.Void || madeByDocument || totDnAmt != balAmt)
         {
             throw new DomainException(LockedCode, dnNo);
         }

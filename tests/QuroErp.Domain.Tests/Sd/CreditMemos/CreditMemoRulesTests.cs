@@ -53,13 +53,17 @@ public class CreditMemoRulesTests
     }
 
     [Theory, Trait("Id", "SD-UT-203"), Trait("Id", "SD-UT-211")]
-    [InlineData(-100, -100, false, true)]
-    [InlineData(-100, -40, false, false)]
-    [InlineData(-100, 0, false, false)]
-    [InlineData(-100, -100, true, false)]
-    public void EnsureEditable_OnlyBeforeItIsApplied_AndNeverWhenADocumentMadeIt(decimal total, decimal balance, bool madeByDocument, bool editable)
+    [InlineData("OP", -100, -100, false, true)]
+    [InlineData(null, -100, -100, false, true)]
+    [InlineData("OP", -100, -40, false, false)]
+    [InlineData("PA", -100, 0, false, false)]
+    [InlineData("OP", -100, -100, true, false)]
+    // A void Credit Memo has total = balance = 0, so only its status keeps it closed
+    [InlineData("VO", 0, 0, false, false)]
+    public void EnsureEditable_OnlyBeforeItIsApplied_AndNeverWhenADocumentMadeItOrItIsVoid(
+        string? status, decimal total, decimal balance, bool madeByDocument, bool editable)
     {
-        var act = () => CreditMemoRules.EnsureEditable("CM2611000001", total, balance, madeByDocument);
+        var act = () => CreditMemoRules.EnsureEditable("CM2611000001", status, total, balance, madeByDocument);
 
         if (editable)
         {

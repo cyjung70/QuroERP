@@ -25,6 +25,7 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.CreditMemos;
 using QuroErp.Domain.Sd.SalesInvoices;
+using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 
@@ -222,6 +223,65 @@ public partial class CreditMemoServiceTests(AuthSchemaFixture db)
             e => e.Code == CreditMemoRules.ItemTypeCode && (string)e.Args[1] == "K" + m.Key);
         (await rep.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(
             e => e.Code == CreditMemoRules.RequiredCode && (string)e.Args[0] == "rep");
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-203")]
+    public async Task AVoidCreditMemo_CanNeitherChangeNorBeDeleted_AndStaysVoid()
+    {
+        var m = await MastersAsync();
+        var cm = await Service.CreateAsync(Request(m, Line(m.Item, 1m, 100m)), "kim", None);
+        // A void Credit Memo (migrated, or left by a voided return) has total = balance = 0, like a void invoice
+        await ExecuteAsync(
+            """
+            UPDATE sd_sales_invoice SET status = 'VO', supply_amt = 0, tax_amt = 0, tot_dn_amt = 0, bal_amt = 0, tot_base_amt = 0 WHERE id = @Id;
+            UPDATE sd_sales_invoice_line SET dn_qty = 0, dn_amt = 0, supply_amt = 0, tax_amt = 0 WHERE sales_invoice_id = @Id;
+            """,
+            cm.Id);
+
+        var voided = await Service.GetAsync(cm.Id, None);
+        var update = () => Service.UpdateAsync(cm.Id, Saved(voided, Line(m.Item, 1m, 100m)), "kim", None);
+        var delete = () => Service.DeleteAsync(cm.Id, voided.UpdatedAt, None);
+
+        voided.Status.Should().Be("VO");
+        (await update.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(
+            e => e.Code == CreditMemoRules.LockedCode && (string)e.Args[0] == cm.DnNo);
+        (await delete.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(CreditMemoRules.LockedCode);
+        (await StoredAsync(cm.Id)).Should().Be(("CM", "VO", 0m, 0m, 0m, 0m));
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-211")]
+    public async Task Update_RefusesTheSameSavedLineTwice_NoLines_AndAMissingUpdatedAt()
+    {
+        var m = await MastersAsync();
+        var cm = await Service.CreateAsync(Request(m, Line(m.Item, 1m, 10m)), "kim", None);
+
+        var twice = () => Service.UpdateAsync(cm.Id, Saved(cm, Keep(cm.Lines[0]), Keep(cm.Lines[0])), "kim", None);
+        var noLines = () => Service.UpdateAsync(cm.Id, Saved(cm) with { Lines = null! }, "kim", None);
+        var noStamp = () => Service.UpdateAsync(cm.Id, Saved(cm, Keep(cm.Lines[0])) with { UpdatedAt = null }, "kim", None);
+
+        await twice.Should().ThrowAsync<ConcurrencyException>();
+        (await noLines.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(
+            e => e.Code == CreditMemoRules.RequiredCode && (string)e.Args[0] == "lines");
+        await noStamp.Should().ThrowAsync<ConcurrencyException>();
+        (await Service.GetAsync(cm.Id, None)).Should().BeEquivalentTo(cm);
+    }
+
+    [DatabaseFact, Trait("Rule", "BC-BR-412")]
+    public async Task Create_RefusesACustomerRepNotInUse_ABaseCurrencyRateOtherThanOne_AndAnUnknownCustomer()
+    {
+        var m = await MastersAsync();
+
+        var baseRate = () => Service.CreateAsync(Request(m, Line(m.Item, 1m, 10m)) with { ExchangeRate = 2m }, "kim", None);
+        var customer = () => Service.CreateAsync(Request(m, Line(m.Item, 1m, 10m)) with { CustomerId = -1 }, "kim", None);
+        // The customer's rep stands in when the request has none; a code not in use is refused like a requested one
+        await ExecuteAsync("UPDATE bc_customer SET rep = 'NOT_A_REP' WHERE id = @Id", m.Customer);
+        var rep = () => Service.CreateAsync(Request(m, Line(m.Item, 1m, 10m)) with { Rep = null }, "kim", None);
+
+        (await baseRate.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(SalesOrderEntryRules.CurrencyCode);
+        (await customer.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(CreditMemoRules.NotFoundCode);
+        (await rep.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(
+            e => e.Code == CodeMessages.InvalidCode && (string)e.Args[1] == "NOT_A_REP");
+        (await Service.SearchAsync(new(null, m.Customer, null, null), None)).Should().BeEmpty();
     }
 
     [DatabaseFact, Trait("Id", "SD-UT-231"), Trait("Id", "BC-UT-425"), Trait("Rule", "BC-BR-425")]
