@@ -33,7 +33,8 @@ public sealed record TaxInvoiceParty(
 /// The KR tax invoice (SD-BR-134): written on the invoice date, the supplier is the invoice's business place (BC-BR-320) and the
 /// buyer the customer; each line's supply and tax and the totals. The printed number is the invoice number.
 /// </summary>
-public sealed record TaxInvoicePrint(PrintCompany Company, TaxInvoiceParty Supplier, TaxInvoiceParty Buyer, SalesInvoiceDto Invoice, int AmountDecimals, int QtyDecimals);
+public sealed record TaxInvoicePrint(
+    PrintCompany Company, TaxInvoiceParty Supplier, TaxInvoiceParty Buyer, SalesInvoiceDto Invoice, int AmountDecimals, int QtyDecimals);
 
 /// <summary>Renders the sales invoice and the KR tax invoice as PDF (Infrastructure: HTML templates).</summary>
 public interface ISalesInvoiceDocument
@@ -65,7 +66,7 @@ public sealed class SalesInvoicePrintService(
         var tx = uow.Transaction;
         var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
-        var customer = await customers.FindAsync(invoice.CustomerId, forUpdate: false, tx, cancellationToken);
+        var customer = await customers.FindAsync(invoice.CustomerId, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var place = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         var policy = await PolicyAsync(place?.CountryCode, tx, cancellationToken);
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
@@ -107,7 +108,7 @@ public sealed class SalesInvoicePrintService(
         var taxLines = await repository.FindTaxLinesAsync(id, tx, cancellationToken);
         var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
-        var customer = await customers.FindAsync(invoice.CustomerId, forUpdate: false, tx, cancellationToken);
+        var customer = await customers.FindAsync(invoice.CustomerId, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var supplier = row.BusinessPlaceId is { } placeId ? await businessPlaces.FindAsync(placeId, forUpdate: false, companyContext.CompanyId, tx, cancellationToken) : null;
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
         var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken);

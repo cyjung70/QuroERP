@@ -3,6 +3,7 @@
 -- order lines are imported, then shipped from the consignment warehouse, SD-BR-141). Both have the demo rep DEMO_A (0905),
 -- because an invoice needs a sales rep. No demo orders, shipments or invoices: they are made on the screens.
 -- An applied script is not changed. More demo data goes into a new script.
+-- Exception (approved, TASK-CORE-099): ON CONFLICT (company_id, c_name), the key that stays after schema script 0433 drops the one-column key (c_name).
 
 INSERT INTO bc_customer (c_name, ship_name, contact, phone1, email, rep, price_level, terms, valid_flag, remarks, addr1, city, state,
                          country, zip_code, ship_addr1, ship_city, ship_state, ship_country, ship_zip_code, credit_limit, start_dt,
@@ -16,4 +17,4 @@ FROM (VALUES
      '50 Sample Street', 'Riverside', 'NY', '10020', 'BILL_THEN_SHIP')
 ) AS v (c_name, contact, phone1, email, remarks, addr1, city, state, zip_code, billing_flow)
 LEFT JOIN bc_tax_code t ON t.tax_code = 'NONE'
-ON CONFLICT (c_name) DO NOTHING;
+ON CONFLICT (company_id, c_name) DO NOTHING;

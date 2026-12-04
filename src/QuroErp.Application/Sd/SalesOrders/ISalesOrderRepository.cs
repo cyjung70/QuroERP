@@ -37,55 +37,55 @@ public sealed record SalesOrderPickingRow(int Seq, string? ItemCd, string? ItemN
 public interface ISalesOrderRepository
 {
     /// <summary>Newest first (so_dt, so_no), at most <paramref name="limit"/> rows.</summary>
-    Task<IReadOnlyList<SalesOrderRow>> SearchAsync(SalesOrderSearchQuery query, int limit, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SalesOrderRow>> SearchAsync(SalesOrderSearchQuery query, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <param name="forUpdate">Locks the header row until the transaction ends.</param>
-    Task<SalesOrderRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<SalesOrderRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Lines in seq order.</summary>
-    Task<IReadOnlyList<SalesOrderLineRow>> FindLinesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SalesOrderLineRow>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Items with these ids that exist, with their price in <paramref name="priceLevel"/> (null: no level price).</summary>
     Task<IReadOnlyList<SalesOrderItemRow>> FindItemsByIdAsync(
-        IReadOnlyCollection<long> itemIds, string? priceLevel, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<long> itemIds, string? priceLevel, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Items with these codes (item_cd) or, when <paramref name="byBarcode"/>, these barcodes (upc_code).</summary>
     Task<IReadOnlyList<SalesOrderItemRow>> FindItemsByKeyAsync(
-        IReadOnlyCollection<string> keys, bool byBarcode, string? priceLevel, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<string> keys, bool byBarcode, string? priceLevel, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>sd_discount_rate: rate by discount code.</summary>
-    Task<IReadOnlyDictionary<string, decimal>> FindDiscountRatesAsync(IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<string, decimal>> FindDiscountRatesAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The first tax code in use of this tax kind (SALES_TAX_EXEMPT, VAT_EXEMPT), or null.</summary>
-    Task<long?> FindTaxCodeIdOfKindAsync(string taxKind, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<long?> FindTaxCodeIdOfKindAsync(string taxKind, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>A shipment or invoice of the order exists that is not void (SD-BR-035).</summary>
-    Task<bool> HasShipmentOrInvoiceAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> HasShipmentOrInvoiceAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Copies the ship-to and freight to the customer (SD-BR-009).</summary>
-    Task UpdateCustomerShipToAsync(long customerId, SalesOrderShipTo shipTo, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task UpdateCustomerShipToAsync(long customerId, SalesOrderShipTo shipTo, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Adds or changes the prices of the price level (bc_sales_price, SD-BR-010).</summary>
     Task UpsertPriceLevelAsync(
-        string priceLevel, IReadOnlyList<PriceLevelChange> prices, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        string priceLevel, IReadOnlyList<PriceLevelChange> prices, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>The new id.</returns>
     /// <param name="businessPlaceId">bc_business_place.id of the order (BC-BR-321). It does not change after creation.</param>
     Task<long> InsertAsync(
-        string soNo, long businessPlaceId, SalesOrderWrite order, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        string soNo, long businessPlaceId, SalesOrderWrite order, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Replaces the header and the lines: lines with an Id are updated, others added, missing ones deleted.</summary>
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/> or a line id is not of this order.</returns>
     Task<bool> UpdateAsync(
-        long id, SalesOrderWrite order, DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        long id, SalesOrderWrite order, DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Deletes the order and its lines.</summary>
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
-    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Lines with the item location, in seq order (picking list).</summary>
-    Task<IReadOnlyList<SalesOrderPickingRow>> FindPickingAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SalesOrderPickingRow>> FindPickingAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The components of the Set lines (sd_bom), in line seq and component seq order.</summary>
-    Task<IReadOnlyList<SalesOrderSetComponentRow>> FindSetComponentsAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SalesOrderSetComponentRow>> FindSetComponentsAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

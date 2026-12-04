@@ -22,8 +22,6 @@ public partial class CompanyFilterCheckTests(AuthSchemaFixture db)
     /// </summary>
     private static readonly Dictionary<string, string> NotYetFiltered = new(StringComparer.Ordinal)
     {
-        ["Sd.Customers.CustomerRepository"] = "TASK-CORE-099",
-        ["Sd.SalesOrders.SalesOrderRepository"] = "TASK-CORE-099",
         ["Sd.Assemblies.AssemblyRepository"] = "TASK-CORE-100",
         ["Sd.SalesInvoices.SalesInvoiceRepository"] = "TASK-CORE-100",
         ["Sd.Shipments.ShipmentRepository"] = "TASK-CORE-100",

@@ -28,45 +28,45 @@ public sealed record CustomerTaxExemptionRow(long Id, TaxExemptionCertificate Ce
 public interface ICustomerRepository
 {
     /// <param name="forUpdate">Lock the customer row until the transaction ends.</param>
-    Task<CustomerRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<CustomerRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Matching customers in name order, and the number of all matches.</summary>
-    Task<(IReadOnlyList<CustomerRow> Items, int Total)> SearchAsync(CustomerSearch search, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<(IReadOnlyList<CustomerRow> Items, int Total)> SearchAsync(CustomerSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>A customer with exactly this (normalized) name exists (SD-BR-302).</summary>
-    Task<bool> NameExistsAsync(string cName, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> NameExistsAsync(string cName, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Names of other customers with this business number, in name order (BC-BR-522).</summary>
     /// <param name="exceptId">The customer being saved; null for a new one.</param>
     Task<IReadOnlyList<string>> FindNamesByBusinessRegNoAsync(
-        string businessRegNo, long? exceptId, IDbTransaction transaction, CancellationToken cancellationToken);
+        string businessRegNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>The new id.</returns>
-    Task<long> InsertAsync(Customer customer, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<long> InsertAsync(Customer customer, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Saves the editable values only when updated_at still equals expectedUpdatedAt. The name is not changed.</summary>
     /// <returns>False when updated_at changed or the row is gone.</returns>
     Task<bool> UpdateAsync(
-        Customer customer, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken);
+        Customer customer, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The customer has a sales order, shipment, invoice or Credit Memo, receipt or opening balance (SD-BR-307).</summary>
-    Task<bool> HasDocumentsAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> HasDocumentsAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Deletes the customer and its exemption certificates.</summary>
     /// <returns>False when updated_at changed or the row is gone.</returns>
-    Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The customer's exemption certificates in state and certificate number order.</summary>
-    Task<IReadOnlyList<CustomerTaxExemptionRow>> FindExemptionsAsync(long customerId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CustomerTaxExemptionRow>> FindExemptionsAsync(long customerId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     Task InsertExemptionAsync(
-        long customerId, TaxExemptionCertificate certificate, string userId, IDbTransaction transaction, CancellationToken cancellationToken);
+        long customerId, TaxExemptionCertificate certificate, string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>False when updated_at changed or the row is gone.</returns>
     Task<bool> UpdateExemptionAsync(
-        long id, TaxExemptionCertificate certificate, DateTimeOffset expectedUpdatedAt, string userId, IDbTransaction transaction,
+        long id, TaxExemptionCertificate certificate, DateTimeOffset expectedUpdatedAt, string userId, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken);
 
     /// <returns>False when updated_at changed or the row is gone.</returns>
-    Task<bool> DeleteExemptionAsync(long id, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> DeleteExemptionAsync(long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }
