@@ -63,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<BusinessPlaceService>();
         services.AddScoped<FieldPolicyService>();
         services.AddScoped<AuthSettingService>();
+        services.AddScoped<SystemAdminGuard>();
         services.AddScoped<LocalizationService>();
         services.AddScoped<LocalizationSettingService>();
         services.AddScoped<CurrencyService>();

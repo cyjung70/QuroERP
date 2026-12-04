@@ -54,6 +54,17 @@ public sealed class CompanyApiClient(HttpClient http, AccessTokenProvider tokens
             ?? throw new InvalidOperationException("Company API returned an empty body.");
     }
 
+    /// <summary>Puts a company out of use, or back in use (BC-BR-323).</summary>
+    /// <exception cref="ApiProblemException">
+    /// 403 BC-E-322 when the user is not a system admin, 404 for an unknown code, 400 BC-E-323 for the signed-in company or the last
+    /// active company with a system admin.
+    /// </exception>
+    public async Task SetActiveAsync(string companyCode, bool active, CancellationToken cancellationToken)
+    {
+        var path = active ? CompanyRoutes.ActivatePath(companyCode) : CompanyRoutes.DeactivatePath(companyCode);
+        using var response = await http.SendAuthorizedAsync(tokens, new HttpRequestMessage(HttpMethod.Post, path), cancellationToken);
+    }
+
     /// <exception cref="ApiProblemException">404 BC-E-006, 403 for non-admin users.</exception>
     public async Task DeleteLogoAsync(CancellationToken cancellationToken)
     {

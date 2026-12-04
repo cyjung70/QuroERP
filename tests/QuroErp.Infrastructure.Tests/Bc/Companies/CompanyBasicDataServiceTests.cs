@@ -88,7 +88,7 @@ public class CompanyBasicDataServiceTests(AuthSchemaFixture db) : IClassFixture<
 
     private CompanyBasicDataService Service() => new(
         db.Get<ICompanyBasicDataRepository>(), db.Get<ILocalizationRepository>(), db.Get<IAuthSettingRepository>(), db.Get<IPasswordHashService>(),
-        db.Get<IUnitOfWorkFactory>());
+        new SystemAdminGuard(db.Get<IAppUserRepository>()), db.Get<IUnitOfWorkFactory>());
 
     private async Task<List<string>> RowsAsync(string sql, long companyId)
     {

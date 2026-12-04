@@ -441,6 +441,8 @@
   <data name="BC-E-205" xml:space="preserve"><value>메뉴 {0}의 상위 메뉴는 비우거나, 있는 메뉴 그룹이어야 합니다. 자기 자신이나 하위 메뉴는 상위로 둘 수 없습니다.</value></data>
   <data name="BC-E-207" xml:space="preserve"><value>메뉴 {0}은(는) 역할에 배정되었거나 하위 메뉴가 있어 삭제할 수 없습니다. 사용 안 함으로 바꾸세요.</value></data>
   <data name="BC-E-301" xml:space="preserve"><value>회사 코드 {0}은(는) 쓸 수 없습니다. 대문자·숫자·-·_ 10자 이내로, 다른 회사와 겹치지 않게 입력하세요.</value></data>
+  <data name="BC-E-322" xml:space="preserve"><value>모든 회사에 걸친 일은 시스템 관리자만 할 수 있습니다.</value></data>
+  <data name="BC-E-323" xml:space="preserve"><value>회사 {0}은(는) 비활성으로 바꿀 수 없습니다. 로그인한 회사이거나, 시스템 관리자가 있는 마지막 활성 회사입니다.</value></data>
   <data name="BC-E-302" xml:space="preserve"><value>회사 이름을 40자 이내로 입력하세요.</value></data>
   <data name="BC-E-303" xml:space="preserve"><value>{0} 값이 너무 길거나 형식이 올바르지 않습니다.</value></data>
   <data name="BC-E-309" xml:space="preserve"><value>{0} 값이 허용 범위를 벗어났습니다.</value></data>
@@ -459,6 +461,13 @@
   <data name="Bc.Company.Management.Created" xml:space="preserve"><value>회사 {0}를 만들었습니다.</value></data>
   <data name="Bc.Company.Management.TempPassword" xml:space="preserve"><value>첫 관리자 임시 비밀번호</value></data>
   <data name="Bc.Company.Management.TempPassword.Hint" xml:space="preserve"><value>지금 관리자에게 전해 주세요. 다시 보여 주지 않습니다. 첫 로그인 때 바꿔야 합니다.</value></data>
+  <data name="Bc.Company.Management.Active" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Bc.Company.Management.InUse" xml:space="preserve"><value>사용</value></data>
+  <data name="Bc.Company.Management.NotInUse" xml:space="preserve"><value>비활성</value></data>
+  <data name="Bc.Company.Management.Activate" xml:space="preserve"><value>활성</value></data>
+  <data name="Bc.Company.Management.Deactivate" xml:space="preserve"><value>비활성</value></data>
+  <data name="Bc.Company.Management.ConfirmDeactivate" xml:space="preserve"><value>회사 {0}를 비활성으로 바꿉니다. 그 회사 사용자는 로그인할 수 없고, 지금 세션도 끝납니다. 데이터는 지우지 않습니다. 계속할까요?</value></data>
+  <data name="Bc.Company.Security.SystemAdminOnly" xml:space="preserve"><value>보안 설정은 모든 회사에 공통이라 시스템 관리자만 바꿀 수 있습니다.</value></data>
   <data name="Bc.Company.Billto" xml:space="preserve"><value>청구지 주소</value></data>
   <data name="Bc.Company.Shipto" xml:space="preserve"><value>배송지 주소</value></data>
   <data name="Bc.Company.Contact" xml:space="preserve"><value>담당자</value></data>

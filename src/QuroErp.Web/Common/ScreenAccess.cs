@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Authorization;
+using QuroErp.Web.Auth;
 
 namespace QuroErp.Web.Common;
 
@@ -10,6 +11,12 @@ public interface IScreenAccess
 {
     /// <summary>The signed-in user can write on the screen with this path, e.g. <c>/bc/item</c>.</summary>
     Task<bool> CanWriteAsync(string screenPath);
+
+    /// <summary>
+    /// The signed-in user is a system admin (BC-BR-322): only they change what every company shares, such as the security settings
+    /// and whether a company is in use.
+    /// </summary>
+    Task<bool> IsSystemAdminAsync();
 }
 
 /// <summary>
@@ -27,4 +34,7 @@ public sealed class ScreenAccess(AuthenticationStateProvider authentication) : I
         var user = (await authentication.GetAuthenticationStateAsync()).User;
         return user.Identities.Any(identity => identity.HasClaim(identity.RoleClaimType, AdminRole));
     }
+
+    public async Task<bool> IsSystemAdminAsync() =>
+        (await authentication.GetAuthenticationStateAsync()).User.HasClaim(WebAuthClaims.SystemAdmin, "true");
 }

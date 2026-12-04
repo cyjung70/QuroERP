@@ -2,6 +2,7 @@ using System.Data;
 using Dapper;
 using QuroErp.Application.Bc.Companies;
 using QuroErp.Contracts.Bc.Companies;
+using QuroErp.Domain.Bc.Companies;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Infrastructure.Common.Persistence;
 
@@ -16,7 +17,22 @@ public sealed class CompanyBasicDataRepository : ICompanyBasicDataRepository
     // The same lock as the install command (CompanySetup), so two creations cannot take one code
     private const string Lock = "SELECT pg_advisory_xact_lock(hashtext('bc_company'))";
 
-    private const string SelectAll = "SELECT id, company_code, name, country_code FROM bc_company ORDER BY company_code";
+    private const string SelectAll = "SELECT id, company_code, name, country_code, use_yn AS active FROM bc_company ORDER BY company_code";
+
+    // bc_company is shared; each company's users are counted inside that company
+    private const string LockStates = """
+        SELECT c.id, c.company_code, c.use_yn AS active,
+               EXISTS (SELECT 1 FROM sys_app_user u WHERE u.company_id = c.id AND u.is_system_admin) AS has_system_admin
+        FROM bc_company c
+        ORDER BY c.id
+        FOR UPDATE OF c
+        """;
+
+    private const string UpdateActive = """
+        UPDATE bc_company SET use_yn = @Active, updated_at = now(), updated_by = @UpdatedBy WHERE id = @CompanyId
+        """;
+
+    private const string RaiseTokenVersions = "UPDATE sys_app_user SET token_version = token_version + 1 WHERE company_id = @CompanyId";
 
     private const string CodeExists = "SELECT EXISTS (SELECT 1 FROM bc_company WHERE company_code = @CompanyCode)";
 
@@ -54,6 +70,18 @@ public sealed class CompanyBasicDataRepository : ICompanyBasicDataRepository
     public async Task<IReadOnlyList<CompanySummaryDto>> FindAllAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
         [.. await transaction.Connection!.QueryAsync<CompanySummaryDto>(
             new CommandDefinition(SelectAll, transaction: transaction, cancellationToken: cancellationToken))];
+
+    public async Task<IReadOnlyList<CompanyState>> LockStatesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. await transaction.Connection!.QueryAsync<CompanyState>(
+            new CommandDefinition(LockStates, transaction: transaction, cancellationToken: cancellationToken))];
+
+    public Task SetActiveAsync(long companyId, bool active, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(new CommandDefinition(
+            UpdateActive, new { CompanyId = companyId, Active = active, UpdatedBy = updatedBy }, transaction, cancellationToken: cancellationToken));
+
+    public Task RaiseTokenVersionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(
+            new CommandDefinition(RaiseTokenVersions, new { CompanyId = companyId }, transaction, cancellationToken: cancellationToken));
 
     public Task<bool> CodeExistsAsync(string companyCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(

@@ -604,6 +604,49 @@ public class LoginServiceTests
         (await FailAsync(() => AutoLoginAsync(token))).Code.Should().Be(AuthCodes.AutoLoginExpired);
     }
 
+    [Fact, Trait("Id", "CORE-103-UT-08"), Trait("Rule", "BC-BR-322")]
+    public async Task LoginAsync_TellsWhetherTheUserIsASystemAdmin()
+    {
+        (await LoginAsync("kim", "secret")).IsSystemAdmin.Should().BeFalse();
+
+        SetKim(systemAdmin: true);
+
+        (await LoginAsync("kim", "secret")).IsSystemAdmin.Should().BeTrue();
+    }
+
+    [Fact, Trait("Id", "CORE-103-UT-09"), Trait("Rule", "BC-BR-323")]
+    public async Task CompanyNotInUse_AutoLoginIsAuth002_RefreshAndMeEnd_AndTheTokenWorksAgainOnceActivated()
+    {
+        var token = await SignInWithAutoLoginAsync();
+        SetKim(companyActive: false);
+
+        (await FailAsync(() => AutoLoginAsync(token))).Code.Should().Be(AuthCodes.InvalidCredentials);
+        (await Service.RefreshAsync(7, 0, 1, CancellationToken.None)).Should().BeNull();
+        (await FailAsync(() => Service.MeAsync(7, 1, CancellationToken.None))).Code.Should().Be(AuthCodes.SessionExpired);
+        _autoLoginTokens.Tokens[AutoLoginToken.Hash(token)].RevokedAt.Should().BeNull();
+
+        SetKim(companyActive: true);
+
+        (await AutoLoginAsync(token)).UserId.Should().Be("kim");
+    }
+
+    // Kim again, with the system admin flag and the company's use as given
+    private void SetKim(bool systemAdmin = false, bool companyActive = true) =>
+        _users.Users[_users.Users.FindIndex(u => u.Id == 7)] = new AppUser
+        {
+            CompanyId = 1,
+            CompanyCode = "MAIN",
+            CompanyName = "Quro Test Co.",
+            Id = 7,
+            UserId = "kim",
+            PasswordHash = "hash:secret",
+            UserName = "Kim",
+            RoleCode = "admin",
+            ValidFlag = "Y",
+            IsSystemAdmin = systemAdmin,
+            CompanyActive = companyActive,
+        };
+
     private async Task<string> SignInWithAutoLoginAsync()
     {
         _settings.Setting = new AuthSetting { AutoLoginEnabled = true };

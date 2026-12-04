@@ -29,7 +29,8 @@ public sealed record UpdateCompanyRequest(
     string? TimeZone, string? BillingMode, DateTimeOffset UpdatedAt);
 
 /// <summary>A row of the company list on the company management area (BC-BR-301, TASK-CORE-101).</summary>
-public sealed record CompanySummaryDto(long Id, string CompanyCode, string Name, string CountryCode);
+/// <param name="Active">The company is in use; the list shows companies not in use too (BC-BR-323).</param>
+public sealed record CompanySummaryDto(long Id, string CompanyCode, string Name, string CountryCode, bool Active = true);
 
 /// <summary>
 /// POST body of a new company (BC-BR-301). Base currency, default language and time zone are the country's when empty. Unknown

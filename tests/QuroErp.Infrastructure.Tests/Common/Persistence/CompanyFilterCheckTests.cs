@@ -11,22 +11,13 @@ namespace QuroErp.Infrastructure.Tests.Common.Persistence;
 /// Every SQL constant of Infrastructure that uses a company table has the company condition (TASK-CORE-088, database.md "회사 키"):
 /// <c>company_id =</c> / <c>company_id IN</c> in SELECT, UPDATE and DELETE, and <c>company_id</c> in the INSERT column list.
 /// Company tables are the tables of the migrated schema with a company_id column (CORE-087-IT-01 keeps them equal to the
-/// table definitions). SQL put together at run time is checked through its constant parts.
+/// table definitions). SQL put together at run time is checked through its constant parts. Every class has moved to the company
+/// condition, so there is no list of classes still to move: SQL without the condition fails this test (TASK-CORE-102).
 /// </summary>
 [Collection(AuthSchemaDefinition.Name)]
 public partial class CompanyFilterCheckTests(AuthSchemaFixture db)
 {
-    /// <summary>
-    /// Classes written before the company key, with the task that moves them to the company condition. That task removes its
-    /// classes from here; TASK-CORE-102 deletes the list once it is empty.
-    /// </summary>
-    private static readonly Dictionary<string, string> NotYetFiltered = new(StringComparer.Ordinal)
-    {
-    };
-
-    /// <summary>
-    /// Statements that run before the company is known, by design. They stay after TASK-CORE-102.
-    /// </summary>
+    /// <summary>Statements that run before the company is known, by design.</summary>
     private static readonly Dictionary<string, string> CompanyAgnostic = new(StringComparer.Ordinal)
     {
         // An API key belongs to one company and is found by its hash; the row found decides the company (security.md)
@@ -39,7 +30,7 @@ public partial class CompanyFilterCheckTests(AuthSchemaFixture db)
     };
 
     [DatabaseFact, Trait("Id", "CORE-088-IT-05")]
-    public async Task EverySqlOnACompanyTable_HasTheCompanyCondition_ExceptTheClassesStillToMove()
+    public async Task EverySqlOnACompanyTable_HasTheCompanyCondition()
     {
         var companyTables = await CompanyTablesAsync();
 
@@ -48,13 +39,10 @@ public partial class CompanyFilterCheckTests(AuthSchemaFixture db)
             .Where(s => !CompanyAgnostic.ContainsKey($"{s.Class}.{s.Field}"))
             .Where(s => UsesAny(s.Statement, companyTables) && !HasCompanyCondition(s.Statement))
             .ToList();
-        var classes = missing.Select(m => m.Class).ToHashSet(StringComparer.Ordinal);
 
         // Joined, so the message lists every statement and not only the first
-        string.Join(Environment.NewLine, missing.Where(m => !NotYetFiltered.ContainsKey(m.Class)).Select(m => $"{m.Class}.{m.Field}").Distinct())
+        string.Join(Environment.NewLine, missing.Select(m => $"{m.Class}.{m.Field}").Distinct())
             .Should().BeEmpty("SQL on a company table needs company_id = @CompanyId (INSERT: a company_id value)");
-        string.Join(Environment.NewLine, NotYetFiltered.Keys.Where(c => !classes.Contains(c)))
-            .Should().BeEmpty("a class whose SQL has the company condition leaves the list");
     }
 
     [Theory, Trait("Id", "CORE-088-UT-02")]
