@@ -81,20 +81,28 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     public async Task FindByKeyHashAsync_RevokedClient_ReturnsClientWithRevokedAt()
     {
         var revokedAt = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
+        long companyId;
         await using (var connection = await db.Get<IDbConnectionFactory>().OpenAsync(CancellationToken.None))
         {
+            companyId = await connection.ExecuteScalarAsync<long>(
+                """
+                INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+                SELECT 'MAIN', 'Quro', 'US', 'USD', 'en', 'UTC', 'test', 'test' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+                SELECT min(id) FROM bc_company;
+                """);
             await connection.ExecuteAsync(
                 """
-                INSERT INTO sys_api_client (client_code, key_hash, role_id, revoked_at, created_by, updated_by)
-                SELECT @ClientCode, @KeyHash, id, @RevokedAt, 'test', 'test' FROM sys_role WHERE role_code = 'manager'
+                INSERT INTO sys_api_client (company_id, client_code, key_hash, role_id, revoked_at, created_by, updated_by)
+                SELECT @CompanyId, @ClientCode, @KeyHash, id, @RevokedAt, 'test', 'test' FROM sys_role WHERE role_code = 'manager'
                 """,
-                new { ClientCode = "edi", KeyHash = ApiKeyHash.Compute("edi-key"), RevokedAt = revokedAt });
+                new { CompanyId = companyId, ClientCode = "edi", KeyHash = ApiKeyHash.Compute("edi-key"), RevokedAt = revokedAt });
         }
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var client = await db.Get<IApiClientRepository>().FindByKeyHashAsync(ApiKeyHash.Compute("edi-key"), uow.Transaction, CancellationToken.None);
 
-        client.Should().BeEquivalentTo(new { ClientCode = "edi", RoleCode = "manager", RevokedAt = (DateTimeOffset?)revokedAt });
+        // The key's company becomes the request's company (TASK-CORE-083)
+        client.Should().BeEquivalentTo(new { CompanyId = companyId, ClientCode = "edi", RoleCode = "manager", RevokedAt = (DateTimeOffset?)revokedAt });
     }
 
     private async Task<AppUser?> FindAsync(string userId)

@@ -12,6 +12,9 @@ public static class AuthClaims
     /// <summary>사용자 ID 또는 API 클라이언트 코드.</summary>
     public const string Name = "name";
 
+    /// <summary>bc_company.id of the signed-in company, or of the API key (security.md "회사 격리").</summary>
+    public const string Company = "company";
+
     /// <summary>sys_role.role_code.</summary>
     public const string Role = "role";
 
@@ -26,6 +29,10 @@ public static class AuthClaims
     /// <summary>Token version of the request. [추정] A token without the claim (issued before it existed) counts as 0.</summary>
     public static int GetTokenVersion(this ClaimsPrincipal user) =>
         int.TryParse(user.FindFirstValue(TokenVersion), NumberStyles.Integer, CultureInfo.InvariantCulture, out var version) ? version : 0;
+
+    /// <summary>Company of the request. Null when the claim is missing or is not a positive number.</summary>
+    public static long? GetCompanyId(this ClaimsPrincipal user) =>
+        long.TryParse(user.FindFirstValue(Company), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
 
     /// <summary>sys_app_user.id를 읽는다. JWT로 인증한 요청에서만 쓴다.</summary>
     public static long GetAppUserId(this ClaimsPrincipal user) =>

@@ -536,8 +536,8 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
 
         await ExecuteAsync(
             """
-            INSERT INTO bc_company (name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-            SELECT 'Demo Co', 'KR', 'KRW', 'ko', 'Asia/Seoul', 't', 't' WHERE @Id > 0
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            SELECT 'KR-DEMO', 'Demo Co', 'KR', 'KRW', 'ko', 'Asia/Seoul', 't', 't' WHERE @Id > 0
             """, 1);
         try
         {

@@ -14,8 +14,9 @@ namespace QuroErp.Api.Common.Auth;
 /// Failures are Problem Details with code AUTH-xxx (<see cref="AuthProblems"/>).
 /// </summary>
 [ApiController, Route(AuthRoutes.Base), EnableRateLimiting(AuthenticationSetup.AuthRateLimitPolicy)]
-public sealed class AuthController(LoginService service) : ControllerBase
+public sealed class AuthController(LoginService service, ICompanyContext companyContext) : ControllerBase
 {
+
     /// <summary>로그인. 인증 없이 부를 수 있는 API다.</summary>
     [HttpPost("login"), AllowAnonymous]
     public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
@@ -58,7 +59,7 @@ public sealed class AuthController(LoginService service) : ControllerBase
     /// <summary>토큰 재발급. Web이 가진 사용자 토큰(JWT)으로만 부른다 (API 키 불가).</summary>
     [HttpPost("refresh"), Authorize(Policy = AuthenticationSetup.SessionPolicy)]
     public async Task<ActionResult<LoginResponse>> Refresh(CancellationToken cancellationToken) =>
-        await service.RefreshAsync(User.GetAppUserId(), User.GetTokenVersion(), cancellationToken)
+        await service.RefreshAsync(User.GetAppUserId(), User.GetTokenVersion(), companyContext.CompanyId, cancellationToken)
             ?? throw new AuthException(AuthCodes.SessionExpired);
 
     /// <summary>

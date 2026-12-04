@@ -49,6 +49,11 @@ public sealed class LoginService(
         var user = userId.Length <= AppUser.MaxUserIdLength
             ? await users.LockByUserIdAsync(userId, tx, cancellationToken)
             : null;
+        if (user?.CompanyId is null)
+        {
+            // No company yet (country not set): the same as an unknown company, AUTH-002 without counting (login.md step 4)
+            user = null;
+        }
 
         AuthException? failure = null;
         var eventType = LoginEvents.LoginFail;
@@ -162,7 +167,8 @@ public sealed class LoginService(
         else if (token.ExpiresAt <= now
             || user.PasswordChangedAt > token.CreatedAt
             || user.IsLocked(now)
-            || !user.CanLogin(today))
+            || !user.CanLogin(today)
+            || user.CompanyId is null)
         {
             await autoLoginTokens.RevokeAsync(user.Id, tokenHash, now, tx, cancellationToken);
         }
@@ -269,7 +275,10 @@ public sealed class LoginService(
     /// Also null when the token's version is older than the user's (password changed or tokens revoked, BC-BR-130).
     /// </summary>
     /// <param name="tokenVersion">Token version carried by the token being refreshed.</param>
-    public async Task<LoginResponse?> RefreshAsync(long appUserId, int tokenVersion, CancellationToken cancellationToken)
+    /// <param name="companyId">
+    /// Company carried by the token being refreshed. The new token keeps it; null when it is not the user's company (security.md "회사 격리").
+    /// </param>
+    public async Task<LoginResponse?> RefreshAsync(long appUserId, int tokenVersion, long companyId, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var today = Today();
@@ -279,7 +288,8 @@ public sealed class LoginService(
         var setting = await GetSettingAsync(uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
-        return user is not null && user.TokenVersion == tokenVersion && user.CanLogin(today) && !user.IsLocked(now)
+        return user is not null && user.TokenVersion == tokenVersion && user.CompanyId == companyId
+            && user.CanLogin(today) && !user.IsLocked(now)
             ? ToResponse(user, user.LangCode, setting, now, today, user.LastLoginAt, user.LastLoginIp, null)
             : null;
     }

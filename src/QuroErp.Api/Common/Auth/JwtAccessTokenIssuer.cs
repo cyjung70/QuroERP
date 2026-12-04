@@ -17,9 +17,12 @@ internal sealed class JwtAccessTokenIssuer(IOptions<JwtOptions> options) : IAcce
     {
         var jwt = options.Value;
         var expiresAt = now + jwt.Lifetime;
+        // Sign-in refuses a user without a company, so every token has one (security.md "회사 격리")
+        var companyId = user.CompanyId ?? throw new InvalidOperationException("A token is issued only for a user with a company.");
         var claims = new List<Claim>
         {
             new(AuthClaims.Subject, user.Id.ToString(CultureInfo.InvariantCulture)),
+            new(AuthClaims.Company, companyId.ToString(CultureInfo.InvariantCulture)),
             new(AuthClaims.Name, user.UserId),
             new(AuthClaims.TokenVersion, user.TokenVersion.ToString(CultureInfo.InvariantCulture)),
         };

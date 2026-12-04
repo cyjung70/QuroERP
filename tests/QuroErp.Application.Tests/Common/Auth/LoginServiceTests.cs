@@ -30,6 +30,7 @@ public class LoginServiceTests
         _clock.SetLocalTimeZone(TimeZoneInfo.Utc);
         _users.Users.Add(new AppUser
         {
+            CompanyId = 1,
             Id = 7,
             UserId = "kim",
             PasswordHash = "hash:secret",
@@ -252,6 +253,7 @@ public class LoginServiceTests
     {
         _users.Users.Add(new AppUser
         {
+            CompanyId = 1,
             Id = 8,
             UserId = "lee",
             PasswordHash = "hash:secret",
@@ -268,7 +270,7 @@ public class LoginServiceTests
     [Fact, Trait("Id", "BC-UC-001-T11")]
     public async Task LoginAsync_InactiveUserWithWrongPassword_ThrowsAuth002()
     {
-        _users.Users.Add(new AppUser { Id = 8, UserId = "lee", PasswordHash = "hash:secret", ValidFlag = "N" });
+        _users.Users.Add(new AppUser { CompanyId = 1, Id = 8, UserId = "lee", PasswordHash = "hash:secret", ValidFlag = "N" });
 
         (await FailAsync(() => LoginAsync("lee", "wrong"))).Code.Should().Be(AuthCodes.InvalidCredentials);
     }
@@ -278,6 +280,7 @@ public class LoginServiceTests
     {
         _users.Users.Add(new AppUser
         {
+            CompanyId = 1,
             Id = 9,
             UserId = "admin",
             PasswordHash = "hash:init",
@@ -297,6 +300,7 @@ public class LoginServiceTests
         _settings.Setting = new AuthSetting { PasswordExpireDays = 90 };
         _users.Users.Add(new AppUser
         {
+            CompanyId = 1,
             Id = 9,
             UserId = "old",
             PasswordHash = "hash:secret",
@@ -319,7 +323,7 @@ public class LoginServiceTests
     [Fact, Trait("Id", "CORE-004-T09")]
     public async Task LoginAsync_NoLanguageChosen_ReturnsTheUserLanguage()
     {
-        _users.Users.Add(new AppUser { Id = 8, UserId = "lee", PasswordHash = "hash:secret", ValidFlag = "Y", LangCode = "en" });
+        _users.Users.Add(new AppUser { CompanyId = 1, Id = 8, UserId = "lee", PasswordHash = "hash:secret", ValidFlag = "Y", LangCode = "en" });
 
         var response = await LoginAsync("lee", "secret", language: "fr");
 
@@ -389,6 +393,7 @@ public class LoginServiceTests
         _settings.Setting = new AuthSetting { AutoLoginEnabled = true };
         _users.Users.Add(new AppUser
         {
+            CompanyId = 1,
             Id = 8,
             UserId = "lee",
             PasswordHash = "hash:secret",
@@ -509,7 +514,7 @@ public class LoginServiceTests
     [Fact, Trait("Id", "BC-UC-001-T19")]
     public async Task MeAsync_UserNoLongerActive_ThrowsAuth006()
     {
-        _users.Users.Add(new AppUser { Id = 8, UserId = "lee", ValidFlag = "N" });
+        _users.Users.Add(new AppUser { CompanyId = 1, Id = 8, UserId = "lee", ValidFlag = "N" });
 
         (await FailAsync(() => Service.MeAsync(8, CancellationToken.None))).Code.Should().Be(AuthCodes.SessionExpired);
     }
@@ -517,7 +522,7 @@ public class LoginServiceTests
     [Fact, Trait("Id", "CORE-003-T16")]
     public async Task RefreshAsync_ActiveUser_ReturnsNewToken()
     {
-        var response = await Service.RefreshAsync(7, 0, CancellationToken.None);
+        var response = await Service.RefreshAsync(7, 0, 1, CancellationToken.None);
 
         response!.AccessToken.Should().Be("token-7");
         _logs.Logs.Should().BeEmpty();
@@ -526,9 +531,9 @@ public class LoginServiceTests
     [Fact, Trait("Id", "CORE-003-T17")]
     public async Task RefreshAsync_UserNoLongerValid_ReturnsNull()
     {
-        _users.Users.Add(new AppUser { Id = 10, UserId = "park", ValidFlag = "Y", UserValidDt = new DateOnly(2026, 10, 24) });
+        _users.Users.Add(new AppUser { CompanyId = 1, Id = 10, UserId = "park", ValidFlag = "Y", UserValidDt = new DateOnly(2026, 10, 24) });
 
-        (await Service.RefreshAsync(10, 0, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(10, 0, 1, CancellationToken.None)).Should().BeNull();
     }
 
     [Fact, Trait("Id", "BC-UC-001-T06")]
@@ -536,7 +541,31 @@ public class LoginServiceTests
     {
         await FailTimesAsync(5);
 
-        (await Service.RefreshAsync(7, 0, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(7, 0, 1, CancellationToken.None)).Should().BeNull();
+    }
+
+    [Fact, Trait("Id", "CORE-083-UT-01")]
+    public async Task RefreshAsync_TokenOfAnotherCompany_ReturnsNull()
+    {
+        (await Service.RefreshAsync(7, 0, 2, CancellationToken.None)).Should().BeNull();
+    }
+
+    [Fact, Trait("Id", "CORE-083-UT-02")]
+    public async Task LoginAsync_NoCompany_ThrowsAuth002WithoutCounting()
+    {
+        _users.Users[0] = new AppUser { Id = 7, UserId = "kim", PasswordHash = "hash:secret", ValidFlag = "Y" };
+
+        (await FailAsync(() => LoginAsync("kim", "secret"))).Code.Should().Be(AuthCodes.InvalidCredentials);
+        Kim.FailedCount.Should().Be(0);
+    }
+
+    [Fact, Trait("Id", "CORE-083-UT-03")]
+    public async Task AutoLoginAsync_NoCompany_ThrowsAutoLoginExpired()
+    {
+        var token = await SignInWithAutoLoginAsync();
+        _users.Users[0] = new AppUser { Id = 7, UserId = "kim", PasswordHash = "hash:secret", ValidFlag = "Y" };
+
+        (await FailAsync(() => AutoLoginAsync(token))).Code.Should().Be(AuthCodes.AutoLoginExpired);
     }
 
     private async Task<string> SignInWithAutoLoginAsync()

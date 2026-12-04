@@ -67,6 +67,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public const string ApiKey = "test-api-key-0123456789";
     public const string RevokedApiKey = "revoked-api-key-0123456789";
 
+    /// <summary>Company of every test user (bc_company.id, the token's company claim).</summary>
+    public const long CompanyId = 1;
+
+    /// <summary>Company of the API keys. Another id than the users', so tests can tell where the company came from.</summary>
+    public const long ApiKeyCompanyId = 3;
+
     /// <summary>User for lock tests, so the admin user above never gets locked.</summary>
     public const string LockUserId = "lock";
 
@@ -198,13 +204,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             var hash = new PasswordHasher<AppUser>().HashPassword(new AppUser(), Password);
             AppUser[] users =
             [
-                new() { Id = 7, UserId = UserId, UserName = "Kim", RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { Id = 11, UserId = LockUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { Id = 12, UserId = NewUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
-                new() { Id = 13, UserId = ChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { Id = 14, UserId = ForcedChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
-                new() { Id = 15, UserId = StaleUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { Id = ProfileUserKey, UserId = ProfileUserId, RoleCode = "user", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, Id = 7, UserId = UserId, UserName = "Kim", RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, Id = 11, UserId = LockUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, Id = 12, UserId = NewUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
+                new() { CompanyId = CompanyId, Id = 13, UserId = ChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, Id = 14, UserId = ForcedChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
+                new() { CompanyId = CompanyId, Id = 15, UserId = StaleUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, Id = ProfileUserKey, UserId = ProfileUserId, RoleCode = "user", ValidFlag = "Y", PasswordHash = hash },
             ];
             services.AddSingleton<IUnitOfWorkFactory, FakeUnitOfWorkFactory>();
             services.AddSingleton<IAppUserRepository>(new FakeAppUserRepository(users));
@@ -257,8 +263,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddControllers().AddApplicationPart(typeof(ApiFactory).Assembly);
             services.AddSingleton<IApiClientRepository>(new FakeApiClientRepository(new Dictionary<string, ApiClient>
             {
-                [ApiKeyHash.Compute(ApiKey)] = new() { ClientCode = "edi", RoleCode = "manager" },
-                [ApiKeyHash.Compute(RevokedApiKey)] = new() { ClientCode = "old", RoleCode = "manager", RevokedAt = DateTimeOffset.UnixEpoch },
+                [ApiKeyHash.Compute(ApiKey)] = new() { CompanyId = ApiKeyCompanyId, ClientCode = "edi", RoleCode = "manager" },
+                [ApiKeyHash.Compute(RevokedApiKey)] = new() { CompanyId = ApiKeyCompanyId, ClientCode = "old", RoleCode = "manager", RevokedAt = DateTimeOffset.UnixEpoch },
             }));
         });
     }
@@ -305,6 +311,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             users[index] = new AppUser
             {
                 Id = u.Id,
+                CompanyId = u.CompanyId,
                 UserId = u.UserId,
                 PasswordHash = passwordHash,
                 UserName = u.UserName,

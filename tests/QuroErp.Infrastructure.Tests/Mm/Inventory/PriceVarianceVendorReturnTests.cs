@@ -78,8 +78,8 @@ public class PriceVarianceVendorReturnTests(AuthSchemaFixture db)
         await PostAsync(new StockMovementRequest("GR", Day, item.Id, main, 5, Price: 10));
         // The test schema has no company row until one is set up; this class owns its schema
         await ExecuteAsync("""
-            INSERT INTO bc_company (name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-            SELECT 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            SELECT 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
             UPDATE bc_company SET close_year_month = '202601';
             """, null);
         try

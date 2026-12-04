@@ -41,8 +41,8 @@ public class LocalizationRepositoryTests(AuthSchemaFixture db)
         var repository = db.Get<ILocalizationRepository>();
         await uow.Transaction.Connection!.ExecuteAsync(
             """
-            INSERT INTO bc_company (id, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-            VALUES (1, 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 's', 's'), (2, 'Other', 'US', 'USD', 'en', 'America/New_York', 's', 's')
+            INSERT INTO bc_company (id, company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            VALUES (1, 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 's', 's'), (2, 'OTHER', 'Other', 'US', 'USD', 'en', 'America/New_York', 's', 's')
             """,
             transaction: uow.Transaction);
 
@@ -67,8 +67,8 @@ public class LocalizationRepositoryTests(AuthSchemaFixture db)
 
         var act = () => uow.Transaction.Connection!.ExecuteAsync(
             """
-            INSERT INTO bc_company (name, country_code, base_currency_code, default_lang_code, time_zone, tax_calc_mode, created_by, updated_by)
-            VALUES ('Quro', @CountryCode, @BaseCurrencyCode, @DefaultLangCode, 'Asia/Seoul', @TaxCalcMode, 's', 's')
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, tax_calc_mode, created_by, updated_by)
+            VALUES ('MAIN', 'Quro', @CountryCode, @BaseCurrencyCode, @DefaultLangCode, 'Asia/Seoul', @TaxCalcMode, 's', 's')
             """,
             new { CountryCode = countryCode, BaseCurrencyCode = baseCurrencyCode, DefaultLangCode = defaultLangCode, TaxCalcMode = taxCalcMode },
             uow.Transaction);

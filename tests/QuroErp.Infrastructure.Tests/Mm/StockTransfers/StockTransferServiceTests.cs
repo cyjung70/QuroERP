@@ -184,8 +184,8 @@ public partial class StockTransferServiceTests(AuthSchemaFixture db)
         await using (var connection = new NpgsqlConnection(db.ConnectionString))
         {
             await connection.ExecuteAsync("""
-                INSERT INTO bc_company (name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-                SELECT 'Quro', 'US', 'USD', 'en', 'UTC', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+                INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+                SELECT 'MAIN', 'Quro', 'US', 'USD', 'en', 'UTC', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
                 UPDATE bc_company SET close_year_month = '202611';
                 """);
         }

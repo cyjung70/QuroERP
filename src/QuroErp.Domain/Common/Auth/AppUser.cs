@@ -14,6 +14,12 @@ public sealed class AppUser
 
     public long Id { get; init; }
 
+    /// <summary>
+    /// The user's company (bc_company.id), carried in the token's company claim (security.md "회사 격리").
+    /// Null when the database has no company yet (country not set): such a user cannot sign in.
+    /// </summary>
+    public long? CompanyId { get; init; }
+
     public string UserId { get; init; } = "";
 
     public string PasswordHash { get; init; } = "";
