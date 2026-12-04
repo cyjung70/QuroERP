@@ -46,6 +46,14 @@ public static class CompanySetup
         VALUES ('MAIN', @name, @country_code, @currency_code, @lang_code, @time_zone, @audit_user, @audit_user)
         """;
 
+    // Tables with the company key (TASK-CORE-087). While company_id may be NULL (until TASK-CORE-102), rows written before the first
+    // company existed (Seed and Demo of a new installation) have none; the first company takes them over
+    private const string CompanyKeyTables = """
+        SELECT table_name FROM information_schema.columns
+        WHERE table_schema = current_schema() AND column_name = 'company_id'
+        ORDER BY table_name
+        """;
+
     private const string UpdateCompany = """
         UPDATE bc_company
         SET name = coalesce(@name, name), country_code = @country_code, base_currency_code = @currency_code,
@@ -116,6 +124,7 @@ public static class CompanySetup
         if (companyId is null)
         {
             await ExecuteAsync(connection, transaction, NameDefaultBusinessPlace, cancellationToken, ("name", name), ("audit_user", AuditUser));
+            await AdoptRowsWithoutCompanyAsync(connection, transaction, cancellationToken);
         }
 
         foreach (var setting in profile.DecimalSettings)
@@ -132,6 +141,26 @@ public static class CompanySetup
     /// <summary>Same check as CompanyRules.IsKnownTimeZone: an IANA name the system knows, not a Windows name.</summary>
     public static bool IsKnownTimeZone(string timeZone) =>
         TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone) && zone.HasIanaId;
+
+    /// <summary>Gives every row without a company to the company just created (the first one).</summary>
+    private static async Task AdoptRowsWithoutCompanyAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
+    {
+        var tables = new List<string>();
+        await using (var command = Command(connection, transaction, CompanyKeyTables, []))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                tables.Add(reader.GetString(0));
+            }
+        }
+        foreach (var table in tables)
+        {
+            // Table names come from the catalog, not from input
+            await ExecuteAsync(connection, transaction,
+                $"UPDATE {table} SET company_id = (SELECT min(id) FROM bc_company) WHERE company_id IS NULL", cancellationToken);
+        }
+    }
 
     private static async Task<object?> ScalarAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, string sql, CancellationToken cancellationToken,

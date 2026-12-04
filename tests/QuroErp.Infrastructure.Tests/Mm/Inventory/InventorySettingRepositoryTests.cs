@@ -35,9 +35,9 @@ public class InventorySettingRepositoryTests(AuthSchemaFixture db)
         row.AllowCostAdjustmentEdit.Should().BeFalse();
         row.UpdatedBy.Should().Be("system");
         count.Should().Be(1);
-        // over_receipt_mode: 0407 (MM-BR-102), allow_cost_adjustment_edit: 0415 (MM-BR-420)
+        // over_receipt_mode: 0407 (MM-BR-102), allow_cost_adjustment_edit: 0415 (MM-BR-420), company_id: 0424 (TASK-CORE-087)
         columns.Should().BeEquivalentTo(
-            "id", "negative_stock_mode", "over_receipt_mode", "allow_cost_adjustment_edit", "created_at", "created_by", "updated_at", "updated_by");
+            "id", "company_id", "negative_stock_mode", "over_receipt_mode", "allow_cost_adjustment_edit", "created_at", "created_by", "updated_at", "updated_by");
     }
 
     [DatabaseFact, Trait("Id", "MM-SET-IT-02")]

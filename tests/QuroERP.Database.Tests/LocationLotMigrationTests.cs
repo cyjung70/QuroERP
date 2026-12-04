@@ -1,4 +1,5 @@
 using DbUp;
+using DbUp.Engine;
 using DbUp.Engine.Output;
 using FluentAssertions;
 using Npgsql;
@@ -13,6 +14,9 @@ public sealed class LocationLotMigrationTests : IDisposable
 {
     private const string SchemaPrefix = "QuroERP.Database.Scripts.Schema.";
     private const string StockKeyScript = SchemaPrefix + "0418_mm_location_lot_stock_key.sql";
+
+    // 0424 recreates the stock tables empty (TASK-CORE-087), so the stock test stops before it
+    private const string CompanyKeyScript = SchemaPrefix + "0424_company_key.sql";
 
     private readonly string _schema = $"t_{Guid.NewGuid():N}";
     private readonly string _connectionString = "";
@@ -52,7 +56,7 @@ public sealed class LocationLotMigrationTests : IDisposable
             """);
         var before = Totals();
 
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog());
+        var result = UpgradeSchemaBefore(CompanyKeyScript);
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         Totals().Should().Equal(before);
@@ -107,17 +111,20 @@ public sealed class LocationLotMigrationTests : IDisposable
     // The schema scripts before 0418 only, so the test holds stock in the earlier shape
     private void UpgradeBeforeTheStockKey()
     {
-        var result = DeployChanges.To
+        var result = UpgradeSchemaBefore(StockKeyScript);
+        result.Successful.Should().BeTrue(result.Error?.Message);
+    }
+
+    private DatabaseUpgradeResult UpgradeSchemaBefore(string script) =>
+        DeployChanges.To
             .PostgresqlDatabase(_connectionString)
             .JournalToPostgresqlTable(_schema, DatabaseMigrator.JournalTable)
             .WithTransactionPerScript()
             .WithScriptsEmbeddedInAssembly(typeof(DatabaseMigrator).Assembly,
-                name => name.StartsWith(SchemaPrefix, StringComparison.Ordinal) && string.CompareOrdinal(name, StockKeyScript) < 0)
+                name => name.StartsWith(SchemaPrefix, StringComparison.Ordinal) && string.CompareOrdinal(name, script) < 0)
             .LogTo(new NoOpUpgradeLog())
             .Build()
             .PerformUpgrade();
-        result.Successful.Should().BeTrue(result.Error?.Message);
-    }
 
     // Item + warehouse on hand, ledger and item totals of the test items
     private List<string> Totals()

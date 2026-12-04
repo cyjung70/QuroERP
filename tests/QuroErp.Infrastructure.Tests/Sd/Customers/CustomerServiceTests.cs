@@ -198,7 +198,7 @@ public class CustomerServiceTests : IAsyncLifetime
         }
         finally
         {
-            await ExecuteAsync("DELETE FROM bc_company");
+            await ExecuteAsync(TestDatabase.RemoveCompaniesSql);
         }
     }
 

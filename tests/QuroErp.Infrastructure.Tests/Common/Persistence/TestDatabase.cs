@@ -15,6 +15,24 @@ public static class TestDatabase
         .Build()["ConnectionStrings:QuroErpTest"];
 
     public const string SkipReason = "통합 테스트 DB 연결 문자열(ConnectionStrings:QuroErpTest)이 없다.";
+
+    /// <summary>
+    /// Removes the companies a test added. Rows made meanwhile got the company through the column default (TASK-CORE-087), so they
+    /// go back to no company first, as on a database before its first company.
+    /// </summary>
+    public const string RemoveCompaniesSql = """
+        DO $$
+        DECLARE t text;
+        BEGIN
+            FOR t IN SELECT table_name FROM information_schema.columns
+                     WHERE table_schema = current_schema() AND column_name = 'company_id' AND is_nullable = 'YES'
+            LOOP
+                EXECUTE format('UPDATE %I SET company_id = NULL WHERE company_id IS NOT NULL', t);
+            END LOOP;
+            DELETE FROM bc_company;
+        END
+        $$
+        """;
 }
 
 /// <summary>연결 문자열이 없으면 건너뛰는 DB 통합 테스트.</summary>

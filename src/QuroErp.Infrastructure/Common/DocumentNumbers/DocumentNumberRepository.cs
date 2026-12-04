@@ -10,11 +10,13 @@ internal sealed class DocumentNumberRepository : IDocumentNumberRepository
         SELECT trans_no FROM sys_document_number WHERE trans_type = @TransType AND period = @Period FOR UPDATE
         """;
 
-    // ON CONFLICT waits for a transaction inserting the same key and does nothing if that one commits
+    // ON CONFLICT waits for a transaction inserting the same key and does nothing if that one commits.
+    // No conflict target: during the multi-company transition the row has two unique keys, (trans_type, period) and
+    // (company_id, trans_type, period), and a racing insert may meet either (TASK-CORE-087)
     private const string InsertRow = """
         INSERT INTO sys_document_number (trans_type, period, trans_no, created_by, updated_by)
         VALUES (@TransType, @Period, @LastNo, @User, @User)
-        ON CONFLICT (trans_type, period) DO NOTHING
+        ON CONFLICT DO NOTHING
         """;
 
     private const string Update = """
