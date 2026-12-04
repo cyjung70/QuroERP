@@ -883,6 +883,15 @@
   <data name="MM-E-760" xml:space="preserve"><value>Invoice {0}: a paid invoice can't be changed or deleted. A saved line can't be changed, so delete it and add it again; the date, currency and rate of an invoice with saved lines can't change, so delete the lines and save first.</value></data>
   <data name="MM-E-762" xml:space="preserve"><value>Invoice {0} is a Debit Memo and can't be changed or deleted here. Void the vendor return instead.</value></data>
   <data name="MM-E-764" xml:space="preserve"><value>Vendor invoice number {0} is already on another invoice of this vendor.</value></data>
+  <data name="MM-E-952" xml:space="preserve"><value>Required field {0} is empty, or the payment method is not in use.</value></data>
+  <data name="MM-E-953" xml:space="preserve"><value>Invoice {0} isn't an invoice of this vendor with a balance to pay, or it's already on this payment.</value></data>
+  <data name="MM-E-954" xml:space="preserve"><value>Invoice {0}: the payment amount {1} can't be 0 and must have the sign of the invoice balance (negative for a Debit Memo).</value></data>
+  <data name="MM-E-955" xml:space="preserve"><value>Invoice {0}: the payment amount is more than the balance {1}. Nothing was saved.</value></data>
+  <data name="MM-E-956" xml:space="preserve"><value>Invoice {0}: a saved payment line can't be changed. Delete the line and add it again.</value></data>
+  <data name="MM-E-957" xml:space="preserve"><value>The payment total {0} is below 0. Debit Memos can't be more than the invoices.</value></data>
+  <data name="MM-E-958" xml:space="preserve"><value>The payment amount {0} must be 0 or more and not less than the payment total {1}.</value></data>
+  <data name="MM-E-964" xml:space="preserve"><value>Invoice {0} isn't in the payment currency {1}, or the currency of a payment with lines was changed.</value></data>
+  <data name="MM-E-966" xml:space="preserve"><value>The vendor of payment {0} can't be changed. Delete the payment and make a new one.</value></data>
   <data name="Common.Audit.Approved" xml:space="preserve"><value>Approved</value></data>
   <data name="Mm.PurchaseOrder.Title" xml:space="preserve"><value>PO Entry</value></data>
   <data name="Mm.PurchaseOrder.PoNo" xml:space="preserve"><value>PO No.</value></data>
@@ -1389,6 +1398,7 @@
   <data name="Menu.G2MM08" xml:space="preserve"><value>PDA Receipt</value></data>
   <data name="Menu.G2MM09" xml:space="preserve"><value>PDA Move</value></data>
   <data name="Menu.G2MM10" xml:space="preserve"><value>Stock Transfer</value></data>
+  <data name="Menu.G2MM11" xml:space="preserve"><value>Pay Bills</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ Menu</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>Scan</value></data>

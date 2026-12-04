@@ -35,9 +35,10 @@ public sealed class CompanyIsolationApiTests(CompanyIsolationApiFixture api, ITe
     /// <summary>The MAIN rows the sweep asks for.</summary>
     public sealed record MainRows(
         long User, long Role, long BusinessPlace, long Item, long TaxArea, long Vendor, long PurchaseOrder, long GoodsReceipt,
-        long SupplierInvoice, long Customer, long SalesOrder, long Shipment, long SalesInvoice, long Pallet, long StockTransfer, long Assembly);
+        long SupplierInvoice, long Customer, long SalesOrder, long Shipment, long SalesInvoice, long Pallet, long StockTransfer, long Assembly,
+        long ApPayment);
 
-    // Endpoints that exist today. Payments, customer receipts and credit memos have no API yet (MM-030, SD-035, SD-007)
+    // Endpoints that exist today. Customer receipts and credit memos have no API yet (SD-035, SD-007)
     private static readonly Endpoint[] Endpoints =
     [
         new("users", "api/bc/users", r => r.User, Put: true, Delete: false),
@@ -52,6 +53,7 @@ public sealed class CompanyIsolationApiTests(CompanyIsolationApiFixture api, ITe
         new("purchase orders", "api/mm/purchase-orders", r => r.PurchaseOrder, Put: true, Delete: true),
         new("goods receipts", "api/mm/goods-receipts", r => r.GoodsReceipt, Put: true, Delete: true),
         new("supplier invoices", "api/mm/supplier-invoices", r => r.SupplierInvoice, Put: true, Delete: true),
+        new("payments", "api/mm/ap-payments", r => r.ApPayment, Put: true, Delete: true),
         new("customers", "api/sd/customers", r => r.Customer, Put: true, Delete: true),
         new("sales orders", "api/sd/sales-orders", r => r.SalesOrder, Put: true, Delete: true),
         new("shipments", "api/sd/shipments", r => r.Shipment, Put: true, Delete: false),
@@ -274,6 +276,9 @@ public sealed class CompanyIsolationApiFixture : IAsyncLifetime, IDisposable
                  si AS (INSERT INTO mm_supplier_invoice (company_id, invoice_no, vendor_id, business_place_id, ref_no, invoice_dt, due_dt,
                                                          currency_code, exchange_rate, created_by, updated_by)
                         SELECT co.id, 'ISO-API-SI', v.id, k.place_id, 'ISO-REF', @Day, @Day, 'USD', 1, 't', 't' FROM co, v, k RETURNING id),
+                 ap AS (INSERT INTO mm_ap_payment (company_id, cls_ap_no, vendor_id, pay_method, cls_dt, pay_amt, currency_code, exchange_rate,
+                                                   business_place_id, created_by, updated_by)
+                        SELECT co.id, 'ISO-API-CP', v.id, 'CHECK', @Day, 5, 'USD', 1, k.place_id, 't', 't' FROM co, v, k RETURNING id),
                  c AS (INSERT INTO bc_customer (company_id, c_name, created_by, updated_by)
                        SELECT co.id, 'ISO API CUSTOMER', 't', 't' FROM co RETURNING id),
                  o AS (INSERT INTO sd_sales_order (company_id, so_no, status, customer_id, so_dt, currency_code, exchange_rate, billing_flow,
@@ -313,7 +318,7 @@ public sealed class CompanyIsolationApiFixture : IAsyncLifetime, IDisposable
                    (SELECT id FROM p) AS purchase_order, (SELECT id FROM g) AS goods_receipt, (SELECT id FROM si) AS supplier_invoice,
                    (SELECT id FROM c) AS customer, (SELECT id FROM o) AS sales_order, (SELECT id FROM s) AS shipment,
                    (SELECT id FROM d) AS sales_invoice, (SELECT id FROM pa) AS pallet, (SELECT id FROM st) AS stock_transfer,
-                   (SELECT id FROM a) AS assembly
+                   (SELECT id FROM a) AS assembly, (SELECT id FROM ap) AS ap_payment
             """,
             new { Day });
 }

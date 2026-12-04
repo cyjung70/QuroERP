@@ -33,6 +33,9 @@ public sealed record DocumentNumberFormat(string Prefix, int Digits, bool Restar
     /// <summary>MM-BR-752: VI + yymm + 6 digits.</summary>
     public static readonly DocumentNumberFormat SupplierInvoice = new("VI", 6, RestartsMonthly: true);
 
+    /// <summary>MM-BR-951: AP payments, CP + yymm of the payment date + 6 digits (the legacy 5 digits are continued after).</summary>
+    public static readonly DocumentNumberFormat ApPayment = new("CP", 6, RestartsMonthly: true);
+
     /// <summary>MM-BR-208: UR + yymm + 6 digits.</summary>
     public static readonly DocumentNumberFormat UnplannedReceipt = new("UR", 6, RestartsMonthly: true);
 
