@@ -1,0 +1,45 @@
+# MM-UC-020 AP payment (TASK-MM-031), screen type SM on the entry frame. Lines come only from the vendor's open supplier
+# invoices and Debit Memos (MM-BR-961); the payment amount can change on a new line and is negative for a Debit Memo
+# (MM-BR-954). Saved lines are read-only (MM-BR-956). The API checks the amounts against the balances (MM-BR-955).
+screen:
+  id: mm.ap-payment.entry
+  module: MM
+  title: Mm.ApPayment.Title
+  version: 1
+  api: /api/mm/ap-payments
+  key: id
+  layout: form-grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[4]: query,new,save,delete
+# The payment method (code combo) and the currency select are drawn by the page
+form:
+  cols: 4
+  fields[11]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    vendorId,"",hidden,ro,"","","","",0,""
+    clsApNo,Mm.ApPayment.ClsApNo,text,auto,"",upper,"","",1,""
+    vendorName,Mm.ApPayment.VendorId,text,req,"",upper,"","",2,""
+    clsDt,Mm.ApPayment.ClsDt,date,req,"","","","",1,""
+    exchangeRate,Mm.ApPayment.ExchangeRate,number,opt,"","","","",1,""
+    refNo,Mm.ApPayment.RefNo,text,opt,50,upper,"","",1,""
+    payAmt,Mm.ApPayment.PayAmt,number,req,"","","","",1,""
+    remarks,Mm.ApPayment.Remarks,textarea,opt,"","","","",4,""
+    totalAmt,"",hidden,ro,"","","","",0,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[9]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      seq,Mm.ApPayment.Seq,number,50,false,false,N0,"",false,false
+      dueDt,Mm.ApPayment.DueDt,date,100,false,false,"","",false,false
+      invoiceNo,Mm.ApPayment.InvoiceNo,text,130,false,false,"","",false,false
+      invoiceDt,Mm.ApPayment.InvoiceDt,date,100,false,false,"","",false,false
+      invoiceRefNo,Mm.ApPayment.InvoiceRefNo,text,140,false,false,"","",false,false
+      type,Mm.ApPayment.Type,text,90,false,false,"","",false,false
+      totAmt,Mm.ApPayment.TotAmt,number,120,false,false,N2,"",false,false
+      balAmt,Mm.ApPayment.BalAmt,number,120,false,false,N2,"",false,false
+      clsAmt,Mm.ApPayment.ClsAmt,number,120,true,true,N2,"",false,false

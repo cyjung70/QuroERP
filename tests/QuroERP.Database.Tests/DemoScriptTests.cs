@@ -53,9 +53,9 @@ public sealed class DemoScriptTests : IDisposable
             SELECT count(*) FROM (SELECT o.item_id, sum(o.onhand_qty) AS qty FROM mm_onhand o
                                   JOIN bc_warehouse w ON w.id = o.warehouse_id AND w.is_default GROUP BY o.item_id) o
             JOIN bc_item i ON i.id = o.item_id
-            WHERE (i.item_cd, o.qty) IN (('DEMO-BOLT-10', 1100), ('DEMO-PANEL-01', 42), ('DEMO-CABLE-LOT', 50))
+            WHERE (i.item_cd, o.qty) IN (('DEMO-BOLT-10', 1150), ('DEMO-PANEL-01', 42), ('DEMO-CABLE-LOT', 50))
               AND i.onhand_qty = o.qty AND i.mvg_cost = i.usd_prc
-            """).Should().Be(3, "the opening stock and the supplier invoice demo receipt (0913) at the same prices");
+            """).Should().Be(3, "the opening stock and the supplier invoice and payment demo receipts (0913, 0923) at the same prices");
         Scalar(connection, """
             SELECT count(*) FROM mm_onhand o JOIN mm_lot l ON l.id = o.lot_id
             WHERE (l.lot_no, o.onhand_qty) IN (('L2611A', 30), ('L2611B', 20))
@@ -97,13 +97,13 @@ public sealed class DemoScriptTests : IDisposable
         connection.Open();
         Scalar(connection, """
             SELECT count(*) FROM mm_supplier_invoice s JOIN bc_vendor v ON v.id = s.vendor_id
-            JOIN sys_document_number n ON n.trans_type = 'VI' AND n.period = '2611' AND n.trans_no = s.invoice_no
+            JOIN sys_document_number n ON n.trans_type = 'VI' AND n.period = '2611' AND n.trans_no >= s.invoice_no
             WHERE v.v_name = 'MAPLE LEAF SUPPLY' AND s.invoice_no = 'VI2611000001' AND s.type = 'INV' AND s.status = 'OP'
               AND s.tot_amt = 45 AND s.bal_amt = 45 AND s.cls_amt = 0
-            """).Should().Be(1, "the API numbers the next invoice after the demo one");
+            """).Should().Be(1, "the API numbers the next invoice after the demo ones");
         Scalar(connection, """
             SELECT count(*) FROM mm_goods_receipt g JOIN mm_goods_receipt_line l ON l.goods_receipt_id = g.id
-            JOIN sys_document_number n ON n.trans_type = 'GR' AND n.period = '2611' AND n.trans_no = g.gr_no
+            JOIN sys_document_number n ON n.trans_type = 'GR' AND n.period = '2611' AND n.trans_no >= g.gr_no
             LEFT JOIN mm_supplier_invoice_line s ON s.goods_receipt_line_id = l.id
             WHERE g.ref_no = 'DEMO-PL-2611'
               AND ((l.seq = 1 AND l.invoiced_qty = l.gr_qty AND s.qty = l.gr_qty) OR (l.seq = 2 AND l.invoiced_qty = 0 AND s.id IS NULL))
@@ -113,6 +113,34 @@ public sealed class DemoScriptTests : IDisposable
             JOIN bc_location c ON c.id = m.location_id AND c.location_code = '*' JOIN mm_lot l ON l.id = m.lot_id AND l.lot_no = '*'
             WHERE g.ref_no = 'DEMO-PL-2611'
             """).Should().Be(2, "items without Location or Lot management move on '*'");
+    }
+
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-951"), Trait("Rule", "MM-BR-955"), Trait("Rule", "MM-BR-961")]
+    public void UpgradeWithDemo_AddsAPaymentOfPartOfAnInvoice_AndLeavesTheOtherInvoiceOpen()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM mm_ap_payment p JOIN bc_vendor v ON v.id = p.vendor_id
+            JOIN sys_document_number n ON n.trans_type = 'CP' AND n.period = '2611' AND n.trans_no = p.cls_ap_no
+            JOIN mm_ap_clear c ON c.ap_payment_id = p.id
+            JOIN mm_supplier_invoice s ON s.id = c.supplier_invoice_id
+            WHERE v.v_name = 'MAPLE LEAF SUPPLY' AND p.pay_method = 'WIRE_TRANSFER' AND p.pay_amt = 10 AND p.total_amt = 10
+              AND c.seq = 1 AND c.cls_amt = 10 AND c.fx_diff_base_amt = 0 AND c.cls_dt = p.cls_dt
+              AND s.ref_no = 'MLS-INV-1002' AND s.status = 'PA' AND s.cls_amt = 10 AND s.bal_amt = 12.5 AND s.tot_amt = 22.5
+            """).Should().Be(1, "the API numbers the next payment after the demo one");
+        Scalar(connection, """
+            SELECT count(*) FROM mm_supplier_invoice s JOIN bc_vendor v ON v.id = s.vendor_id
+            WHERE v.v_name = 'MAPLE LEAF SUPPLY' AND s.status IN ('OP', 'PA') AND s.bal_amt > 0
+            """).Should().Be(2, "Import Invoices offers both on a new payment");
+        Scalar(connection, """
+            SELECT count(*) FROM mm_goods_receipt g JOIN mm_goods_receipt_line l ON l.goods_receipt_id = g.id
+            JOIN mm_supplier_invoice_line s ON s.goods_receipt_line_id = l.id
+            WHERE g.ref_no = 'DEMO-PL-2611B' AND l.invoiced_qty = l.gr_qty AND s.qty = l.gr_qty
+            """).Should().Be(1, "the paid invoice matches its receipt in full");
     }
 
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-712")]
