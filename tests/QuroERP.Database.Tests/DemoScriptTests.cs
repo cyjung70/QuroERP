@@ -79,13 +79,42 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(2);
         Scalar(connection, """
             SELECT count(*) FROM sd_ar_clear a JOIN sd_sales_invoice d ON d.id = a.sales_invoice_id
-            WHERE d.status = 'PA' AND a.cls_amt = d.tot_dn_amt - d.bal_amt
+            WHERE d.status = 'PA' AND d.remarks = 'Demo partly paid invoice' AND a.cls_amt = d.tot_dn_amt - d.bal_amt
             """).Should().Be(1, "the paid part is what the demo receipt applied");
         Scalar(connection, """
             SELECT count(*) FROM sys_document_number n
             WHERE (n.trans_type = 'DN' AND n.trans_no = (SELECT max(dn_no) FROM sd_sales_invoice))
                OR (n.trans_type = 'CR' AND n.period = '2611' AND n.trans_no = (SELECT max(cls_ar_no) FROM sd_ar_receipt))
             """).Should().Be(2, "the next invoice and receipt numbers come after the demo ones");
+    }
+
+    // 0925 (TASK-SD-036): one receipt of 150.00 applied to two more invoices; the 0910 invoices stay open to import
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-705"), Trait("Rule", "SD-BR-707")]
+    public void UpgradeWithDemo_AddsAReceiptAppliedToTwoInvoices_WithTheirBalancesAndStatus()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM sd_ar_receipt r JOIN bc_customer c ON c.id = r.customer_id AND c.c_name = 'MAPLE HILL SUPPLY'
+            WHERE r.ref_no = 'DEMO-1002' AND r.pay_method = 'CHECK' AND (r.receive_amt, r.total_amt, r.dc_amt) = (150, 148, 2)
+              AND (SELECT sum(a.cls_amt) FROM sd_ar_clear a WHERE a.ar_receipt_id = r.id) = r.total_amt
+              AND (SELECT sum(a.dc_amt) FROM sd_ar_clear a WHERE a.ar_receipt_id = r.id) = r.dc_amt
+            """).Should().Be(1);
+        Scalar(connection, """
+            SELECT count(*) FROM sd_ar_clear a
+            JOIN sd_ar_receipt r ON r.id = a.ar_receipt_id AND r.ref_no = 'DEMO-1002'
+            JOIN sd_sales_invoice d ON d.id = a.sales_invoice_id
+            WHERE (a.seq, d.status, d.tot_dn_amt, d.bal_amt, a.cls_amt, a.dc_amt) IN ((1, 'CL', 120, 0, 118, 2), (2, 'PA', 80, 50, 30, 0))
+              AND d.bal_amt = d.tot_dn_amt - a.cls_amt - a.dc_amt
+              AND (SELECT sum(l.dn_amt) FROM sd_sales_invoice_line l WHERE l.sales_invoice_id = d.id) = d.tot_dn_amt
+            """).Should().Be(2, "each invoice's balance is its total less what the receipt applied");
+        Scalar(connection, """
+            SELECT count(*) FROM sd_sales_invoice d JOIN bc_customer c ON c.id = d.customer_id AND c.c_name = 'MAPLE HILL SUPPLY'
+            WHERE d.type = 'IV' AND d.status <> 'VO' AND d.bal_amt > 0
+            """).Should().Be(3, "the two 0910 invoices and the partly received one can still be imported");
     }
 
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-763")]

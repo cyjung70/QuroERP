@@ -1406,6 +1406,36 @@
   <data name="Mm.ApPayment.TotAmt" xml:space="preserve"><value>Invoice Total</value></data>
   <data name="Mm.ApPayment.BalAmt" xml:space="preserve"><value>Balance</value></data>
   <data name="Mm.ApPayment.ClsAmt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Sd.ArReceipt.Title" xml:space="preserve"><value>Receive Payment</value></data>
+  <data name="Sd.ArReceipt.ClsArNo" xml:space="preserve"><value>Receipt No.</value></data>
+  <data name="Sd.ArReceipt.CustomerId" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.ArReceipt.FindCustomer" xml:space="preserve"><value>Find Customer</value></data>
+  <data name="Sd.ArReceipt.ClsDt" xml:space="preserve"><value>Receipt Date</value></data>
+  <data name="Sd.ArReceipt.PayMethod" xml:space="preserve"><value>Payment Method</value></data>
+  <data name="Sd.ArReceipt.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.ArReceipt.ExchangeRate" xml:space="preserve"><value>Exchange Rate</value></data>
+  <data name="Sd.ArReceipt.RefNo" xml:space="preserve"><value>Reference No.</value></data>
+  <data name="Sd.ArReceipt.ReceiveAmt" xml:space="preserve"><value>Amount Received</value></data>
+  <data name="Sd.ArReceipt.TotalAmt" xml:space="preserve"><value>Receipt Total</value></data>
+  <data name="Sd.ArReceipt.DcTotal" xml:space="preserve"><value>Discount Total</value></data>
+  <data name="Sd.ArReceipt.UnappliedAmt" xml:space="preserve"><value>Unapplied Amount</value></data>
+  <data name="Sd.ArReceipt.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Sd.ArReceipt.Delete" xml:space="preserve"><value>Delete Receipt</value></data>
+  <data name="Sd.ArReceipt.ImportInvoices" xml:space="preserve"><value>Import Invoices</value></data>
+  <data name="Sd.ArReceipt.ImportHint" xml:space="preserve"><value>Add lines with Import Invoices.</value></data>
+  <data name="Sd.ArReceipt.OpenInvoice" xml:space="preserve"><value>Open Invoice</value></data>
+  <data name="Sd.ArReceipt.ApplyCredit" xml:space="preserve"><value>Apply Credit</value></data>
+  <data name="Sd.ArReceipt.FindFrom" xml:space="preserve"><value>Receipt Date From</value></data>
+  <data name="Sd.ArReceipt.FindTo" xml:space="preserve"><value>Receipt Date To</value></data>
+  <data name="Sd.ArReceipt.Seq" xml:space="preserve"><value>No</value></data>
+  <data name="Sd.ArReceipt.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Sd.ArReceipt.DnNo" xml:space="preserve"><value>Invoice No.</value></data>
+  <data name="Sd.ArReceipt.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Sd.ArReceipt.TotDnAmt" xml:space="preserve"><value>Invoice Total</value></data>
+  <data name="Sd.ArReceipt.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Sd.ArReceipt.ClsAmt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Sd.ArReceipt.CreditAmt" xml:space="preserve"><value>Credit</value></data>
+  <data name="Sd.ArReceipt.DcAmt" xml:space="preserve"><value>Discount</value></data>
   <data name="Mm.InventoryStatementReport.Title" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Mm.InventoryStatementReport.CurDt" xml:space="preserve"><value>Report Date</value></data>
   <data name="Mm.InventoryStatementReport.ItemType" xml:space="preserve"><value>Item Type</value></data>
