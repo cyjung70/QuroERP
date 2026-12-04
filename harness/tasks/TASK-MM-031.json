@@ -57,5 +57,5 @@
     "시연 데이터(`--demo`)에 지급 1건과 미지급 공급자 송장 1건을 더한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
