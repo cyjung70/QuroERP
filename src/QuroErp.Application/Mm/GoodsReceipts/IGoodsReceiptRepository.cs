@@ -104,7 +104,7 @@ public interface IGoodsReceiptRepository
 
     /// <returns>The new header id.</returns>
     Task<long> InsertAsync(
-        string grNo, long businessPlaceId, GoodsReceiptWrite receipt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        string grNo, long businessPlaceId, GoodsReceiptWrite receipt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// Writes the header, deletes the given lines, writes the supply and tax of the saved lines (computed again with the whole
@@ -113,7 +113,7 @@ public interface IGoodsReceiptRepository
     /// <returns>False when the header changed after updatedAt.</returns>
     Task<bool> UpdateAsync(
         long id, GoodsReceiptWrite receipt, IReadOnlyCollection<long> deletedLineIds, DateTimeOffset updatedAt, string user,
-        IDbTransaction transaction, CancellationToken cancellationToken);
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The Location and Lot each new line's GR movement used (MM-BR-713, MM-BR-353).</summary>
     Task SetLineKeysAsync(

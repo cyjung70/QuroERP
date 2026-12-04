@@ -47,7 +47,7 @@ public sealed class InMemoryCodeMajorRepository : ICodeMajorRepository
     }
 
     public Task<IReadOnlyList<CodeMajorRecord>> FindAsync(
-        string? codePrefix, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+        string? codePrefix, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -58,7 +58,7 @@ public sealed class InMemoryCodeMajorRepository : ICodeMajorRepository
         }
     }
 
-    public Task<long> InsertAsync(string majorCode, bool useYn, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<long> InsertAsync(string majorCode, bool useYn, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         if (majorCode == FailingCode)
         {
@@ -73,7 +73,7 @@ public sealed class InMemoryCodeMajorRepository : ICodeMajorRepository
     }
 
     public Task<bool> UpdateAsync(
-        long id, bool useYn, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, bool useYn, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -108,7 +108,7 @@ public sealed class InMemoryCodeMajorRepository : ICodeMajorRepository
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {

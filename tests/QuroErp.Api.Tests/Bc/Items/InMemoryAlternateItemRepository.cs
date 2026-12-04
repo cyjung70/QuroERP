@@ -32,7 +32,7 @@ public sealed class InMemoryAlternateItemRepository : IAlternateItemRepository
         new(522, "S522", "SERVICE", "Y", null, null),
     }.ToDictionary(i => i.ItemCd);
 
-    public Task<AlternateItemGroupRecord?> FindGroupByCodeAsync(string groupCode, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<AlternateItemGroupRecord?> FindGroupByCodeAsync(string groupCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -40,7 +40,7 @@ public sealed class InMemoryAlternateItemRepository : IAlternateItemRepository
         }
     }
 
-    public Task<AlternateItemGroupRecord?> FindGroupAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<AlternateItemGroupRecord?> FindGroupAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -48,7 +48,7 @@ public sealed class InMemoryAlternateItemRepository : IAlternateItemRepository
         }
     }
 
-    public Task<IReadOnlyList<AlternateItemMemberRecord>> FindMembersAsync(long groupId, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<AlternateItemMemberRecord>> FindMembersAsync(long groupId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -62,7 +62,7 @@ public sealed class InMemoryAlternateItemRepository : IAlternateItemRepository
     }
 
     public Task<IReadOnlyList<AlternateItemCandidate>> FindCandidatesAsync(
-        IReadOnlyCollection<string> itemCds, IDbTransaction transaction, CancellationToken cancellationToken)
+        IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -72,7 +72,7 @@ public sealed class InMemoryAlternateItemRepository : IAlternateItemRepository
     }
 
     public Task SaveAsync(
-        long groupId, IReadOnlyCollection<long> joinIds, IReadOnlyCollection<long> leaveIds, string updatedBy, IDbTransaction transaction,
+        long groupId, IReadOnlyCollection<long> joinIds, IReadOnlyCollection<long> leaveIds, string updatedBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken)
     {
         lock (_lock)

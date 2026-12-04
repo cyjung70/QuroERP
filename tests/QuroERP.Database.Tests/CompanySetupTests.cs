@@ -14,10 +14,10 @@ public class CompanySetupTests : IClassFixture<MigratedSchemaFixture>
     [DatabaseFact, Trait("Id", "CORE-014-IT-20")]
     public async Task SetCountry_NoCompanyThenKrThenUs_UsesCountryProfileDefaults()
     {
-        var withoutName = () => CompanySetup.SetCountryAsync(_db.ConnectionString, "KR", null, null, CancellationToken.None);
+        var withoutName = () => CompanySetup.SetCountryAsync(_db.ConnectionString, "KR", "MAIN", null, null, CancellationToken.None);
         await withoutName.Should().ThrowAsync<InvalidOperationException>();
 
-        var created = await CompanySetup.SetCountryAsync(_db.ConnectionString, "KR", "Quro Korea", null, CancellationToken.None);
+        var created = await CompanySetup.SetCountryAsync(_db.ConnectionString, "KR", "MAIN", "Quro Korea", null, CancellationToken.None);
 
         created.Should().BeTrue();
         Company().Should().Be(("Quro Korea", "KR", "KRW", "ko"));
@@ -26,7 +26,7 @@ public class CompanySetupTests : IClassFixture<MigratedSchemaFixture>
         TimeZone().Should().Be("Asia/Seoul");
         Decimals().Should().Equal(("MM", 2, "HALF_UP"), ("SD", 0, "HALF_UP"));
 
-        var updated = await CompanySetup.SetCountryAsync(_db.ConnectionString, "US", null, null, CancellationToken.None);
+        var updated = await CompanySetup.SetCountryAsync(_db.ConnectionString, "US", "MAIN", null, null, CancellationToken.None);
 
         updated.Should().BeFalse();
         Company().Should().Be(("Quro Korea", "US", "USD", "en"));
@@ -34,7 +34,7 @@ public class CompanySetupTests : IClassFixture<MigratedSchemaFixture>
         Decimals().Should().Equal(("MM", 2, "HALF_UP"), ("SD", 0, "HALF_UP"));
 
         // --time-zone overrides the country default (TASK-CORE-024)
-        await CompanySetup.SetCountryAsync(_db.ConnectionString, "US", null, " America/Chicago ", CancellationToken.None);
+        await CompanySetup.SetCountryAsync(_db.ConnectionString, "US", "MAIN", null, " America/Chicago ", CancellationToken.None);
 
         TimeZone().Should().Be("America/Chicago");
     }
@@ -42,7 +42,7 @@ public class CompanySetupTests : IClassFixture<MigratedSchemaFixture>
     [DatabaseFact, Trait("Id", "CORE-014-IT-21")]
     public async Task SetCountry_UnsupportedCountry_ThrowsBcE313()
     {
-        var act = () => CompanySetup.SetCountryAsync(_db.ConnectionString, "JP", "Quro Japan", null, CancellationToken.None);
+        var act = () => CompanySetup.SetCountryAsync(_db.ConnectionString, "JP", "MAIN", "Quro Japan", null, CancellationToken.None);
 
         (await act.Should().ThrowAsync<ArgumentException>()).Which.Message.Should().StartWith("BC-E-313");
     }
@@ -52,7 +52,7 @@ public class CompanySetupTests : IClassFixture<MigratedSchemaFixture>
     [InlineData("Korea Standard Time")]
     public async Task SetCountry_UnknownTimeZone_ThrowsBcE318(string timeZone)
     {
-        var act = () => CompanySetup.SetCountryAsync("Host=unused", "KR", "Quro Korea", timeZone, CancellationToken.None);
+        var act = () => CompanySetup.SetCountryAsync("Host=unused", "KR", "MAIN", "Quro Korea", timeZone, CancellationToken.None);
 
         var thrown = (await act.Should().ThrowAsync<ArgumentException>()).Which;
         thrown.Message.Should().StartWith("BC-E-318");
@@ -136,7 +136,7 @@ public class CompanySetupWithTransactionsTests : IClassFixture<MigratedSchemaFix
             command.ExecuteNonQuery();
         }
 
-        var act = () => CompanySetup.SetCountryAsync(_db.ConnectionString, "KR", null, null, CancellationToken.None);
+        var act = () => CompanySetup.SetCountryAsync(_db.ConnectionString, "KR", "MAIN", null, null, CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         using var check = _db.Open();

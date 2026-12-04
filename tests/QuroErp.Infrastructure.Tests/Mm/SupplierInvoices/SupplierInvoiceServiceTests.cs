@@ -45,19 +45,19 @@ public partial class SupplierInvoiceServiceTests(AuthSchemaFixture db)
     private static readonly DateOnly Today = new(2026, 11, 25);
 
     private SupplierInvoiceService Service => new(
-        db.Get<ISupplierInvoiceRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
+        db.Get<ISupplierInvoiceRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(), db.Get<IBusinessPlaceRepository>(), Inventory,
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>());
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private GoodsReceiptService Receipts => new(
-        db.Get<IGoodsReceiptRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
+        db.Get<IGoodsReceiptRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(), db.Get<IBusinessPlaceRepository>(),
         db.Get<IWarehouseRepository>(), db.Get<IPalletRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        new FixedClock(), db.Get<IUnitOfWorkFactory>());
+        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UC-032-T01"), Trait("Id", "MM-UT-751"), Trait("Id", "MM-UT-752"), Trait("Id", "MM-UT-755"),
      Trait("Id", "MM-UT-757"), Trait("Id", "MM-UT-761")]
@@ -297,7 +297,7 @@ public partial class SupplierInvoiceServiceTests(AuthSchemaFixture db)
         }
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Mm, uow.Transaction, None))
+        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Mm, false, db.Company.CompanyId, uow.Transaction, None))
             .Should().Contain("EUR");
     }
 

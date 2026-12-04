@@ -8,6 +8,7 @@ using QuroErp.Application.Mm.PurchaseOrders;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Domain.Bc.Localization;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Sd.SalesOrders;
 
@@ -47,7 +48,8 @@ public sealed class SalesOrderPrintService(
     ICompanyRepository companies,
     ILocalizationRepository localization,
     ISalesOrderDocument document,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     public const string PdfType = "application/pdf";
 
@@ -91,12 +93,12 @@ public sealed class SalesOrderPrintService(
         var order = await orders.GetAsync(id, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var company = await companies.FindAsync(forUpdate: false, tx, cancellationToken);
-        var logo = await companies.FindLogoAsync(tx, cancellationToken);
+        var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
+        var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
         var customer = await customers.FindAsync(order.CustomerId, forUpdate: false, tx, cancellationToken);
-        var place = await localization.FindCompanyAsync(tx, cancellationToken);
+        var place = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
-        var settings = await localization.FindDecimalSettingsAsync(tx, cancellationToken);
+        var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken);
         var countryDecimals = await localization.FindCountryDecimalsAsync(tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 

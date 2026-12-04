@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using QuroErp.Application.Bc.Localization;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Domain.Bc.Localization;
 
@@ -25,45 +27,35 @@ public interface IBusinessClock
 }
 
 /// <summary>
-/// Wraps TimeProvider and caches the company time zone. The time zone is read once (the API warms it up at start) and
-/// again only after <see cref="Reset"/>, so <see cref="Today"/> stays synchronous.
+/// The time zone of each company, read once per company and again only after <see cref="Reset"/>, so the clock stays
+/// synchronous (TASK-CORE-091). One instance serves every request of the host.
 /// </summary>
-/// <param name="loadTimeZone">Reads bc_company.time_zone; null when there is no company yet (the US default applies).</param>
-public sealed class BusinessClock(TimeProvider time, Func<string?> loadTimeZone) : IBusinessClock
+/// <param name="loadTimeZone">
+/// Reads bc_company.time_zone of the company; null company means the request has none yet (the sign-in request), which reads
+/// the first company. Returns null when there is no such company (the US default applies).
+/// </param>
+public sealed class CompanyTimeZones(Func<long?, string?> loadTimeZone)
 {
-    private readonly Lock _lock = new();
-    private TimeZoneInfo? _zone;
+    // Key 0: the request without a company
+    private readonly ConcurrentDictionary<long, TimeZoneInfo> _zones = new();
 
-    public TimeZoneInfo TimeZone
+    public TimeZoneInfo Get(long? companyId) =>
+        _zones.GetOrAdd(companyId ?? 0, _ => TimeZoneInfo.FindSystemTimeZoneById(
+            loadTimeZone(companyId) ?? CountryProfiles.Get(CountryProfiles.Us).DefaultTimeZone));
+
+    /// <summary>Forgets the zone of the company, and the zone of the request without a company, which may be the same row.</summary>
+    public void Reset(long? companyId)
     {
-        get
-        {
-            lock (_lock)
-            {
-                return _zone ??= TimeZoneInfo.FindSystemTimeZoneById(
-                    loadTimeZone() ?? CountryProfiles.Get(CountryProfiles.Us).DefaultTimeZone);
-            }
-        }
+        _zones.TryRemove(companyId ?? 0, out _);
+        _zones.TryRemove(0, out _);
     }
 
-    public DateOnly Today() => DateOnly.FromDateTime(ToCompanyTime(time.GetUtcNow()).DateTime);
+    /// <summary>The host's instance: the time zone comes from the company row through a scope of its own.</summary>
+    public static CompanyTimeZones Create(IServiceProvider services) =>
+        new(companyId => ReadTimeZone(services.GetRequiredService<IServiceScopeFactory>(), companyId));
 
-    public DateTimeOffset ToCompanyTime(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, TimeZone);
-
-    public void Reset()
-    {
-        lock (_lock)
-        {
-            _zone = null;
-        }
-    }
-
-    /// <summary>The clock of the host: the time zone comes from the company row through a scope of its own.</summary>
-    public static BusinessClock Create(IServiceProvider services) =>
-        new(services.GetRequiredService<TimeProvider>(), () => ReadTimeZone(services.GetRequiredService<IServiceScopeFactory>()));
-
-    // Read rarely (start and after a company save), so blocking on the async repository here is acceptable
-    private static string? ReadTimeZone(IServiceScopeFactory scopes)
+    // Read rarely (first request of a company and after a company save), so blocking on the async repository is acceptable
+    private static string? ReadTimeZone(IServiceScopeFactory scopes, long? companyId)
     {
         using var scope = scopes.CreateScope();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWorkFactory>();
@@ -71,9 +63,48 @@ public sealed class BusinessClock(TimeProvider time, Func<string?> loadTimeZone)
         return Task.Run(async () =>
         {
             await using var uow = await unitOfWork.BeginAsync(CancellationToken.None);
-            var company = await localization.FindCompanyAsync(uow.Transaction, CancellationToken.None);
+            var timeZone = await localization.FindTimeZoneAsync(companyId, uow.Transaction, CancellationToken.None);
             await uow.CommitAsync(CancellationToken.None);
-            return company?.TimeZone;
+            return timeZone;
         }).GetAwaiter().GetResult();
     }
+}
+
+/// <summary>
+/// Wraps TimeProvider and uses the time zone of the request's company (TASK-CORE-091), cached by <see cref="CompanyTimeZones"/>.
+/// A request without a company yet (sign-in) uses the first company until sign-in knows the company (TASK-CORE-092).
+/// </summary>
+public sealed class BusinessClock : IBusinessClock
+{
+    private readonly TimeProvider _time;
+    private readonly CompanyTimeZones _zones;
+    private readonly Func<long?> _companyId;
+
+    /// <summary>The clock of a request: the company comes from the request.</summary>
+    public BusinessClock(TimeProvider time, CompanyTimeZones zones, ICompanyContext company)
+        : this(time, zones, () => company.CompanyIdOrNull)
+    {
+    }
+
+    /// <summary>A clock of one company, for tests and tools.</summary>
+    /// <param name="loadTimeZone">Reads bc_company.time_zone; null when there is no company yet (the US default applies).</param>
+    public BusinessClock(TimeProvider time, Func<string?> loadTimeZone)
+        : this(time, new CompanyTimeZones(_ => loadTimeZone()), () => null)
+    {
+    }
+
+    private BusinessClock(TimeProvider time, CompanyTimeZones zones, Func<long?> companyId)
+    {
+        _time = time;
+        _zones = zones;
+        _companyId = companyId;
+    }
+
+    public TimeZoneInfo TimeZone => _zones.Get(_companyId());
+
+    public DateOnly Today() => DateOnly.FromDateTime(ToCompanyTime(_time.GetUtcNow()).DateTime);
+
+    public DateTimeOffset ToCompanyTime(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, TimeZone);
+
+    public void Reset() => _zones.Reset(_companyId());
 }

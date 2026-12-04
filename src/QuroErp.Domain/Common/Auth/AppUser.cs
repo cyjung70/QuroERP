@@ -9,6 +9,12 @@ public sealed class AppUser
     /// <summary>Longest user ID after normalization (login.md).</summary>
     public const int MaxUserIdLength = 50;
 
+    /// <summary>Longest company code people type at login (login.md "로그인 처리" 3).</summary>
+    public const int MaxCompanyCodeLength = 10;
+
+    /// <summary>The company code as stored: trimmed, upper case (BC-BR-017).</summary>
+    public static string NormalizeCompanyCode(string companyCode) => companyCode.Trim().ToUpperInvariant();
+
     /// <summary>Longest password (login.md). Passwords are not trimmed.</summary>
     public const int MaxPasswordLength = 128;
 
@@ -19,6 +25,12 @@ public sealed class AppUser
     /// Null when the database has no company yet (country not set): such a user cannot sign in.
     /// </summary>
     public long? CompanyId { get; init; }
+
+    /// <summary>The company code people type at login (bc_company.company_code), returned with the token (BC-BR-017).</summary>
+    public string? CompanyCode { get; init; }
+
+    /// <summary>The company name the shell shows (bc_company.name).</summary>
+    public string? CompanyName { get; init; }
 
     public string UserId { get; init; } = "";
 

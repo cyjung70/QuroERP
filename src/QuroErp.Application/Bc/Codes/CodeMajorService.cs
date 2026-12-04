@@ -7,12 +7,14 @@ using QuroErp.Contracts.Bc.Codes;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Common.I18n;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Codes;
 
 /// <summary>Major code management (BC-UC-023, SD-BR-901~905).</summary>
 public sealed class CodeMajorService(
-    ICodeMajorRepository majors, ITranslationRepository translations, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork)
+    ICodeMajorRepository majors, ITranslationRepository translations, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>Majors whose code starts with majorCode (every Major when blank), in code order, with names in langCode.</summary>
     public async Task<IReadOnlyList<CodeMajorDto>> SearchAsync(string? majorCode, string? langCode, CancellationToken cancellationToken)
@@ -36,7 +38,7 @@ public sealed class CodeMajorService(
         IReadOnlyList<CodeMajorDelete> deleted = request.Deleted ?? [];
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var stored = (await majors.FindAsync(null, forUpdate: true, uow.Transaction, cancellationToken)).ToDictionary(m => m.Id);
+        var stored = (await majors.FindAsync(null, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(m => m.Id);
 
         // Rows the save names must still be there as they were read; otherwise someone else saved first
         foreach (var (id, updatedAt) in updated.Select(u => (u.Id, u.UpdatedAt)).Concat(deleted.Select(d => (d.Id, d.UpdatedAt))))
@@ -83,10 +85,10 @@ public sealed class CodeMajorService(
         }
 
         // Deletes first: a new row may reuse a deleted code
-        await majors.DeleteAsync(deletedIds, uow.Transaction, cancellationToken);
+        await majors.DeleteAsync(deletedIds, companyContext.CompanyId, uow.Transaction, cancellationToken);
         foreach (var (id, _, fields) in changedRows)
         {
-            if (!await majors.UpdateAsync(id, fields.UseYn, stored[id].UpdatedAt, updatedBy, uow.Transaction, cancellationToken))
+            if (!await majors.UpdateAsync(id, fields.UseYn, stored[id].UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -94,7 +96,7 @@ public sealed class CodeMajorService(
         }
         foreach (var (code, fields) in newRows)
         {
-            var id = await majors.InsertAsync(code, fields.UseYn, updatedBy, uow.Transaction, cancellationToken);
+            var id = await majors.InsertAsync(code, fields.UseYn, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
             await majors.SaveNamesAsync(id, fields.Names, updatedBy, uow.Transaction, cancellationToken);
         }
 
@@ -106,11 +108,11 @@ public sealed class CodeMajorService(
     private async Task<IReadOnlyList<CodeMajorDto>> ReadAsync(
         string? codePrefix, string? langCode, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var rows = await majors.FindAsync(codePrefix, forUpdate: false, transaction, cancellationToken);
+        var rows = await majors.FindAsync(codePrefix, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken);
         var names = (await translations.FindAsync(TranslationTarget.CodeMajor, rows.Select(r => r.Id).ToList(), transaction, cancellationToken))
             .Where(t => !string.IsNullOrWhiteSpace(t.Name))
             .ToLookup(t => t.OwnerId);
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         return rows.Select(r =>
         {
             var byLang = names[r.Id].ToDictionary(t => t.LangCode, t => t.Name!, StringComparer.Ordinal);

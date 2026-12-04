@@ -9,4 +9,10 @@ public interface ICompanyContext
 {
     /// <summary>bc_company.id of the signed-in company. Throws when the request has no company (not authenticated).</summary>
     long CompanyId { get; }
+
+    /// <summary>
+    /// bc_company.id of the signed-in company, or null when the request has none yet (the sign-in request). Only for code that
+    /// also runs before sign-in, such as the business clock (TASK-CORE-091).
+    /// </summary>
+    long? CompanyIdOrNull => CompanyId;
 }

@@ -15,12 +15,12 @@ public sealed record TaxExemptionRow(string CertificateNo, string StateCode, Dat
 public interface ITaxRepository
 {
     /// <summary>Tax codes with these ids, in id order. Unknown ids are left out.</summary>
-    Task<IReadOnlyList<TaxCodeRow>> FindTaxCodesAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TaxCodeRow>> FindTaxCodesAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>All rate rows of a tax area, in effective_from order.</summary>
-    Task<IReadOnlyList<TaxAreaRateRow>> FindTaxAreaRatesAsync(long taxAreaId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TaxAreaRateRow>> FindTaxAreaRatesAsync(long taxAreaId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Exemption certificates of a customer for one state, in certificate_no order.</summary>
     Task<IReadOnlyList<TaxExemptionRow>> FindExemptionsAsync(
-        long customerId, string stateCode, IDbTransaction transaction, CancellationToken cancellationToken);
+        long customerId, string stateCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

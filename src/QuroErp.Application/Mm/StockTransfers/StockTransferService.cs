@@ -13,6 +13,7 @@ using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Labels;
 using QuroErp.Domain.Mm.Warehouses;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.StockTransfers;
 
@@ -31,7 +32,8 @@ public sealed class StockTransferService(
     InventoryService inventory,
     DocumentNumberService numbers,
     IBusinessClock clock,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     public const string RequiredCode = "Common-E-005";
     public const string InvalidCode = "Common-E-002";
@@ -191,7 +193,7 @@ public sealed class StockTransferService(
     private async Task<IReadOnlyList<long>> UndoAsync(
         StockTransferRow row, DateOnly? reversalDt, string user, IDbTransaction tx, CancellationToken cancellationToken)
     {
-        InventoryClosing.EnsureOpen(await stock.GetCloseYearMonthAsync(tx, cancellationToken), row.TransferDt);
+        InventoryClosing.EnsureOpen(await stock.GetCloseYearMonthAsync(companyContext.CompanyId, tx, cancellationToken), row.TransferDt);
         var lines = await transfers.FindLinesAsync(row.Id, tx, cancellationToken);
         var palletLines = lines.Where(l => l.PalletId is not null).ToList();
         if (palletLines.Count > 0)
@@ -251,7 +253,7 @@ public sealed class StockTransferService(
 
         var itemIds = requested.Select((l, i) => l.ItemId ?? throw new DomainException(RequiredCode, $"lines[{i}].itemId")).ToList();
         // inventory.md step 0: every item row in one pass in id order, so the prices read here are the ones the movements take
-        var items = (await stock.LockItemsAsync([.. itemIds.Distinct()], tx, cancellationToken)).ToDictionary(i => i.ItemId);
+        var items = (await stock.LockItemsAsync([.. itemIds.Distinct()], companyContext.CompanyId, tx, cancellationToken)).ToDictionary(i => i.ItemId);
         var (policy, amountDecimals) = await DecimalsAsync(tx, cancellationToken);
         StockTransferRules.EnsurePalletsOnce(requested.Select((l, i) => (i + 1, l.PalletId)));
         var palletIds = requested.Where(l => l.PalletId is not null).Select(l => l.PalletId!.Value).ToList();
@@ -334,7 +336,7 @@ public sealed class StockTransferService(
     private async Task<StockLocation> LocationAsync(
         ItemStock item, TransferWarehouse warehouse, long? locationId, IDbTransaction tx, CancellationToken cancellationToken)
     {
-        var location = await stock.FindLocationAsync(warehouse.Id, locationId, tx, cancellationToken);
+        var location = await stock.FindLocationAsync(warehouse.Id, locationId, companyContext.CompanyId, tx, cancellationToken);
         StockKeyRules.EnsureLocation(
             item.ItemCd, item.LocationManaged, warehouse.Id, warehouse.WarehouseCode, location,
             locationId?.ToString(CultureInfo.InvariantCulture) ?? StockKeyRules.System);
@@ -344,12 +346,12 @@ public sealed class StockTransferService(
     // BC-BR-421, BC-BR-423: the MM qty decimals and the base currency's amount decimals
     private async Task<(DecimalPolicy Policy, int AmountDecimals)> DecimalsAsync(IDbTransaction tx, CancellationToken cancellationToken)
     {
-        var company = await localization.FindCompanyAsync(tx, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         var baseCurrency = company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode;
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
         var policy = new DecimalPolicy(
             company?.CountryCode ?? CountryProfiles.Us,
-            (await localization.FindDecimalSettingsAsync(tx, cancellationToken))
+            (await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken))
                 .Select(d => new DecimalSetting(d.Module, d.QtyDecimals, Rounding.ParseMode(d.RoundingMode))),
             (await localization.FindCountryDecimalsAsync(tx, cancellationToken))
                 .Select(d => new CountryDecimal(d.CountryCode, d.Module, d.UnitPriceDecimals)),

@@ -21,6 +21,7 @@ public sealed class AuthException(string code, params object[] args) : Exception
 /// <summary>Login and password change input fields named by AUTH-001.</summary>
 public static class AuthFields
 {
+    public const string CompanyCode = "CompanyCode";
     public const string LoginId = "LoginId";
     public const string Password = "Password";
     public const string CurrentPassword = "CurrentPassword";

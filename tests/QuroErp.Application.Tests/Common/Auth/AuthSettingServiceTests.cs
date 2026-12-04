@@ -91,7 +91,7 @@ public class AuthSettingServiceTests
     private async Task AddTokensAsync()
     {
         await using var uow = await ((IUnitOfWorkFactory)_uow).BeginAsync(None);
-        await _tokens.InsertAsync(1, "a", Now.AddDays(1), null, Now.AddHours(-1), uow.Transaction, None);
-        await _tokens.InsertAsync(2, "b", Now.AddDays(1), null, Now.AddHours(-1), uow.Transaction, None);
+        await _tokens.InsertAsync(1, "a", Now.AddDays(1), null, Now.AddHours(-1), 1, uow.Transaction, None);
+        await _tokens.InsertAsync(2, "b", Now.AddDays(1), null, Now.AddHours(-1), 1, uow.Transaction, None);
     }
 }

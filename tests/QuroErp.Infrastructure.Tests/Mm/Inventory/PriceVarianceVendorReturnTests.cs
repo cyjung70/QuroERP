@@ -36,7 +36,7 @@ public class PriceVarianceVendorReturnTests(AuthSchemaFixture db)
     private static readonly DateOnly Day = new(2026, 10, 10);
 
     private ItemService Items => new(
-        db.Get<IItemRepository>(), db.Get<ILotRepository>(), new AnyCode(), db.Get<IUnitOfWorkFactory>(), new FixedClock());
+        db.Get<IItemRepository>(), db.Get<ILotRepository>(), new AnyCode(), db.Get<IUnitOfWorkFactory>(), new FixedClock(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UT-759"), Trait("Rule", "MM-BR-759"), Trait("Rule", "MM-BR-005")]
     public async Task PriceVariance_ChangesTheValueAndCost_NotTheStock_OnLotStar()
@@ -195,7 +195,7 @@ public class PriceVarianceVendorReturnTests(AuthSchemaFixture db)
         db.Get<IInventoryRepository>(),
         db.Get<IInventorySettingRepository>(),
         db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     // MAIN from the migration, with the DENY mode these tests expect
     private async Task<long> MainAsync()

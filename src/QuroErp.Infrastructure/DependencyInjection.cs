@@ -111,6 +111,7 @@ public static class DependencyInjection
         services.AddSingleton<ITranslationRepository, TranslationRepository>();
         services.AddSingleton<ICodeRepository, CodeRepository>();
         services.AddSingleton<ICompanyRepository, CompanyRepository>();
+        services.AddSingleton<ICompanyBasicDataRepository, CompanyBasicDataRepository>();
         services.AddSingleton<IBusinessPlaceRepository, BusinessPlaceRepository>();
         services.AddSingleton<ILocalizationRepository, LocalizationRepository>();
         services.AddSingleton<ITaxRepository, TaxRepository>();

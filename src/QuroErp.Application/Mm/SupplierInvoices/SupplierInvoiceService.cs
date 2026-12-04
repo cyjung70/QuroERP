@@ -14,6 +14,7 @@ using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.GoodsReceipts;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.SupplierInvoices;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.SupplierInvoices;
 
@@ -32,7 +33,8 @@ public sealed class SupplierInvoiceService(
     InventoryService inventory,
     DocumentNumberService numbers,
     IBusinessClock clock,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The supplier invoice does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -87,7 +89,7 @@ public sealed class SupplierInvoiceService(
         var save = await PrepareAsync(request, stored: null, storedLines: [], transaction, cancellationToken);
         await EnsureUniqueRefNoAsync(save.Write.Header, null, transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
-        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(transaction, cancellationToken)
+        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var invoiceNo = await numbers.NextAsync(DocumentNumberFormat.SupplierInvoice, request.InvoiceDt, user, transaction, cancellationToken);
         var id = await invoices.InsertAsync(invoiceNo, businessPlaceId, save.Write, user, transaction, cancellationToken);
@@ -249,7 +251,7 @@ public sealed class SupplierInvoiceService(
     {
         var latest = currencyCode == settings.BaseCurrencyCode
             ? null
-            : await exchangeRates.FindLatestAsync(currencyCode, invoiceDt, transaction, cancellationToken);
+            : await exchangeRates.FindLatestAsync(currencyCode, invoiceDt, companyContext.CompanyId, transaction, cancellationToken);
         return ExchangeRateRules.DefaultRate(currencyCode, settings.BaseCurrencyCode, latest)
             ?? throw new DomainException(
                 ExchangeRateRules.InvalidCode, invoiceDt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), currencyCode);
@@ -258,7 +260,7 @@ public sealed class SupplierInvoiceService(
     private async Task<IReadOnlyDictionary<long, ReceiptTaxCode>> TaxCodesAsync(
         IEnumerable<long> taxCodeIds, DateOnly invoiceDt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var codes = await taxes.FindTaxCodesAsync([.. taxCodeIds.Distinct()], transaction, cancellationToken);
+        var codes = await taxes.FindTaxCodesAsync([.. taxCodeIds.Distinct()], companyContext.CompanyId, transaction, cancellationToken);
         var result = new Dictionary<long, ReceiptTaxCode>();
         foreach (var code in codes.Where(c => c.UseYn))
         {
@@ -271,9 +273,9 @@ public sealed class SupplierInvoiceService(
     // (BC-BR-425); without a company the base currency is USD
     private async Task<AmountContext> ContextAsync(IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         var currencies = await localization.FindCurrenciesAsync(transaction, cancellationToken);
-        var decimalSettings = await localization.FindDecimalSettingsAsync(transaction, cancellationToken);
+        var decimalSettings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken);
         var countryDecimals = await localization.FindCountryDecimalsAsync(transaction, cancellationToken);
         var baseCurrency = company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode;
         var mm = decimalSettings.FirstOrDefault(d => d.Module == DecimalModule.Mm);

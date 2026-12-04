@@ -22,38 +22,6 @@ public partial class CompanyFilterCheckTests(AuthSchemaFixture db)
     /// </summary>
     private static readonly Dictionary<string, string> NotYetFiltered = new(StringComparer.Ordinal)
     {
-        ["Common.Codes.CodeRepository"] = "TASK-CORE-091",
-        ["Mm.Inventory.InventoryRepository"] = "TASK-CORE-091",
-        ["Mm.Inventory.InventorySettingRepository"] = "TASK-CORE-091",
-        ["Mm.Inventory.SetComponentRepository"] = "TASK-CORE-091",
-        ["Mm.Inventory.StockBalanceSql"] = "TASK-CORE-091",
-        ["Mm.Inventory.StockKeys"] = "TASK-CORE-091",
-        ["Mm.Lots.LotRepository"] = "TASK-CORE-091",
-        ["Bc.UserProfiles.UserProfileRepository"] = "TASK-CORE-092",
-        ["Bc.Users.UserRepository"] = "TASK-CORE-092",
-        ["Common.Auth.AppUserRepository"] = "TASK-CORE-092",
-        ["Common.Auth.AutoLoginTokenRepository"] = "TASK-CORE-092",
-        ["Common.Auth.PasswordHistoryRepository"] = "TASK-CORE-092",
-        ["Common.Auth.UserLoginLogRepository"] = "TASK-CORE-092",
-        ["Bc.Codes.CodeMajorRepository"] = "TASK-CORE-093",
-        ["Bc.Codes.CodeMinorRepository"] = "TASK-CORE-093",
-        ["Bc.Menus.MenuRepository"] = "TASK-CORE-093",
-        ["Bc.Roles.RoleRepository"] = "TASK-CORE-093",
-        ["Bc.BusinessPlaces.BusinessPlaceRepository"] = "TASK-CORE-094",
-        ["Bc.Companies.CompanyRepository"] = "TASK-CORE-094",
-        ["Bc.FieldPolicies.FieldPolicyRepository"] = "TASK-CORE-094",
-        ["Bc.Localization.ExchangeRateRepository"] = "TASK-CORE-094",
-        ["Bc.Localization.LocalizationRepository"] = "TASK-CORE-094",
-        ["Bc.Localization.LocalizationSettingRepository"] = "TASK-CORE-094",
-        ["Bc.Tax.TaxAreaRepository"] = "TASK-CORE-094",
-        ["Bc.Tax.TaxCodeRepository"] = "TASK-CORE-094",
-        ["Bc.Tax.TaxRepository"] = "TASK-CORE-094",
-        ["Bc.Items.AlternateItemGroupRepository"] = "TASK-CORE-095",
-        ["Bc.Items.AlternateItemRepository"] = "TASK-CORE-095",
-        ["Bc.Items.ItemRepository"] = "TASK-CORE-095",
-        ["Bc.PurchasePrices.PurchasePriceRepository"] = "TASK-CORE-095",
-        ["Bc.SalesPrices.SalesPriceRepository"] = "TASK-CORE-095",
-        ["Bc.SetItems.SetItemRepository"] = "TASK-CORE-095",
         ["Mm.Locations.LocationRepository"] = "TASK-CORE-096",
         ["Mm.Vendors.VendorRepository"] = "TASK-CORE-096",
         ["Mm.Warehouses.WarehouseRepository"] = "TASK-CORE-096",
@@ -81,6 +49,11 @@ public partial class CompanyFilterCheckTests(AuthSchemaFixture db)
     {
         // An API key belongs to one company and is found by its hash; the row found decides the company (security.md)
         ["Common.Auth.ApiClientRepository.SelectByKeyHash"] = "API key lookup",
+        // An auto-login token is found by its hash before sign-in; the row found decides the company (login.md "자동 로그인")
+        ["Common.Auth.AutoLoginTokenRepository.SelectByHash"] = "auto-login token lookup",
+        ["Common.Auth.AutoLoginTokenRepository.LockByHash"] = "auto-login token lookup",
+        // Switching auto login off is a system-wide security setting, so every company's tokens go (login.md)
+        ["Common.Auth.AutoLoginTokenRepository.RevokeEveryUser"] = "system-wide auto-login switch",
     };
 
     [DatabaseFact, Trait("Id", "CORE-088-IT-05")]

@@ -34,9 +34,9 @@ public class TaxRepositoryTests(AuthSchemaFixture db)
             """,
             transaction: uow.Transaction);
 
-        var codes = await repository.FindTaxCodesAsync([ids.VatId, ids.SalesTaxId, -1], uow.Transaction, CancellationToken.None);
-        var rates = await repository.FindTaxAreaRatesAsync(ids.AreaId, uow.Transaction, CancellationToken.None);
-        var exemptions = await repository.FindExemptionsAsync(ids.CustomerId, "CA", uow.Transaction, CancellationToken.None);
+        var codes = await repository.FindTaxCodesAsync([ids.VatId, ids.SalesTaxId, -1], db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var rates = await repository.FindTaxAreaRatesAsync(ids.AreaId, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var exemptions = await repository.FindExemptionsAsync(ids.CustomerId, "CA", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         codes.Should().Equal(
             new TaxCodeRow(ids.SalesTaxId, "ZZLA", "SALES_TAX", 0m, ids.AreaId, false, true),

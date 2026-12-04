@@ -244,7 +244,7 @@ public class WarehouseServiceTests(AuthSchemaFixture db)
 
     private async Task<long> UserWithDefaultAsync(string userId, long warehouseId)
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", "MAIN", None);
         return (await QueryAsync<long>(
             "UPDATE sys_app_user SET default_warehouse_id = @Warehouse WHERE userid = @UserId RETURNING id",
             new { Warehouse = warehouseId, UserId = userId })).Single();
@@ -253,14 +253,14 @@ public class WarehouseServiceTests(AuthSchemaFixture db)
     private async Task<AuthWarehouse?> DefaultWarehouseOfAsync(long appUserId)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        return await db.Get<IAppUserRepository>().FindDefaultWarehouseAsync(appUserId, uow.Transaction, None);
+        return await db.Get<IAppUserRepository>().FindDefaultWarehouseAsync(appUserId, db.Company.CompanyId, uow.Transaction, None);
     }
 
     private async Task PostAsync(StockMovementRequest request)
     {
         var inventory = new InventoryService(
             db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-            new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
+            new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         await inventory.PostAsync([request], "kim", uow.Transaction, None);
         await uow.CommitAsync(None);

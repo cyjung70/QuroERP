@@ -39,11 +39,11 @@ public class LotTraceServiceTests(AuthSchemaFixture db)
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     private AssemblyService Assemblies => new(
         db.Get<IAssemblyRepository>(), db.Get<IInventoryRepository>(), db.Get<ISetComponentRepository>(), db.Get<ILocalizationRepository>(),
-        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>());
+        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UC-040-T01"), Trait("Id", "MM-UT-366"), Trait("Rule", "MM-BR-366")]
     public async Task Forward_FromAReceivedLot_ShowsItsReceiptAndTheShipmentsToTwoCustomers_WithoutAReversedOne()

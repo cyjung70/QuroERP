@@ -4,6 +4,7 @@ using Npgsql;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.SetItems;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
@@ -33,7 +34,7 @@ public class SetItemServiceTests(AuthSchemaFixture db)
 {
     private static readonly CancellationToken None = CancellationToken.None;
 
-    private SetItemService Service => new(db.Get<ISetItemRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>());
+    private SetItemService Service => new(db.Get<ISetItemRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "BC-UC-013-T01"), Trait("Id", "SD-UT-505")]
     public async Task Batch_AddsUpdatesAndDeletes_AndNumbersNewRowsAfterTheLargestSequence()
@@ -53,6 +54,22 @@ public class SetItemServiceTests(AuthSchemaFixture db)
     }
 
     // SD-BR-501: a Set has components as well as a Kit; MM-BR-361: a lot-managed item can be one of them
+    [DatabaseFact, Trait("Id", "CORE-095-IT-06")]
+    public async Task AnotherCompany_CannotReadOrChangeTheSet_IsSdE501()
+    {
+        var m = await MastersAsync();
+        await Service.SaveAsync(m.Set, Batch(added: [Row(m.A, 1)]), "kim", None);
+        var other = new SetItemService(
+            db.Get<ISetItemRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(), new FixedCompany(await OtherCompanyAsync()));
+
+        var read = () => other.GetAsync(m.Set, None);
+        var save = () => other.SaveAsync(m.Set, Batch(added: [Row(m.B, 1)]), "kim", None);
+
+        (await read.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(SetItemRules.SetCode);
+        (await save.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(SetItemRules.SetCode);
+        (await Service.GetAsync(m.Set, None)).Components.Select(c => c.ItemCd).Should().Equal(m.A);
+    }
+
     [DatabaseFact, Trait("Id", "SD-UT-501"), Trait("Id", "MM-UT-361")]
     public async Task Batch_ASetToo_AndALotManagedComponent_AreSaved()
     {
@@ -229,7 +246,7 @@ public class SetItemServiceTests(AuthSchemaFixture db)
                 db.Get<IInventoryRepository>(),
                 db.Get<IInventorySettingRepository>(),
                 db.Get<ISetComponentRepository>(),
-                new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company))
+                new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company)
             .PostAsync(requests, "kim", uow.Transaction, None);
         await uow.CommitAsync(None);
     }
@@ -238,5 +255,23 @@ public class SetItemServiceTests(AuthSchemaFixture db)
     {
         await using var connection = new NpgsqlConnection(db.ConnectionString);
         return (await connection.QueryAsync<T>(sql, args)).ToList();
+    }
+
+    // A second company, committed like the service's own writes; the items of MastersAsync belong to the fixture company
+    private async Task<long> OtherCompanyAsync()
+    {
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        return await connection.QuerySingleAsync<long>(
+            """
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, tax_calc_mode,
+                                    created_by, updated_by)
+            VALUES (@Code, 'Other company', 'US', 'USD', 'en', 'America/New_York', 'DOCUMENT', 't', 't') RETURNING id
+            """,
+            new { Code = "OC-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant() });
+    }
+
+    private sealed class FixedCompany(long companyId) : ICompanyContext
+    {
+        public long CompanyId { get; } = companyId;
     }
 }

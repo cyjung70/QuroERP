@@ -16,14 +16,14 @@ public class AppUserLangCodeTests(AuthSchemaFixture db)
     [DatabaseFact, Trait("Id", "CORE-004-IT-04")]
     public async Task FindByUserIdAsync_LangCodeSetOrNot_MapsLangCode()
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "lang_en", "Pass-1", CancellationToken.None);
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "lang_none", "Pass-1", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "lang_en", "Pass-1", "MAIN", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "lang_none", "Pass-1", "MAIN", CancellationToken.None);
         await SetLangCodeAsync("lang_en", "en");
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var users = db.Get<IAppUserRepository>();
-        var en = await users.FindByUserIdAsync("lang_en", uow.Transaction, CancellationToken.None);
-        var none = await users.FindByUserIdAsync("lang_none", uow.Transaction, CancellationToken.None);
+        var en = await users.FindByUserIdAsync("lang_en", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var none = await users.FindByUserIdAsync("lang_none", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         en!.LangCode.Should().Be("en");
         none!.LangCode.Should().BeNull();
@@ -32,7 +32,7 @@ public class AppUserLangCodeTests(AuthSchemaFixture db)
     [DatabaseFact, Trait("Id", "CORE-004-IT-05")]
     public async Task Update_LangCodeNotInLanguageMaster_IsRejectedByForeignKey()
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "lang_ja", "Pass-1", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "lang_ja", "Pass-1", "MAIN", CancellationToken.None);
 
         var act = () => SetLangCodeAsync("lang_ja", "ja");
 

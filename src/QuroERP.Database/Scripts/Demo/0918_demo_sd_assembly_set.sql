@@ -4,11 +4,12 @@
 -- cable reel lots (SD-BR-514, MM-BR-368).
 -- It runs once: an existing Set or component row is kept as it is.
 -- An applied script is not changed. More demo Sets go into a new script.
+-- Exception (approved, TASK-CORE-095): ON CONFLICT (company_id, item_cd), the key that stays after schema script 0429 drops the one-column key (item_cd).
 
 INSERT INTO bc_item (item_cd, item_name, type, unit, valid_flag, so_usd_prc, show_components, lot_managed, lot_managed_from,
                      created_by, updated_by)
 VALUES ('DEMO-SET-01', 'Demo Cable Set', 'SET', 'EA', 'Y', 60.0000, true, true, DATE '2026-11-01', 'system', 'system')
-ON CONFLICT (item_cd) DO NOTHING;
+ON CONFLICT (company_id, item_cd) DO NOTHING;
 
 INSERT INTO mm_lot (item_id, lot_no, created_by, updated_by)
 SELECT i.id, '*', 'system', 'system' FROM bc_item i WHERE i.item_cd = 'DEMO-SET-01'

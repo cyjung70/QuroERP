@@ -18,10 +18,12 @@ public class CompanyRepositoryTests(AuthSchemaFixture db)
     public async Task NoCompany_FindReturnsNullAndUpdateReturnsFalse()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var companies = db.Get<ICompanyRepository>();
 
-        var logo = await companies.FindLogoAsync(uow.Transaction, CancellationToken.None);
-        var updated = await companies.UpdateLogoAsync(Png, "image/png", "kim", uow.Transaction, CancellationToken.None);
+        var logo = await companies.FindLogoAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var updated = await companies.UpdateLogoAsync(Png, "image/png", "kim", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         logo.Should().BeNull();
         updated.Should().BeFalse();
@@ -31,6 +33,8 @@ public class CompanyRepositoryTests(AuthSchemaFixture db)
     public async Task CompanyWithoutLogo_FindReturnsNull_ThenUpdateStoresLogoOnLowestId()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var companies = db.Get<ICompanyRepository>();
         var connection = uow.Transaction.Connection!;
         await connection.ExecuteAsync(
@@ -40,9 +44,9 @@ public class CompanyRepositoryTests(AuthSchemaFixture db)
             """,
             transaction: uow.Transaction);
 
-        var before = await companies.FindLogoAsync(uow.Transaction, CancellationToken.None);
-        var updated = await companies.UpdateLogoAsync(Png, "image/png", "kim", uow.Transaction, CancellationToken.None);
-        var after = await companies.FindLogoAsync(uow.Transaction, CancellationToken.None);
+        var before = await companies.FindLogoAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var updated = await companies.UpdateLogoAsync(Png, "image/png", "kim", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var after = await companies.FindLogoAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
         var other = await connection.ExecuteScalarAsync<bool>(
             "SELECT logo_image IS NULL FROM bc_company WHERE id = 2", transaction: uow.Transaction);
         var updatedBy = await connection.ExecuteScalarAsync<string>(
@@ -63,6 +67,8 @@ public class CompanyRepositoryTests(AuthSchemaFixture db)
     public async Task LogoConstraints_RejectOtherTypesAndHalfSetPairs(string image, string contentType)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
 
         // Test values only (InlineData), not external input
         var act = () => uow.Transaction.Connection!.ExecuteAsync(

@@ -6,6 +6,8 @@ using QuroErp.Application.Tests.Common.DocumentNumbers;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
+using QuroErp.Application.Tests.Common;
+using QuroErp.Application.Common.Persistence;
 
 namespace QuroErp.Application.Tests.Mm.Inventory;
 
@@ -23,12 +25,39 @@ public class InventoryServiceTests
     private readonly FakeSettings _settings = new();
     private readonly FakeSetComponents _sets = new();
     private readonly FakeDocumentNumbers _numbers = new();
+    private readonly FakeCompanyReferences _references = new();
+    private readonly FixedCompanyContext _company = new(7);
 
-    private InventoryService Service => new(_inventory, _settings, _sets,
-        new DocumentNumberService(_numbers, new QuroErp.Application.Tests.Common.FixedCompanyContext()));
+    private InventoryService Service => new(_inventory, _settings, _sets, new DocumentNumberService(_numbers, _company), _references, _company);
 
     private Task<IReadOnlyList<GoodsMovement>> Post(params StockMovementRequest[] requests) =>
         Service.PostAsync(requests, "kim", null!, CancellationToken.None);
+
+    [Fact, Trait("Id", "CORE-091-UT-05")]
+    public async Task PostAsync_UsesTheSignedInCompany_ForEveryRead()
+    {
+        _inventory.AddItem(10, "A", cost: 2);
+
+        await Post(new StockMovementRequest("GR", Day, 10, Main, 5, Price: 2));
+
+        _inventory.Companies.Should().NotBeEmpty().And.OnlyContain(c => c == 7);
+        _numbers.Companies.Should().OnlyContain(c => c == 7);
+    }
+
+    [Theory, Trait("Id", "CORE-091-UT-06")]
+    [InlineData("Warehouse")]
+    [InlineData("Pallet")]
+    public async Task PostAsync_AnotherCompanysWarehouseOrPallet_ThrowsBeforeLockingStock(string reference)
+    {
+        _inventory.AddItem(10, "A", onHand: (Main, 5m), cost: 2);
+        _references.OtherCompany.Add(reference == "Warehouse" ? (CompanyReference.Warehouse, Main) : (CompanyReference.Pallet, 3));
+
+        var act = () => Post(new StockMovementRequest("DN", Day, 10, Main, -1, PalletId: 3));
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*do not exist*");
+        _inventory.Locked.Should().BeEmpty();
+        _inventory.Movements.Should().BeEmpty();
+    }
 
     [Fact, Trait("Id", "MM-UT-001")]
     public async Task PostAsync_DenyIssueAboveWarehouseOnHand_ThrowsAndSavesNothing()
@@ -842,10 +871,13 @@ public class InventoryServiceTests
     private sealed class FakeInventoryRepository : IInventoryRepository
     {
         public Task<IReadOnlyDictionary<long, decimal>> GetSellableOnHandAsync(
-            IReadOnlyCollection<long> itemIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public string? CloseYearMonth { get; set; }
+
+        /// <summary>The company of every call that reads or writes stock.</summary>
+        public List<long> Companies { get; } = [];
 
         public Dictionary<long, ItemStock> Items { get; } = [];
 
@@ -915,12 +947,12 @@ public class InventoryServiceTests
         }
 
         public Task<decimal> GetKeyPalletQtyAsync(
-            long itemId, long warehouseId, long locationId, long lotId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            long itemId, long warehouseId, long locationId, long lotId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(PalletQty.GetValueOrDefault((itemId, warehouseId, locationId, lotId)));
 
         // Same result as the SQL in StockBalanceSql: current balance minus later movements, above zero, Locations in use
         public Task<IReadOnlyList<StockBalance>> FindKeyBalancesAsync(
-            long itemId, long warehouseId, DateOnly asOf, IDbTransaction transaction, CancellationToken cancellationToken)
+            long itemId, long warehouseId, DateOnly asOf, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             BalanceReads.Add((itemId, warehouseId, asOf));
             return Task.FromResult<IReadOnlyList<StockBalance>>(KeyOnHand
@@ -975,10 +1007,10 @@ public class InventoryServiceTests
             return lot;
         }
 
-        public Task<LotRef?> FindLotAsync(long itemId, long? lotId, string? lotNo, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<LotRef?> FindLotAsync(long itemId, long? lotId, string? lotNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Lots.FirstOrDefault(l => _lotItems[l.Id] == itemId && (lotId is { } id ? l.Id == id : l.LotNo == lotNo)));
 
-        public Task<LotRef> EnsureLotAsync(long itemId, string lotNo, DateOnly receivedDt, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<LotRef> EnsureLotAsync(long itemId, string lotNo, DateOnly receivedDt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var isNew = !LotNumbers(itemId).Contains(lotNo);
             var lot = Ensure(itemId, lotNo);
@@ -989,23 +1021,23 @@ public class InventoryServiceTests
             return Task.FromResult(lot);
         }
 
-        public Task<int> GetLastAutoLotSeqAsync(long itemId, string prefix, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<int> GetLastAutoLotSeqAsync(long itemId, string prefix, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Lots.Where(l => _lotItems[l.Id] == itemId && l.LotNo.StartsWith(prefix, StringComparison.Ordinal)
                     && int.TryParse(l.LotNo[prefix.Length..], out _))
                 .Select(l => int.Parse(l.LotNo[prefix.Length..], System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max());
 
-        public Task<StockLocation?> FindLocationAsync(long warehouseId, long? locationId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<StockLocation?> FindLocationAsync(long warehouseId, long? locationId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(locationId is { } id ? Locations.FirstOrDefault(l => l.Id == id) : StarLocation(warehouseId));
 
         public Task<decimal> LockKeyOnHandAsync(
-            long itemId, long warehouseId, long locationId, long lotId, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+            long itemId, long warehouseId, long locationId, long lotId, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             LockLog.Add($"key {itemId}/{warehouseId}/{locationId}/{lotId}");
             return Task.FromResult(KeyOnHand.GetValueOrDefault((itemId, warehouseId, locationId, lotId)));
         }
 
         public Task AddOnHandAsync(
-            long itemId, long warehouseId, long locationId, long lotId, decimal qty, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+            long itemId, long warehouseId, long locationId, long lotId, decimal qty, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var key = (itemId, warehouseId, locationId, lotId);
             KeyOnHand[key] = KeyOnHand.GetValueOrDefault(key) + qty;
@@ -1013,37 +1045,44 @@ public class InventoryServiceTests
         }
 
         public Task<IReadOnlyList<StockKeyDailyQty>> GetKeyDailyQtyAsync(
-            long itemId, long warehouseId, long locationId, long lotId, DateOnly fromDate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            long itemId, long warehouseId, long locationId, long lotId, DateOnly fromDate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<StockKeyDailyQty>>(Movements
                 .Where(m => m.ItemId == itemId && m.WarehouseId == warehouseId && m.LocationId == locationId && m.LotId == lotId && m.DocumentDt >= fromDate)
                 .GroupBy(m => m.DocumentDt).OrderBy(g => g.Key).Select(g => new StockKeyDailyQty(g.Key, g.Sum(m => m.Qty))).ToList());
 
-        public Task<string?> GetCloseYearMonthAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(CloseYearMonth);
+        public Task<string?> GetCloseYearMonthAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            Companies.Add(companyId);
+            return Task.FromResult(CloseYearMonth);
+        }
 
         // Copies, so a failed post does not change the stored items
-        public Task<IReadOnlyList<ItemStock>> LockItemsAsync(IReadOnlyCollection<long> itemIds, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<ItemStock>> LockItemsAsync(IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
+            Companies.Add(companyId);
             LockedItemCalls.Add([.. itemIds]);
             return Task.FromResult<IReadOnlyList<ItemStock>>(itemIds.Where(Items.ContainsKey).Select(id => Copy(Items[id])).ToList());
         }
 
-        public Task<OnHandRow> LockOnHandAsync(long itemId, long warehouseId, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<OnHandRow?> LockOnHandAsync(long itemId, long warehouseId, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
+            Companies.Add(companyId);
             Locked.Add((itemId, warehouseId));
             LockLog.Add($"onhand {itemId}/{warehouseId}");
             StarLocation(warehouseId);
             Ensure(itemId, "*");
-            return Task.FromResult(new OnHandRow(itemId, warehouseId, $"WH{warehouseId}", OnHand.GetValueOrDefault((itemId, warehouseId))));
+            return Task.FromResult<OnHandRow?>(new OnHandRow(itemId, warehouseId, $"WH{warehouseId}", OnHand.GetValueOrDefault((itemId, warehouseId))));
         }
 
-        public Task UpdateItemStockAsync(ItemStock item, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task UpdateItemStockAsync(ItemStock item, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Items[item.ItemId] = item;
             return Task.CompletedTask;
         }
 
-        public Task InsertMovementAsync(GoodsMovement movement, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task InsertMovementAsync(GoodsMovement movement, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
+            Companies.Add(companyId);
             movement.Id = Movements.Count + 1;
             Movements.Add(movement);
             return Task.CompletedTask;
@@ -1051,7 +1090,7 @@ public class InventoryServiceTests
 
         // Same result as the SQL in InventoryRepository, without closed months
         public Task<(decimal Opening, IReadOnlyList<DailyStockBalance> Balances)> GetDailyBalancesAsync(
-            long itemId, long warehouseId, DateOnly? lastClosedMonthEnd, DateOnly movementDate, IDbTransaction transaction, CancellationToken cancellationToken)
+            long itemId, long warehouseId, DateOnly? lastClosedMonthEnd, DateOnly movementDate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var days = Movements.Where(m => m.ItemId == itemId && m.WarehouseId == warehouseId)
                 .GroupBy(m => m.DocumentDt).OrderBy(g => g.Key).ToList();
@@ -1063,7 +1102,7 @@ public class InventoryServiceTests
             return Task.FromResult<(decimal, IReadOnlyList<DailyStockBalance>)>((opening, all.Where(b => b.Date >= start).ToList()));
         }
 
-        public Task<IReadOnlyList<SavedMovement>> LockMovementsAsync(IReadOnlyCollection<long> movementIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<SavedMovement>> LockMovementsAsync(IReadOnlyCollection<long> movementIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<SavedMovement>>(Movements.Where(m => movementIds.Contains(m.Id))
                 .Select(m => new SavedMovement(m, Movements.Any(r => r.ParentMovementId == m.Id))).ToList());
     }
@@ -1072,12 +1111,12 @@ public class InventoryServiceTests
     {
         public string? Mode { get; set; } = "DENY";
 
-        public Task<InventorySettingRow?> GetAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<InventorySettingRow?> GetAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Mode is null ? null : new InventorySettingRow(Mode, "DENY", false, DateTimeOffset.UnixEpoch, "system"));
 
         public Task<InventorySettingRow?> UpdateAsync(
             string negativeStockMode, string overReceiptMode, bool allowCostAdjustmentEdit, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken) =>
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 
@@ -1088,7 +1127,7 @@ public class InventoryServiceTests
         /// <summary>Runs once after the first read, like another user saving the set's components meanwhile.</summary>
         public Action? AfterFirstRead { get; set; }
 
-        public Task<IReadOnlyList<SetComponent>> GetComponentsAsync(IReadOnlyCollection<long> setItemIds, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<SetComponent>> GetComponentsAsync(IReadOnlyCollection<long> setItemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             IReadOnlyList<SetComponent> read = Components.Where(c => setItemIds.Contains(c.SetItemId)).ToList();
             AfterFirstRead?.Invoke();

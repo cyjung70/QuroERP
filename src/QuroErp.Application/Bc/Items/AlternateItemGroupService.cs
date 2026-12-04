@@ -5,11 +5,13 @@ using QuroErp.Contracts.Bc.Items;
 using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Items;
 
 /// <summary>Alternate item groups (BC-UC-019, MM-BR-810, MM-BR-813, MM-BR-814): search, and a grid save in one transaction.</summary>
-public sealed class AlternateItemGroupService(IAlternateItemGroupRepository groups, ICodeValidator codes, IUnitOfWorkFactory unitOfWork)
+public sealed class AlternateItemGroupService(IAlternateItemGroupRepository groups, ICodeValidator codes, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>A changed or deleted group does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -23,7 +25,7 @@ public sealed class AlternateItemGroupService(IAlternateItemGroupRepository grou
             await codes.EnsureValidAsync(CodeMajors.ItemClass, itemClass, cancellationToken);
         }
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await groups.SearchAsync(itemClass, Clean(query.Keyword), AlternateItemGroupRoutes.MaxListSize, uow.Transaction, cancellationToken);
+        var rows = await groups.SearchAsync(itemClass, Clean(query.Keyword), AlternateItemGroupRoutes.MaxListSize, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows.Select(ToDto).ToList();
     }
@@ -45,9 +47,9 @@ public sealed class AlternateItemGroupService(IAlternateItemGroupRepository grou
         await codes.EnsureValidAsync(CodeMajors.ItemClass, itemClass, cancellationToken);
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        await groups.LockAsync(uow.Transaction, cancellationToken);
+        await groups.LockAsync(companyContext.CompanyId, uow.Transaction, cancellationToken);
         var expected = updatedRows.Select(r => (r.Id, r.UpdatedAt)).Concat(deletedRows.Select(r => (r.Id, r.UpdatedAt))).ToList();
-        var stored = (await groups.FindForUpdateAsync(expected.Select(e => e.Id).Distinct().ToList(), uow.Transaction, cancellationToken))
+        var stored = (await groups.FindForUpdateAsync(expected.Select(e => e.Id).Distinct().ToList(), companyContext.CompanyId, uow.Transaction, cancellationToken))
             .ToDictionary(g => g.Id);
         foreach (var (id, updatedAt) in expected)
         {
@@ -64,22 +66,22 @@ public sealed class AlternateItemGroupService(IAlternateItemGroupRepository grou
 
         var rowCodes = added.Select(a => a.AltItemGroupCd).Concat(updated.Select(u => u.Fields.AltItemGroupCd)).ToList();
         var touched = stored.Keys.ToHashSet();
-        var owners = rowCodes.Count == 0 ? [] : await groups.FindCodeOwnersAsync(rowCodes.Distinct().ToList(), uow.Transaction, cancellationToken);
+        var owners = rowCodes.Count == 0 ? [] : await groups.FindCodeOwnersAsync(rowCodes.Distinct().ToList(), companyContext.CompanyId, uow.Transaction, cancellationToken);
         AlternateItemGroupRules.EnsureUnique(rowCodes, owners.Where(o => !touched.Contains(o.Id)).Select(o => o.Code).ToHashSet(StringComparer.Ordinal));
 
         if (deletedRows.Count > 0)
         {
-            await groups.DeleteAsync(deletedRows.Select(r => r.Id).Distinct().ToList(), uow.Transaction, cancellationToken);
+            await groups.DeleteAsync(deletedRows.Select(r => r.Id).Distinct().ToList(), companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
         if (updated.Count > 0)
         {
-            await groups.UpdateAsync(updated, user, uow.Transaction, cancellationToken);
+            await groups.UpdateAsync(updated, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
         if (added.Count > 0)
         {
-            await groups.InsertAsync(added, itemClass, user, uow.Transaction, cancellationToken);
+            await groups.InsertAsync(added, itemClass, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
-        var rows = await groups.SearchAsync(itemClass, null, AlternateItemGroupRoutes.MaxListSize, uow.Transaction, cancellationToken);
+        var rows = await groups.SearchAsync(itemClass, null, AlternateItemGroupRoutes.MaxListSize, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows.Select(ToDto).ToList();
     }

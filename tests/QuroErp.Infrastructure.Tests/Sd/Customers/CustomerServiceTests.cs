@@ -39,7 +39,7 @@ public class CustomerServiceTests : IAsyncLifetime
 
     private CustomerService Service => new(
         _db.Get<ICustomerRepository>(), _db.Get<ICompanyRepository>(), _db.Get<ILocalizationRepository>(), _db.Get<ITaxCodeRepository>(),
-        new CodeValidator(_db.Get<ICodeRepository>(), _db.Get<IUnitOfWorkFactory>()), new FixedClock(), _db.Get<IUnitOfWorkFactory>());
+        new CodeValidator(_db.Get<ICodeRepository>(), _db.Get<IUnitOfWorkFactory>(), _db.Company), new FixedClock(), _db.Get<IUnitOfWorkFactory>(), _db.Company);
 
     public Task InitializeAsync() =>
         ExecuteAsync(
@@ -171,7 +171,10 @@ public class CustomerServiceTests : IAsyncLifetime
         await ExecuteAsync(
             """
             INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, billing_mode, created_by, updated_by)
-            VALUES ('MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 'SEPARATE', 't', 't');
+            SELECT 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 'SEPARATE', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+            -- The signed-in company may already exist (the code check reads it, TASK-CORE-091): it becomes the KR company
+            UPDATE bc_company SET country_code = 'KR', base_currency_code = 'KRW', default_lang_code = 'ko', time_zone = 'Asia/Seoul',
+                                  billing_mode = 'SEPARATE';
             INSERT INTO bc_tax_code (tax_code, tax_kind, rate, created_by, updated_by)
             SELECT 'VAT10', 'VAT_STANDARD', 10, 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_tax_code WHERE tax_code = 'VAT10');
             """);

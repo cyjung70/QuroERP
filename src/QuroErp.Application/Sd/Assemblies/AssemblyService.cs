@@ -10,6 +10,7 @@ using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Lots;
 using QuroErp.Domain.Sd.Assemblies;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Sd.Assemblies;
 
@@ -25,7 +26,8 @@ public sealed class AssemblyService(
     InventoryService inventory,
     DocumentNumberService numbers,
     IBusinessClock clock,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     public const string RequiredCode = "Common-E-005";
     public const string InvalidCode = "Common-E-002";
@@ -79,7 +81,7 @@ public sealed class AssemblyService(
         {
             var item = items[component.ComponentItemId];
             var needed = qty * component.ComponentQty;
-            var balances = await stock.FindKeyBalancesAsync(item.Id, warehouseId, dt, tx, cancellationToken);
+            var balances = await stock.FindKeyBalancesAsync(item.Id, warehouseId, dt, companyContext.CompanyId, tx, cancellationToken);
             var picks = StockSuggestion.Fifo(balances, needed);
             rows.Add(new AssemblyPreviewComponentDto(
                 item.Id, item.ItemCd, item.ItemName, component.ComponentQty, needed, StockSuggestion.ShortQty(picks, needed),
@@ -114,9 +116,9 @@ public sealed class AssemblyService(
         policy.Policy.EnsureQty(DecimalModule.Mm, qty, "qty");
 
         // inventory.md step 0: every item row in one pass in id order; then the components must still be the ones read
-        var locked = (await stock.LockItemsAsync([.. read.Select(c => c.ComponentItemId).Append(set.Id).Distinct()], tx, cancellationToken))
+        var locked = (await stock.LockItemsAsync([.. read.Select(c => c.ComponentItemId).Append(set.Id).Distinct()], companyContext.CompanyId, tx, cancellationToken))
             .ToDictionary(i => i.ItemId);
-        var components = await sets.GetComponentsAsync([set.Id], tx, cancellationToken);
+        var components = await sets.GetComponentsAsync([set.Id], companyContext.CompanyId, tx, cancellationToken);
         if (!Same(read, components))
         {
             throw new ConcurrencyException();
@@ -127,7 +129,7 @@ public sealed class AssemblyService(
         foreach (var component in components)
         {
             var item = locked[component.ComponentItemId];
-            var balances = await stock.FindKeyBalancesAsync(item.ItemId, warehouseId, dt, tx, cancellationToken);
+            var balances = await stock.FindKeyBalancesAsync(item.ItemId, warehouseId, dt, companyContext.CompanyId, tx, cancellationToken);
             foreach (var pick in AssemblyRules.Allocate(set.ItemCd, item.ItemCd, warehouseCode, balances, qty * component.ComponentQty))
             {
                 picks.Add((item.ItemId, pick));
@@ -152,8 +154,8 @@ public sealed class AssemblyService(
         LotRef? setLot = null;
         if (locked[set.Id].LotManaged)
         {
-            var lotNo = LotRules.AutoNumber(dt, await stock.GetLastAutoLotSeqAsync(set.Id, LotRules.AutoNumberPrefix(dt), tx, cancellationToken));
-            setLot = await stock.EnsureLotAsync(set.Id, lotNo, dt, user, tx, cancellationToken);
+            var lotNo = LotRules.AutoNumber(dt, await stock.GetLastAutoLotSeqAsync(set.Id, LotRules.AutoNumberPrefix(dt), companyContext.CompanyId, tx, cancellationToken));
+            setLot = await stock.EnsureLotAsync(set.Id, lotNo, dt, user, companyContext.CompanyId, tx, cancellationToken);
         }
         var unitPrice = AssemblyRules.UnitPrice(issueAmount, qty, policy.PriceDecimals, policy.Policy.SettingOf(DecimalModule.Mm).RoundingMode);
         var received = await inventory.PostAsync(
@@ -211,13 +213,13 @@ public sealed class AssemblyService(
 
         var used = (await assemblies.FindLinesAsync(id, tx, cancellationToken))
             .Select(l => new AssemblyPart(l.Seq, l.ItemId, l.LotId, l.Qty, l.Prc)).ToList();
-        var locked = (await stock.LockItemsAsync([.. used.Select(p => p.ItemId).Append(source.SetItemId).Distinct()], tx, cancellationToken))
+        var locked = (await stock.LockItemsAsync([.. used.Select(p => p.ItemId).Append(source.SetItemId).Distinct()], companyContext.CompanyId, tx, cancellationToken))
             .ToDictionary(i => i.ItemId);
         var returned = await assemblies.FindReturnedQtyAsync(id, tx, cancellationToken);
 
         // The Set Lot from its Locations in FIFO order; a short part stays on Location '*' for the stock checks to refuse
         var setLotId = source.SetLotId!.Value;
-        var balances = (await stock.FindKeyBalancesAsync(source.SetItemId, source.WarehouseId, dt, tx, cancellationToken))
+        var balances = (await stock.FindKeyBalancesAsync(source.SetItemId, source.WarehouseId, dt, companyContext.CompanyId, tx, cancellationToken))
             .Where(b => b.LotId == setLotId);
         var setPicks = StockSuggestion.Fifo(balances, qty);
         var shortQty = StockSuggestion.ShortQty(setPicks, qty);
@@ -302,7 +304,7 @@ public sealed class AssemblyService(
     // The Location asked, null being '*'; one of another warehouse or not in use is refused here (MM-BR-713 checks the rest)
     private async Task<StockLocation> LocationAsync(long warehouseId, long? locationId, IDbTransaction tx, CancellationToken cancellationToken)
     {
-        var location = await stock.FindLocationAsync(warehouseId, locationId, tx, cancellationToken);
+        var location = await stock.FindLocationAsync(warehouseId, locationId, companyContext.CompanyId, tx, cancellationToken);
         if (location is null || location.WarehouseId != warehouseId || !location.InUse)
         {
             throw new DomainException(InvalidCode, "locationId", locationId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? StockKeyRules.System);
@@ -319,7 +321,7 @@ public sealed class AssemblyService(
         {
             throw new DomainException(InvalidCode, "setItemId", setItemId);
         }
-        var components = await sets.GetComponentsAsync([setItemId], tx, cancellationToken);
+        var components = await sets.GetComponentsAsync([setItemId], companyContext.CompanyId, tx, cancellationToken);
         if (components.Count == 0)
         {
             throw new DomainException(SetComponent.NoComponents, set.ItemCd);
@@ -330,12 +332,12 @@ public sealed class AssemblyService(
     // BC-BR-423, BC-BR-424: the MM unit price decimals of the base currency's country and the MM rounding mode
     private async Task<(DecimalPolicy Policy, int PriceDecimals)> DecimalsAsync(IDbTransaction tx, CancellationToken cancellationToken)
     {
-        var company = await localization.FindCompanyAsync(tx, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         var baseCurrency = company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode;
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
         var policy = new DecimalPolicy(
             company?.CountryCode ?? CountryProfiles.Us,
-            (await localization.FindDecimalSettingsAsync(tx, cancellationToken))
+            (await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken))
                 .Select(d => new DecimalSetting(d.Module, d.QtyDecimals, Rounding.ParseMode(d.RoundingMode))),
             (await localization.FindCountryDecimalsAsync(tx, cancellationToken))
                 .Select(d => new CountryDecimal(d.CountryCode, d.Module, d.UnitPriceDecimals)),

@@ -12,13 +12,15 @@ using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Sd.Customers;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Sd.Customers;
 
 /// <summary>The customer master screen (SD-UC-001) and its US exemption certificate grid (BC-BR-524).</summary>
 public sealed class CustomerService(
     ICustomerRepository customers, ICompanyRepository companies, ILocalizationRepository localization, ITaxCodeRepository taxCodes,
-    ICodeValidator codes, IBusinessClock clock, IUnitOfWorkFactory unitOfWork)
+    ICodeValidator codes, IBusinessClock clock, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The customer does not exist, or a KR company asks for exemption certificates. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -52,7 +54,7 @@ public sealed class CustomerService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
         var country = await CountryAsync(tx, cancellationToken);
-        var company = await companies.FindAsync(forUpdate: false, tx, cancellationToken);
+        var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var fields = await ResolveCurrencyAndTaxCodeAsync(ToFields(request), country, tx, cancellationToken);
         var customer = Customer.Create(request.CName, fields, country, clock.Today(), Customer.BillingFlowOf(company?.BillingMode));
         if (await customers.NameExistsAsync(customer.CName, tx, cancellationToken))
@@ -201,7 +203,7 @@ public sealed class CustomerService(
     }
 
     private async Task<string> CountryAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await localization.FindCompanyAsync(transaction, cancellationToken))?.CountryCode ?? CountryProfiles.Us;
+        (await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken))?.CountryCode ?? CountryProfiles.Us;
 
     // BC-BR-415: a currency in use, empty for the base currency. BC-BR-523: a tax code in use, empty for the country default
     private async Task<CustomerFields> ResolveCurrencyAndTaxCodeAsync(
@@ -213,7 +215,7 @@ public sealed class CustomerService(
         {
             throw new DomainException(Customer.CurrencyCode, currency);
         }
-        var all = await taxCodes.FindAllAsync(forUpdate: false, transaction, cancellationToken);
+        var all = await taxCodes.FindAllAsync(forUpdate: false, companyContext.CompanyId, transaction, cancellationToken);
         if (fields.TaxCodeId is { } taxCodeId)
         {
             return all.Any(t => t.Id == taxCodeId && t.UseYn) ? fields : throw new DomainException(Customer.TaxCodeCode, taxCodeId);

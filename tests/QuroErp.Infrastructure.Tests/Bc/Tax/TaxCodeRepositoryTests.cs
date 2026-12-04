@@ -24,15 +24,15 @@ public class TaxCodeRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<ITaxCodeRepository>();
 
-        var id = await repository.InsertAsync("ZVAT10", Vat10, "kim", uow.Transaction, None);
+        var id = await repository.InsertAsync("ZVAT10", Vat10, "kim", db.Company.CompanyId, uow.Transaction, None);
         await repository.SaveNamesAsync(id, Vat10.Names, "kim", uow.Transaction, None);
-        var inserted = (await repository.FindAllAsync(forUpdate: true, uow.Transaction, None)).Single(t => t.Id == id);
-        var stale = await repository.UpdateAsync(id, "ZVAT10", Vat10, inserted.UpdatedAt.AddSeconds(-1), "lee", uow.Transaction, None);
-        var updated = await repository.UpdateAsync(id, "ZVAT12", Vat10 with { Rate = 12.5m, UseYn = false }, inserted.UpdatedAt, "lee", uow.Transaction, None);
+        var inserted = (await repository.FindAllAsync(forUpdate: true, db.Company.CompanyId, uow.Transaction, None)).Single(t => t.Id == id);
+        var stale = await repository.UpdateAsync(id, "ZVAT10", Vat10, inserted.UpdatedAt.AddSeconds(-1), "lee", db.Company.CompanyId, uow.Transaction, None);
+        var updated = await repository.UpdateAsync(id, "ZVAT12", Vat10 with { Rate = 12.5m, UseYn = false }, inserted.UpdatedAt, "lee", db.Company.CompanyId, uow.Transaction, None);
         await repository.SaveNamesAsync(id, new Dictionary<string, string?> { ["en"] = "VAT 12.5%", ["ko"] = null }, "lee", uow.Transaction, None);
         var names = await db.Get<ITranslationRepository>().FindAsync(TranslationTarget.TaxCodeName, [id], uow.Transaction, None);
-        var after = (await repository.FindAllAsync(forUpdate: false, uow.Transaction, None)).Single(t => t.Id == id);
-        await repository.DeleteAsync([id], uow.Transaction, None);
+        var after = (await repository.FindAllAsync(forUpdate: false, db.Company.CompanyId, uow.Transaction, None)).Single(t => t.Id == id);
+        await repository.DeleteAsync([id], db.Company.CompanyId, uow.Transaction, None);
         var translationsLeft = await uow.Transaction.Connection!.ExecuteScalarAsync<int>(
             "SELECT count(*) FROM bc_tax_code_translation WHERE tax_code_id = @Id", new { Id = id }, uow.Transaction);
 
@@ -42,7 +42,7 @@ public class TaxCodeRepositoryTests(AuthSchemaFixture db)
         after.Should().BeEquivalentTo(new { TaxCode = "ZVAT12", Rate = 12.5m, UseYn = false });
         names.Select(n => (n.LangCode, n.Name)).Should().Equal(("en", "VAT 12.5%"));
         translationsLeft.Should().Be(0);
-        (await repository.FindAllAsync(forUpdate: false, uow.Transaction, None)).Should().NotContain(t => t.Id == id);
+        (await repository.FindAllAsync(forUpdate: false, db.Company.CompanyId, uow.Transaction, None)).Should().NotContain(t => t.Id == id);
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-028-IT-02"), Trait("Rule", "BC-BR-503")]
@@ -57,12 +57,12 @@ public class TaxCodeRepositoryTests(AuthSchemaFixture db)
         var repository = db.Get<ITaxCodeRepository>();
 
         var id = await repository.InsertAsync(
-            "ZNYC", new TaxCodeFields(TaxKind.SalesTax, 0, areaId, false, true, Vat10.Names), "kim", uow.Transaction, None);
-        var all = await repository.FindAllAsync(forUpdate: false, uow.Transaction, None);
+            "ZNYC", new TaxCodeFields(TaxKind.SalesTax, 0, areaId, false, true, Vat10.Names), "kim", db.Company.CompanyId, uow.Transaction, None);
+        var all = await repository.FindAllAsync(forUpdate: false, db.Company.CompanyId, uow.Transaction, None);
 
         all.Select(t => t.TaxCode).Should().BeInAscendingOrder(StringComparer.Ordinal).And.Contain("NONE");
         all.Single(t => t.Id == id).Should().BeEquivalentTo(new { TaxAreaId = areaId, TaxAreaCode = "ZNY" });
-        (await repository.FindTaxAreasAsync([areaId, -1], uow.Transaction, None)).Should().BeEquivalentTo([areaId]);
+        (await repository.FindTaxAreasAsync([areaId, -1], db.Company.CompanyId, uow.Transaction, None)).Should().BeEquivalentTo([areaId]);
     }
 
     [DatabaseFact, Trait("Id", "BC-UT-506"), Trait("Rule", "BC-BR-506")]
@@ -70,10 +70,10 @@ public class TaxCodeRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<ITaxCodeRepository>();
-        var onLine = await repository.InsertAsync("ZLINE", Vat10, "t", uow.Transaction, None);
-        var onCustomer = await repository.InsertAsync("ZCUST", Vat10, "t", uow.Transaction, None);
-        var onVendor = await repository.InsertAsync("ZVEND", Vat10, "t", uow.Transaction, None);
-        var unused = await repository.InsertAsync("ZFREE", Vat10, "t", uow.Transaction, None);
+        var onLine = await repository.InsertAsync("ZLINE", Vat10, "t", db.Company.CompanyId, uow.Transaction, None);
+        var onCustomer = await repository.InsertAsync("ZCUST", Vat10, "t", db.Company.CompanyId, uow.Transaction, None);
+        var onVendor = await repository.InsertAsync("ZVEND", Vat10, "t", db.Company.CompanyId, uow.Transaction, None);
+        var unused = await repository.InsertAsync("ZFREE", Vat10, "t", db.Company.CompanyId, uow.Transaction, None);
         await uow.Transaction.Connection!.ExecuteAsync(
             """
             WITH po AS (

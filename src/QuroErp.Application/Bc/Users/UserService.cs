@@ -25,7 +25,8 @@ public sealed class UserService(
     IAuthSettingRepository settings,
     IPasswordHashService passwords,
     IUnitOfWorkFactory unitOfWork,
-    TimeProvider clock)
+    TimeProvider clock,
+    ICompanyContext companyContext)
 {
     /// <summary>The user does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -36,7 +37,7 @@ public sealed class UserService(
         var page = Math.Max(query.Page, 1);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var (rows, total) = await users.SearchAsync(
-            new UserSearch(query.UserId, query.UserName, query.RoleId, query.ValidFlag, (page - 1) * size, size), uow.Transaction, cancellationToken);
+            new UserSearch(query.UserId, query.UserName, query.RoleId, query.ValidFlag, (page - 1) * size, size), companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new UserListDto(rows.Select(ToDto).ToList(), total);
     }
@@ -45,7 +46,7 @@ public sealed class UserService(
     public async Task<UserDto> GetAsync(long id, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await users.FindAsync(id, forUpdate: false, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await users.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         await uow.CommitAsync(cancellationToken);
         return ToDto(row);
     }
@@ -54,7 +55,7 @@ public sealed class UserService(
     public async Task<UserDto?> GetAdjacentAsync(long id, bool forward, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await users.FindAdjacentAsync(id, forward, uow.Transaction, cancellationToken);
+        var row = await users.FindAdjacentAsync(id, forward, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return row is null ? null : ToDto(row);
     }
@@ -75,7 +76,7 @@ public sealed class UserService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
         await EnsureReferencesAsync(fields, current: null, tx, cancellationToken);
-        if (await users.UserIdExistsAsync(userId, tx, cancellationToken))
+        if (await users.UserIdExistsAsync(userId, companyContext.CompanyId, tx, cancellationToken))
         {
             throw new DomainException(UserAccount.DuplicateUserIdCode, userId);
         }
@@ -86,8 +87,8 @@ public sealed class UserService(
             throw new AuthException(violation.Code, violation.Args);
         }
 
-        var id = await users.InsertAsync(userId, passwords.Hash(request.Password), fields, createdBy, tx, cancellationToken);
-        var saved = await users.FindAsync(id, forUpdate: false, tx, cancellationToken);
+        var id = await users.InsertAsync(userId, passwords.Hash(request.Password), fields, createdBy, companyContext.CompanyId, tx, cancellationToken);
+        var saved = await users.FindAsync(id, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(saved!);
     }
@@ -108,7 +109,7 @@ public sealed class UserService(
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var row = await users.FindAsync(id, forUpdate: true, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await users.FindAsync(id, forUpdate: true, companyContext.CompanyId, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (row.UpdatedAt != request.UpdatedAt)
         {
             throw new ConcurrencyException();
@@ -117,15 +118,15 @@ public sealed class UserService(
         await EnsureReferencesAsync(fields, row, tx, cancellationToken);
 
         var stopsUse = UserAccount.StopsUse(row.ValidFlag, fields);
-        if (!await users.UpdateAsync(id, fields, stopsUse, request.UpdatedAt, updatedBy, tx, cancellationToken))
+        if (!await users.UpdateAsync(id, fields, stopsUse, request.UpdatedAt, updatedBy, companyContext.CompanyId, tx, cancellationToken))
         {
             throw new ConcurrencyException();
         }
         if (stopsUse)
         {
-            await autoLoginTokens.RevokeAllAsync(id, now, tx, cancellationToken);
+            await autoLoginTokens.RevokeAllAsync(id, now, companyContext.CompanyId, tx, cancellationToken);
         }
-        var saved = await users.FindAsync(id, forUpdate: false, tx, cancellationToken);
+        var saved = await users.FindAsync(id, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(saved!);
     }
@@ -140,14 +141,14 @@ public sealed class UserService(
         var now = clock.GetUtcNow();
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var row = await users.FindAsync(id, forUpdate: true, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await users.FindAsync(id, forUpdate: true, companyContext.CompanyId, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (row.LockedUntil is not { } lockedUntil || lockedUntil <= now)
         {
             return;
         }
-        await users.UnlockAsync(id, tx, cancellationToken);
+        await users.UnlockAsync(id, companyContext.CompanyId, tx, cancellationToken);
         await loginLogs.InsertAsync(
-            new UserLoginLog(now, row.Id, row.UserId, client.IpAddr, true, LoginEvents.Unlock, null, client.UserAgent), tx, cancellationToken);
+            new UserLoginLog(now, row.Id, row.UserId, client.IpAddr, true, LoginEvents.Unlock, null, client.UserAgent), companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 
@@ -168,12 +169,12 @@ public sealed class UserService(
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var row = await users.FindAsync(id, forUpdate: true, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        var currentHash = await users.FindPasswordHashAsync(id, tx, cancellationToken) ?? "";
+        var row = await users.FindAsync(id, forUpdate: true, companyContext.CompanyId, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var currentHash = await users.FindPasswordHashAsync(id, companyContext.CompanyId, tx, cancellationToken) ?? "";
         var setting = await settings.GetAsync(tx, cancellationToken) ?? new AuthSetting();
         // BC-BR-055: the history count includes the current password
         var recent = setting.PasswordHistoryCount > 1
-            ? await passwordHistory.FindRecentAsync(id, setting.PasswordHistoryCount - 1, tx, cancellationToken)
+            ? await passwordHistory.FindRecentAsync(id, setting.PasswordHistoryCount - 1, companyContext.CompanyId, tx, cancellationToken)
             : [];
         var violation = PasswordPolicy.FirstViolation(newPassword, row.UserId, setting, () =>
             setting.PasswordHistoryCount > 0
@@ -183,9 +184,9 @@ public sealed class UserService(
             throw new AuthException(violation.Code, violation.Args);
         }
 
-        await passwordHistory.InsertAsync(id, currentHash, updatedBy, tx, cancellationToken);
-        await users.ResetPasswordAsync(id, passwords.Hash(newPassword), now, updatedBy, tx, cancellationToken);
-        await autoLoginTokens.RevokeAllAsync(id, now, tx, cancellationToken);
+        await passwordHistory.InsertAsync(id, currentHash, updatedBy, companyContext.CompanyId, tx, cancellationToken);
+        await users.ResetPasswordAsync(id, passwords.Hash(newPassword), now, updatedBy, companyContext.CompanyId, tx, cancellationToken);
+        await autoLoginTokens.RevokeAllAsync(id, now, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 
@@ -198,9 +199,9 @@ public sealed class UserService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        _ = await users.FindAsync(id, forUpdate: true, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        await autoLoginTokens.RevokeAllAsync(id, clock.GetUtcNow(), tx, cancellationToken);
-        await users.RaiseTokenVersionAsync(id, tx, cancellationToken);
+        _ = await users.FindAsync(id, forUpdate: true, companyContext.CompanyId, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        await autoLoginTokens.RevokeAllAsync(id, clock.GetUtcNow(), companyContext.CompanyId, tx, cancellationToken);
+        await users.RaiseTokenVersionAsync(id, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 
@@ -209,7 +210,7 @@ public sealed class UserService(
     private async Task EnsureReferencesAsync(
         UserAccountFields fields, UserRow? current, System.Data.IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        if (fields.RoleId is { } roleId && roleId != current?.RoleId && !await users.IsRoleInUseAsync(roleId, transaction, cancellationToken))
+        if (fields.RoleId is { } roleId && roleId != current?.RoleId && !await users.IsRoleInUseAsync(roleId, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new DomainException(UserAccount.InvalidFieldCode, UserAccount.RoleIdField);
         }

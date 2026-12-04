@@ -257,7 +257,7 @@ public class CompanySaveApiTests
     {
         await using var factory = new ApiFactory();
         factory.AuthSetting = new AuthSetting { AutoLoginEnabled = true };
-        factory.AutoLoginTokens.Tokens["t1"] = new(1, 7, DateTimeOffset.UtcNow.AddDays(1), null, DateTimeOffset.UtcNow);
+        factory.AutoLoginTokens.Tokens["t1"] = new(1, 7, ApiFactory.CompanyId, DateTimeOffset.UtcNow.AddDays(1), null, DateTimeOffset.UtcNow);
         var client = await factory.AdminAsync();
 
         using var response = await client.PutAsJsonAsync(

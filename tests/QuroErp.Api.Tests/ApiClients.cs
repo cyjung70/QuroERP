@@ -16,7 +16,7 @@ public static class ApiClients
         var client = factory.CreateClient();
         if (_adminToken is null)
         {
-            using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.UserId, ApiFactory.Password));
+            using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, ApiFactory.Password));
             response.EnsureSuccessStatusCode();
             _adminToken = (await response.Content.ReadFromJsonAsync<LoginResponse>())!.AccessToken;
         }

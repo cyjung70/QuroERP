@@ -1,5 +1,6 @@
 using System.Data;
 using FluentAssertions;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Bc.Menus;
 using QuroErp.Application.Bc.Roles;
 using QuroErp.Application.Common;
@@ -28,7 +29,7 @@ public class MenuServiceTests
     public MenuServiceTests()
     {
         _permissions = new MenuPermissionService(_grants, _uow);
-        _service = new MenuService(_menus, new FakeCodeValidator(), _permissions, _uow);
+        _service = new MenuService(_menus, new FakeCodeValidator(), _permissions, _uow, new FixedCompanyContext());
         _menus.Add(1, "BASE", "M", null);
         _menus.Add(2, "ITEM", "P", 1);
         _menus.Add(3, "USER", "P", 1);
@@ -151,13 +152,13 @@ public class MenuServiceTests
     public async Task Save_ClearsCachedPermissions_SoAMenuSetNotInUseIsDeniedNextRequest()
     {
         _grants.Grants.Add(new RoleMenuGrant("/bc/item", true));
-        (await _permissions.GetAccessAsync("user", "/bc/item", None)).Should().Be(MenuAccess.Full);
+        (await _permissions.GetAccessAsync(1, "user", "/bc/item", None)).Should().Be(MenuAccess.Full);
 
         await _service.SaveAsync(new SaveMenusRequest(null, [new MenuUpdate(2, "Item", "P", "/bc/item", "bc", "BASE", "N", Read)], null), "kim", None);
         // Storage leaves menus not in use out of the permissions (BC-BR-206)
         _grants.Grants.Clear();
 
-        (await _permissions.GetAccessAsync("user", "/bc/item", None)).Should().Be(MenuAccess.None);
+        (await _permissions.GetAccessAsync(1, "user", "/bc/item", None)).Should().Be(MenuAccess.None);
     }
 
     [Theory, Trait("Id", "BC-UC-006-T03")]
@@ -194,7 +195,7 @@ public class MenuServiceTests
         public void Add(long id, string code, string type, long? parentId) =>
             _rows[id] = (code, new MenuFields(code, type, type == "M" ? null : "/" + code, "bc", null, "Y"), parentId, Read);
 
-        public Task<IReadOnlyList<MenuDto>> SearchAsync(string? menuCode, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<MenuDto>> SearchAsync(string? menuCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             LastSearch = menuCode;
             return Task.FromResult<IReadOnlyList<MenuDto>>(_rows.Where(r => menuCode is null || r.Value.Code.StartsWith(menuCode, StringComparison.Ordinal))
@@ -204,15 +205,15 @@ public class MenuServiceTests
                 .ToList());
         }
 
-        public Task<IReadOnlyList<MenuRecord>> LockAllAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<MenuRecord>> LockAllAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<MenuRecord>>(
                 _rows.Select(r => new MenuRecord(r.Key, r.Value.Code, r.Value.Fields.Type, r.Value.ParentId, r.Value.UpdatedAt)).ToList());
 
         public Task<IReadOnlySet<long>> FindAssignedAsync(
-            IReadOnlyCollection<long> menuIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<long> menuIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlySet<long>>(menuIds.Where(Assigned.Contains).ToHashSet());
 
-        public Task<long> InsertAsync(string menuCode, MenuFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<long> InsertAsync(string menuCode, MenuFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             var id = _nextId++;
@@ -222,7 +223,7 @@ public class MenuServiceTests
 
         public Task<bool> UpdateAsync(
             long id, MenuFields fields, long? parentMenuId, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken)
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             if (!_rows.TryGetValue(id, out var row) || row.UpdatedAt != expectedUpdatedAt)
@@ -233,14 +234,14 @@ public class MenuServiceTests
             return Task.FromResult(true);
         }
 
-        public Task SetParentAsync(long id, long? parentMenuId, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task SetParentAsync(long id, long? parentMenuId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             _rows[id] = _rows[id] with { ParentId = parentMenuId };
             return Task.CompletedTask;
         }
 
-        public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes += ids.Count;
             foreach (var id in ids)
@@ -256,49 +257,49 @@ public class MenuServiceTests
     {
         public List<RoleMenuGrant> Grants { get; } = [];
 
-        public Task<IReadOnlyList<RoleMenuGrant>> FindPermissionsAsync(string roleCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<RoleMenuGrant>> FindPermissionsAsync(string roleCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<RoleMenuGrant>>(Grants.ToList());
 
-        public Task<IReadOnlyList<RoleDto>> FindInUseAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<RoleDto>> FindInUseAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<RoleDto?> FindInUseByIdAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<RoleDto?> FindInUseByIdAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<long?> FindIdByCodeAsync(string roleCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<long?> FindIdByCodeAsync(string roleCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<IReadOnlyList<RoleMenuDto>> FindMenusAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<RoleMenuDto>> FindMenusAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<IReadOnlyList<MenuOptionDto>> FindUnassignedMenusAsync(
-            long roleId, string? menuCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            long roleId, string? menuCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<IReadOnlySet<long>> FindExistingMenuIdsAsync(
-            IReadOnlyCollection<long> menuIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<long> menuIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<long?> LockRoleMenuScreenAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<long?> LockRoleMenuScreenAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<IReadOnlySet<long>> FindFullAccessRoleIdsAsync(long menuId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlySet<long>> FindFullAccessRoleIdsAsync(long menuId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task InsertMenuAsync(
-            long roleId, long menuId, bool fullAccess, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            long roleId, long menuId, bool fullAccess, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<bool> UpdateMenuAsync(
             long roleId, long menuId, bool fullAccess, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken) =>
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<bool> DeleteMenuAsync(
-            long roleId, long menuId, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            long roleId, long menuId, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task DeleteAllMenusAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task DeleteAllMenusAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 }

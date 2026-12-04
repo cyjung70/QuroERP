@@ -2,6 +2,7 @@
 -- G3SD06 already held another program before 0728 ran kept that row, because 0728 does nothing on a code already there, so it
 -- has no /sd/pda-issue menu. When no menu opens /sd/pda-issue, G3SD06 is set to the PDA Issue screen under the sales group.
 -- Role assignments of the row stay; the admin role gets Full Access as in 0728 (BC-BR-214).
+-- Exception (approved, TASK-CORE-093): ON CONFLICT (company_id, menu_code), the key that stays after schema script 0427 drops the one-column key (menu_code).
 
 UPDATE sys_menu m
 SET name = 'PDA Issue', type = 'P', program_id = '/sd/pda-issue', module = 'sd', parent_menu_id = g.id, valid_flag = 'Y',
@@ -17,7 +18,7 @@ SELECT 'G3SD06', 'PDA Issue', 'P', '/sd/pda-issue', 'sd', g.id, 'Y', 'system', '
 FROM sys_menu g
 WHERE g.menu_code = 'G3SD'
   AND NOT EXISTS (SELECT 1 FROM sys_menu x WHERE x.program_id = '/sd/pda-issue')
-ON CONFLICT (menu_code) DO NOTHING;
+ON CONFLICT (company_id, menu_code) DO NOTHING;
 
 INSERT INTO sys_role_menu (role_id, menu_id, full_access, created_by, updated_by)
 SELECT r.id, m.id, 'Y', 'system', 'system'

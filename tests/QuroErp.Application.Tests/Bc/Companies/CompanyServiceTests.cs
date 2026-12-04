@@ -26,7 +26,7 @@ public class CompanyServiceTests
     private readonly FakeBusinessClock _clock = new();
     private readonly CompanyService _service;
 
-    public CompanyServiceTests() => _service = new CompanyService(_companies, _localization, _uow, _clock);
+    public CompanyServiceTests() => _service = new CompanyService(_companies, _localization, _uow, _clock, new FixedCompanyContext());
 
     [Fact, Trait("Id", "BC-UT-301")]
     public async Task Get_WithoutACompany_IsNotFoundBcE006()
@@ -188,10 +188,10 @@ public class CompanyServiceTests
 
         public int TradingChecks { get; private set; }
 
-        public Task<CompanyDto?> FindAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(Company);
+        public Task<CompanyDto?> FindAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(Company);
 
         public Task<bool> UpdateAsync(
-            CompanyFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            CompanyFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             if (Company is null || Company.UpdatedAt != expectedUpdatedAt)
@@ -205,22 +205,22 @@ public class CompanyServiceTests
             return Task.FromResult(true);
         }
 
-        public Task<bool> HasTransactionsAsync(IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<bool> HasTransactionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             TradingChecks++;
             return Task.FromResult(HasTransactions);
         }
 
-        public Task<bool> HasUnbilledShipmentsAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> HasUnbilledShipmentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(HasUnbilledShipments);
 
-        public Task<CompanyLogoRow?> FindLogoAsync(IDbTransaction transaction, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CompanyLogoRow?> FindLogoAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<bool> UpdateLogoAsync(
-            byte[] image, string contentType, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            byte[] image, string contentType, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<bool> DeleteLogoAsync(string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> DeleteLogoAsync(string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 }

@@ -42,7 +42,9 @@ public sealed class AuthController(LoginService service, ICompanyContext company
     {
         // Only a user token (JWT) counts as a session here, never an API key
         var session = await HttpContext.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme);
-        await service.LogoutAsync(session.Succeeded ? session.Principal.GetAppUserId() : null, request, Client(), cancellationToken);
+        await service.LogoutAsync(
+            session.Succeeded ? session.Principal.GetAppUserId() : null, session.Succeeded ? session.Principal.GetCompanyId() : null, request,
+            Client(), cancellationToken);
         return NoContent();
     }
 
@@ -54,7 +56,7 @@ public sealed class AuthController(LoginService service, ICompanyContext company
     /// <summary>User, permissions, menus and default warehouse. Allowed before a forced password change.</summary>
     [HttpGet("me"), Authorize(Policy = AuthenticationSetup.SessionPolicy)]
     public async Task<ActionResult<MeResponse>> Me(CancellationToken cancellationToken) =>
-        await service.MeAsync(User.GetAppUserId(), cancellationToken);
+        await service.MeAsync(User.GetAppUserId(), companyContext.CompanyId, cancellationToken);
 
     /// <summary>토큰 재발급. Web이 가진 사용자 토큰(JWT)으로만 부른다 (API 키 불가).</summary>
     [HttpPost("refresh"), Authorize(Policy = AuthenticationSetup.SessionPolicy)]
@@ -68,7 +70,7 @@ public sealed class AuthController(LoginService service, ICompanyContext company
     /// </summary>
     [HttpPost("change-password"), Authorize(Policy = AuthenticationSetup.SessionPolicy)]
     public async Task<ActionResult<LoginResponse>> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken) =>
-        await service.ChangePasswordAsync(User.GetAppUserId(), request, cancellationToken);
+        await service.ChangePasswordAsync(User.GetAppUserId(), companyContext.CompanyId, request, cancellationToken);
 
     private AuthClient Client() =>
         AuthClient.Create(HttpContext.Connection.RemoteIpAddress?.ToString(), Request.Headers.UserAgent.ToString());

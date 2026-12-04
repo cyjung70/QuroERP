@@ -12,7 +12,11 @@ public sealed record CompanyDto(
     string Name, string? Billto, string? Shipto, string? Contact, string? TelNo, string? FaxNo, string? Represent, string? Email,
     string CountryCode, string BaseCurrencyCode, string DefaultLangCode,
     string TimeZone, string BillingMode, bool HasLogo, DateTimeOffset CreatedAt, string CreatedBy, DateTimeOffset UpdatedAt, string UpdatedBy)
-    : AuditInfo(CreatedAt, CreatedBy, UpdatedAt, UpdatedBy);
+    : AuditInfo(CreatedAt, CreatedBy, UpdatedAt, UpdatedBy)
+{
+    /// <summary>The signed-in company's code (BC-BR-301), read only: a save does not change it (TASK-CORE-094).</summary>
+    public string CompanyCode { get; init; } = "";
+}
 
 /// <summary>
 /// PUT body. Unknown properties are rejected with 400, so the close month (BC-BR-307), logo and other settings

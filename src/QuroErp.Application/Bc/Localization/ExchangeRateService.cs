@@ -5,13 +5,15 @@ using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Contracts.Common;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Localization;
 
 /// <summary>Exchange rate management (BC-UC-024, SD-BR-905, SD-BR-906, SD-BR-907, SD-BR-908, BC-BR-412).</summary>
 public sealed class ExchangeRateService(
     IExchangeRateRepository rates, ICurrencyRepository currencies, ILocalizationRepository localization, IBusinessClock clock,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>Rates from..to of one currency or all (SD-BR-908); the period defaults to the year up to today in the company time zone.</summary>
     public async Task<IReadOnlyList<ExchangeRateDto>> SearchAsync(
@@ -38,11 +40,11 @@ public sealed class ExchangeRateService(
         IReadOnlyList<ExchangeRateKey> deleted = request.Deleted ?? [];
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        await rates.LockAsync(uow.Transaction, cancellationToken);
+        await rates.LockAsync(companyContext.CompanyId, uow.Transaction, cancellationToken);
 
         // Rows the save names must still be as they were read; otherwise someone else saved first
         var named = updated.Select(u => (Id: u.Id ?? 0, u.UpdatedAt)).Concat(deleted.Select(d => (d.Id, UpdatedAt: (DateTimeOffset?)d.UpdatedAt))).ToList();
-        var stored = (await rates.FindByIdsAsync([.. named.Select(n => n.Id).Distinct()], uow.Transaction, cancellationToken)).ToDictionary(r => r.Id);
+        var stored = (await rates.FindByIdsAsync([.. named.Select(n => n.Id).Distinct()], companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(r => r.Id);
         if (named.Any(n => !stored.TryGetValue(n.Id, out var row) || row.UpdatedAt != n.UpdatedAt))
         {
             throw new ConcurrencyException();
@@ -50,7 +52,7 @@ public sealed class ExchangeRateService(
 
         var inUse = (await currencies.FindAllAsync(forUpdate: false, uow.Transaction, cancellationToken))
             .Where(c => c.UseYn).Select(c => c.CurrencyCode).ToHashSet(StringComparer.Ordinal);
-        var baseCurrency = (await localization.FindCompanyAsync(uow.Transaction, cancellationToken))?.BaseCurrencyCode;
+        var baseCurrency = (await localization.FindCompanyAsync(companyContext.CompanyId, uow.Transaction, cancellationToken))?.BaseCurrencyCode;
         var newRows = added.Select(r => ExchangeRateRules.Normalize(r.RateDt, r.CurrencyCode, r.Rate, inUse, baseCurrency)).ToList();
         var changedRows = updated
             .Select(r => (Id: r.Id!.Value, Fields: ExchangeRateRules.Normalize(r.RateDt, r.CurrencyCode, r.Rate, inUse, baseCurrency)))
@@ -59,22 +61,22 @@ public sealed class ExchangeRateService(
         // SD-BR-906 over the rates the save leaves: the saved rows, plus stored rows on the same keys that the save does not touch
         var saved = newRows.Concat(changedRows.Select(r => r.Fields)).Select(f => (f.RateDt, f.CurrencyCode)).ToList();
         var touched = named.Select(n => n.Id).ToHashSet();
-        var others = (await rates.FindByKeysAsync([.. saved.Distinct()], uow.Transaction, cancellationToken))
+        var others = (await rates.FindByKeysAsync([.. saved.Distinct()], companyContext.CompanyId, uow.Transaction, cancellationToken))
             .Where(r => !touched.Contains(r.Id))
             .Select(r => (r.RateDt, r.CurrencyCode));
         ExchangeRateRules.EnsureUnique(others.Concat(saved));
 
-        await rates.DeleteAsync([.. deleted.Select(d => d.Id)], uow.Transaction, cancellationToken);
+        await rates.DeleteAsync([.. deleted.Select(d => d.Id)], companyContext.CompanyId, uow.Transaction, cancellationToken);
         foreach (var (id, fields) in changedRows)
         {
-            if (!await rates.UpdateAsync(id, fields, stored[id].UpdatedAt, updatedBy, uow.Transaction, cancellationToken))
+            if (!await rates.UpdateAsync(id, fields, stored[id].UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
         }
         foreach (var fields in newRows)
         {
-            await rates.InsertAsync(fields, updatedBy, uow.Transaction, cancellationToken);
+            await rates.InsertAsync(fields, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
 
         var after = await ReadAsync(from, to, currencyCode, uow.Transaction, cancellationToken);
@@ -89,10 +91,10 @@ public sealed class ExchangeRateService(
     public async Task<decimal?> DefaultRateAsync(string currencyCode, DateOnly date, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var code = currencyCode.Trim().ToUpperInvariant();
-        var baseCurrency = (await localization.FindCompanyAsync(transaction, cancellationToken))?.BaseCurrencyCode;
+        var baseCurrency = (await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken))?.BaseCurrencyCode;
         var stored = string.Equals(code, baseCurrency, StringComparison.Ordinal)
             ? null
-            : await rates.FindLatestAsync(code, date, transaction, cancellationToken);
+            : await rates.FindLatestAsync(code, date, companyContext.CompanyId, transaction, cancellationToken);
         return ExchangeRateRules.DefaultRate(code, baseCurrency, stored);
     }
 
@@ -101,7 +103,7 @@ public sealed class ExchangeRateService(
     {
         var (start, end) = ExchangeRateRules.Period(from, to, clock.Today());
         var code = string.IsNullOrWhiteSpace(currencyCode) ? null : currencyCode.Trim().ToUpperInvariant();
-        return (await rates.FindAsync(start, end, code, transaction, cancellationToken))
+        return (await rates.FindAsync(start, end, code, companyContext.CompanyId, transaction, cancellationToken))
             .Select(r => new ExchangeRateDto(r.Id, r.RateDt, r.CurrencyCode, r.Rate, r.UpdatedAt))
             .ToList();
     }

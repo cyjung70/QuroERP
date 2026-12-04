@@ -37,4 +37,15 @@ public sealed class AccessTokenProvider(
         store.Replace(sessionId, refreshed);
         return refreshed.AccessToken;
     }
+
+    /// <summary>
+    /// bc_company.id of the signed-in company, from the session's token; null when not signed in. Does not count as activity.
+    /// For caches the screens of a circuit share (TASK-CORE-091).
+    /// </summary>
+    public async Task<long?> GetCompanyIdAsync()
+    {
+        var state = await authenticationState.GetAuthenticationStateAsync();
+        var sessionId = state.User.FindFirst(WebAuthClaims.SessionId)?.Value;
+        return sessionId is not null && store.Get(sessionId) is { } login ? AccessTokenClaims.CompanyId(login.AccessToken) : null;
+    }
 }

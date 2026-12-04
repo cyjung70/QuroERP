@@ -25,7 +25,7 @@ public class TaxAreaServiceTests
 
     public TaxAreaServiceTests()
     {
-        _service = new TaxAreaService(_areas, new FakeCodeValidator(), _clock, _uow);
+        _service = new TaxAreaService(_areas, new FakeCodeValidator(), _clock, _uow, new FixedCompanyContext());
         _areas.Rows[10] = new(10, "NYC", "New York City", "NY", Read);
         _areas.Rows[11] = new(11, "LA", "Los Angeles", "CA", Read);
         _areas.UsedByTaxCodes.Add(11);
@@ -129,32 +129,32 @@ public class TaxAreaServiceTests
 
         public int Locks { get; private set; }
 
-        public Task LockAsync(IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task LockAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Locks++;
             return Task.CompletedTask;
         }
 
         public Task<IReadOnlyList<TaxAreaSummaryRecord>> SearchAsync(
-            string? keyword, string? stateCode, DateOnly today, int limit, IDbTransaction transaction, CancellationToken cancellationToken)
+            string? keyword, string? stateCode, DateOnly today, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Searches.Add((keyword, stateCode, today, limit));
             return Task.FromResult<IReadOnlyList<TaxAreaSummaryRecord>>([]);
         }
 
-        public Task<TaxAreaRecord?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<TaxAreaRecord?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Rows.GetValueOrDefault(id));
 
-        public Task<IReadOnlyList<TaxAreaRate>> FindRatesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<TaxAreaRate>> FindRatesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Rates.GetValueOrDefault(id) ?? []);
 
-        public Task<long?> FindIdByCodeAsync(string taxAreaCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<long?> FindIdByCodeAsync(string taxAreaCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Rows.Values.Where(r => r.TaxAreaCode == taxAreaCode).Select(r => (long?)r.Id).FirstOrDefault());
 
-        public Task<bool> IsUsedByTaxCodesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> IsUsedByTaxCodesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(UsedByTaxCodes.Contains(id));
 
-        public Task<long> InsertAsync(TaxAreaFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<long> InsertAsync(TaxAreaFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var id = Rows.Keys.Max() + 1;
             Rows[id] = new(id, fields.TaxAreaCode, fields.TaxAreaName, fields.StateCode, Read);
@@ -162,20 +162,20 @@ public class TaxAreaServiceTests
         }
 
         public Task<bool> UpdateAsync(
-            long id, TaxAreaFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction,
+            long id, TaxAreaFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction,
             CancellationToken cancellationToken)
         {
             Rows[id] = new(id, fields.TaxAreaCode, fields.TaxAreaName, fields.StateCode, expectedUpdatedAt.AddSeconds(1));
             return Task.FromResult(true);
         }
 
-        public Task SaveRatesAsync(long id, TaxAreaFields fields, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task SaveRatesAsync(long id, TaxAreaFields fields, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Rates[id] = fields.Rates;
             return Task.CompletedTask;
         }
 
-        public Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Rows.Remove(id));
     }
 }

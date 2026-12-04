@@ -15,5 +15,5 @@ public static class AutoLoginToken
     public static string Hash(string token) => ApiKeyHash.Compute(token);
 }
 
-/// <summary>A stored auto-login token (sys_auto_login_token).</summary>
-public sealed record AutoLoginTokenRow(long Id, long AppUserId, DateTimeOffset ExpiresAt, DateTimeOffset? RevokedAt, DateTimeOffset CreatedAt);
+/// <summary>A stored auto-login token (sys_auto_login_token). Its company is the user's company (login.md "자동 로그인").</summary>
+public sealed record AutoLoginTokenRow(long Id, long AppUserId, long CompanyId, DateTimeOffset ExpiresAt, DateTimeOffset? RevokedAt, DateTimeOffset CreatedAt);

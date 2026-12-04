@@ -9,6 +9,7 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Domain.Bc.Localization;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Sd.Shipments;
 
@@ -35,7 +36,8 @@ public sealed class ShipmentPrintService(
     ICompanyRepository companies,
     ILocalizationRepository localization,
     IShipmentDocument document,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     public const string PdfType = "application/pdf";
 
@@ -46,11 +48,11 @@ public sealed class ShipmentPrintService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
         var lines = await repository.FindPrintLinesAsync(id, tx, cancellationToken);
-        var company = await companies.FindAsync(forUpdate: false, tx, cancellationToken);
-        var logo = await companies.FindLogoAsync(tx, cancellationToken);
+        var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
+        var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
         var customer = await customers.FindAsync(shipment.CustomerId, forUpdate: false, tx, cancellationToken);
-        var place = await localization.FindCompanyAsync(tx, cancellationToken);
-        var settings = await localization.FindDecimalSettingsAsync(tx, cancellationToken);
+        var place = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
+        var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
         // SD-BR-517: a Kit or Set line prints its components when its item shows them

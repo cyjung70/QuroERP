@@ -14,21 +14,21 @@ public sealed record PurchasePriceWrite(long? Id, long ItemId, decimal PurchaseP
 public interface IPurchasePriceRepository
 {
     /// <summary>Serializes saves of one price group until the transaction ends, so two saves cannot add the same item.</summary>
-    Task LockGroupAsync(string vendorPrice, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task LockGroupAsync(string vendorPrice, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Rows of the price group in item code order.</summary>
-    Task<IReadOnlyList<PurchasePriceRow>> FindByGroupAsync(string vendorPrice, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PurchasePriceRow>> FindByGroupAsync(string vendorPrice, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Items with these codes; codes that do not exist are left out.</summary>
     Task<IReadOnlyList<PurchasePriceItem>> FindItemsAsync(
-        IReadOnlyCollection<string> itemCds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task InsertAsync(string vendorPrice, PurchasePriceWrite row, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task InsertAsync(string vendorPrice, PurchasePriceWrite row, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
     Task<bool> UpdateAsync(
-        PurchasePriceWrite row, DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        PurchasePriceWrite row, DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
-    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

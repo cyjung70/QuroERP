@@ -1,5 +1,6 @@
 using System.Data;
 using FluentAssertions;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Bc.Codes;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common;
@@ -25,7 +26,7 @@ public class CodeMinorServiceTests
 
     public CodeMinorServiceTests()
     {
-        _service = new CodeMinorService(_minors, _minors, _localization, _uow);
+        _service = new CodeMinorService(_minors, _minors, _localization, _uow, new FixedCompanyContext());
         _minors.AddMajor(1, CodeMajors.Unit);
         _minors.AddMajor(2, "TERMS");
         _minors.Add(11, 1, "EA", 10, new() { ["en"] = "Each", ["ko"] = "개" });
@@ -219,19 +220,19 @@ public class CodeMinorServiceTests
             _names[id] = names;
         }
 
-        public Task<long?> FindMajorIdAsync(string majorCode, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<long?> FindMajorIdAsync(string majorCode, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(_majors.TryGetValue(majorCode, out var id) ? id : (long?)null);
 
-        public Task<IReadOnlyList<CodeMinorRecord>> FindByMajorAsync(long majorId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<CodeMinorRecord>> FindByMajorAsync(long majorId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CodeMinorRecord>>(
                 _rows.Values.Where(r => r.MajorId == majorId).Select(r => r.Row).OrderBy(r => r.SortOrder).ThenBy(r => r.MinorCode).ToList());
 
         public Task<IReadOnlySet<string>> FindUsedAsync(
-            string majorCode, IReadOnlyCollection<string> minorCodes, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            string majorCode, IReadOnlyCollection<string> minorCodes, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlySet<string>>(minorCodes.Where(Used.Contains).ToHashSet());
 
         public Task<long> InsertAsync(
-            long majorId, string minorCode, CodeMinorFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            long majorId, string minorCode, CodeMinorFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             var id = _nextId++;
@@ -240,7 +241,7 @@ public class CodeMinorServiceTests
         }
 
         public Task<bool> UpdateAsync(
-            long id, CodeMinorFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction,
+            long id, CodeMinorFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction,
             CancellationToken cancellationToken)
         {
             Writes++;
@@ -275,7 +276,7 @@ public class CodeMinorServiceTests
             return Task.CompletedTask;
         }
 
-        public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (ids.Count > 0)
             {

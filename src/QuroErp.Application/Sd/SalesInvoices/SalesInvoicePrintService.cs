@@ -12,6 +12,7 @@ using QuroErp.Contracts.Sd.SalesInvoices;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Sd.Customers;
 using QuroErp.Domain.Sd.SalesInvoices;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Sd.SalesInvoices;
 
@@ -51,7 +52,8 @@ public sealed class SalesInvoicePrintService(
     IBusinessPlaceRepository businessPlaces,
     ILocalizationRepository localization,
     ISalesInvoiceDocument document,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     public const string PdfType = "application/pdf";
 
@@ -61,10 +63,10 @@ public sealed class SalesInvoicePrintService(
         var invoice = await invoices.GetAsync(id, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var company = await companies.FindAsync(forUpdate: false, tx, cancellationToken);
-        var logo = await companies.FindLogoAsync(tx, cancellationToken);
+        var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
+        var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
         var customer = await customers.FindAsync(invoice.CustomerId, forUpdate: false, tx, cancellationToken);
-        var place = await localization.FindCompanyAsync(tx, cancellationToken);
+        var place = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         var policy = await PolicyAsync(place?.CountryCode, tx, cancellationToken);
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
@@ -96,19 +98,19 @@ public sealed class SalesInvoicePrintService(
         var invoice = await invoices.GetAsync(id, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var place = await localization.FindCompanyAsync(tx, cancellationToken);
+        var place = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         if (place?.CountryCode != CountryProfiles.Kr)
         {
             throw new NotFoundException(SalesInvoiceService.NotFoundCode, id);
         }
         var row = await repository.FindAsync(id, forUpdate: false, tx, cancellationToken) ?? throw new NotFoundException(SalesInvoiceService.NotFoundCode, id);
         var taxLines = await repository.FindTaxLinesAsync(id, tx, cancellationToken);
-        var company = await companies.FindAsync(forUpdate: false, tx, cancellationToken);
-        var logo = await companies.FindLogoAsync(tx, cancellationToken);
+        var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
+        var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
         var customer = await customers.FindAsync(invoice.CustomerId, forUpdate: false, tx, cancellationToken);
-        var supplier = row.BusinessPlaceId is { } placeId ? await businessPlaces.FindAsync(placeId, forUpdate: false, tx, cancellationToken) : null;
+        var supplier = row.BusinessPlaceId is { } placeId ? await businessPlaces.FindAsync(placeId, forUpdate: false, companyContext.CompanyId, tx, cancellationToken) : null;
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
-        var settings = await localization.FindDecimalSettingsAsync(tx, cancellationToken);
+        var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
         var c = customer?.Fields;
@@ -135,7 +137,7 @@ public sealed class SalesInvoicePrintService(
     private async Task<DecimalPolicy> PolicyAsync(string? country, System.Data.IDbTransaction tx, CancellationToken cancellationToken)
     {
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
-        var settings = await localization.FindDecimalSettingsAsync(tx, cancellationToken);
+        var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken);
         var countryDecimals = await localization.FindCountryDecimalsAsync(tx, cancellationToken);
         return new DecimalPolicy(
             country ?? CountryProfiles.Us,

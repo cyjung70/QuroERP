@@ -196,6 +196,7 @@ public class AutoLoginTests(WebFactory factory) : IClassFixture<WebFactory>
         using var signedIn = await browser.PostAsync(loginPage, new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["_handler"] = "login",
+            ["Input.CompanyCode"] = "MAIN",
             ["Input.UserId"] = "kim",
             ["Input.Password"] = "pass",
             ["__RequestVerificationToken"] = antiforgery,
@@ -273,6 +274,7 @@ public class AutoLoginTests(WebFactory factory) : IClassFixture<WebFactory>
         var form = new Dictionary<string, string>
         {
             ["_handler"] = "login",
+            ["Input.CompanyCode"] = "MAIN",
             ["Input.UserId"] = "kim",
             ["Input.Password"] = "pass",
             ["__RequestVerificationToken"] = token,

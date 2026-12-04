@@ -20,17 +20,24 @@ public sealed record CountryDecimalRow(string CountryCode, string Module, int Un
 /// <summary>Localization settings (localization.md). Callers pass their own transaction.</summary>
 public interface ILocalizationRepository
 {
-    /// <returns>The company with the lowest id (BC-BR-301), or null when there is no company yet.</returns>
-    Task<CompanyLocalizationRow?> FindCompanyAsync(IDbTransaction transaction, CancellationToken cancellationToken);
+    /// <returns>The signed-in company (TASK-CORE-094), or null when it does not exist.</returns>
+    Task<CompanyLocalizationRow?> FindCompanyAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>bc_company.time_zone of the company; the first company when companyId is null (TASK-CORE-091).</summary>
+    /// <returns>Null when there is no such company.</returns>
+    Task<string?> FindTimeZoneAsync(long? companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>All languages in sort_order.</summary>
     Task<IReadOnlyList<LanguageRow>> FindLanguagesAsync(IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>The distinct base currencies of every company: none of them may be switched off (BC-BR-312, TASK-CORE-094).</summary>
+    Task<IReadOnlyList<string>> FindBaseCurrencyCodesAsync(IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>All currencies in currency_code order.</summary>
     Task<IReadOnlyList<CurrencyRow>> FindCurrenciesAsync(IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>All module settings in module order.</summary>
-    Task<IReadOnlyList<DecimalSettingRow>> FindDecimalSettingsAsync(IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DecimalSettingRow>> FindDecimalSettingsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>All country unit price decimals in country_code, module order.</summary>
     Task<IReadOnlyList<CountryDecimalRow>> FindCountryDecimalsAsync(IDbTransaction transaction, CancellationToken cancellationToken);

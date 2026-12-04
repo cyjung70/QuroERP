@@ -24,13 +24,13 @@ public class RoleRepositoryTests(AuthSchemaFixture db)
         var (first, retired) = await AddRolesAsync(uow.Transaction, "zz_first", "zz_retired");
         var repository = db.Get<IRoleRepository>();
 
-        var roles = await repository.FindInUseAsync(uow.Transaction, None);
+        var roles = await repository.FindInUseAsync(db.Company.CompanyId, uow.Transaction, None);
 
         roles[0].RoleCode.Should().Be("zz_first");
         roles.Should().Contain(r => r.RoleCode == "admin").And.NotContain(r => r.RoleCode == "zz_retired");
-        (await repository.FindInUseByIdAsync(first, uow.Transaction, None)).Should().Be(new RoleDto(first, "zz_first"));
-        (await repository.FindInUseByIdAsync(retired, uow.Transaction, None)).Should().BeNull();
-        (await repository.FindIdByCodeAsync("zz_retired", uow.Transaction, None)).Should().Be(retired);
+        (await repository.FindInUseByIdAsync(first, db.Company.CompanyId, uow.Transaction, None)).Should().Be(new RoleDto(first, "zz_first"));
+        (await repository.FindInUseByIdAsync(retired, db.Company.CompanyId, uow.Transaction, None)).Should().BeNull();
+        (await repository.FindIdByCodeAsync("zz_retired", db.Company.CompanyId, uow.Transaction, None)).Should().Be(retired);
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-005-IT-01")]
@@ -41,21 +41,21 @@ public class RoleRepositoryTests(AuthSchemaFixture db)
         var (a, b) = (await AddMenuAsync(uow.Transaction, "ZA_1", null), await AddMenuAsync(uow.Transaction, "ZA_2", null));
         var repository = db.Get<IRoleRepository>();
 
-        await repository.InsertMenuAsync(role, a, false, "t", uow.Transaction, None);
-        var loaded = (await repository.FindMenusAsync(role, uow.Transaction, None)).Single();
-        var stale = await repository.UpdateMenuAsync(role, a, true, loaded.UpdatedAt.AddSeconds(-1), "t", uow.Transaction, None);
-        var saved = await repository.UpdateMenuAsync(role, a, true, loaded.UpdatedAt, "t", uow.Transaction, None);
-        var unassigned = await repository.FindUnassignedMenusAsync(role, "ZA_", uow.Transaction, None);
+        await repository.InsertMenuAsync(role, a, false, "t", db.Company.CompanyId, uow.Transaction, None);
+        var loaded = (await repository.FindMenusAsync(role, db.Company.CompanyId, uow.Transaction, None)).Single();
+        var stale = await repository.UpdateMenuAsync(role, a, true, loaded.UpdatedAt.AddSeconds(-1), "t", db.Company.CompanyId, uow.Transaction, None);
+        var saved = await repository.UpdateMenuAsync(role, a, true, loaded.UpdatedAt, "t", db.Company.CompanyId, uow.Transaction, None);
+        var unassigned = await repository.FindUnassignedMenusAsync(role, "ZA_", db.Company.CompanyId, uow.Transaction, None);
 
         loaded.Should().BeEquivalentTo(new { MenuId = a, MenuCode = "ZA_1", FullAccess = false });
         stale.Should().BeFalse();
         saved.Should().BeTrue();
-        (await repository.FindMenusAsync(role, uow.Transaction, None)).Single().FullAccess.Should().BeTrue();
+        (await repository.FindMenusAsync(role, db.Company.CompanyId, uow.Transaction, None)).Single().FullAccess.Should().BeTrue();
         unassigned.Select(m => m.MenuId).Should().Equal(b);
-        (await repository.FindExistingMenuIdsAsync([a, b, -1], uow.Transaction, None)).Should().BeEquivalentTo([a, b]);
-        (await repository.DeleteMenuAsync(role, a, loaded.UpdatedAt.AddSeconds(-1), uow.Transaction, None)).Should().BeFalse();
-        await repository.DeleteAllMenusAsync(role, uow.Transaction, None);
-        (await repository.FindMenusAsync(role, uow.Transaction, None)).Should().BeEmpty();
+        (await repository.FindExistingMenuIdsAsync([a, b, -1], db.Company.CompanyId, uow.Transaction, None)).Should().BeEquivalentTo([a, b]);
+        (await repository.DeleteMenuAsync(role, a, loaded.UpdatedAt.AddSeconds(-1), db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+        await repository.DeleteAllMenusAsync(role, db.Company.CompanyId, uow.Transaction, None);
+        (await repository.FindMenusAsync(role, db.Company.CompanyId, uow.Transaction, None)).Should().BeEmpty();
     }
 
     [DatabaseFact, Trait("Id", "BC-UT-214")]
@@ -69,12 +69,12 @@ public class RoleRepositoryTests(AuthSchemaFixture db)
         var repository = db.Get<IRoleRepository>();
         foreach (var (roleId, menuId) in new[] { (role, on), (role, off), (role, group), (retired, on) })
         {
-            await repository.InsertMenuAsync(roleId, menuId, true, "t", uow.Transaction, None);
+            await repository.InsertMenuAsync(roleId, menuId, true, "t", db.Company.CompanyId, uow.Transaction, None);
         }
 
-        (await repository.FindPermissionsAsync("zz_perm", uow.Transaction, None)).Should().Equal(new RoleMenuGrant("/zz/perm-on", true));
-        (await repository.FindPermissionsAsync("zz_perm_off", uow.Transaction, None)).Should().BeEmpty();
-        (await repository.FindFullAccessRoleIdsAsync(on, uow.Transaction, None)).Should().BeEquivalentTo([role]);
+        (await repository.FindPermissionsAsync("zz_perm", db.Company.CompanyId, uow.Transaction, None)).Should().Equal(new RoleMenuGrant("/zz/perm-on", true));
+        (await repository.FindPermissionsAsync("zz_perm_off", db.Company.CompanyId, uow.Transaction, None)).Should().BeEmpty();
+        (await repository.FindFullAccessRoleIdsAsync(on, db.Company.CompanyId, uow.Transaction, None)).Should().BeEquivalentTo([role]);
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-005-T02")]
@@ -94,7 +94,7 @@ public class RoleRepositoryTests(AuthSchemaFixture db)
         try
         {
             var service = new RoleService(db.Get<IRoleRepository>(), new MenuPermissionService(db.Get<IRoleRepository>(), db.Get<IUnitOfWorkFactory>()),
-                db.Get<IUnitOfWorkFactory>());
+                db.Get<IUnitOfWorkFactory>(), db.Company);
 
             // The first row is written before the second fails as unknown
             var act = () => service.SaveMenusAsync(role, new SaveRoleMenusRequest(
@@ -122,10 +122,10 @@ public class RoleRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IRoleRepository>();
-        var before = await repository.LockRoleMenuScreenAsync(uow.Transaction, None);
+        var before = await repository.LockRoleMenuScreenAsync(db.Company.CompanyId, uow.Transaction, None);
         var screen = await AddMenuAsync(uow.Transaction, "ZROLEMENU", RoleMenuRules.RoleMenuProgramId);
 
-        (await repository.LockRoleMenuScreenAsync(uow.Transaction, None)).Should().Be(before ?? screen);
+        (await repository.LockRoleMenuScreenAsync(db.Company.CompanyId, uow.Transaction, None)).Should().Be(before ?? screen);
     }
 
     // Returns (in use, not in use) role ids

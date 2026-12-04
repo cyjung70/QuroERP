@@ -31,6 +31,8 @@ public class LoginServiceTests
         _users.Users.Add(new AppUser
         {
             CompanyId = 1,
+            CompanyCode = "MAIN",
+            CompanyName = "Quro Test Co.",
             Id = 7,
             UserId = "kim",
             PasswordHash = "hash:secret",
@@ -45,8 +47,9 @@ public class LoginServiceTests
     private LoginService Service =>
         new(_users, _logs, _settings, _autoLoginTokens, _history, _passwords, new FakeAccessTokenIssuer(), _unitOfWork, _clock, new BusinessClock(_clock, () => "UTC"));
 
-    private Task<LoginResponse> LoginAsync(string loginId, string password, bool autoLogin = false, string? language = null) =>
-        Service.LoginAsync(new LoginRequest(loginId, password, autoLogin, language), Client, CancellationToken.None);
+    private Task<LoginResponse> LoginAsync(
+        string loginId, string password, bool autoLogin = false, string? language = null, string companyCode = "MAIN") =>
+        Service.LoginAsync(new LoginRequest(companyCode, loginId, password, autoLogin, language), Client, CancellationToken.None);
 
     private static async Task<AuthException> FailAsync(Func<Task> act) =>
         (await act.Should().ThrowAsync<AuthException>()).Which;
@@ -66,7 +69,8 @@ public class LoginServiceTests
 
         var response = await LoginAsync("kim", "secret");
 
-        response.Should().BeEquivalentTo(new LoginResponse("token-7", Now.AddHours(24), "kim", "Kim", "admin", false, null));
+        response.Should().BeEquivalentTo(
+            new LoginResponse("token-7", Now.AddHours(24), "kim", "Kim", "admin", false, null, CompanyCode: "MAIN", CompanyName: "Quro Test Co."));
         Kim.FailedCount.Should().Be(0);
         Kim.LastLoginAt.Should().Be(Now);
         Kim.LastLoginIp.Should().Be(IpAddr);
@@ -108,6 +112,39 @@ public class LoginServiceTests
         error.Code.Should().Be(AuthCodes.Required);
         error.Args.Should().Equal(field);
         _logs.Logs.Should().BeEmpty();
+    }
+
+    [Theory, Trait("Id", "CORE-092-UT-01"), Trait("Rule", "BC-BR-017")]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task LoginAsync_EmptyCompanyCode_ThrowsAuth001BeforeTheUserId(string companyCode)
+    {
+        var error = await FailAsync(() => LoginAsync("", "", companyCode: companyCode));
+
+        error.Code.Should().Be(AuthCodes.Required);
+        error.Args.Should().Equal(AuthFields.CompanyCode);
+        _logs.Logs.Should().BeEmpty();
+    }
+
+    [Theory, Trait("Id", "CORE-092-UT-02"), Trait("Rule", "BC-BR-017")]
+    [InlineData("OTHER")]
+    [InlineData("TOO-LONG-CODE")]
+    public async Task LoginAsync_UnknownCompanyCode_ThrowsAuth002LikeAWrongPassword_AndWritesNoLog(string companyCode)
+    {
+        var unknown = await FailAsync(() => LoginAsync("kim", "secret", companyCode: companyCode));
+
+        unknown.Code.Should().Be(AuthCodes.InvalidCredentials);
+        Kim.FailedCount.Should().Be(0, "the user of another company is not touched");
+        _logs.Logs.Should().BeEmpty("a login log belongs to a company");
+        _users.Locked.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "CORE-092-UT-03")]
+    public async Task LoginAsync_CompanyCodeWithSpacesAndLowercase_IsTrimmedAndUppercased()
+    {
+        var response = await LoginAsync("kim", "secret", companyCode: " main ");
+
+        response.CompanyCode.Should().Be("MAIN");
     }
 
     [Fact, Trait("Id", "BC-UC-001-T03")]
@@ -401,7 +438,7 @@ public class LoginServiceTests
             PasswordChangedAt = Now.AddMinutes(1),
         });
         var token = AutoLoginToken.Create();
-        await _autoLoginTokens.InsertAsync(8, AutoLoginToken.Hash(token), Now.AddDays(14), null, Now, null!, CancellationToken.None);
+        await _autoLoginTokens.InsertAsync(8, AutoLoginToken.Hash(token), Now.AddDays(14), null, Now, 1, null!, CancellationToken.None);
         _clock.Advance(TimeSpan.FromMinutes(5));
 
         (await FailAsync(() => AutoLoginAsync(token))).Code.Should().Be(AuthCodes.AutoLoginExpired);
@@ -450,7 +487,7 @@ public class LoginServiceTests
         var token = await SignInWithAutoLoginAsync();
         var otherDevice = (await LoginAsync("kim", "secret", autoLogin: true)).AutoLoginToken!;
 
-        await Service.LogoutAsync(7, new LogoutRequest(token), Client, CancellationToken.None);
+        await Service.LogoutAsync(7, 1, new LogoutRequest(token), Client, CancellationToken.None);
 
         _autoLoginTokens.Tokens[AutoLoginToken.Hash(token)].RevokedAt.Should().Be(Now);
         _autoLoginTokens.Tokens[AutoLoginToken.Hash(otherDevice)].RevokedAt.Should().BeNull();
@@ -463,7 +500,7 @@ public class LoginServiceTests
         var token = await SignInWithAutoLoginAsync();
         var otherDevice = (await LoginAsync("kim", "secret", autoLogin: true)).AutoLoginToken!;
 
-        await Service.LogoutAsync(null, new LogoutRequest(token), Client, CancellationToken.None);
+        await Service.LogoutAsync(null, null, new LogoutRequest(token), Client, CancellationToken.None);
 
         _autoLoginTokens.Tokens[AutoLoginToken.Hash(token)].RevokedAt.Should().Be(Now);
         _autoLoginTokens.Tokens[AutoLoginToken.Hash(otherDevice)].RevokedAt.Should().BeNull();
@@ -480,11 +517,11 @@ public class LoginServiceTests
         var otherDevice = (await LoginAsync("kim", "secret", autoLogin: true)).AutoLoginToken!;
         if (kind == "revoked")
         {
-            await Service.LogoutAsync(7, new LogoutRequest(token), Client, CancellationToken.None);
+            await Service.LogoutAsync(7, 1, new LogoutRequest(token), Client, CancellationToken.None);
         }
         var logs = _logs.Logs.Count;
 
-        await Service.LogoutAsync(null, new LogoutRequest(kind == "revoked" ? token : kind), Client, CancellationToken.None);
+        await Service.LogoutAsync(null, null, new LogoutRequest(kind == "revoked" ? token : kind), Client, CancellationToken.None);
 
         _logs.Logs.Should().HaveCount(logs);
         // A revoked token at logout is not a theft signal: the other device keeps its token
@@ -496,9 +533,8 @@ public class LoginServiceTests
     {
         _users.Menus.Add(new AuthMenu("BC01", "Company", "bc-company", "BC", null, "Y", "P"));
         _users.DefaultWarehouse = new AuthWarehouse(1, "W01", "Main");
-        _users.CompanyName = "Quro Test Co.";
 
-        var me = await Service.MeAsync(7, CancellationToken.None);
+        var me = await Service.MeAsync(7, 1, CancellationToken.None);
 
         me.Should().BeEquivalentTo(new
         {
@@ -516,7 +552,7 @@ public class LoginServiceTests
     {
         _users.Users.Add(new AppUser { CompanyId = 1, Id = 8, UserId = "lee", ValidFlag = "N" });
 
-        (await FailAsync(() => Service.MeAsync(8, CancellationToken.None))).Code.Should().Be(AuthCodes.SessionExpired);
+        (await FailAsync(() => Service.MeAsync(8, 1, CancellationToken.None))).Code.Should().Be(AuthCodes.SessionExpired);
     }
 
     [Fact, Trait("Id", "CORE-003-T16")]

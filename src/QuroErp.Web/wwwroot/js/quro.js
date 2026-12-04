@@ -16,10 +16,12 @@ window.quroDownload = async (fileName, streamReference) => {
 window.quroSubmit = (form) => form.requestSubmit();
 
 // Login screen (BC-UC-001 items 2-8). The page is static SSR, so these are plain DOM handlers on document.
-// Remember ID keeps only the user ID in localStorage, and only after a successful sign-in (item 6).
+// Remember ID keeps the company code and the user ID in localStorage, and only after a successful sign-in (item 6, BC-BR-017).
 (() => {
     const savedIdKey = "quro.login.userId";
     const pendingIdKey = "quro.login.pendingUserId";
+    const savedCompanyKey = "quro.login.companyCode";
+    const pendingCompanyKey = "quro.login.pendingCompanyCode";
     const loginPath = "/bc/login";
     const storage = (area) => { try { return window[area]; } catch { return null; } };
 
@@ -28,10 +30,18 @@ window.quroSubmit = (form) => form.requestSubmit();
         const session = storage("sessionStorage");
         const pending = session?.getItem(pendingIdKey);
         if (pending === null || pending === undefined) return;
+        const pendingCompany = session.getItem(pendingCompanyKey) ?? "";
         session.removeItem(pendingIdKey);
+        session.removeItem(pendingCompanyKey);
         if (location.pathname.toLowerCase() === loginPath) return;
         const local = storage("localStorage");
-        if (pending === "") local?.removeItem(savedIdKey); else local?.setItem(savedIdKey, pending);
+        if (pending === "") {
+            local?.removeItem(savedIdKey);
+            local?.removeItem(savedCompanyKey);
+        } else {
+            local?.setItem(savedIdKey, pending);
+            local?.setItem(savedCompanyKey, pendingCompany);
+        }
     };
 
     const initLoginForm = () => {
@@ -39,15 +49,21 @@ window.quroSubmit = (form) => form.requestSubmit();
         const form = document.querySelector("[data-login-form]");
         if (!form || form.dataset.loginReady) return;
         form.dataset.loginReady = "1";
+        const companyCode = form.querySelector("[data-login-company-code]");
         const userId = form.querySelector("[data-login-user-id]");
         const password = form.querySelector("[data-login-password]");
         const remember = form.querySelector("[data-login-remember]");
         const saved = storage("localStorage")?.getItem(savedIdKey);
         if (saved && remember) {
             remember.checked = true;
-            if (!userId.value) userId.value = saved;
+            // Only on a fresh form: after a failed sign-in the page keeps what was typed
+            if (!userId.value) {
+                userId.value = saved;
+                const savedCompany = storage("localStorage")?.getItem(savedCompanyKey);
+                if (savedCompany && companyCode) companyCode.value = savedCompany;
+            }
         }
-        (userId.value ? password : userId).focus();
+        (companyCode && !companyCode.value ? companyCode : userId.value ? password : userId).focus();
     };
 
     document.addEventListener("click", (e) => {
@@ -98,7 +114,9 @@ window.quroSubmit = (form) => form.requestSubmit();
         form.querySelector("[data-login-toggle]")?.setAttribute("aria-pressed", "false");
         const remember = form.querySelector("[data-login-remember]");
         const userId = form.querySelector("[data-login-user-id]").value.trim().toLowerCase();
+        const companyCode = form.querySelector("[data-login-company-code]")?.value.trim().toUpperCase() ?? "";
         storage("sessionStorage")?.setItem(pendingIdKey, remember?.checked ? userId : "");
+        storage("sessionStorage")?.setItem(pendingCompanyKey, remember?.checked ? companyCode : "");
         const button = form.querySelector("[type=submit]");
         if (button) {
             // Disabled after the submit event so the form still posts

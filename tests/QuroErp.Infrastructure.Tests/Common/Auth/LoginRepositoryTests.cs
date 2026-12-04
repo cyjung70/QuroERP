@@ -36,7 +36,7 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
 
         await using (var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None))
         {
-            var user = (await users.LockByUserIdAsync("login1", uow.Transaction, CancellationToken.None))!;
+            var user = (await users.LockByUserIdAsync("login1", db.Company.CompanyId, uow.Transaction, CancellationToken.None))!;
             for (var i = 0; i < 5; i++)
             {
                 user.RecordFailure(Now, new AuthSetting());
@@ -47,7 +47,7 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
 
         await using (var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None))
         {
-            var user = (await users.LockByIdAsync(id, uow.Transaction, CancellationToken.None))!;
+            var user = (await users.LockByIdAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None))!;
             user.FailedCount.Should().Be(5);
             user.LockedUntil.Should().Be(Now.AddMinutes(60));
             user.LangCode.Should().Be("en");
@@ -59,7 +59,7 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
         }
 
         await using var check = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        var saved = (await users.FindByIdAsync(id, check.Transaction, CancellationToken.None))!;
+        var saved = (await users.FindByIdAsync(id, db.Company.CompanyId, check.Transaction, CancellationToken.None))!;
         saved.Should().BeEquivalentTo(new
         {
             FailedCount = 0,
@@ -74,7 +74,7 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
     private async Task<DateTimeOffset> UpdatedAtAsync(long id)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        return (await db.Get<IUserProfileRepository>().FindAsync(id, forUpdate: false, uow.Transaction, CancellationToken.None))!.UpdatedAt;
+        return (await db.Get<IUserProfileRepository>().FindAsync(id, forUpdate: false, db.Company.CompanyId, uow.Transaction, CancellationToken.None))!.UpdatedAt;
     }
 
     [DatabaseFact, Trait("Id", "BC-001-IT-03")]
@@ -90,21 +90,21 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
         {
             foreach (var hash in new[] { first, second, third })
             {
-                await tokens.InsertAsync(id, hash, Now.AddDays(14), "Mozilla/5.0", Now, uow.Transaction, CancellationToken.None);
+                await tokens.InsertAsync(id, hash, Now.AddDays(14), "Mozilla/5.0", Now, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
             }
-            await tokens.RevokeAsync(id, first, Now.AddMinutes(1), uow.Transaction, CancellationToken.None);
+            await tokens.RevokeAsync(id, first, Now.AddMinutes(1), db.Company.CompanyId, uow.Transaction, CancellationToken.None);
             // Another user's ID does not revoke the token
-            await tokens.RevokeAsync(id + 1000, second, Now.AddMinutes(1), uow.Transaction, CancellationToken.None);
+            await tokens.RevokeAsync(id + 1000, second, Now.AddMinutes(1), db.Company.CompanyId, uow.Transaction, CancellationToken.None);
             await uow.CommitAsync(CancellationToken.None);
         }
 
         await using (var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None))
         {
             var found = await tokens.FindByHashAsync(first, true, uow.Transaction, CancellationToken.None);
-            found.Should().Be(new AutoLoginTokenRow(found!.Id, id, Now.AddDays(14), Now.AddMinutes(1), Now));
+            found.Should().Be(new AutoLoginTokenRow(found!.Id, id, db.Company.CompanyId, Now.AddDays(14), Now.AddMinutes(1), Now));
             (await tokens.FindByHashAsync(second, false, uow.Transaction, CancellationToken.None))!.RevokedAt.Should().BeNull();
 
-            await tokens.RevokeAllAsync(id, Now.AddMinutes(2), uow.Transaction, CancellationToken.None);
+            await tokens.RevokeAllAsync(id, Now.AddMinutes(2), db.Company.CompanyId, uow.Transaction, CancellationToken.None);
             await uow.CommitAsync(CancellationToken.None);
         }
 
@@ -123,7 +123,7 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
         {
             await db.Get<IUserLoginLogRepository>().InsertAsync(
                 new UserLoginLog(Now, id, "login3", "10.0.0.1", false, LoginEvents.Locked, AuthCodes.Locked, "Mozilla/5.0"),
-                uow.Transaction, CancellationToken.None);
+                db.Company.CompanyId, uow.Transaction, CancellationToken.None);
             await uow.CommitAsync(CancellationToken.None);
         }
 
@@ -155,8 +155,8 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var users = db.Get<IAppUserRepository>();
-        var menus = await users.FindMenusAsync(id, uow.Transaction, CancellationToken.None);
-        var warehouse = await users.FindDefaultWarehouseAsync(id, uow.Transaction, CancellationToken.None);
+        var menus = await users.FindMenusAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var warehouse = await users.FindDefaultWarehouseAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         menus.Where(m => m.MenuCode.StartsWith("T-", StringComparison.Ordinal)).Should().Equal(
             new AuthMenu("T-CHILD", "Child", "bc-child", "BC", "T-ROOT", "Y", null),
@@ -193,7 +193,7 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
         }
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        var menus = await db.Get<IAppUserRepository>().FindMenusAsync(id, uow.Transaction, CancellationToken.None);
+        var menus = await db.Get<IAppUserRepository>().FindMenusAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         menus.Where(m => m.MenuCode.StartsWith("T2-", StringComparison.Ordinal)).Should().Equal(
             new AuthMenu("T2-G", "Group", null, "bc", null, null, "M"),
@@ -204,21 +204,22 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
     }
 
     [DatabaseFact, Trait("Id", "CORE-037-IT-02")]
-    public async Task FindCompanyName_ReturnsTheCompanyRow()
+    public async Task User_CarriesTheCodeAndNameOfItsCompany()
     {
+        var id = await CreateUserAsync("t2_company");
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        var expected = await uow.Transaction.Connection!.QuerySingleOrDefaultAsync<string?>(
-            "SELECT name FROM bc_company ORDER BY id LIMIT 1", transaction: uow.Transaction);
+        var expected = await uow.Transaction.Connection!.QuerySingleAsync<(string Code, string Name)>(
+            "SELECT company_code, name FROM bc_company WHERE id = @Id", new { Id = db.Company.CompanyId }, uow.Transaction);
 
-        var name = await db.Get<IAppUserRepository>().FindCompanyNameAsync(uow.Transaction, CancellationToken.None);
+        var user = await db.Get<IAppUserRepository>().FindByIdAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
-        name.Should().Be(expected);
+        (user!.CompanyId, user.CompanyCode, user.CompanyName).Should().Be((db.Company.CompanyId, expected.Code, expected.Name));
     }
 
     private async Task<long> CreateUserAsync(string userId)
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", "MAIN", CancellationToken.None);
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        return (await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, uow.Transaction, CancellationToken.None))!.Id;
+        return (await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, db.Company.CompanyId, uow.Transaction, CancellationToken.None))!.Id;
     }
 }

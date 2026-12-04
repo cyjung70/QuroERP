@@ -8,4 +8,6 @@ internal sealed class HttpCompanyContext(IHttpContextAccessor accessor) : ICompa
     public long CompanyId =>
         (accessor.HttpContext ?? throw new InvalidOperationException("There is no HTTP request, so there is no company."))
         .User.GetCompanyId() ?? throw new InvalidOperationException("The request has no company claim.");
+
+    public long? CompanyIdOrNull => accessor.HttpContext?.User.GetCompanyId();
 }

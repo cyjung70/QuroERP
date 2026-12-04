@@ -20,10 +20,10 @@ public sealed class InMemoryExchangeRateRepository : IExchangeRateRepository
     };
     private long _nextId = 800;
 
-    public Task LockAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task LockAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<IReadOnlyList<ExchangeRateRecord>> FindAsync(
-        DateOnly first, DateOnly last, string? currencyCode, IDbTransaction transaction, CancellationToken cancellationToken)
+        DateOnly first, DateOnly last, string? currencyCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -34,7 +34,7 @@ public sealed class InMemoryExchangeRateRepository : IExchangeRateRepository
         }
     }
 
-    public Task<IReadOnlyList<ExchangeRateRecord>> FindByIdsAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<ExchangeRateRecord>> FindByIdsAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -43,7 +43,7 @@ public sealed class InMemoryExchangeRateRepository : IExchangeRateRepository
     }
 
     public Task<IReadOnlyList<ExchangeRateRecord>> FindByKeysAsync(
-        IReadOnlyCollection<(DateOnly RateDt, string CurrencyCode)> keys, IDbTransaction transaction, CancellationToken cancellationToken)
+        IReadOnlyCollection<(DateOnly RateDt, string CurrencyCode)> keys, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -51,7 +51,7 @@ public sealed class InMemoryExchangeRateRepository : IExchangeRateRepository
         }
     }
 
-    public Task<decimal?> FindLatestAsync(string currencyCode, DateOnly onOrBefore, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<decimal?> FindLatestAsync(string currencyCode, DateOnly onOrBefore, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -60,7 +60,7 @@ public sealed class InMemoryExchangeRateRepository : IExchangeRateRepository
         }
     }
 
-    public Task<long> InsertAsync(ExchangeRateFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<long> InsertAsync(ExchangeRateFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -71,7 +71,7 @@ public sealed class InMemoryExchangeRateRepository : IExchangeRateRepository
     }
 
     public Task<bool> UpdateAsync(
-        long id, ExchangeRateFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, ExchangeRateFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -84,7 +84,7 @@ public sealed class InMemoryExchangeRateRepository : IExchangeRateRepository
         }
     }
 
-    public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {

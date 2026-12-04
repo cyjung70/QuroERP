@@ -29,6 +29,10 @@ public sealed class LoginService(
     /// </summary>
     public async Task<LoginResponse> LoginAsync(LoginRequest request, AuthClient client, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.CompanyCode))
+        {
+            throw new AuthException(AuthCodes.Required, AuthFields.CompanyCode);
+        }
         if (string.IsNullOrWhiteSpace(request.LoginId))
         {
             throw new AuthException(AuthCodes.Required, AuthFields.LoginId);
@@ -38,6 +42,7 @@ public sealed class LoginService(
             throw new AuthException(AuthCodes.Required, AuthFields.Password);
         }
 
+        var companyCode = AppUser.NormalizeCompanyCode(request.CompanyCode);
         var userId = AppUser.NormalizeUserId(request.LoginId);
         var password = request.Password;
         var now = clock.GetUtcNow();
@@ -46,14 +51,13 @@ public sealed class LoginService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
         var setting = await GetSettingAsync(tx, cancellationToken);
-        var user = userId.Length <= AppUser.MaxUserIdLength
-            ? await users.LockByUserIdAsync(userId, tx, cancellationToken)
+        // The company first, then its user (BC-BR-017). An unknown company is the same AUTH-002 as an unknown ID (login.md step 4)
+        var company = companyCode.Length <= AppUser.MaxCompanyCodeLength
+            ? await users.FindCompanyByCodeAsync(companyCode, tx, cancellationToken)
             : null;
-        if (user?.CompanyId is null)
-        {
-            // No company yet (country not set): the same as an unknown company, AUTH-002 without counting (login.md step 4)
-            user = null;
-        }
+        var user = company is not null && userId.Length <= AppUser.MaxUserIdLength
+            ? await users.LockByUserIdAsync(userId, company.Id, tx, cancellationToken)
+            : null;
 
         AuthException? failure = null;
         var eventType = LoginEvents.LoginFail;
@@ -99,9 +103,13 @@ public sealed class LoginService(
             {
                 await users.SaveLoginStateAsync(user, null, tx, cancellationToken);
             }
-            await loginLogs.InsertAsync(
-                new UserLoginLog(now, user?.Id, request.LoginId, client.IpAddr, false, eventType, failure.Code, client.UserAgent),
-                tx, cancellationToken);
+            // Without a company the attempt has no history; the request rate limit stops guessing (login.md step 4)
+            if (company is not null)
+            {
+                await loginLogs.InsertAsync(
+                    new UserLoginLog(now, user?.Id, request.LoginId, client.IpAddr, false, eventType, failure.Code, client.UserAgent),
+                    company.Id, tx, cancellationToken);
+            }
             await uow.CommitAsync(cancellationToken);
             throw failure;
         }
@@ -120,7 +128,7 @@ public sealed class LoginService(
 
         await loginLogs.InsertAsync(
             new UserLoginLog(now, user.Id, request.LoginId, client.IpAddr, true, LoginEvents.LoginOk, null, client.UserAgent),
-            tx, cancellationToken);
+            company!.Id, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
         return ToResponse(user, language ?? user.LangCode, setting, now, today, previousAt, previousIp, autoLogin);
@@ -150,8 +158,9 @@ public sealed class LoginService(
             throw new AuthException(AuthCodes.AutoLoginExpired);
         }
 
-        // Lock order user → tokens, the same as login and revoke-all
-        var user = await users.LockByIdAsync(found.AppUserId, tx, cancellationToken);
+        // Lock order user → tokens, the same as login and revoke-all. The token's company is its user's company
+        var companyId = found.CompanyId;
+        var user = await users.LockByIdAsync(found.AppUserId, companyId, tx, cancellationToken);
         var token = await autoLoginTokens.FindByHashAsync(tokenHash, true, tx, cancellationToken);
         if (user is null || token is null)
         {
@@ -162,15 +171,14 @@ public sealed class LoginService(
         var valid = false;
         if (token.RevokedAt is not null)
         {
-            await autoLoginTokens.RevokeAllAsync(user.Id, now, tx, cancellationToken);
+            await autoLoginTokens.RevokeAllAsync(user.Id, now, companyId, tx, cancellationToken);
         }
         else if (token.ExpiresAt <= now
             || user.PasswordChangedAt > token.CreatedAt
             || user.IsLocked(now)
-            || !user.CanLogin(today)
-            || user.CompanyId is null)
+            || !user.CanLogin(today))
         {
-            await autoLoginTokens.RevokeAsync(user.Id, tokenHash, now, tx, cancellationToken);
+            await autoLoginTokens.RevokeAsync(user.Id, tokenHash, now, companyId, tx, cancellationToken);
         }
         else
         {
@@ -182,20 +190,20 @@ public sealed class LoginService(
             await users.SaveLoginStateAsync(user, null, tx, cancellationToken);
             await loginLogs.InsertAsync(
                 new UserLoginLog(now, user.Id, user.UserId, client.IpAddr, false, LoginEvents.AutoLogin, AuthCodes.AutoLoginExpired, client.UserAgent),
-                tx, cancellationToken);
+                companyId, tx, cancellationToken);
             await uow.CommitAsync(cancellationToken);
             throw new AuthException(AuthCodes.AutoLoginExpired);
         }
 
         var previousAt = user.LastLoginAt;
         var previousIp = user.LastLoginIp;
-        await autoLoginTokens.RevokeAsync(user.Id, tokenHash, now, tx, cancellationToken);
+        await autoLoginTokens.RevokeAsync(user.Id, tokenHash, now, companyId, tx, cancellationToken);
         var rotated = await IssueAutoLoginTokenAsync(user, setting, client, now, tx, cancellationToken);
         user.RecordSuccess(now, client.IpAddr);
         await users.SaveLoginStateAsync(user, null, tx, cancellationToken);
         await loginLogs.InsertAsync(
             new UserLoginLog(now, user.Id, user.UserId, client.IpAddr, true, LoginEvents.AutoLogin, null, client.UserAgent),
-            tx, cancellationToken);
+            companyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
         return ToResponse(user, user.LangCode, setting, now, today, previousAt, previousIp, rotated);
@@ -206,14 +214,15 @@ public sealed class LoginService(
     /// Without a session (<paramref name="appUserId"/> null) only the given live token is revoked and logged for its user;
     /// an unknown or revoked token does nothing and is not a theft signal (login.md "로그아웃").
     /// </summary>
-    public async Task LogoutAsync(long? appUserId, LogoutRequest request, AuthClient client, CancellationToken cancellationToken)
+    /// <param name="companyId">The session's company; with no session the token's company is used.</param>
+    public async Task LogoutAsync(long? appUserId, long? companyId, LogoutRequest request, AuthClient client, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var tokenHash = string.IsNullOrEmpty(request.AutoLoginToken) ? null : AutoLoginToken.Hash(request.AutoLoginToken);
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        if (appUserId is null)
+        if (appUserId is null || companyId is null)
         {
             var found = tokenHash is null ? null : await autoLoginTokens.FindByHashAsync(tokenHash, false, tx, cancellationToken);
             if (found is null || found.RevokedAt is not null)
@@ -221,19 +230,20 @@ public sealed class LoginService(
                 return;
             }
             appUserId = found.AppUserId;
+            companyId = found.CompanyId;
         }
-        var user = await users.FindByIdAsync(appUserId.Value, tx, cancellationToken);
+        var user = await users.FindByIdAsync(appUserId.Value, companyId.Value, tx, cancellationToken);
         if (user is null)
         {
             return;
         }
         if (tokenHash is not null)
         {
-            await autoLoginTokens.RevokeAsync(user.Id, tokenHash, now, tx, cancellationToken);
+            await autoLoginTokens.RevokeAsync(user.Id, tokenHash, now, companyId.Value, tx, cancellationToken);
         }
         await loginLogs.InsertAsync(
             new UserLoginLog(now, user.Id, user.UserId, client.IpAddr, true, LoginEvents.Logout, null, client.UserAgent),
-            tx, cancellationToken);
+            companyId.Value, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 
@@ -246,28 +256,28 @@ public sealed class LoginService(
         return new LoginOptionsResponse(setting.AutoLoginEnabled, setting.PasswordResetMode, setting.SessionIdleMinutes);
     }
 
-    /// <summary>User, permissions (role menus) and default warehouse. AUTH-006 if the user can no longer sign in.</summary>
-    public async Task<MeResponse> MeAsync(long appUserId, CancellationToken cancellationToken)
+    /// <summary>User, permissions (role menus), default warehouse and company name. AUTH-006 if the user can no longer sign in.</summary>
+    /// <param name="companyId">The session's company (token claim).</param>
+    public async Task<MeResponse> MeAsync(long appUserId, long companyId, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var today = Today();
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var user = await users.FindByIdAsync(appUserId, tx, cancellationToken);
+        var user = await users.FindByIdAsync(appUserId, companyId, tx, cancellationToken);
         if (user is null || !user.CanLogin(today) || user.IsLocked(now))
         {
             throw new AuthException(AuthCodes.SessionExpired);
         }
         var setting = await GetSettingAsync(tx, cancellationToken);
-        var menus = await users.FindMenusAsync(user.Id, tx, cancellationToken);
-        var warehouse = await users.FindDefaultWarehouseAsync(user.Id, tx, cancellationToken);
-        var companyName = await users.FindCompanyNameAsync(tx, cancellationToken);
+        var menus = await users.FindMenusAsync(user.Id, companyId, tx, cancellationToken);
+        var warehouse = await users.FindDefaultWarehouseAsync(user.Id, companyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
         return new MeResponse(
             user.UserId, user.UserName, user.RoleCode, user.LangCode, user.RequiresPasswordChange(now, today, setting),
-            user.LastLoginAt, user.LastLoginIp, warehouse, menus, companyName);
+            user.LastLoginAt, user.LastLoginIp, warehouse, menus, user.CompanyName);
     }
 
     /// <summary>
@@ -284,7 +294,7 @@ public sealed class LoginService(
         var today = Today();
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var user = await users.FindByIdAsync(appUserId, uow.Transaction, cancellationToken);
+        var user = await users.FindByIdAsync(appUserId, companyId, uow.Transaction, cancellationToken);
         var setting = await GetSettingAsync(uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
@@ -300,7 +310,9 @@ public sealed class LoginService(
     /// revoked (BC-BR-058). Other sessions stop at their next refresh.
     /// </summary>
     /// <remarks>[추정] A wrong current password does not count toward the login lock; the auth rate limit applies.</remarks>
-    public async Task<LoginResponse> ChangePasswordAsync(long appUserId, ChangePasswordRequest request, CancellationToken cancellationToken)
+    /// <param name="companyId">The session's company (token claim).</param>
+    public async Task<LoginResponse> ChangePasswordAsync(
+        long appUserId, long companyId, ChangePasswordRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(request.CurrentPassword))
         {
@@ -317,7 +329,7 @@ public sealed class LoginService(
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var user = await users.LockByIdAsync(appUserId, tx, cancellationToken);
+        var user = await users.LockByIdAsync(appUserId, companyId, tx, cancellationToken);
         if (user is null || !user.CanLogin(today) || user.IsLocked(now))
         {
             throw new AuthException(AuthCodes.SessionExpired);
@@ -331,7 +343,7 @@ public sealed class LoginService(
         var setting = await GetSettingAsync(tx, cancellationToken);
         // BC-BR-055: the history count includes the current password
         var recent = setting.PasswordHistoryCount > 1
-            ? await passwordHistory.FindRecentAsync(user.Id, setting.PasswordHistoryCount - 1, tx, cancellationToken)
+            ? await passwordHistory.FindRecentAsync(user.Id, setting.PasswordHistoryCount - 1, companyId, tx, cancellationToken)
             : [];
         var violation = PasswordPolicy.FirstViolation(newPassword, user.UserId, setting, () =>
             setting.PasswordHistoryCount > 0
@@ -341,10 +353,10 @@ public sealed class LoginService(
             throw new AuthException(violation.Code, violation.Args);
         }
 
-        await passwordHistory.InsertAsync(user.Id, user.PasswordHash, user.UserId, tx, cancellationToken);
-        await users.ChangePasswordAsync(user.Id, passwords.Hash(newPassword), now, user.UserId, tx, cancellationToken);
-        await autoLoginTokens.RevokeAllAsync(user.Id, now, tx, cancellationToken);
-        var changed = await users.FindByIdAsync(user.Id, tx, cancellationToken)
+        await passwordHistory.InsertAsync(user.Id, user.PasswordHash, user.UserId, companyId, tx, cancellationToken);
+        await users.ChangePasswordAsync(user.Id, passwords.Hash(newPassword), now, user.UserId, companyId, tx, cancellationToken);
+        await autoLoginTokens.RevokeAllAsync(user.Id, now, companyId, tx, cancellationToken);
+        var changed = await users.FindByIdAsync(user.Id, companyId, tx, cancellationToken)
             ?? throw new InvalidOperationException("The user disappeared while changing the password.");
         await uow.CommitAsync(cancellationToken);
 
@@ -370,7 +382,9 @@ public sealed class LoginService(
     {
         var token = AutoLoginToken.Create();
         var expiresAt = now.AddDays(setting.AutoLoginValidDays);
-        await autoLoginTokens.InsertAsync(user.Id, AutoLoginToken.Hash(token), expiresAt, client.UserAgent, now, transaction, cancellationToken);
+        await autoLoginTokens.InsertAsync(
+            user.Id, AutoLoginToken.Hash(token), expiresAt, client.UserAgent, now,
+            user.CompanyId ?? throw new InvalidOperationException("A user without a company cannot sign in."), transaction, cancellationToken);
         return (token, expiresAt);
     }
 
@@ -382,6 +396,6 @@ public sealed class LoginService(
         var token = tokens.Issue(user, mustChangePassword, now);
         return new LoginResponse(
             token.Token, token.ExpiresAt, user.UserId, user.UserName, user.RoleCode, mustChangePassword, language,
-            lastLoginAt, lastLoginIp, autoLogin?.Token, autoLogin?.ExpiresAt);
+            lastLoginAt, lastLoginIp, autoLogin?.Token, autoLogin?.ExpiresAt, user.CompanyCode, user.CompanyName);
     }
 }

@@ -23,15 +23,15 @@ public sealed class InMemoryLotRepository : ILotRepository
     };
 
     public Task<IReadOnlyList<StockBalance>> FindBalancesAsync(
-        long itemId, long warehouseId, DateOnly asOf, bool withoutPallets, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        long itemId, long warehouseId, DateOnly asOf, bool withoutPallets, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<StockBalance>>(_balances.TryGetValue((itemId, warehouseId), out var rows) ? [.. rows] : []);
 
-    public Task<bool> HasLotStockAsync(long itemId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> HasLotStockAsync(long itemId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(false);
 
-    public Task<bool> HasLocationStockAsync(long itemId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> HasLocationStockAsync(long itemId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(false);
 
-    public Task<IReadOnlyList<OnHandMismatchRow>> FindOnHandMismatchesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<OnHandMismatchRow>> FindOnHandMismatchesAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<OnHandMismatchRow>>([]);
 }

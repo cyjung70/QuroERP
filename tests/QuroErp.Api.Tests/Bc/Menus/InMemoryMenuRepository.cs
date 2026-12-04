@@ -24,7 +24,7 @@ public sealed class InMemoryMenuRepository : IMenuRepository
     private readonly HashSet<long> _assigned = [ItemMenuId];
     private long _nextId = 100;
 
-    public Task<IReadOnlyList<MenuDto>> SearchAsync(string? menuCode, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<MenuDto>> SearchAsync(string? menuCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -37,7 +37,7 @@ public sealed class InMemoryMenuRepository : IMenuRepository
         }
     }
 
-    public Task<IReadOnlyList<MenuRecord>> LockAllAsync(IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<MenuRecord>> LockAllAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -46,10 +46,10 @@ public sealed class InMemoryMenuRepository : IMenuRepository
         }
     }
 
-    public Task<IReadOnlySet<long>> FindAssignedAsync(IReadOnlyCollection<long> menuIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<IReadOnlySet<long>> FindAssignedAsync(IReadOnlyCollection<long> menuIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlySet<long>>(menuIds.Where(_assigned.Contains).ToHashSet());
 
-    public Task<long> InsertAsync(string menuCode, MenuFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<long> InsertAsync(string menuCode, MenuFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -61,7 +61,7 @@ public sealed class InMemoryMenuRepository : IMenuRepository
 
     public Task<bool> UpdateAsync(
         long id, MenuFields fields, long? parentMenuId, DateTimeOffset expectedUpdatedAt, string updatedBy,
-        IDbTransaction transaction, CancellationToken cancellationToken)
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -74,7 +74,7 @@ public sealed class InMemoryMenuRepository : IMenuRepository
         }
     }
 
-    public Task SetParentAsync(long id, long? parentMenuId, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task SetParentAsync(long id, long? parentMenuId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -83,7 +83,7 @@ public sealed class InMemoryMenuRepository : IMenuRepository
         }
     }
 
-    public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {

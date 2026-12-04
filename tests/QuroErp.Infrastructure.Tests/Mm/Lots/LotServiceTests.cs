@@ -41,9 +41,9 @@ public class LotServiceTests(AuthSchemaFixture db)
     private static readonly DateOnly Day = new(2026, 10, 10);
 
     private ItemService Items => new(
-        db.Get<IItemRepository>(), db.Get<ILotRepository>(), new AnyCode(), db.Get<IUnitOfWorkFactory>(), new FixedClock());
+        db.Get<IItemRepository>(), db.Get<ILotRepository>(), new AnyCode(), db.Get<IUnitOfWorkFactory>(), new FixedClock(), db.Company);
 
-    private LotService Lots => new(db.Get<ILotRepository>(), db.Get<IUnitOfWorkFactory>(), new FixedClock());
+    private LotService Lots => new(db.Get<ILotRepository>(), db.Get<IUnitOfWorkFactory>(), new FixedClock(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UT-351"), Trait("Rule", "MM-BR-351")]
     public async Task TurningOn_KeepsEachWarehouseStockOnLotStar_AndStartsToday()
@@ -103,8 +103,8 @@ public class LotServiceTests(AuthSchemaFixture db)
 
         (await LotsAsync(empty.Id)).Keys.Should().Equal("*");
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        (await db.Get<IItemRepository>().IsInUseAsync(empty.Id, uow.Transaction, None)).Should().BeFalse();
-        (await db.Get<IItemRepository>().IsInUseAsync(used.Id, uow.Transaction, None)).Should().BeTrue();
+        (await db.Get<IItemRepository>().IsInUseAsync(empty.Id, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+        (await db.Get<IItemRepository>().IsInUseAsync(used.Id, db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
     }
 
     [DatabaseFact, Trait("Id", "MM-UT-351"), Trait("Rule", "MM-BR-351")]
@@ -444,12 +444,12 @@ public class LotServiceTests(AuthSchemaFixture db)
         db.Get<IInventoryRepository>(),
         db.Get<IInventorySettingRepository>(),
         db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     private async Task<IReadOnlyList<OnHandMismatchRow>> MismatchesAsync(long itemId)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        var rows = await db.Get<ILotRepository>().FindOnHandMismatchesAsync(uow.Transaction, None);
+        var rows = await db.Get<ILotRepository>().FindOnHandMismatchesAsync(db.Company.CompanyId, uow.Transaction, None);
         return rows.Where(r => r.ItemId == itemId).ToList();
     }
 

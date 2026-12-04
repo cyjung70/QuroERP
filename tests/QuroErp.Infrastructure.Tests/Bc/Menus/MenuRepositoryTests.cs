@@ -28,8 +28,8 @@ public class MenuRepositoryTests(AuthSchemaFixture db)
         {
             var unitOfWork = db.Get<IUnitOfWorkFactory>();
             return new MenuService(
-                db.Get<IMenuRepository>(), new CodeValidator(db.Get<ICodeRepository>(), unitOfWork),
-                new MenuPermissionService(db.Get<IRoleRepository>(), unitOfWork), unitOfWork);
+                db.Get<IMenuRepository>(), new CodeValidator(db.Get<ICodeRepository>(), unitOfWork, db.Company),
+                new MenuPermissionService(db.Get<IRoleRepository>(), unitOfWork), unitOfWork, db.Company);
         }
     }
 
@@ -39,13 +39,13 @@ public class MenuRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IMenuRepository>();
 
-        var parent = await repository.InsertAsync("ZM_GRP", Group, "t", uow.Transaction, None);
-        var child = await repository.InsertAsync("ZM_PGM", Program, "t", uow.Transaction, None);
-        await repository.SetParentAsync(child, parent, uow.Transaction, None);
-        var locked = (await repository.LockAllAsync(uow.Transaction, None)).Single(m => m.Id == child);
-        var stale = await repository.UpdateAsync(child, Program with { Name = "Stale" }, parent, locked.UpdatedAt.AddSeconds(-1), "t", uow.Transaction, None);
-        var saved = await repository.UpdateAsync(child, Program with { Name = "Renamed", ValidFlag = "N" }, parent, locked.UpdatedAt, "t", uow.Transaction, None);
-        var found = await repository.SearchAsync("ZM_", uow.Transaction, None);
+        var parent = await repository.InsertAsync("ZM_GRP", Group, "t", db.Company.CompanyId, uow.Transaction, None);
+        var child = await repository.InsertAsync("ZM_PGM", Program, "t", db.Company.CompanyId, uow.Transaction, None);
+        await repository.SetParentAsync(child, parent, db.Company.CompanyId, uow.Transaction, None);
+        var locked = (await repository.LockAllAsync(db.Company.CompanyId, uow.Transaction, None)).Single(m => m.Id == child);
+        var stale = await repository.UpdateAsync(child, Program with { Name = "Stale" }, parent, locked.UpdatedAt.AddSeconds(-1), "t", db.Company.CompanyId, uow.Transaction, None);
+        var saved = await repository.UpdateAsync(child, Program with { Name = "Renamed", ValidFlag = "N" }, parent, locked.UpdatedAt, "t", db.Company.CompanyId, uow.Transaction, None);
+        var found = await repository.SearchAsync("ZM_", db.Company.CompanyId, uow.Transaction, None);
 
         locked.Should().Be(new MenuRecord(child, "ZM_PGM", "P", parent, locked.UpdatedAt));
         stale.Should().BeFalse();
@@ -59,11 +59,11 @@ public class MenuRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IMenuRepository>();
-        await repository.InsertAsync("ZQ_A", Program, "t", uow.Transaction, None);
-        await repository.InsertAsync("ZQXB", Program, "t", uow.Transaction, None);
+        await repository.InsertAsync("ZQ_A", Program, "t", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync("ZQXB", Program, "t", db.Company.CompanyId, uow.Transaction, None);
 
-        (await repository.SearchAsync("ZQ_", uow.Transaction, None)).Select(m => m.MenuCode).Should().Equal("ZQ_A");
-        (await repository.SearchAsync("ZQ%", uow.Transaction, None)).Should().BeEmpty();
+        (await repository.SearchAsync("ZQ_", db.Company.CompanyId, uow.Transaction, None)).Select(m => m.MenuCode).Should().Equal("ZQ_A");
+        (await repository.SearchAsync("ZQ%", db.Company.CompanyId, uow.Transaction, None)).Should().BeEmpty();
     }
 
     [DatabaseFact, Trait("Id", "BC-UT-207")]
@@ -71,17 +71,17 @@ public class MenuRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<IMenuRepository>();
-        var parent = await repository.InsertAsync("ZD_GRP", Group, "t", uow.Transaction, None);
-        var child = await repository.InsertAsync("ZD_PGM", Program, "t", uow.Transaction, None);
-        var held = await repository.InsertAsync("ZD_HELD", Program, "t", uow.Transaction, None);
-        await repository.SetParentAsync(child, parent, uow.Transaction, None);
+        var parent = await repository.InsertAsync("ZD_GRP", Group, "t", db.Company.CompanyId, uow.Transaction, None);
+        var child = await repository.InsertAsync("ZD_PGM", Program, "t", db.Company.CompanyId, uow.Transaction, None);
+        var held = await repository.InsertAsync("ZD_HELD", Program, "t", db.Company.CompanyId, uow.Transaction, None);
+        await repository.SetParentAsync(child, parent, db.Company.CompanyId, uow.Transaction, None);
         await AssignToAdminAsync(uow.Transaction, held);
 
-        var assigned = await repository.FindAssignedAsync([parent, child, held], uow.Transaction, None);
-        await repository.DeleteAsync([parent, child], uow.Transaction, None);
+        var assigned = await repository.FindAssignedAsync([parent, child, held], db.Company.CompanyId, uow.Transaction, None);
+        await repository.DeleteAsync([parent, child], db.Company.CompanyId, uow.Transaction, None);
 
         assigned.Should().BeEquivalentTo([held]);
-        (await repository.SearchAsync("ZD_", uow.Transaction, None)).Select(m => m.MenuCode).Should().Equal("ZD_HELD");
+        (await repository.SearchAsync("ZD_", db.Company.CompanyId, uow.Transaction, None)).Select(m => m.MenuCode).Should().Equal("ZD_HELD");
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-006-T01")]
