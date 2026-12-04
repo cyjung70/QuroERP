@@ -38,7 +38,7 @@ public partial class PurchaseOrderServiceTests(AuthSchemaFixture db)
 
     private PurchaseOrderService Service => new(
         db.Get<IPurchaseOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
-        db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>()),
+        db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
         db.Get<IWarehouseRepository>(), db.Get<IUnitOfWorkFactory>());
 
     [DatabaseFact, Trait("Id", "MM-UC-003-T01"), Trait("Id", "MM-UC-003-T07")]

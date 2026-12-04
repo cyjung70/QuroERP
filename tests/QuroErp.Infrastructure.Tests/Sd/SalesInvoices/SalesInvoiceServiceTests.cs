@@ -56,13 +56,13 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
         db.Get<ISalesInvoiceRepository>(), db.Get<IShipmentRepository>(), db.Get<ISalesOrderRepository>(), db.Get<ICustomerRepository>(),
         db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()), db.Get<ILocalizationRepository>(),
         db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(), Rates, Inventory,
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>()),
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>()),
         new FixedClock(), db.Get<IUnitOfWorkFactory>());
 
     private ShipmentService Shipments => new(
         db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(), Rates, Inventory,
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>()),
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>()),
         new FixedClock(), db.Get<IUnitOfWorkFactory>());
 
     private ExchangeRateService Rates => new(
@@ -71,7 +71,7 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
 
     [DatabaseFact, Trait("Id", "SD-UC-003-T01"), Trait("Id", "SD-UT-106"), Trait("Id", "SD-UT-108"), Trait("Id", "SD-UT-109"),
      Trait("Id", "SD-UT-110"), Trait("Id", "SD-UT-115"), Trait("Id", "SD-UT-116")]
@@ -534,11 +534,8 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
         var outsideKr = () => Print.TaxInvoicePdfAsync(toBusiness.Id, CultureInfo.InvariantCulture, None);
         await outsideKr.Should().ThrowAsync<NotFoundException>("a US company has no tax invoice");
 
-        await ExecuteAsync(
-            """
-            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-            SELECT 'KR-DEMO', 'Demo Co', 'KR', 'KRW', 'ko', 'Asia/Seoul', 't', 't' WHERE @Id > 0
-            """, 1);
+        // The company exists since the invoices were numbered (TASK-CORE-089, US); it is a KR company for this check only
+        await ExecuteAsync("UPDATE bc_company SET country_code = 'KR' WHERE id > @Id", 0);
         try
         {
             var file = await Print.TaxInvoicePdfAsync(toBusiness.Id, CultureInfo.InvariantCulture, None);
@@ -549,7 +546,7 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
         }
         finally
         {
-            await ExecuteAsync("DELETE FROM bc_company WHERE country_code = 'KR' AND id > @Id", 0);
+            await ExecuteAsync("UPDATE bc_company SET country_code = 'US' WHERE id > @Id", 0);
         }
     }
 

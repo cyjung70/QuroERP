@@ -195,7 +195,7 @@ public class PriceVarianceVendorReturnTests(AuthSchemaFixture db)
         db.Get<IInventoryRepository>(),
         db.Get<IInventorySettingRepository>(),
         db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
 
     // MAIN from the migration, with the DENY mode these tests expect
     private async Task<long> MainAsync()

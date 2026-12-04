@@ -53,12 +53,12 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         new ExchangeRateService(
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
             db.Get<IUnitOfWorkFactory>()),
-        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>()),
+        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
         new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>()), new FixedClock(), db.Get<IUnitOfWorkFactory>());
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
 
     [DatabaseFact, Trait("Id", "SD-UC-051-T01"), Trait("Id", "SD-UT-163"), Trait("Id", "SD-UT-164"), Trait("Id", "SD-UT-165"),
      Trait("Id", "SD-UT-167"), Trait("Id", "SD-UT-173")]

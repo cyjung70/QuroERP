@@ -155,6 +155,39 @@ public sealed class CompanyKeyMigrationTests : IDisposable
         Scalar(connection, "SELECT count(*) FROM bc_vendor WHERE v_name = 'MAPLE LEAF SUPPLY'").Should().Be(1);
     }
 
+    [DatabaseFact, Trait("Id", "CORE-089-IT-02")]
+    public void DocumentNumbers_AreUniquePerCompanyOnly_AndCountersWithoutACompanyStillCannotRepeat()
+    {
+        DatabaseMigrator.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Successful.Should().BeTrue();
+
+        // Every key on a document number or the counter has the company in it (0425 dropped the one-column keys)
+        Rows("""
+            SELECT c.conname FROM pg_constraint c
+            WHERE c.connamespace = current_schema()::regnamespace AND c.contype = 'u'
+              AND c.conname ~ '_(cls_ap_no|assembly_no|gi_no|document_no|gr_no|ret_no|pallet_no|po_no|ps_no|ct_no|transfer_no|invoice_no|ur_no|cls_ar_no|mrp_no|prod_no|dn_no|so_no|ship_no|trans_type_period)$'
+              AND c.conname NOT LIKE '%company_id%'
+            """).Should().BeEmpty();
+        Execute(_connectionString, """
+            INSERT INTO bc_company (id, company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            VALUES (1, 'A', 'A', 'US', 'USD', 'en', 'UTC', 't', 't'), (2, 'B', 'B', 'KR', 'KRW', 'ko', 'Asia/Seoul', 't', 't');
+            INSERT INTO sys_document_number (company_id, trans_type, period, trans_no, created_by, updated_by)
+            VALUES (1, 'PO', '2612', 'PO2612000001', 't', 't'), (2, 'PO', '2612', 'PO2612000001', 't', 't'),
+                   (NULL, 'GR', '2612', 'GR2612000001', 't', 't');
+            """);
+
+        var sameCompany = () => Execute(_connectionString, """
+            INSERT INTO sys_document_number (company_id, trans_type, period, trans_no, created_by, updated_by)
+            VALUES (1, 'PO', '2612', 'PO2612000009', 't', 't')
+            """);
+        var noCompanyTwice = () => Execute(_connectionString, """
+            INSERT INTO sys_document_number (company_id, trans_type, period, trans_no, created_by, updated_by)
+            VALUES (NULL, 'GR', '2612', 'GR2612000009', 't', 't')
+            """);
+
+        sameCompany.Should().Throw<PostgresException>().Which.ConstraintName.Should().Be("uq_sys_document_number_company_id_trans_type_period");
+        noCompanyTwice.Should().Throw<PostgresException>().Which.ConstraintName.Should().Be("uq_sys_document_number_company_id_trans_type_period");
+    }
+
     public void Dispose()
     {
         if (_connectionString.Length > 0)
@@ -169,13 +202,23 @@ public sealed class CompanyKeyMigrationTests : IDisposable
         return resource.StartsWith(prefix, StringComparison.Ordinal) && string.CompareOrdinal(resource[prefix.Length..], script) < 0;
     }
 
+    /// <summary>
+    /// Applies the scripts as an earlier database applied them: before 0425 (TASK-CORE-089) the Demo scripts wrote with
+    /// ON CONFLICT on the one-column keys, so the company_id that the approved exception added is taken out again.
+    /// </summary>
     private void Deploy(string journal, Func<string, bool> filter)
     {
+        var assembly = typeof(DatabaseMigrator).Assembly;
+        var scripts = assembly.GetManifestResourceNames().Where(filter).Order(StringComparer.Ordinal).Select(name =>
+        {
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
+            return new SqlScript(name, reader.ReadToEnd().Replace("ON CONFLICT (company_id, ", "ON CONFLICT (", StringComparison.Ordinal));
+        });
         var result = DeployChanges.To
             .PostgresqlDatabase(_connectionString)
             .JournalToPostgresqlTable(_schema, journal)
             .WithTransactionPerScript()
-            .WithScriptsEmbeddedInAssembly(typeof(DatabaseMigrator).Assembly, filter)
+            .WithScripts(scripts)
             .LogTo(new NoOpUpgradeLog())
             .Build()
             .PerformUpgrade();

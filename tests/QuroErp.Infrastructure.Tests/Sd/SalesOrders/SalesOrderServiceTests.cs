@@ -42,7 +42,7 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
         new ExchangeRateService(
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
             db.Get<IUnitOfWorkFactory>()),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>()),
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>()),
         db.Get<IUnitOfWorkFactory>());
 
     [DatabaseFact, Trait("Id", "SD-UC-002-T01"), Trait("Id", "SD-UT-006"), Trait("Id", "SD-UT-405"), Trait("Id", "SD-UT-401")]

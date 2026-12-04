@@ -200,7 +200,7 @@ public class LocationServiceTests(AuthSchemaFixture db)
     {
         var inventory = new InventoryService(
             db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-            new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+            new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         await inventory.PostAsync([request], "kim", uow.Transaction, None);
         await uow.CommitAsync(None);

@@ -5,6 +5,7 @@
 -- CR + yymm (SD-BR-701) numbers and move the counters on, so the screens go on after them.
 -- An applied script is not changed. More demo data goes into a new script. Exception (approved, TASK-CORE-067): the invoice
 -- lines take Location and Lot '*'; demo scripts never run on the dev server and schema script 0418 converts earlier databases.
+-- Exception (approved, TASK-CORE-089): the counter is written with ON CONFLICT (company_id, trans_type, period), the key that stays after schema script 0425 drops the one-column key (trans_type, period).
 
 DO $$
 DECLARE
@@ -41,7 +42,7 @@ BEGIN
     v_dn_paid := 'DN' || lpad((v_last + 2)::text, 7, '0');
     INSERT INTO sys_document_number (trans_type, period, trans_no, created_by, updated_by)
     VALUES ('DN', '', v_dn_paid, 'system', 'system')
-    ON CONFLICT (trans_type, period) DO UPDATE SET trans_no = EXCLUDED.trans_no, updated_at = now(), updated_by = 'system';
+    ON CONFLICT (company_id, trans_type, period) DO UPDATE SET trans_no = EXCLUDED.trans_no, updated_at = now(), updated_by = 'system';
 
     INSERT INTO sd_sales_invoice (dn_no, customer_id, dn_dt, ship_dt, due_dt, tot_dn_amt, bal_amt, remarks, terms, type, rep, ship_name,
                                   ship_addr1, ship_city, ship_state, ship_zip_code, ship_country, status, currency_code, exchange_rate,
@@ -78,7 +79,7 @@ BEGIN
     v_cr_no := 'CR2611' || lpad((v_cr_last + 1)::text, 6, '0');
     INSERT INTO sys_document_number (trans_type, period, trans_no, created_by, updated_by)
     VALUES ('CR', '2611', v_cr_no, 'system', 'system')
-    ON CONFLICT (trans_type, period) DO UPDATE SET trans_no = EXCLUDED.trans_no, updated_at = now(), updated_by = 'system';
+    ON CONFLICT (company_id, trans_type, period) DO UPDATE SET trans_no = EXCLUDED.trans_no, updated_at = now(), updated_by = 'system';
 
     INSERT INTO sd_ar_receipt (cls_ar_no, customer_id, total_amt, cls_dt, pay_method, remarks, ref_no, receive_amt, currency_code, exchange_rate,
                                business_place_id, created_by, updated_by)

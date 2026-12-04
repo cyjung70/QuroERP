@@ -25,7 +25,7 @@ public class InventoryServiceTests
     private readonly FakeDocumentNumbers _numbers = new();
 
     private InventoryService Service => new(_inventory, _settings, _sets,
-        new DocumentNumberService(_numbers));
+        new DocumentNumberService(_numbers, new QuroErp.Application.Tests.Common.FixedCompanyContext()));
 
     private Task<IReadOnlyList<GoodsMovement>> Post(params StockMovementRequest[] requests) =>
         Service.PostAsync(requests, "kim", null!, CancellationToken.None);

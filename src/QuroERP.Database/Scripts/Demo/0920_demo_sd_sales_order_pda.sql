@@ -5,6 +5,7 @@
 -- leaves out the Pallets' qty, so it fills 22 from L2611A and 3 from L2611B (two cards); a Pallet label PL2611990001 ships that
 -- Pallet whole. Shipping it is done on the screens, so stock, Lots and order quantities stay consistent.
 -- An applied script is not changed. More demo orders go into a new script.
+-- Exception (approved, TASK-CORE-089): ON CONFLICT uses the company key (company_id, so_no), the key that stays after schema script 0425 drops the one-column key (so_no).
 
 WITH c AS (
     SELECT c.id AS customer_id, c.tax_code_id, c.rep, c.terms,
@@ -19,7 +20,7 @@ so AS (
     SELECT 'DEMO-SO-PDA', 'SO', c.customer_id, DATE '2026-11-02', DATE '2026-11-30', c.currency_code, 1, 'SHIP_AND_BILL', c.rep,
            c.terms, 518.0000, bp.business_place_id, 'Demo order for the PDA shipment', 'system', 'system'
     FROM c CROSS JOIN bp
-    ON CONFLICT (so_no) DO NOTHING
+    ON CONFLICT (company_id, so_no) DO NOTHING
     RETURNING id
 )
 INSERT INTO sd_sales_order_line (sales_order_id, seq, item_id, so_qty, so_prc, so_amt, dc_rate, tax_code_id, dn_qty,

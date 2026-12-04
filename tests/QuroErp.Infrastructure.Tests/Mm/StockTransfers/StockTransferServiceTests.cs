@@ -40,12 +40,12 @@ public partial class StockTransferServiceTests(AuthSchemaFixture db)
 
     private StockTransferService Service => new(
         db.Get<IStockTransferRepository>(), db.Get<IInventoryRepository>(), db.Get<IPalletRepository>(), db.Get<IWarehouseRepository>(),
-        db.Get<ILocalizationRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>()), new FixedClock(),
+        db.Get<ILocalizationRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(),
         db.Get<IUnitOfWorkFactory>());
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company));
 
     // Cost (3 × 10 + 1 × 20) / 4 = 12.5; 3 move for 37.50 on both sides
     [DatabaseFact, Trait("Id", "MM-UC-018-T01"), Trait("Id", "MM-UC-018-T02"), Trait("Id", "MM-UC-018-T04"), Trait("Id", "MM-UT-705"),
