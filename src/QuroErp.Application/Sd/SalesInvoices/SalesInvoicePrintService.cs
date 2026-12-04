@@ -104,8 +104,10 @@ public sealed class SalesInvoicePrintService(
         {
             throw new NotFoundException(SalesInvoiceService.NotFoundCode, id);
         }
-        var row = await repository.FindAsync(id, forUpdate: false, tx, cancellationToken) ?? throw new NotFoundException(SalesInvoiceService.NotFoundCode, id);
-        var taxLines = await repository.FindTaxLinesAsync(id, tx, cancellationToken);
+        var row = await repository.FindAsync(
+            id, forUpdate: false, companyContext.CompanyId, tx, cancellationToken)
+            ?? throw new NotFoundException(SalesInvoiceService.NotFoundCode, id);
+        var taxLines = await repository.FindTaxLinesAsync(id, companyContext.CompanyId, tx, cancellationToken);
         var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
         var customer = await customers.FindAsync(invoice.CustomerId, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);

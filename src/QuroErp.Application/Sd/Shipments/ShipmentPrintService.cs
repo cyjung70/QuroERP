@@ -47,7 +47,7 @@ public sealed class ShipmentPrintService(
         var shipment = await shipments.GetAsync(id, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var lines = await repository.FindPrintLinesAsync(id, tx, cancellationToken);
+        var lines = await repository.FindPrintLinesAsync(id, companyContext.CompanyId, tx, cancellationToken);
         var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
         var customer = await customers.FindAsync(shipment.CustomerId, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);

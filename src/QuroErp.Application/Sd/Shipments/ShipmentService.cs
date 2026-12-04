@@ -52,7 +52,7 @@ public sealed class ShipmentService(
     public async Task<IReadOnlyList<ShipmentSummaryDto>> SearchAsync(ShipmentSearchQuery query, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await shipments.SearchAsync(query, ShipmentRoutes.MaxListSize, uow.Transaction, cancellationToken);
+        var rows = await shipments.SearchAsync(query, ShipmentRoutes.MaxListSize, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var amounts = await ListAmountsAsync(rows, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(r => new ShipmentSummaryDto(
@@ -69,7 +69,8 @@ public sealed class ShipmentService(
         {
             return [];
         }
-        var lines = (await shipments.FindAmountLinesAsync([.. rows.Select(r => r.Id)], transaction, cancellationToken)).ToLookup(l => l.ShipmentId);
+        var lines = (await shipments.FindAmountLinesAsync(
+            [.. rows.Select(r => r.Id)], companyContext.CompanyId, transaction, cancellationToken)).ToLookup(l => l.ShipmentId);
         if (lines.Count == 0)
         {
             return [];
@@ -140,11 +141,12 @@ public sealed class ShipmentService(
         PdaDocumentRow? order = null;
         if (no is not null)
         {
-            order = await shipments.FindPdaOrderAsync(no, itemId, uow.Transaction, cancellationToken);
+            order = await shipments.FindPdaOrderAsync(no, itemId, companyContext.CompanyId, uow.Transaction, cancellationToken);
             PdaIssueRules.EnsurePdaOrder(
                 no, order is not null, order?.Status, order?.BillingFlow, order?.CustomerId, customerId, order?.HasOpenLine == true);
         }
-        var rows = await shipments.FindOpenOrderLinesAsync(no is null ? customerId : null, no, uow.Transaction, cancellationToken);
+        var rows = await shipments.FindOpenOrderLinesAsync(
+            no is null ? customerId : null, no, companyContext.CompanyId, uow.Transaction, cancellationToken);
         if (order is not null && itemId is { } id)
         {
             PdaIssueRules.EnsureItemOnDocument(id, order.ItemCd, rows.Select(r => r.ItemId));
@@ -169,7 +171,8 @@ public sealed class ShipmentService(
         long customerId, string currencyCode, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await shipments.FindUnbilledLinesAsync(customerId, currencyCode.Trim().ToUpperInvariant(), uow.Transaction, cancellationToken);
+        var rows = await shipments.FindUnbilledLinesAsync(
+            customerId, currencyCode.Trim().ToUpperInvariant(), companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows;
     }
@@ -199,11 +202,12 @@ public sealed class ShipmentService(
         PdaDocumentRow? invoice = null;
         if (no is not null)
         {
-            invoice = await shipments.FindPdaInvoiceAsync(no, itemId, uow.Transaction, cancellationToken);
+            invoice = await shipments.FindPdaInvoiceAsync(no, itemId, companyContext.CompanyId, uow.Transaction, cancellationToken);
             PdaIssueRules.EnsurePdaInvoice(
                 no, invoice is not null, invoice?.Status, invoice?.BillingFlow, invoice?.CustomerId, customerId, invoice?.HasOpenLine == true);
         }
-        var rows = await shipments.FindUnshippedInvoiceLinesAsync(no is null ? customerId : null, no, uow.Transaction, cancellationToken);
+        var rows = await shipments.FindUnshippedInvoiceLinesAsync(
+            no is null ? customerId : null, no, companyContext.CompanyId, uow.Transaction, cancellationToken);
         if (invoice is not null && itemId is { } id)
         {
             PdaIssueRules.EnsureItemOnDocument(id, invoice.ItemCd, rows.Select(r => r.ItemId));
@@ -230,7 +234,8 @@ public sealed class ShipmentService(
         }
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var rows = await shipments.FindPalletsAsync(
-            query with { PalletNo = Clean(query.PalletNo)?.ToUpperInvariant() }, ShipmentRoutes.MaxListSize, uow.Transaction, cancellationToken);
+            query with { PalletNo = Clean(query.PalletNo)?.ToUpperInvariant() }, ShipmentRoutes.MaxListSize, companyContext.CompanyId,
+            uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows;
     }
@@ -276,7 +281,7 @@ public sealed class ShipmentService(
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
         SalesOrderEntryRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         await EnsureInvoiceOpenAsync(row, transaction, cancellationToken);
-        var lines = await shipments.FindLinesAsync(id, transaction, cancellationToken);
+        var lines = await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var save = await PrepareAsync(request, row, lines, user, transaction, cancellationToken);
         ShipmentRules.EnsureNotBilled(row.BillingFlow, row.ShipNo, save.Deleted);
         var lineIds = await shipments.UpdateAsync(
@@ -300,7 +305,7 @@ public sealed class ShipmentService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
-        var lines = (await shipments.FindLinesAsync(id, transaction, cancellationToken)).Select(l => l.ToStored()).ToList();
+        var lines = (await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken)).Select(l => l.ToStored()).ToList();
         ShipmentRules.EnsureNotBilled(row.BillingFlow, row.ShipNo, lines);
         await EnsureInvoiceOpenAsync(row, transaction, cancellationToken);
         // Invoices before orders, as a save locks them (SD-BR-177)
@@ -311,9 +316,9 @@ public sealed class ShipmentService(
         await TakeBackQtyAsync(row.BillingFlow, [], lines, orderLines, user, transaction, cancellationToken);
         if (row.BillingFlow == Customer.ShipAndBill && row.SalesInvoiceId is { } invoiceId)
         {
-            await shipments.VoidInvoiceAsync(invoiceId, user, transaction, cancellationToken);
+            await shipments.VoidInvoiceAsync(invoiceId, user, companyContext.CompanyId, transaction, cancellationToken);
         }
-        if (!await shipments.VoidAsync(id, row.UpdatedAt, user, transaction, cancellationToken))
+        if (!await shipments.VoidAsync(id, row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -333,7 +338,8 @@ public sealed class ShipmentService(
     private async Task<ShipmentRow> LockAsync(
         long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await shipments.FindAsync(id, forUpdate: true, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await shipments.FindAsync(
+            id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         return row.UpdatedAt == updatedAt && row.Status != ShipmentStatus.Void ? row : throw new ConcurrencyException();
     }
 
@@ -344,7 +350,7 @@ public sealed class ShipmentService(
         {
             return;
         }
-        var invoice = await shipments.FindInvoiceAsync(invoiceId, forUpdate: true, transaction, cancellationToken);
+        var invoice = await shipments.FindInvoiceAsync(invoiceId, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken);
         if (invoice is not null)
         {
             ShipmentRules.EnsureInvoiceOpen(invoice.DnNo, invoice.TotDnAmt, invoice.BalAmt);
@@ -357,7 +363,7 @@ public sealed class ShipmentService(
         var ids = salesOrderLineIds.OfType<long>().Distinct().ToList();
         return ids.Count == 0
             ? new Dictionary<long, ShipmentOrderLine>()
-            : (await shipments.LockOrderLinesAsync(ids, transaction, cancellationToken)).ToDictionary(l => l.Id);
+            : (await shipments.LockOrderLinesAsync(ids, companyContext.CompanyId, transaction, cancellationToken)).ToDictionary(l => l.Id);
     }
 
     // Pallets in id order, after the orders and invoices, as every save takes them
@@ -367,7 +373,7 @@ public sealed class ShipmentService(
         var ids = palletIds.OfType<long>().Distinct().ToList();
         return ids.Count == 0
             ? new Dictionary<long, ShipmentPallet>()
-            : (await shipments.LockPalletsAsync(ids, transaction, cancellationToken)).ToDictionary(p => p.Id);
+            : (await shipments.LockPalletsAsync(ids, companyContext.CompanyId, transaction, cancellationToken)).ToDictionary(p => p.Id);
     }
 
     private async Task<IReadOnlyDictionary<long, ShipmentInvoiceLine>> LockInvoiceLinesAsync(
@@ -376,7 +382,7 @@ public sealed class ShipmentService(
         var ids = salesInvoiceLineIds.OfType<long>().Distinct().ToList();
         return ids.Count == 0
             ? new Dictionary<long, ShipmentInvoiceLine>()
-            : (await shipments.LockInvoiceLinesAsync(ids, transaction, cancellationToken)).ToDictionary(l => l.Id);
+            : (await shipments.LockInvoiceLinesAsync(ids, companyContext.CompanyId, transaction, cancellationToken)).ToDictionary(l => l.Id);
     }
 
     // Applies the defaults (MM-BR-703, SD-BR-170, SD-BR-174), reads and locks the sources, lets the Domain check, and asks the
@@ -452,7 +458,7 @@ public sealed class ShipmentService(
         var warehouseId = billingFlow == Customer.BillThenShip && consignment is not null
             ? consignment.Id
             : request.WarehouseId ?? stored?.WarehouseId
-              ?? await shipments.FindDefaultWarehouseAsync(user, transaction, cancellationToken)
+              ?? await shipments.FindDefaultWarehouseAsync(user, companyContext.CompanyId, transaction, cancellationToken)
               ?? throw new DomainException(ShipmentRules.WarehouseCode, 0);
         // MM-BR-913: a Pallet line takes its locked Pallet's warehouse, Location and Lot
         var pallets = await LockPalletsAsync(addedRequests.Select(l => l.PalletId).Concat(deleted.Select(l => l.PalletId)), transaction, cancellationToken);
@@ -465,9 +471,10 @@ public sealed class ShipmentService(
         }
 
         var itemIds = added.Select(l => l.ItemId).Concat(orderSources.Select(o => o.ItemId)).Concat(invoiceSources.Select(i => i.ItemId)).Distinct().ToList();
-        var itemCodes = await shipments.FindItemCodesAsync(itemIds, transaction, cancellationToken);
+        var itemCodes = await shipments.FindItemCodesAsync(itemIds, companyContext.CompanyId, transaction, cancellationToken);
         var usable = await shipments.FindUsableWarehousesAsync(
-            [.. added.Select(l => l.WarehouseId).OfType<long>().Append(warehouseId).Distinct()], transaction, cancellationToken);
+            [.. added.Select(l => l.WarehouseId).OfType<long>().Append(warehouseId).Distinct()], companyContext.CompanyId, transaction,
+            cancellationToken);
         var shipDt = stored?.ShipDt ?? request.ShipDt;
         var rates = await TaxRatesAsync(
             added.Select(l => l.TaxCodeId).Concat(kept.Select(l => l.TaxCodeId)).Concat(orderSources.Select(o => o.TaxCodeId))
@@ -583,12 +590,12 @@ public sealed class ShipmentService(
                 .ToDictionary(g => g.Key, g => (g.First().LocationId!.Value, g.First().LotId!.Value));
             if (keys.Count > 0)
             {
-                await shipments.SetLineKeysAsync(id, keys, transaction, cancellationToken);
+                await shipments.SetLineKeysAsync(id, keys, companyContext.CompanyId, transaction, cancellationToken);
             }
             var shipped = save.Added.Where(l => l.PalletId is not null).Select(l => new ShipmentPalletShip(l.PalletId!.Value, l.Seq, l.ShipQty)).ToList();
             if (shipped.Count > 0)
             {
-                await shipments.ShipPalletsAsync(shipped, header.ShipDt, shipNo, user, transaction, cancellationToken);
+                await shipments.ShipPalletsAsync(shipped, header.ShipDt, shipNo, user, companyContext.CompanyId, transaction, cancellationToken);
             }
         }
         await inventory.ReverseOnOriginalDatesAsync(reversed, ReversalSide.Increases, user, transaction, cancellationToken);
@@ -601,7 +608,7 @@ public sealed class ShipmentService(
         }
         var status = ShipmentStatus.FromBilling(
             save.Kept.Select(l => (l.ShipQty, l.BilledQty)).Concat(save.Added.Select(l => (l.ShipQty, l.BilledQty))));
-        await shipments.SetStatusAsync(id, status, invoiceId, user, transaction, cancellationToken);
+        await shipments.SetStatusAsync(id, status, invoiceId, user, companyContext.CompanyId, transaction, cancellationToken);
     }
 
     // MM-BR-601: a void is reversed on the day it is made, never before the shipment itself. Service lines have no movement. A
@@ -645,7 +652,8 @@ public sealed class ShipmentService(
     {
         // A migrated shipment's stock was issued under its invoice number (0303)
         string[] refKeys = stored?.SalesInvoiceNo is { } dnNo && stored.Id == stored.SalesInvoiceId ? [shipNo, dnNo] : [shipNo];
-        return await shipments.FindOpenMovementIdsAsync(refKeys, [.. lines.Select(l => l.Seq)], transaction, cancellationToken);
+        return await shipments.FindOpenMovementIdsAsync(
+            refKeys, [.. lines.Select(l => l.Seq)], companyContext.CompanyId, transaction, cancellationToken);
     }
 
     private async Task ReturnPalletsAsync(
@@ -655,7 +663,7 @@ public sealed class ShipmentService(
         var returned = lines.Where(l => l.PalletId is not null).Select(l => new ShipmentPalletShip(l.PalletId!.Value, l.Seq, l.ShipQty)).ToList();
         if (returned.Count > 0)
         {
-            await shipments.ReturnPalletsAsync(returned, returnDt, shipNo, user, transaction, cancellationToken);
+            await shipments.ReturnPalletsAsync(returned, returnDt, shipNo, user, companyContext.CompanyId, transaction, cancellationToken);
         }
     }
 
@@ -670,7 +678,7 @@ public sealed class ShipmentService(
         }
         var itemId = zero[0].ItemId;
         var code = itemCodes.GetValueOrDefault(itemId)
-            ?? (await shipments.FindItemCodesAsync([itemId], transaction, cancellationToken)).GetValueOrDefault(itemId)
+            ?? (await shipments.FindItemCodesAsync([itemId], companyContext.CompanyId, transaction, cancellationToken)).GetValueOrDefault(itemId)
             ?? itemId.ToString(CultureInfo.InvariantCulture);
         ShipmentRules.EnsureCost(0m, code);
     }
@@ -686,20 +694,20 @@ public sealed class ShipmentService(
         var shipQty = Sum(changes.Where(c => c.SalesOrderLineId is not null).Select(c => (c.SalesOrderLineId!.Value, c.Qty)));
         if (shipQty.Count > 0)
         {
-            await shipments.AddOrderShipQtyAsync(shipQty, user, transaction, cancellationToken);
+            await shipments.AddOrderShipQtyAsync(shipQty, user, companyContext.CompanyId, transaction, cancellationToken);
         }
         if (billingFlow == Customer.ShipAndBill)
         {
             var dnQty = Sum(changes.Where(c => c.SalesOrderLineId is not null && c.SalesInvoiceLineId is null).Select(c => (c.SalesOrderLineId!.Value, c.Qty)));
             if (dnQty.Count > 0)
             {
-                await shipments.AddOrderDnQtyAsync(dnQty, user, transaction, cancellationToken);
+                await shipments.AddOrderDnQtyAsync(dnQty, user, companyContext.CompanyId, transaction, cancellationToken);
             }
         }
         var shippedQty = Sum(changes.Where(c => c.SalesInvoiceLineId is not null).Select(c => (c.SalesInvoiceLineId!.Value, c.Qty)));
         if (shippedQty.Count > 0)
         {
-            await shipments.AddInvoiceShippedQtyAsync(shippedQty, user, transaction, cancellationToken);
+            await shipments.AddInvoiceShippedQtyAsync(shippedQty, user, companyContext.CompanyId, transaction, cancellationToken);
         }
 
         var orderIds = shipQty.Keys.Select(l => orderLines.GetValueOrDefault(l)?.SalesOrderId).OfType<long>().Distinct().ToList();
@@ -707,12 +715,13 @@ public sealed class ShipmentService(
         {
             return;
         }
-        foreach (var order in (await shipments.FindOrderQuantitiesAsync(orderIds, transaction, cancellationToken)).GroupBy(q => q.SalesOrderId))
+        foreach (var order in (await shipments.FindOrderQuantitiesAsync(
+            orderIds, companyContext.CompanyId, transaction, cancellationToken)).GroupBy(q => q.SalesOrderId))
         {
             var status = SalesOrderStatus.FromShipments(order.Select(q => (q.SoQty, q.ShipQty)));
             if (status != order.First().Status)
             {
-                await shipments.SetOrderStatusAsync(order.Key, status, user, transaction, cancellationToken);
+                await shipments.SetOrderStatusAsync(order.Key, status, user, companyContext.CompanyId, transaction, cancellationToken);
             }
         }
     }
@@ -723,7 +732,8 @@ public sealed class ShipmentService(
         CancellationToken cancellationToken)
     {
         var h = save.Header;
-        var terms = h.SalesOrderId is { } orderId ? await shipments.FindOrderTermsAsync(orderId, transaction, cancellationToken) : null;
+        var terms = h.SalesOrderId is { } orderId ? await shipments.FindOrderTermsAsync(
+            orderId, companyContext.CompanyId, transaction, cancellationToken) : null;
         var termsCode = terms is null ? save.CustomerTerms : terms.Terms;
         var invoiceHeader = new ShipmentInvoiceHeader(
             h.CustomerId, h.SalesOrderId, h.ShipDt, terms?.DueDt ?? SalesOrderDefaults.DueDate(termsCode, h.ShipDt), termsCode, terms?.Rep, h.ShipVia,
@@ -732,11 +742,12 @@ public sealed class ShipmentService(
         {
             // BC-BR-321: a shipment's invoice belongs to the shipment's business place
             var dnNo = await numbers.NextAsync(DocumentNumberFormat.SalesInvoice, h.ShipDt, user, transaction, cancellationToken);
-            invoiceId = await shipments.InsertInvoiceAsync(dnNo, businessPlaceId, invoiceHeader, user, transaction, cancellationToken);
+            invoiceId = await shipments.InsertInvoiceAsync(
+                dnNo, businessPlaceId, invoiceHeader, user, companyContext.CompanyId, transaction, cancellationToken);
         }
         // The invoice keeps the lines of the kept shipment lines and the direct lines the invoice screen added (SD-BR-136); new lines
         // continue its line numbers, and the whole invoice is recalculated so document tax rounding stays right (SD-BR-109)
-        var stored = await shipments.FindInvoiceLineInputsAsync(invoiceId.Value, transaction, cancellationToken);
+        var stored = await shipments.FindInvoiceLineInputsAsync(invoiceId.Value, companyContext.CompanyId, transaction, cancellationToken);
         var firstSeq = stored.Count == 0 ? 1 : stored.Max(l => l.Seq) + 1;
         var newLines = save.Added.Select((l, i) => (Line: l, Seq: firstSeq + i)).ToList();
         var inputs = stored.Concat(newLines.Select(n => new ShipmentInvoiceInput(n.Seq, n.Line.ShipQty, n.Line.ShipPrc, n.Line.DcRate, n.Line.TaxCodeId)))
@@ -762,11 +773,12 @@ public sealed class ShipmentService(
 
     private async Task<ShipmentDto> ReadAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var r = await shipments.FindAsync(id, forUpdate: false, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        var lines = await shipments.FindLinesAsync(id, transaction, cancellationToken);
+        var r = await shipments.FindAsync(
+            id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var lines = await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var s = r.ShipTo;
         var invoice = r.BillingFlow == Customer.ShipAndBill && r.SalesInvoiceId is { } invoiceId
-            ? await shipments.FindInvoiceAsync(invoiceId, forUpdate: false, transaction, cancellationToken)
+            ? await shipments.FindInvoiceAsync(invoiceId, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
             : null;
         var components = await ComponentsAsync(r.ShipNo, lines, transaction, cancellationToken);
         return new ShipmentDto(
@@ -795,9 +807,10 @@ public sealed class ShipmentService(
         }
         IReadOnlyList<ShipmentKitComponentRow> kitRows = kits.Count == 0
             ? []
-            : await shipments.FindKitComponentsAsync(shipNo, transaction, cancellationToken);
+            : await shipments.FindKitComponentsAsync(shipNo, companyContext.CompanyId, transaction, cancellationToken);
         var issued = kitRows.ToLookup(c => c.Seq);
-        var bom = (await shipments.FindBomAsync([.. kits.Concat(sets).Select(l => l.ItemId).Distinct()], transaction, cancellationToken))
+        var bom = (await shipments.FindBomAsync(
+            [.. kits.Concat(sets).Select(l => l.ItemId).Distinct()], companyContext.CompanyId, transaction, cancellationToken))
             .ToLookup(b => b.SetItemId);
         var components = new Dictionary<int, IReadOnlyList<ShipmentComponentDto>>();
         foreach (var line in kits.Concat(sets))
