@@ -1,4 +1,9 @@
 <Project>
   <!-- Adds QuroGrid references to projects that set UsesQuroGrid (docs/architecture/qurogrid-integration.md) -->
   <Import Project="$(MSBuildThisFileDirectory)build/QuroGrid.targets" />
+  <!-- Test names are <Method>_<Condition>_<Result> (quro-unit-test). Set here as well as in .editorconfig, because the
+       .editorconfig section matches the file path case-sensitively and does not apply when a build sees another folder case -->
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
 </Project>

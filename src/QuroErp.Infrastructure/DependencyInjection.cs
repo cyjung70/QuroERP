@@ -100,6 +100,7 @@ public static class DependencyInjection
         services.AddNpgsqlDataSource(connectionString);
         services.AddSingleton<IDbConnectionFactory, NpgsqlConnectionFactory>();
         services.AddSingleton<IUnitOfWorkFactory, UnitOfWorkFactory>();
+        services.AddSingleton<ICompanyReferenceRepository, CompanyReferenceRepository>();
         services.AddSingleton<IAppUserRepository, AppUserRepository>();
         services.AddSingleton<IUserLoginLogRepository, UserLoginLogRepository>();
         services.AddSingleton<IAuthSettingRepository, AuthSettingRepository>();
