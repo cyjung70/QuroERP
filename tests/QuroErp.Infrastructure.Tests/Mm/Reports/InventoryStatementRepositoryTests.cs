@@ -237,8 +237,16 @@ public class InventoryStatementRepositoryTests(AuthSchemaFixture db)
             """,
             new
             {
-                no = "IS" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant(), customer = m.Customer, date, supply, type, status, rate,
-                main = m.Main, item, noTax = m.NoTax,
+                no = "IS" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant(),
+                customer = m.Customer,
+                date,
+                supply,
+                type,
+                status,
+                rate,
+                main = m.Main,
+                item,
+                noTax = m.NoTax,
             },
             tx);
 
