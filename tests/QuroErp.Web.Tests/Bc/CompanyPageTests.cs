@@ -127,6 +127,10 @@ public class CompanyPageTests(WebFactory factory) : IClassFixture<WebFactory>
             Content = JsonContent.Create(new LocalizationDto("US", "USD", "en", "America/New_York", "SALES_TAX", "MM/dd/yyyy", "DOCUMENT",
                 [new LanguageDto("en", 1)], [new CurrencyDto("USD", "US Dollar", 2, "US")], [], [])),
         },
+        "/" + CompanyRoutes.List => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = JsonContent.Create(new[] { new CompanySummaryDto(1, "MAIN", "Quro", "US") }),
+        },
         "/" + AuthSettingRoutes.Base => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = JsonContent.Create(new AuthSettingDto(5, 30, true, true, 30, 60, true, 8, 2, 0, 0, "ADMIN_ONLY", DateTimeOffset.UnixEpoch)),

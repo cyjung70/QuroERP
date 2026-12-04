@@ -27,7 +27,8 @@
 @* BC-UC-007 company, screen type S. There is exactly one company: it loads when the screen opens and is never created or
    deleted here (BC-BR-301). Rules are checked by the API (BC-BR-302~316). The business place (BC-BR-319, 320), logo (BC-BR-306),
    inventory setting (MM-BR-003) and security settings (BC-BR-309, 310) are separate records, so each section below the form saves on its own. Search reads
-   the sections again, and unsaved section changes are guarded like the form's own (BC-BR-317). *@
+   the sections again, and unsaved section changes are guarded like the form's own (BC-BR-317). The company management area
+   (TASK-CORE-101) lists the companies and makes new ones; only users with Full Access see it. *@
 
 <PageTitle>@L["Bc.Company.Title"]</PageTitle>
 
@@ -222,6 +223,11 @@
             }
         }
     </section>
+
+    @if (_canEdit)
+    {
+        <CompanyManagement Countries="_countries" Currencies="_currencies" Languages="_languages" TimeZones="CompanyTime.TimeZoneOptions" />
+    }
 }
 
 @code {

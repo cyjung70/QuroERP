@@ -1,6 +1,7 @@
 using System.Data;
 using Dapper;
 using QuroErp.Application.Bc.Companies;
+using QuroErp.Contracts.Bc.Companies;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Infrastructure.Common.Persistence;
 
@@ -14,6 +15,8 @@ public sealed class CompanyBasicDataRepository : ICompanyBasicDataRepository
 {
     // The same lock as the install command (CompanySetup), so two creations cannot take one code
     private const string Lock = "SELECT pg_advisory_xact_lock(hashtext('bc_company'))";
+
+    private const string SelectAll = "SELECT id, company_code, name, country_code FROM bc_company ORDER BY company_code";
 
     private const string CodeExists = "SELECT EXISTS (SELECT 1 FROM bc_company WHERE company_code = @CompanyCode)";
 
@@ -47,6 +50,10 @@ public sealed class CompanyBasicDataRepository : ICompanyBasicDataRepository
 
     public Task LockAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteAsync(new CommandDefinition(Lock, transaction: transaction, cancellationToken: cancellationToken));
+
+    public async Task<IReadOnlyList<CompanySummaryDto>> FindAllAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. await transaction.Connection!.QueryAsync<CompanySummaryDto>(
+            new CommandDefinition(SelectAll, transaction: transaction, cancellationToken: cancellationToken))];
 
     public Task<bool> CodeExistsAsync(string companyCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(

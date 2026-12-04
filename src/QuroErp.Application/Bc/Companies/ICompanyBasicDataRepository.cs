@@ -1,4 +1,5 @@
 using System.Data;
+using QuroErp.Contracts.Bc.Companies;
 using QuroErp.Domain.Bc.Localization;
 
 namespace QuroErp.Application.Bc.Companies;
@@ -15,6 +16,9 @@ public interface ICompanyBasicDataRepository
 {
     /// <summary>Company creations wait for each other until the transaction ends.</summary>
     Task LockAsync(IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>Every company in code order. bc_company is shared, so this reads all companies by design (TASK-CORE-101).</summary>
+    Task<IReadOnlyList<CompanySummaryDto>> FindAllAsync(IDbTransaction transaction, CancellationToken cancellationToken);
 
     Task<bool> CodeExistsAsync(string companyCode, IDbTransaction transaction, CancellationToken cancellationToken);
 

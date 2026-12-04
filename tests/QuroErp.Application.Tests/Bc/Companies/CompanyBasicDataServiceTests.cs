@@ -3,24 +3,27 @@ using FluentAssertions;
 using QuroErp.Application.Bc.Companies;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Tests.Bc.Localization;
 using QuroErp.Application.Tests.Common.Auth;
+using QuroErp.Contracts.Bc.Companies;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Auth;
 
 namespace QuroErp.Application.Tests.Bc.Companies;
 
-/// <summary>Making a company with its basic data and first admin (TASK-CORE-090, BC-BR-301).</summary>
+/// <summary>Making a company with its basic data and first admin, and the company list (TASK-CORE-090, TASK-CORE-101, BC-BR-301).</summary>
 public class CompanyBasicDataServiceTests
 {
     private static readonly CancellationToken None = CancellationToken.None;
 
     private readonly FakeCompanyBasicDataRepository _companies = new();
+    private readonly FakeLocalizationRepository _localization = new();
     private readonly FakeAuthSettingRepository _settings = new();
     private readonly FakePasswordHashService _passwords = new();
     private readonly FakeUnitOfWorkFactory _unitOfWork = new();
 
-    private CompanyBasicDataService Service => new(_companies, _settings, _passwords, _unitOfWork);
+    private CompanyBasicDataService Service => new(_companies, _localization, _settings, _passwords, _unitOfWork);
 
     [Fact, Trait("Id", "CORE-090-UT-01"), Trait("Rule", "BC-BR-301"), Trait("Rule", "BC-BR-313")]
     public async Task Create_KrCompany_TakesTheCountryDefaults_AndMakesTheAdminInOneTransaction()
@@ -74,6 +77,36 @@ public class CompanyBasicDataServiceTests
         _companies.Locks.Should().Be(0);
     }
 
+    [Fact, Trait("Id", "CORE-101-UT-01"), Trait("Rule", "BC-BR-301")]
+    public async Task Create_ChosenCurrencyAndLanguage_AreSaved()
+    {
+        await Service.CreateAsync(new NewCompany("KRCO", "Quro Korea", "KR", null, "admin", " usd ", " en "), "root", None);
+
+        _companies.Inserted.Should().Equal(new NewCompanyRow("KRCO", "Quro Korea", "KR", "USD", "en", "Asia/Seoul"));
+    }
+
+    [Theory, Trait("Id", "CORE-101-UT-02"), Trait("Rule", "BC-BR-313"), Trait("Rule", "BC-BR-314")]
+    [InlineData("EUR", null, "BC-E-312")]
+    [InlineData(null, "xx", "BC-E-314")]
+    public async Task Create_CurrencyOrLanguageNotInUse_IsRefusedBeforeTheLock(string? currency, string? language, string expected)
+    {
+        _localization.Languages.Add(new("xx", 9, false));
+
+        var act = () => Service.CreateAsync(new NewCompany("KRCO", "Quro Korea", "KR", null, "admin", currency, language), "root", None);
+
+        (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(expected);
+        _companies.Locks.Should().Be(0);
+        _companies.Inserted.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "CORE-101-UT-03"), Trait("Rule", "BC-BR-301")]
+    public async Task List_ReturnsEveryCompany()
+    {
+        await Service.CreateAsync(new NewCompany("KRCO", "Quro Korea", "KR", null, "admin"), "root", None);
+
+        (await Service.ListAsync(None)).Select(c => c.CompanyCode).Should().Equal("KRCO");
+    }
+
     [Fact, Trait("Id", "CORE-090-UT-05")]
     public async Task Create_NoAdminRole_FailsWithoutCommitting()
     {
@@ -104,6 +137,10 @@ public class CompanyBasicDataServiceTests
             Locks++;
             return Task.CompletedTask;
         }
+
+        public Task<IReadOnlyList<CompanySummaryDto>> FindAllAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CompanySummaryDto>>(
+                [.. Inserted.Select((c, i) => new CompanySummaryDto(i + 2, c.CompanyCode, c.Name, c.CountryCode))]);
 
         public Task<bool> CodeExistsAsync(string companyCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Codes.Contains(companyCode));

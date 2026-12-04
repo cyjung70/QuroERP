@@ -113,6 +113,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Company logo state; there is one company and no logo at start.</summary>
     public InMemoryCompanyRepository Companies { get; } = new();
 
+    /// <summary>The companies of the company management area: the signed-in company only at start (TASK-CORE-101).</summary>
+    public InMemoryCompanyBasicDataRepository CompanyList { get; } = new();
+
     /// <summary>The default business place MAIN (BC-BR-319) with a valid KR registration number.</summary>
     public InMemoryBusinessPlaceRepository BusinessPlaces { get; } = new();
 
@@ -227,6 +230,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ICodeRepository, FakeCodeRepository>();
             services.AddSingleton<ITranslationRepository>(new FakeTranslationRepository(CodeMinors, CodeMajors, Currencies, TaxCodes));
             services.AddSingleton<ICompanyRepository>(Companies);
+            services.AddSingleton<ICompanyBasicDataRepository>(CompanyList);
             services.AddSingleton<IBusinessPlaceRepository>(BusinessPlaces);
             services.AddSingleton<IFieldPolicyRepository>(FieldPolicies);
             services.AddSingleton<ILocalizationRepository>(Localization);
@@ -541,6 +545,38 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         public Task<ApiClient?> FindByKeyHashAsync(string keyHash, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(clients.GetValueOrDefault(keyHash));
+    }
+
+    /// <summary>Company list and creation (TASK-CORE-101); a new company gets the next id and its admin id is the company id × 10.</summary>
+    public sealed class InMemoryCompanyBasicDataRepository : ICompanyBasicDataRepository
+    {
+        public List<CompanySummaryDto> Rows { get; } = [new(CompanyId, CompanyCode, CompanyName, "KR")];
+
+        public List<NewCompanyRow> Inserted { get; } = [];
+
+        public Task LockAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<CompanySummaryDto>> FindAllAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CompanySummaryDto>>([.. Rows.OrderBy(r => r.CompanyCode, StringComparer.Ordinal)]);
+
+        public Task<bool> CodeExistsAsync(string companyCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(Rows.Any(r => r.CompanyCode == companyCode));
+
+        public Task<long> InsertCompanyAsync(NewCompanyRow company, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            var id = Rows.Max(r => r.Id) + 1;
+            Rows.Add(new(id, company.CompanyCode, company.Name, company.CountryCode));
+            Inserted.Add(company);
+            return Task.FromResult(id);
+        }
+
+        public Task CreateBasicDataAsync(
+            string countryCode, IReadOnlyList<QuroErp.Domain.Bc.Localization.DecimalSetting> decimals, string createdBy, long companyId,
+            IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<long?> InsertAdminAsync(
+            string userId, string passwordHash, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<long?>(companyId * 10);
     }
 
     /// <summary>A KR company (KRW, ko) with no logo and no trading data at start.</summary>

@@ -1,16 +1,19 @@
 using Dapper;
 using FluentAssertions;
 using QuroErp.Application.Bc.Companies;
+using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Contracts.Bc.Companies;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Tests.Bc.Companies;
 
 /// <summary>
-/// The company service makes a second company with the first company's basic data and its own admin (TASK-CORE-090, BC-BR-301).
+/// The company service makes a second company with the first company's basic data and its own admin (TASK-CORE-090, BC-BR-301),
+/// with the base currency and language chosen on the company management area, and lists every company (TASK-CORE-101).
 /// The service commits, so this class has a schema of its own: the shared schema keeps one company.
 /// </summary>
 public class CompanyBasicDataServiceTests(AuthSchemaFixture db) : IClassFixture<AuthSchemaFixture>
@@ -69,8 +72,22 @@ public class CompanyBasicDataServiceTests(AuthSchemaFixture db) : IClassFixture<
         (await act.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be("BC-E-301");
     }
 
+    [DatabaseFact, Trait("Id", "CORE-101-IT-01"), Trait("Rule", "BC-BR-301")]
+    public async Task Create_WithChosenCurrencyAndLanguage_SavesThem_AndTheListShowsEveryCompany()
+    {
+        var first = db.Company.CompanyId;
+
+        var created = await Service().CreateAsync(new NewCompany("ISO-K2", "Isolation K2", "KR", null, "admin", "USD", "en"), "root", None);
+
+        (await RowsAsync("SELECT concat_ws(' ', country_code, base_currency_code, default_lang_code, time_zone) FROM bc_company WHERE id = @Id",
+            created.CompanyId)).Should().Equal("KR USD en Asia/Seoul");
+        var list = await Service().ListAsync(None);
+        list.Should().Contain(c => c.Id == first).And.Contain(new CompanySummaryDto(created.CompanyId, "ISO-K2", "Isolation K2", "KR"));
+        list.Select(c => c.CompanyCode).Should().BeInAscendingOrder(StringComparer.Ordinal);
+    }
+
     private CompanyBasicDataService Service() => new(
-        db.Get<ICompanyBasicDataRepository>(), db.Get<IAuthSettingRepository>(), db.Get<IPasswordHashService>(),
+        db.Get<ICompanyBasicDataRepository>(), db.Get<ILocalizationRepository>(), db.Get<IAuthSettingRepository>(), db.Get<IPasswordHashService>(),
         db.Get<IUnitOfWorkFactory>());
 
     private async Task<List<string>> RowsAsync(string sql, long companyId)
