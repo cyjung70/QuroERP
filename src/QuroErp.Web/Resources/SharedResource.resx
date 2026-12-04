@@ -1398,6 +1398,24 @@
   <data name="Mm.ApPayment.TotAmt" xml:space="preserve"><value>송장 합계</value></data>
   <data name="Mm.ApPayment.BalAmt" xml:space="preserve"><value>잔액</value></data>
   <data name="Mm.ApPayment.ClsAmt" xml:space="preserve"><value>지급 금액</value></data>
+  <data name="Mm.InventoryStatementReport.Title" xml:space="preserve"><value>재고 수불부</value></data>
+  <data name="Mm.InventoryStatementReport.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Mm.InventoryStatementReport.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Mm.InventoryStatementReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Mm.InventoryStatementReport.WarehouseId" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.InventoryStatementReport.CvalidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Mm.InventoryStatementReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>
+  <data name="Mm.InventoryStatementReport.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.InventoryStatementReport.ItemName" xml:space="preserve"><value>품명</value></data>
+  <data name="Mm.InventoryStatementReport.CarryOverQty" xml:space="preserve"><value>기초</value></data>
+  <data name="Mm.InventoryStatementReport.PurchaseQty" xml:space="preserve"><value>구매 입고</value></data>
+  <data name="Mm.InventoryStatementReport.SalesQty" xml:space="preserve"><value>출고</value></data>
+  <data name="Mm.InventoryStatementReport.DiffQty" xml:space="preserve"><value>기타 증감</value></data>
+  <data name="Mm.InventoryStatementReport.OnhandQty" xml:space="preserve"><value>기말</value></data>
+  <data name="Mm.InventoryStatementReport.FobAmt" xml:space="preserve"><value>F.O.B 금액</value></data>
+  <data name="Mm.InventoryStatementReport.StockAmt" xml:space="preserve"><value>재고 금액</value></data>
+  <data name="Mm.InventoryStatementReport.SalesAmt" xml:space="preserve"><value>매출액</value></data>
+  <data name="Mm.InventoryStatementReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>바코드 라벨 출력</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>라벨 종류</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1427,6 +1445,7 @@
   <data name="Menu.G2MM09" xml:space="preserve"><value>PDA 이동</value></data>
   <data name="Menu.G2MM10" xml:space="preserve"><value>재고 이동</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>지급 처리</value></data>
+  <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA 출고</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ 메뉴</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>스캔</value></data>

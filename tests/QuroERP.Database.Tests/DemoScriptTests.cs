@@ -53,9 +53,10 @@ public sealed class DemoScriptTests : IDisposable
             SELECT count(*) FROM (SELECT o.item_id, sum(o.onhand_qty) AS qty FROM mm_onhand o
                                   JOIN bc_warehouse w ON w.id = o.warehouse_id AND w.is_default GROUP BY o.item_id) o
             JOIN bc_item i ON i.id = o.item_id
-            WHERE (i.item_cd, o.qty) IN (('DEMO-BOLT-10', 1150), ('DEMO-PANEL-01', 42), ('DEMO-CABLE-LOT', 50))
+            WHERE (i.item_cd, o.qty) IN (('DEMO-BOLT-10', 1060), ('DEMO-PANEL-01', 42), ('DEMO-CABLE-LOT', 50))
               AND i.onhand_qty = o.qty AND i.mvg_cost = i.usd_prc
-            """).Should().Be(3, "the opening stock and the supplier invoice and payment demo receipts (0913, 0923) at the same prices");
+            """).Should().Be(3, "the opening stock, the supplier invoice and payment demo receipts (0913, 0923) and the inventory statement"
+                + " movements (0924), all at the same prices");
         Scalar(connection, """
             SELECT count(*) FROM mm_onhand o JOIN mm_lot l ON l.id = o.lot_id
             WHERE (l.lot_no, o.onhand_qty) IN (('L2611A', 30), ('L2611B', 20))
@@ -141,6 +142,38 @@ public sealed class DemoScriptTests : IDisposable
             JOIN mm_supplier_invoice_line s ON s.goods_receipt_line_id = l.id
             WHERE g.ref_no = 'DEMO-PL-2611B' AND l.invoiced_qty = l.gr_qty AND s.qty = l.gr_qty
             """).Should().Be(1, "the paid invoice matches its receipt in full");
+    }
+
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-657")]
+    public void UpgradeWithDemo_GivesTheDemoItemsAClass_AndTheBoltADeliveryAnUnplannedReceiptAndAVendorReturn()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM sys_code_minor n JOIN sys_code_major m ON m.id = n.major_id
+            JOIN sys_code_minor_translation t ON t.minor_id = n.id
+            WHERE m.major_code = 'ITEM_CLASS' AND n.minor_code IN ('HARDWARE', 'CABLE', 'MATERIAL') AND t.lang_code IN ('ko', 'en')
+            """).Should().Be(6, "the item class select has the codes in both languages");
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item
+            WHERE (item_cd, class) IN (('DEMO-BOLT-10', 'HARDWARE'), ('DEMO-PANEL-01', 'HARDWARE'), ('DEMO-CABLE-LOT', 'CABLE'),
+                                       ('DEMO-KIT-01', 'CABLE'), ('DEMO-SET-01', 'CABLE'), ('DEMO-RESIN-LOT', 'MATERIAL'),
+                                       ('DEMO-RESIN-LOC', 'MATERIAL'))
+            """).Should().Be(7);
+        Scalar(connection, """
+            SELECT count(*) FROM mm_goods_movement g JOIN bc_item i ON i.id = g.item_id
+            WHERE i.item_cd = 'DEMO-BOLT-10' AND g.ref_key = 'DEMO-STATEMENT'
+              AND (g.mov_type, g.qty, g.amount) IN (('DN', -100, -45), ('UR', 20, 9), ('VR', -10, -4.5))
+            """).Should().Be(3, "the report shows Sales and Other for November");
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item i
+            WHERE i.item_cd = 'DEMO-BOLT-10'
+              AND i.onhand_qty = (SELECT sum(qty) FROM mm_goods_movement WHERE item_id = i.id)
+              AND i.stk_val = (SELECT sum(amount) FROM mm_goods_movement WHERE item_id = i.id)
+            """).Should().Be(1, "the closing of the report equals the on-hand stock (MM-BR-659)");
     }
 
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-712")]

@@ -1398,6 +1398,24 @@
   <data name="Mm.ApPayment.TotAmt" xml:space="preserve"><value>Invoice Total</value></data>
   <data name="Mm.ApPayment.BalAmt" xml:space="preserve"><value>Balance</value></data>
   <data name="Mm.ApPayment.ClsAmt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Mm.InventoryStatementReport.Title" xml:space="preserve"><value>Inventory Statement</value></data>
+  <data name="Mm.InventoryStatementReport.CurDt" xml:space="preserve"><value>Report Date</value></data>
+  <data name="Mm.InventoryStatementReport.ItemType" xml:space="preserve"><value>Item Type</value></data>
+  <data name="Mm.InventoryStatementReport.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Mm.InventoryStatementReport.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.InventoryStatementReport.CvalidFlag" xml:space="preserve"><value>Use</value></data>
+  <data name="Mm.InventoryStatementReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
+  <data name="Mm.InventoryStatementReport.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.InventoryStatementReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.InventoryStatementReport.CarryOverQty" xml:space="preserve"><value>Carry Over</value></data>
+  <data name="Mm.InventoryStatementReport.PurchaseQty" xml:space="preserve"><value>Purchase</value></data>
+  <data name="Mm.InventoryStatementReport.SalesQty" xml:space="preserve"><value>Sales</value></data>
+  <data name="Mm.InventoryStatementReport.DiffQty" xml:space="preserve"><value>Diff</value></data>
+  <data name="Mm.InventoryStatementReport.OnhandQty" xml:space="preserve"><value>Onhand</value></data>
+  <data name="Mm.InventoryStatementReport.FobAmt" xml:space="preserve"><value>FOB Amount</value></data>
+  <data name="Mm.InventoryStatementReport.StockAmt" xml:space="preserve"><value>Stock Amount</value></data>
+  <data name="Mm.InventoryStatementReport.SalesAmt" xml:space="preserve"><value>Sales Amount</value></data>
+  <data name="Mm.InventoryStatementReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>Barcode Label Printing</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>Label Type</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1427,6 +1445,7 @@
   <data name="Menu.G2MM09" xml:space="preserve"><value>PDA Move</value></data>
   <data name="Menu.G2MM10" xml:space="preserve"><value>Stock Transfer</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>Pay Bills</value></data>
+  <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ Menu</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>Scan</value></data>

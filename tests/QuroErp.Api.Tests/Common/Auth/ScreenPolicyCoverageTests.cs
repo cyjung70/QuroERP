@@ -77,6 +77,9 @@ public class ScreenPolicyCoverageTests
             "ShipmentController.UnshippedInvoiceLines", "ShipmentController.Pallets", "ShipmentController.Print",
             "SalesInvoiceController.Search", "SalesInvoiceController.Get", "SalesInvoiceController.OpenOrderLines",
             "SalesInvoiceController.PrintInvoice", "SalesInvoiceController.PrintTaxInvoice",
+            // TASK-MM-022: the first report screen guards its reads with its menu (BC-BR-214)
+            "InventoryStatementController.GetSummary", "InventoryStatementController.SummaryPdf", "InventoryStatementController.SummaryXlsx",
+            "InventoryStatementController.GetDetail", "InventoryStatementController.DetailPdf", "InventoryStatementController.DetailXlsx",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
     }

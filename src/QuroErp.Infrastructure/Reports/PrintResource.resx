@@ -88,6 +88,24 @@
   <data name="Print.LotTrace.DocType.INV" xml:space="preserve"><value>매출 송장</value></data>
   <data name="Print.LotTrace.DocType.ASM" xml:space="preserve"><value>Set 조립</value></data>
   <data name="Print.LotTrace.DocType.MOVE" xml:space="preserve"><value>재고 이동</value></data>
+  <data name="Print.InventoryStatement.Title" xml:space="preserve"><value>재고 수불부</value></data>
+  <data name="Print.InventoryStatement.Title.Detail" xml:space="preserve"><value>재고 수불부 상세</value></data>
+  <data name="Print.InventoryStatement.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.InventoryStatement.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Print.InventoryStatement.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Print.InventoryStatement.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Print.InventoryStatement.Warehouse" xml:space="preserve"><value>창고</value></data>
+  <data name="Print.InventoryStatement.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Print.InventoryStatement.ItemName" xml:space="preserve"><value>품명</value></data>
+  <data name="Print.InventoryStatement.CarryOverQty" xml:space="preserve"><value>기초</value></data>
+  <data name="Print.InventoryStatement.PurchaseQty" xml:space="preserve"><value>구매 입고</value></data>
+  <data name="Print.InventoryStatement.SalesQty" xml:space="preserve"><value>출고</value></data>
+  <data name="Print.InventoryStatement.DiffQty" xml:space="preserve"><value>기타 증감</value></data>
+  <data name="Print.InventoryStatement.OnhandQty" xml:space="preserve"><value>기말</value></data>
+  <data name="Print.InventoryStatement.FobAmt" xml:space="preserve"><value>F.O.B 금액</value></data>
+  <data name="Print.InventoryStatement.StockAmt" xml:space="preserve"><value>재고 금액</value></data>
+  <data name="Print.InventoryStatement.SalesAmt" xml:space="preserve"><value>매출액</value></data>
+  <data name="Print.InventoryStatement.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>납품서</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>출하일</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>수주 번호</value></data>
