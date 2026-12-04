@@ -264,7 +264,7 @@ public sealed class GoodsReceiptService(
             .Concat(header.WarehouseId == stored?.WarehouseId ? [] : [header.WarehouseId]).Distinct().ToList();
         // MM-BR-710: only the system posts to the consignment warehouse
         WarehouseRules.EnsureUserSelectable(
-            warehouseIds.Select(id => (long?)id), await warehouseMasters.FindConsignmentAsync(transaction, cancellationToken));
+            warehouseIds.Select(id => (long?)id), await warehouseMasters.FindConsignmentAsync(companyContext.CompanyId, transaction, cancellationToken));
         var masters = new GoodsReceiptMasters(
             await receipts.FindItemTypesAsync([.. added.Select(l => l.ItemId).Distinct()], transaction, cancellationToken),
             await receipts.FindUsableWarehousesAsync(warehouseIds, transaction, cancellationToken),

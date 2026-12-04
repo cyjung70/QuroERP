@@ -32,7 +32,7 @@ public class LocationServiceTests(AuthSchemaFixture db)
     private static readonly CancellationToken None = CancellationToken.None;
     private static readonly DateOnly Today = new(2026, 10, 1);
 
-    private LocationService Service => new(db.Get<ILocationRepository>(), db.Get<IUnitOfWorkFactory>());
+    private LocationService Service => new(db.Get<ILocationRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UC-034-T01"), Trait("Id", "MM-UT-712"), Trait("Rule", "MM-BR-712"), Trait("Rule", "MM-BR-713")]
     public async Task ANewWarehouse_HasOnlyTheLockedSystemLocationStar()
@@ -174,7 +174,7 @@ public class LocationServiceTests(AuthSchemaFixture db)
 
     private async Task<long> WarehouseAsync(string code)
     {
-        var warehouses = new WarehouseService(db.Get<IWarehouseRepository>(), new FixedClock(), db.Get<IUnitOfWorkFactory>());
+        var warehouses = new WarehouseService(db.Get<IWarehouseRepository>(), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
         var saved = await warehouses.SaveAsync(
             new BatchRequest<WarehouseSaveRow, WarehouseKey>([new(null, code, "Name " + code, false, true, null, null, null)], [], []), "kim", None);
         return saved.Single(w => w.WarehouseCode == code).Id;

@@ -34,7 +34,7 @@ public sealed class InMemoryVendorRepository : IVendorRepository
         [BetaId] = Row(BetaId, "BETA", new(Phone1: "556", ZipCode: "2", ShipZipCode: "2", ValidFlag: "Y", BusinessRegNo: BusinessRegNo), 0),
     };
 
-    public Task<VendorRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<VendorRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -42,7 +42,7 @@ public sealed class InMemoryVendorRepository : IVendorRepository
         }
     }
 
-    public Task<VendorRow?> FindAdjacentAsync(long id, bool forward, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<VendorRow?> FindAdjacentAsync(long id, bool forward, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -55,7 +55,7 @@ public sealed class InMemoryVendorRepository : IVendorRepository
     }
 
     public Task<(IReadOnlyList<VendorRow> Items, int Total)> SearchAsync(
-        VendorSearch search, IDbTransaction transaction, CancellationToken cancellationToken)
+        VendorSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -68,7 +68,7 @@ public sealed class InMemoryVendorRepository : IVendorRepository
         }
     }
 
-    public Task<bool> NameExistsAsync(string vName, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<bool> NameExistsAsync(string vName, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -77,7 +77,7 @@ public sealed class InMemoryVendorRepository : IVendorRepository
     }
 
     public Task<IReadOnlyList<string>> FindNamesByBusinessRegNoAsync(
-        string businessRegNo, long? exceptId, IDbTransaction transaction, CancellationToken cancellationToken)
+        string businessRegNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -89,7 +89,7 @@ public sealed class InMemoryVendorRepository : IVendorRepository
         }
     }
 
-    public Task<long> InsertAsync(Vendor vendor, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<long> InsertAsync(Vendor vendor, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -100,7 +100,7 @@ public sealed class InMemoryVendorRepository : IVendorRepository
     }
 
     public Task<bool> UpdateAsync(
-        Vendor vendor, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        Vendor vendor, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -118,7 +118,7 @@ public sealed class InMemoryVendorRepository : IVendorRepository
         }
     }
 
-    public Task<bool> IsInUseAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<bool> IsInUseAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -126,7 +126,7 @@ public sealed class InMemoryVendorRepository : IVendorRepository
         }
     }
 
-    public Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {

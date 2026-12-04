@@ -24,35 +24,35 @@ public sealed class InMemoryLocationRepository : ILocationRepository
 
     private long _nextId = 5;
 
-    public Task<bool> WarehouseExistsAsync(long warehouseId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> WarehouseExistsAsync(long warehouseId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(warehouseId is 1 or 2);
 
     public Task<IReadOnlyList<LocationRow>> FindAsync(
-        long warehouseId, string? code, bool includeInactive, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        long warehouseId, string? code, bool includeInactive, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(Where(l => l.WarehouseId == warehouseId && (includeInactive || l.UseYn)
             && (string.IsNullOrEmpty(code) || l.LocationCode.StartsWith(code, StringComparison.OrdinalIgnoreCase))));
 
     public Task<IReadOnlyList<LocationRow>> LockAsync(
-        IReadOnlyCollection<long> locationIds, IReadOnlyCollection<long> warehouseIds, IDbTransaction transaction, CancellationToken cancellationToken)
+        IReadOnlyCollection<long> locationIds, IReadOnlyCollection<long> warehouseIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var warehouses = Where(l => locationIds.Contains(l.Id)).Select(l => l.WarehouseId).Concat(warehouseIds).ToHashSet();
         return Task.FromResult(Where(l => warehouses.Contains(l.WarehouseId)));
     }
 
-    public Task<IReadOnlyList<LocationOptionDto>> FindOptionsAsync(long warehouseId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<LocationOptionDto>> FindOptionsAsync(long warehouseId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<LocationOptionDto>>(
             [.. Where(l => l.WarehouseId == warehouseId && l.UseYn).Select(l => new LocationOptionDto(l.Id, l.LocationCode, l.LocationName))]);
 
     public Task<IReadOnlyDictionary<long, string>> FindInactivationBlockersAsync(
-        IReadOnlyCollection<long> locationIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        IReadOnlyCollection<long> locationIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<long, string>>(
             Where(l => locationIds.Contains(l.Id) && l.OnhandQty != 0).ToDictionary(l => l.Id, _ => LocationBlockReasons.OnHand));
 
     public Task<IReadOnlyDictionary<long, string>> FindDeleteBlockersAsync(
-        IReadOnlyCollection<long> locationIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        FindInactivationBlockersAsync(locationIds, transaction, cancellationToken);
+        IReadOnlyCollection<long> locationIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        FindInactivationBlockersAsync(locationIds, companyId, transaction, cancellationToken);
 
-    public Task InsertAsync(LocationState location, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task InsertAsync(LocationState location, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -61,7 +61,7 @@ public sealed class InMemoryLocationRepository : ILocationRepository
         return Task.CompletedTask;
     }
 
-    public Task UpdateAsync(LocationState location, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task UpdateAsync(LocationState location, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -77,7 +77,7 @@ public sealed class InMemoryLocationRepository : ILocationRepository
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync(IReadOnlyCollection<long> locationIds, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task DeleteAsync(IReadOnlyCollection<long> locationIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {

@@ -1,4 +1,5 @@
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Mm.Locations;
@@ -8,7 +9,7 @@ using QuroErp.Domain.Mm.Locations;
 namespace QuroErp.Application.Mm.Locations;
 
 /// <summary>Location (shelf) master per warehouse (MM-UC-034) and the Location choice list for select fields.</summary>
-public sealed class LocationService(ILocationRepository locations, IUnitOfWorkFactory unitOfWork)
+public sealed class LocationService(ILocationRepository locations, IUnitOfWorkFactory unitOfWork, ICompanyContext companyContext)
 {
     /// <summary>No warehouse, or one that does not exist. Arg: the field.</summary>
     public const string RequiredCode = "Common-E-005";
@@ -19,7 +20,7 @@ public sealed class LocationService(ILocationRepository locations, IUnitOfWorkFa
     {
         var warehouseId = query.WarehouseId ?? throw new DomainException(RequiredCode, "warehouseId");
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await locations.FindAsync(warehouseId, query.Code?.Trim(), query.IncludeInactive, uow.Transaction, cancellationToken);
+        var rows = await locations.FindAsync(warehouseId, query.Code?.Trim(), query.IncludeInactive, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(ToDto)];
     }
@@ -28,7 +29,7 @@ public sealed class LocationService(ILocationRepository locations, IUnitOfWorkFa
     public async Task<IReadOnlyList<LocationOptionDto>> GetOptionsAsync(long warehouseId, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var options = await locations.FindOptionsAsync(warehouseId, uow.Transaction, cancellationToken);
+        var options = await locations.FindOptionsAsync(warehouseId, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return options;
     }
@@ -55,12 +56,12 @@ public sealed class LocationService(ILocationRepository locations, IUnitOfWorkFa
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         foreach (var warehouseId in addedWarehouses)
         {
-            if (!await locations.WarehouseExistsAsync(warehouseId, uow.Transaction, cancellationToken))
+            if (!await locations.WarehouseExistsAsync(warehouseId, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new DomainException(RequiredCode, "warehouseId");
             }
         }
-        var stored = (await locations.LockAsync(namedIds, addedWarehouses, uow.Transaction, cancellationToken)).ToDictionary(l => l.Id);
+        var stored = (await locations.LockAsync(namedIds, addedWarehouses, companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(l => l.Id);
 
         // Rows the save names must still be as they were read; otherwise someone else saved first
         foreach (var (id, updatedAt) in updated.Select(u => (u.Id ?? 0, u.UpdatedAt)).Concat(deleted.Select(d => (d.Id, (DateTimeOffset?)d.UpdatedAt))))
@@ -92,25 +93,25 @@ public sealed class LocationService(ILocationRepository locations, IUnitOfWorkFa
 
         // MM-BR-717: a balance blocks setting not in use; a balance or movements block a delete
         var inactivated = changedRows.Where(r => !r.UseYn && stored[r.Id].UseYn).Select(r => r.Id).ToList();
-        EnsureNotBlocked(await locations.FindInactivationBlockersAsync(inactivated, uow.Transaction, cancellationToken), stored);
-        EnsureNotBlocked(await locations.FindDeleteBlockersAsync([.. deletedIds], uow.Transaction, cancellationToken), stored);
+        EnsureNotBlocked(await locations.FindInactivationBlockersAsync(inactivated, companyContext.CompanyId, uow.Transaction, cancellationToken), stored);
+        EnsureNotBlocked(await locations.FindDeleteBlockersAsync([.. deletedIds], companyContext.CompanyId, uow.Transaction, cancellationToken), stored);
 
         // Every row is locked and was checked against the values read. Deletes first: a new row may reuse a deleted code
-        await locations.DeleteAsync(deletedIds, uow.Transaction, cancellationToken);
+        await locations.DeleteAsync(deletedIds, companyContext.CompanyId, uow.Transaction, cancellationToken);
         foreach (var row in changedRows)
         {
-            await locations.UpdateAsync(row, updatedBy, uow.Transaction, cancellationToken);
+            await locations.UpdateAsync(row, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
         foreach (var row in newRows)
         {
-            await locations.InsertAsync(row, updatedBy, uow.Transaction, cancellationToken);
+            await locations.InsertAsync(row, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
 
         var warehouseIds = stored.Values.Select(l => l.WarehouseId).Concat(addedWarehouses).Distinct().Order().ToList();
         var after = new List<LocationDto>();
         foreach (var warehouseId in warehouseIds)
         {
-            after.AddRange((await locations.FindAsync(warehouseId, null, true, uow.Transaction, cancellationToken)).Select(ToDto));
+            after.AddRange((await locations.FindAsync(warehouseId, null, true, companyContext.CompanyId, uow.Transaction, cancellationToken)).Select(ToDto));
         }
         await uow.CommitAsync(cancellationToken);
         return after;

@@ -54,7 +54,7 @@ public sealed class UserProfileService(
         {
             throw new DomainException(UserProfile.InvalidFieldCode, nameof(UserProfileFields.DefaultWarehouseId));
         }
-        WarehouseRules.EnsureUserSelectable([fields.DefaultWarehouseId], await warehouses.FindConsignmentAsync(uow.Transaction, cancellationToken));
+        WarehouseRules.EnsureUserSelectable([fields.DefaultWarehouseId], await warehouses.FindConsignmentAsync(companyContext.CompanyId, uow.Transaction, cancellationToken));
 
         if (!await profiles.UpdateAsync(appUserId, fields, request.UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {

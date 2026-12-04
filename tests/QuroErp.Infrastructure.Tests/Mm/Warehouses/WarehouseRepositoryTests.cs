@@ -21,7 +21,7 @@ public class WarehouseRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         await InsertWarehousesAsync(uow);
 
-        var options = await db.Get<IWarehouseRepository>().FindOptionsAsync(includeConsignment: false, includeInactive: false, uow.Transaction, None);
+        var options = await db.Get<IWarehouseRepository>().FindOptionsAsync(includeConsignment: false, includeInactive: false, db.Company.CompanyId, uow.Transaction, None);
 
         options.Select(o => o.WarehouseCode).Should().Equal("AA1", "MAIN", "ZZ1");
         options.Should().ContainSingle(o => o.WarehouseCode == "MAIN").Which.WarehouseName.Should().Be("Main");
@@ -34,7 +34,7 @@ public class WarehouseRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         await InsertWarehousesAsync(uow);
 
-        var options = await db.Get<IWarehouseRepository>().FindOptionsAsync(includeConsignment: true, includeInactive: false, uow.Transaction, None);
+        var options = await db.Get<IWarehouseRepository>().FindOptionsAsync(includeConsignment: true, includeInactive: false, db.Company.CompanyId, uow.Transaction, None);
 
         options.Select(o => (o.WarehouseCode, o.WarehouseType)).Should().Equal(
             ("AA1", "NORMAL"), ("CONSIGN", "CONSIGNMENT"), ("MAIN", "NORMAL"), ("ZZ1", "NORMAL"));
@@ -47,7 +47,7 @@ public class WarehouseRepositoryTests(AuthSchemaFixture db)
         var id = await uow.Transaction.Connection!.QuerySingleAsync<long>(
             "SELECT id FROM bc_warehouse WHERE warehouse_code = 'CONSIGN'", transaction: uow.Transaction);
 
-        var consignment = await db.Get<IWarehouseRepository>().FindConsignmentAsync(uow.Transaction, None);
+        var consignment = await db.Get<IWarehouseRepository>().FindConsignmentAsync(db.Company.CompanyId, uow.Transaction, None);
 
         consignment.Should().Be(new ConsignmentWarehouse(id, "CONSIGN"));
     }

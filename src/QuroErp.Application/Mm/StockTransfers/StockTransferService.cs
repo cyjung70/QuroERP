@@ -249,7 +249,7 @@ public sealed class StockTransferService(
         var warehouses = (await transfers.FindWarehousesAsync([fromId, toId], tx, cancellationToken)).ToDictionary(w => w.Id);
         var from = Warehouse(warehouses, fromId, "fromWarehouseId");
         var to = Warehouse(warehouses, toId, "toWarehouseId");
-        WarehouseRules.EnsureUserSelectable([fromId, toId], await warehouseMasters.FindConsignmentAsync(tx, cancellationToken));
+        WarehouseRules.EnsureUserSelectable([fromId, toId], await warehouseMasters.FindConsignmentAsync(companyContext.CompanyId, tx, cancellationToken));
 
         var itemIds = requested.Select((l, i) => l.ItemId ?? throw new DomainException(RequiredCode, $"lines[{i}].itemId")).ToList();
         // inventory.md step 0: every item row in one pass in id order, so the prices read here are the ones the movements take
