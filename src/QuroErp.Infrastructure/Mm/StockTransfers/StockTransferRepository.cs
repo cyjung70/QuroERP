@@ -164,7 +164,12 @@ internal sealed class StockTransferRepository : IStockTransferRepository
             companyId,
             new
             {
-                TransferNo = transferNo, header.MovType, header.TransferDt, header.FromWarehouseId, header.ToWarehouseId, header.Remarks,
+                TransferNo = transferNo,
+                header.MovType,
+                header.TransferDt,
+                header.FromWarehouseId,
+                header.ToWarehouseId,
+                header.Remarks,
                 User = user,
             },
             transaction,
