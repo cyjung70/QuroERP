@@ -367,7 +367,13 @@ public partial class ApPaymentServiceTests(AuthSchemaFixture db)
             """,
             new
             {
-                Key = Guid.NewGuid().ToString("N")[..10], Type = type, Vendor = vendor, Day, Due = due ?? Day, Currency = currency, Total = total,
+                Key = Guid.NewGuid().ToString("N")[..10],
+                Type = type,
+                Vendor = vendor,
+                Day,
+                Due = due ?? Day,
+                Currency = currency,
+                Total = total,
                 Status = status,
             });
     }
