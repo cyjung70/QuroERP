@@ -61,5 +61,5 @@
     "공통 엔트리 프레임 5단 (docs/architecture/entry-frame.md): 필수 입력 연노란색·일반 입력 흰색·읽기 전용 회색·필수 마커, 상태 칩, 비활성 버튼은 숨기지 않음"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
