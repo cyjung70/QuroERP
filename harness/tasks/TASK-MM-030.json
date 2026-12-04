@@ -66,5 +66,5 @@
     "화면 경로 상수 `ScreenPaths.ApPayment` = `/mm/ap-payment`로 API 권한을 걸고, 화면 메뉴를 새 Seed 스크립트로 더한다 (공급자 송장 메뉴 시드와 같은 방식)"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
