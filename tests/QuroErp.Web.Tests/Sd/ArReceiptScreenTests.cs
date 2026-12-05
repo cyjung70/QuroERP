@@ -11,20 +11,27 @@ using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Contracts.Common.Auth;
 using QuroErp.Contracts.Common.Codes;
 using QuroErp.Contracts.Sd.ArReceipts;
+using QuroErp.Contracts.Sd.CreditApplications;
 using QuroErp.Contracts.Sd.Customers;
 using QuroErp.Web.Auth;
 using QuroErp.Web.Bc.Localization;
 using QuroErp.Web.Common;
 using QuroErp.Web.Components.Pages.Sd;
 using QuroErp.Web.Components.Pages.Sd.Models;
+using QuroErp.Web.Components.Layout;
 using QuroErp.Web.Components.Screens;
 using QuroErp.Web.Sd.ArReceipts;
+using QuroErp.Web.Sd.CreditApplications;
 using QuroErp.Web.Sd.Customers;
+using QuroErp.Web.Sd.SalesInvoices;
 using QuroErp.Web.Tests.Screens;
 
 namespace QuroErp.Web.Tests.Sd;
 
-/// <summary>AR receipt screen /sd/ar-receipt (SD-UC-029, TASK-SD-036) against a fake API. The company is KR (base KRW).</summary>
+/// <summary>
+/// AR receipt screen /sd/ar-receipt (SD-UC-029, TASK-SD-036) and its Apply Credit window (SD-UC-031, TASK-SD-040) against a fake
+/// API. The company is KR (base KRW).
+/// </summary>
 public class ArReceiptScreenTests : BunitContext
 {
     private const string Screen = "ar-receipt";
@@ -48,6 +55,8 @@ public class ArReceiptScreenTests : BunitContext
         Services.AddHttpClient<ExchangeRateApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<CodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
+        Services.AddHttpClient<CreditApplicationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
+        Services.AddHttpClient<SalesInvoiceApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
         Services.AddScoped<IScreenAccess, ScreenAccess>();
@@ -168,7 +177,7 @@ public class ArReceiptScreenTests : BunitContext
         request.Lines.Select(l => (l.Id, l.SalesInvoiceId, l.ClsAmt, l.DcAmt)).Should().Equal(((long?)null, 811L, 695m, 5m));
         page.WaitForAssertion(() => page.Find("[data-testid=ar-receipt-doc-no]").TextContent.Should().Be("CR2611000001"));
         page.Field("ar-receipt-header-customer-name").IsReadOnly.Should().BeTrue("the customer is locked once saved (SD-BR-714)");
-        Button(page, "apply-credit").HasAttribute("disabled").Should().BeTrue("the Credit Memo window comes later");
+        Button(page, "apply-credit").HasAttribute("disabled").Should().BeFalse("a saved receipt applies credit (SD-UC-031)");
     }
 
     [Fact, Trait("Id", "SD-UC-029-T05"), Trait("Rule", "SD-BR-706"), Trait("Rule", "SD-BR-714"), Trait("Rule", "SD-BR-721")]
@@ -187,8 +196,7 @@ public class ArReceiptScreenTests : BunitContext
         Totals(page, "discount").TextContent.Should().Contain("2.00");
         lines.Edit(0, "clsAmt", "3").Should().BeFalse("a saved line is read-only");
         lines.Edit(0, "dcAmt", "1").Should().BeFalse();
-        Enabled(page).Should().Contain(["save", "delete", "import-invoices"]);
-        Button(page, "apply-credit").HasAttribute("disabled").Should().BeTrue();
+        Enabled(page).Should().Contain(["save", "delete", "import-invoices", "apply-credit"]);
         lines.Select(0);
 
         Button(page, "mark-delete").Click();
@@ -255,6 +263,104 @@ public class ArReceiptScreenTests : BunitContext
         page.LookupRows("ar-receipt-find").Should().ContainSingle();
     }
 
+    [Fact, Trait("Id", "SD-UC-031-T01"), Trait("Rule", "SD-BR-260"), Trait("Rule", "SD-BR-118")]
+    public async Task ApplyCredit_SavesPathCInTheWindow_AndClosingReadsTheReceiptAgain()
+    {
+        var page = Open();
+        Lines(page).Select(0);
+
+        Button(page, "apply-credit").Click();
+        page.WaitForAssertion(() => ApplyLines(page).Rows.Should().HaveCount(1));
+        page.Find("[data-testid=credit-memo-apply-receipt-doc-no]").TextContent.Should().Be("DN0000101");
+        _api.Paths.Should().Contain("/api/sd/sales-invoices/801/credit-applications?applyFlag=C");
+        page.WaitForAssertion(() => _api.Paths.Should().Contain("/api/sd/credit-applications?salesInvoiceIds=801"));
+        (await ApplyLines(page).EditAsync(0, "clsAmt", "10")).Should().BeTrue();
+        page.Find("[data-testid=credit-memo-apply-receipt-toolbar-save]").Click();
+
+        page.WaitForAssertion(() => _api.Applied.Should().ContainSingle());
+        _api.Applied[0].Lines.Select(l => (l.Id, l.CreditMemoId, l.ClsAmt)).Should().Equal(((long?)null, 951L, 10m));
+        page.WaitForAssertion(() => History(page).Rows.Should().HaveCount(1));
+
+        page.Find("[data-testid=ar-receipt-apply-window-close]").Click();
+
+        page.WaitForAssertion(() => page.FindAll("[data-testid=ar-receipt-apply-window]").Should().BeEmpty());
+        page.WaitForAssertion(() => Lines(page).Column("creditAmt").Should().Equal("10.00"));
+        _confirm.Questions.Should().BeEmpty("nothing was left unsaved");
+    }
+
+    [Fact, Trait("Id", "SD-UC-031-T01")]
+    public async Task ClosingTheWindowWithAnAmountNotSaved_AsksFirst()
+    {
+        var page = Open();
+        Lines(page).Select(0);
+        Button(page, "apply-credit").Click();
+        page.WaitForAssertion(() => ApplyLines(page).Rows.Should().HaveCount(1));
+        (await ApplyLines(page).EditAsync(0, "clsAmt", "10")).Should().BeTrue();
+        _confirm.Answer = false;
+
+        page.Find("[data-testid=ar-receipt-apply-window-close]").Click();
+
+        _confirm.Questions.Should().ContainSingle();
+        page.FindAll("[data-testid=ar-receipt-apply-window]").Should().ContainSingle("no keeps the window open");
+        _api.Applied.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "SD-UC-031-T01")]
+    public void ApplyCredit_WithReceiptChangesNotSaved_AsksToSaveFirst()
+    {
+        var page = Open();
+        Lines(page).Select(0);
+        page.Field("ar-receipt-header-remarks").Change("Late");
+
+        Button(page, "apply-credit").Click();
+
+        page.Find("[data-testid=ar-receipt-message]").TextContent.Should().Be("변경 내용을 먼저 저장하세요.");
+        page.FindAll("[data-testid=ar-receipt-apply-window]").Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "SD-UC-031-T01")]
+    public void ApplyCredit_WithoutAnInvoiceLine_AsksForOne()
+    {
+        _api.NoLines = true;
+        var page = RenderAs("admin", "CR2611000001");
+        page.WaitForAssertion(() => page.Find("[data-testid=ar-receipt-doc-no]").TextContent.Should().Be("CR2611000001"));
+
+        Button(page, "apply-credit").Click();
+
+        page.Find("[data-testid=ar-receipt-message]").TextContent.Should().Be("먼저 송장 줄을 고르세요.");
+        page.FindAll("[data-testid=ar-receipt-apply-window]").Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "SD-UC-031-T01")]
+    public void TheWindow_LeavesTheTabTitleAndDotToTheReceiptScreen()
+    {
+        var tab = new ShellTabState("/sd/ar-receipt");
+        var page = RenderAs("admin", "CR2611000001", tab);
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(1));
+        var title = tab.Title;
+        Lines(page).Select(0);
+
+        Button(page, "apply-credit").Click();
+        page.WaitForAssertion(() => ApplyLines(page).Rows.Should().HaveCount(1));
+
+        tab.Title.Should().Be(title).And.NotBeNullOrEmpty();
+        tab.IsDirty.Should().BeFalse();
+    }
+
+    [Fact, Trait("Id", "BC-UT-214"), Trait("Rule", "BC-BR-214")]
+    public void UserWithoutFullAccess_OpensTheWindowToLookOnly()
+    {
+        var page = RenderAs("user", "CR2611000001");
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(1));
+        Lines(page).Select(0);
+
+        Button(page, "apply-credit").Click();
+
+        page.WaitForAssertion(() => ApplyLines(page).Rows.Should().HaveCount(1));
+        page.Find("[data-testid=credit-memo-apply-receipt-toolbar-save]").HasAttribute("disabled").Should().BeTrue();
+        page.Field("credit-memo-apply-receipt-header-cls-dt").IsReadOnly.Should().BeTrue();
+    }
+
     [Fact, Trait("Id", "BC-UT-214"), Trait("Rule", "BC-BR-214")]
     public void UserWithoutFullAccess_CanOnlyFind()
     {
@@ -283,14 +389,21 @@ public class ArReceiptScreenTests : BunitContext
         Totals(page, "discount").TextContent.Should().Contain("Discount Total");
     }
 
-    private IRenderedComponent<ArReceipt> RenderAs(string role, string? clsArNo = null)
+    private IRenderedComponent<ArReceipt> RenderAs(string role, string? clsArNo = null, ShellTabState? tab = null)
     {
         var store = Services.GetRequiredService<AccessTokenStore>();
         var sessionId = store.Add(new LoginResponse($"token-{role}", DateTimeOffset.UtcNow.AddHours(24), "kim", "Kim", role, false, "ko"));
         _auth.SetAuthorized("kim");
         _auth.SetRoles(role);
         _auth.SetClaims(new Claim(WebAuthClaims.SessionId, sessionId));
-        var page = Render<ArReceipt>(p => p.Add(x => x.ClsArNo, clsArNo));
+        var page = Render<ArReceipt>(p =>
+        {
+            p.Add(x => x.ClsArNo, clsArNo);
+            if (tab is not null)
+            {
+                p.AddCascadingValue(tab);
+            }
+        });
         page.WaitForElement("[data-testid=ar-receipt-header-customer-name]");
         return page;
     }
@@ -323,6 +436,12 @@ public class ArReceiptScreenTests : BunitContext
     private static DataGridPage<ArReceiptLine> Lines(IRenderedComponent<ArReceipt> page) =>
         page.DataGrid<ArReceiptLine, ArReceipt>("ar-receipt-line");
 
+    private static DataGridPage<CreditApplicationLine> ApplyLines(IRenderedComponent<ArReceipt> page) =>
+        page.DataGrid<CreditApplicationLine, ArReceipt>("credit-memo-apply-receipt-line");
+
+    private static DataGridPage<CreditApplicationHistoryDto> History(IRenderedComponent<ArReceipt> page) =>
+        page.DataGrid<CreditApplicationHistoryDto, ArReceipt>("credit-memo-apply-receipt-history");
+
     private static QuroHeaderDetail<ArReceiptHeader, ArReceiptLine> Frame(IRenderedComponent<ArReceipt> page) =>
         page.FindComponent<QuroHeaderDetail<ArReceiptHeader, ArReceiptLine>>().Instance;
 
@@ -344,7 +463,10 @@ public class ArReceiptScreenTests : BunitContext
         [new ArReceiptLineDto(9901, 1, 801, "DN0000101", new DateOnly(2026, 11, 5), new DateOnly(2026, 12, 5), 60m, 0m, 58m, 0m, 2m, 0m)],
         AuditTimes.Updated, AuditTimes.Created, "setup", "kim");
 
-    /// <summary>AR receipt, customer, rate, localization and code API.</summary>
+    /// <summary>
+    /// AR receipt, customer, rate, localization and code API, and the Credit Memo applications of the receipt's invoice 801
+    /// (path C, one Credit Memo of 30): a save sets what is applied, which the receipt line's Credit column shows.
+    /// </summary>
     private sealed class FakeArReceiptApi : HttpMessageHandler
     {
         private static readonly CustomerDto Acme = new(
@@ -372,11 +494,22 @@ public class ArReceiptScreenTests : BunitContext
 
         public List<string> Deleted { get; } = [];
 
+        public List<string> Paths { get; } = [];
+
+        public List<SaveCreditApplicationRequest> Applied { get; } = [];
+
+        /// <summary>The receipt opens without lines.</summary>
+        public bool NoLines { get; set; }
+
+        private decimal AppliedAmt => Applied.LastOrDefault()?.Lines.Sum(l => l.ClsAmt) ?? 0m;
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.AbsolutePath;
+            Paths.Add(request.RequestUri.PathAndQuery);
             var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
             var receipt = Receipt();
+            receipt = NoLines ? receipt with { Lines = [] } : receipt with { Lines = [receipt.Lines[0] with { CreditAmt = AppliedAmt }] };
             switch (path)
             {
                 case "/" + LocalizationRoutes.Base:
@@ -428,10 +561,34 @@ public class ArReceiptScreenTests : BunitContext
                     return new HttpResponseMessage(HttpStatusCode.NoContent);
                 case "/api/sd/ar-receipts/901":
                     return Json(receipt);
+                case "/api/sd/sales-invoices/801/credit-applications" when request.Method == HttpMethod.Put:
+                    Applied.Add((await request.Content!.ReadFromJsonAsync<SaveCreditApplicationRequest>(cancellationToken))!);
+                    return Json(Application());
+                case "/api/sd/sales-invoices/801/credit-applications":
+                    return Json(Application());
+                case "/api/sd/credit-applications":
+                    return Json(AppliedAmt == 0m
+                        ? []
+                        : new List<CreditApplicationHistoryDto>
+                        {
+                            new(9601, 801, "DN0000101", "C", new DateOnly(2026, 12, 5), 951, "CM0000009", new DateOnly(2026, 11, 20), 30m,
+                                AppliedAmt, 30m - AppliedAmt),
+                        });
                 default:
                     return new HttpResponseMessage(HttpStatusCode.NotFound);
             }
         }
+
+        // Invoice 801 in path C: CM0000009 with 30, as a saved line once something is applied
+        private CreditApplicationDto Application() => new(
+            801, "DN0000101", "OP", 801, "ACME", "USD", "C", 60m, 0m, AppliedAmt, AppliedAmt, 60m - AppliedAmt,
+            AppliedAmt == 0m ? null : new DateOnly(2026, 12, 5),
+            AppliedAmt < 30m ? [new AvailableCreditMemoDto(951, "CM0000009", new DateOnly(2026, 11, 20), 30m, 30m - AppliedAmt)] : [],
+            AppliedAmt == 0m
+                ? []
+                : [new CreditApplicationLineDto(9601, 951, "CM0000009", new DateOnly(2026, 11, 20), new DateOnly(2026, 12, 5), 30m, 30m, AppliedAmt,
+                    30m - AppliedAmt, 0m)],
+            AuditTimes.Updated, 30m - AppliedAmt);
 
         private static HttpResponseMessage Json<T>(T value) => new(HttpStatusCode.OK) { Content = JsonContent.Create(value) };
     }

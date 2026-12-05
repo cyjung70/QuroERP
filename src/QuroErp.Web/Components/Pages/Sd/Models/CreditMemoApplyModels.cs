@@ -24,6 +24,9 @@ public sealed class CreditApplicationHeader
     /// <summary>What this path's application took off the invoice (SD-BR-256).</summary>
     public decimal TotalAmt { get; set; }
 
+    /// <summary>What the other path's application took off the invoice: AppliedAmt − TotalAmt (the receipt window's UsedAmt2).</summary>
+    public decimal OtherPathAmt { get; set; }
+
     public decimal BalAmt { get; set; }
 
     /// <summary>The application date of the new lines, today by default (SD-BR-257).</summary>
@@ -61,6 +64,7 @@ public sealed class CreditApplicationHeader
         PaidAmt = application.PaidAmt,
         AppliedAmt = application.AppliedAmt,
         TotalAmt = application.TotalAmt,
+        OtherPathAmt = application.AppliedAmt - application.TotalAmt,
         BalAmt = application.BalAmt,
         ClsDt = DateOnly.FromDateTime(DateTime.Today),
         UpdatedAt = application.UpdatedAt,

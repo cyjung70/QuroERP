@@ -1,18 +1,26 @@
 @using QuroErp.Web.Components.Layout
+@using QuroErp.Web.Sd.CreditApplications
 @inject IStringLocalizer<SharedResource> L
 @inject IQuroConfirm Confirm
 
-@* The invoice screen's Apply Credit window (SD-UC-030 flow 1, 4): the Credit Memo apply screen for one invoice. The screen inside
-   is not the tab's screen, so it gets no tab state: the tab keeps the invoice screen's title and unsaved-changes dot. Closing
-   asks first when the window has changes that are not saved, then tells the invoice screen to read the invoice again. *@
+@* The Apply Credit window of the invoice screen (path I, SD-UC-030 flow 1, 4) and of the receipt screen (path C, SD-UC-031 flow
+   1, 4): the Credit Memo apply screen of that path for one invoice. The screen inside is not the tab's screen, so it gets no tab
+   state: the tab keeps the calling screen's title and unsaved-changes dot. Closing asks first when the window has changes that are
+   not saved, then tells the calling screen to read its document again. *@
 
 @if (Visible)
 {
     <div class="quro-dialog-backdrop">
-        <div class="quro-dialog credit-memo-apply-window" role="dialog" aria-modal="true" aria-label="@L["Sd.CreditMemoApply.Title"]"
-             data-testid="@TestId">
+        <div class="quro-dialog credit-memo-apply-window" role="dialog" aria-modal="true" aria-label="@Title" data-testid="@TestId">
             <CascadingValue TValue="ShellTabState" Value="null" IsFixed="true">
-                <CreditMemoApply @ref="_screen" SalesInvoiceId="SalesInvoiceId" InWindow="true" />
+                @if (FromReceipt)
+                {
+                    <CreditMemoApplyReceipt @ref="_receiptScreen" SalesInvoiceId="SalesInvoiceId" HistoryInvoiceIds="HistoryInvoiceIds" InWindow="true" />
+                }
+                else
+                {
+                    <CreditMemoApply @ref="_screen" SalesInvoiceId="SalesInvoiceId" InWindow="true" />
+                }
             </CascadingValue>
             <div class="quro-dialog-actions">
                 <button type="button" data-testid="@($"{TestId}-close")" @onclick="CloseAsync">@L["Common.Close"]</button>
@@ -23,6 +31,7 @@
 
 @code {
     private CreditMemoApply? _screen;
+    private CreditMemoApplyReceipt? _receiptScreen;
 
     [Parameter]
     public bool Visible { get; set; }
@@ -35,12 +44,26 @@
     [Parameter]
     public EventCallback OnClosed { get; set; }
 
+    /// <summary>I (invoice screen, the default) or C (receipt screen).</summary>
+    [Parameter]
+    public string ApplyFlag { get; set; } = CreditApplicationApiClient.FromInvoice;
+
+    /// <summary>Path C: the receipt's invoices, whose applications the history shows (SD-BR-260).</summary>
+    [Parameter]
+    public IReadOnlyList<long>? HistoryInvoiceIds { get; set; }
+
     [Parameter]
     public string TestId { get; set; } = "";
 
+    private bool FromReceipt => ApplyFlag == CreditApplicationApiClient.FromReceipt;
+
+    private string Title => FromReceipt ? L["Sd.CreditMemoApplyReceipt.Title"] : L["Sd.CreditMemoApply.Title"];
+
+    private bool IsDirty => _screen?.IsDirty == true || _receiptScreen?.IsDirty == true;
+
     private async Task CloseAsync()
     {
-        if (_screen?.IsDirty == true && !await Confirm.ConfirmAsync(L["Common.ConfirmUnsaved"]))
+        if (IsDirty && !await Confirm.ConfirmAsync(L["Common.ConfirmUnsaved"]))
         {
             return;
         }

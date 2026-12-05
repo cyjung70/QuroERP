@@ -13,6 +13,7 @@
 @using QuroErp.Web.Components.Pages.Mm.Models
 @using QuroErp.Web.Components.Pages.Sd.Models
 @using QuroErp.Web.Sd.ArReceipts
+@using QuroErp.Web.Sd.CreditApplications
 @using QuroErp.Web.Sd.Customers
 @inject ArReceiptApiClient Api
 @inject CustomerApiClient CustomerApi
@@ -61,8 +62,10 @@
             <QuroColumn TRow="ArReceiptHeader" Title="@L["Sd.ArReceipt.TotalAmt"]" Value="p => Money(p.TotalAmt, p.CurrencyCode)" />
         </FindColumns>
         <StatusCommands Context="receipt">
-            @* Apply Credit (SD-BR-260): the window and its rules come with the Credit Memo apply task, so it stays disabled *@
-            <button type="button" disabled data-testid="ar-receipt-toolbar-apply-credit">@L["Sd.ArReceipt.ApplyCredit"]</button>
+            @* Apply Credit (SD-UC-031, SD-BR-260): the Credit Memo apply window for the picked line's invoice, on a saved receipt.
+               A user without Full Access opens it too and only looks (BC-BR-214) *@
+            <button type="button" disabled="@(receipt.Id == 0)" data-testid="ar-receipt-toolbar-apply-credit"
+                    @onclick="OpenApply">@L["Sd.ArReceipt.ApplyCredit"]</button>
         </StatusCommands>
         <RowCommands Context="receipt">
             <button type="button" disabled="@(!CanImport(receipt))" data-testid="ar-receipt-line-import-invoices"
@@ -118,6 +121,9 @@
         </Columns>
     </QuroLookupDialog>
 
+    <CreditMemoApplyWindow Visible="_applyOpen" ApplyFlag="@CreditApplicationApiClient.FromReceipt" SalesInvoiceId="_applyInvoiceId"
+                           HistoryInvoiceIds="_applyHistoryIds" OnClosed="CloseApplyAsync" TestId="ar-receipt-apply-window" />
+
     @* Import invoices (SD-BR-711): one picked invoice is added at a time, from the customer's open invoices in the receipt
        currency; invoices already on the receipt are not offered again *@
     <QuroLookupDialog TItem="OpenSalesInvoiceDto" Title="@L["Sd.ArReceipt.ImportInvoices"]" TestId="ar-receipt-invoice-lookup"
@@ -151,6 +157,9 @@
     private bool _customerLookupOpen;
     private bool _importOpen;
     private bool _applying;
+    private bool _applyOpen;
+    private long _applyInvoiceId;
+    private IReadOnlyList<long> _applyHistoryIds = [];
     private string? _loadError;
     private string? _findCustomer;
     private DateOnly? _findFrom;
@@ -270,6 +279,31 @@
         {
             Navigation.NavigateTo(SalesInvoicePath + Uri.EscapeDataString(line.DnNo));
         }
+    }
+
+    // SD-UC-031 flow 1: the window opens for the picked line's invoice; the history covers every invoice of the receipt
+    private void OpenApply()
+    {
+        if (_frame!.IsDirty)
+        {
+            _frame.ShowMessage(L["Common.SaveFirst"], isError: true);
+            return;
+        }
+        if (CurrentLine() is not { SalesInvoiceId: { } invoiceId })
+        {
+            _frame.ShowMessage(L["Sd.ArReceipt.SelectInvoiceLine"], isError: true);
+            return;
+        }
+        _applyInvoiceId = invoiceId;
+        _applyHistoryIds = [.. ActiveLines().Select(l => l.SalesInvoiceId).OfType<long>().Distinct()];
+        _applyOpen = true;
+    }
+
+    // SD-UC-031 flow 4: closing the window reads the receipt again for the lines' Credit column and balances (SD-BR-260)
+    private Task CloseApplyAsync()
+    {
+        _applyOpen = false;
+        return _frame!.RunStatusAsync(async r => Document(await Api.GetAsync(r.Id, CancellationToken.None)));
     }
 
     private ArReceiptLine? CurrentLine()

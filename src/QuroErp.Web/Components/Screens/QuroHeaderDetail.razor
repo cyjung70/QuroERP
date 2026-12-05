@@ -739,6 +739,7 @@
         _form.ReadOnly = ReadOnly || CanSave?.Invoke(_header) == false;
         _snapshot = Snapshot.Of(_header);
         _lines.Load(document.Lines);
+        _lineGrid?.Redraw();
         _form.NotifyChanged();
     }
 
