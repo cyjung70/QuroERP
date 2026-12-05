@@ -3,14 +3,16 @@
   Fails when a tracked file or a commit message names something that belongs only to a higher edition (TASK-CORE-085).
 .DESCRIPTION
   This repository is public. The patterns are not written in the repository: they come from the EDITION_LEAK_PATTERNS
-  environment variable, one regular expression per line (in CI, the repository variable of the same name). Without patterns
-  the check is skipped with a warning.
+  environment variable (in CI, the repository secret of the same name). Its value is one line, the base64 of the patterns as
+  UTF-8 text with one regular expression per line: a one-line secret is what GitHub masks in the log. Without patterns (no
+  secret, as in a pull request from a fork) the check is skipped with a warning. The value and the patterns are never printed.
 
   Every tracked text file is read, its path and its lines; with -CommitRange the commit messages of that range are read too.
   A match is reported by place and pattern number only: never the pattern or the text matched, which would put the name in
   the public CI log. Exit 1 on a match or a pattern that is not a valid regular expression, otherwise 0.
 .EXAMPLE
-  $env:EDITION_LEAK_PATTERNS = "first-pattern`nsecond-pattern"; ./scripts/check-edition-leak.ps1 -CommitRange origin/dev..HEAD
+  $env:EDITION_LEAK_PATTERNS = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("first-pattern`nsecond-pattern"))
+  ./scripts/check-edition-leak.ps1 -CommitRange origin/dev..HEAD
 #>
 param(
   [string]$Root = (Split-Path -Parent $PSScriptRoot),
@@ -20,7 +22,19 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # Written for Windows PowerShell 5.1 as well as PowerShell 7: no ?? or `u{} escapes
-$sources = @("$env:EDITION_LEAK_PATTERNS" -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$encoded = "$env:EDITION_LEAK_PATTERNS".Trim()
+$text = ''
+if ($encoded) {
+  try {
+    $text = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($encoded))
+  }
+  catch {
+    # The value is a secret: the message does not repeat it
+    Write-Output '::error::EDITION_LEAK_PATTERNS is not valid base64: set it to the base64 of the patterns, one per line.'
+    exit 1
+  }
+}
+$sources = @($text -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if ($sources.Count -eq 0) {
   Write-Output '::warning::EDITION_LEAK_PATTERNS is not set: the edition leak check was skipped.'
   exit 0

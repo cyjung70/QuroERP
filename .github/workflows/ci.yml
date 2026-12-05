@@ -50,11 +50,13 @@ jobs:
           fetch-depth: 0
 
       # Names that belong only to a higher edition must not reach this public repository (TASK-CORE-085). The patterns are the
-      # repository variable EDITION_LEAK_PATTERNS, one regular expression per line; without it the check warns and passes
+      # repository secret EDITION_LEAK_PATTERNS: one line, the base64 of the patterns, one regular expression per line. A
+      # secret is masked in the log, a variable is not. Without it (a pull request from a fork gets no secrets) the check
+      # warns and passes
       - name: Check edition leaks
         shell: pwsh
         env:
-          EDITION_LEAK_PATTERNS: ${{ vars.EDITION_LEAK_PATTERNS }}
+          EDITION_LEAK_PATTERNS: ${{ secrets.EDITION_LEAK_PATTERNS }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |

@@ -1,11 +1,12 @@
 using System.Diagnostics;
+using System.Text;
 using FluentAssertions;
 
 namespace QuroErp.Infrastructure.Tests.Common.Ci;
 
 /// <summary>
 /// scripts/check-edition-leak.ps1 (TASK-CORE-085): each test runs the script with pwsh on a throwaway git repository. The
-/// patterns are made-up words; the real ones are only in the CI repository variable.
+/// patterns are made-up words, passed base64-encoded as CI passes them; the real ones are only in the CI repository secret.
 /// </summary>
 public sealed class EditionLeakScriptTests : IDisposable
 {
@@ -87,6 +88,21 @@ public sealed class EditionLeakScriptTests : IDisposable
         error.Should().NotContain("unclosed");
     }
 
+    [Fact, Trait("Id", "CORE-085-T06")]
+    public void NoSecret_WarnsAndPasses_AndAValueThatIsNotBase64_FailsWithoutPrintingIt()
+    {
+        Commit("docs/notes.md", "Zorblax42\n", "Add notes");
+
+        var (unset, warning) = Execute("pwsh", Arguments(), patterns: null);
+        var (bad, error) = Execute("pwsh", Arguments(), patterns: "Zorblax[0-9]+!");
+
+        unset.Should().Be(0);
+        warning.Should().Contain("::warning::EDITION_LEAK_PATTERNS is not set");
+        bad.Should().Be(1);
+        error.Should().Contain("is not valid base64");
+        error.Should().NotContain("Zorblax");
+    }
+
     public void Dispose()
     {
         // git marks its objects read-only, which Directory.Delete refuses on Windows
@@ -114,11 +130,16 @@ public sealed class EditionLeakScriptTests : IDisposable
         return output;
     }
 
+    // The patterns as CI passes them: one line of base64
     private (int Exit, string Output) Run(string patterns, string? range = null)
     {
-        string[] arguments = ["-NoProfile", "-NonInteractive", "-File", Script, "-Root", _repo];
-        return Execute("pwsh", range is null ? arguments : [.. arguments, "-CommitRange", range], patterns);
+        string[] arguments = Arguments();
+        return Execute(
+            "pwsh", range is null ? arguments : [.. arguments, "-CommitRange", range],
+            Convert.ToBase64String(Encoding.UTF8.GetBytes(patterns)));
     }
+
+    private string[] Arguments() => ["-NoProfile", "-NonInteractive", "-File", Script, "-Root", _repo];
 
     private static (int Exit, string Output) Execute(string program, IEnumerable<string> arguments, string? patterns)
     {
