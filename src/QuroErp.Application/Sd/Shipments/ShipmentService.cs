@@ -7,6 +7,8 @@ using QuroErp.Application.Common;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
+using QuroErp.Application.Sd.SalesInvoices;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Application.Sd.Customers;
@@ -44,7 +46,9 @@ public sealed class ShipmentService(
     ICodeValidator codes,
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IPostingEventPublisher posting,
+    ISalesInvoicePostingRepository postingDocuments)
 {
     /// <summary>The shipment does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -261,6 +265,12 @@ public sealed class ShipmentService(
             shipNo, businessPlaceId, save.Header, ShipmentStatus.Open, save.Added, user, companyContext.CompanyId, transaction, cancellationToken);
         await ApplyAsync(id, shipNo, stored: null, businessPlaceId, save, lineIds, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [
+                ShipmentPosting.Event(PostingEventTypes.GoodsIssuePosted, dto, dto.ShipDt, moved.Posted),
+                await InvoiceEventAsync(PostingEventTypes.SalesInvoicePosted, dto, null, transaction, cancellationToken),
+            ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -282,6 +292,8 @@ public sealed class ShipmentService(
         SalesOrderEntryRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         await EnsureInvoiceOpenAsync(row, transaction, cancellationToken);
         var lines = await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
+        var invoiceBefore = await InvoiceEventAsync(PostingEventTypes.SalesInvoiceVoided, before, null, transaction, cancellationToken);
         var save = await PrepareAsync(request, row, lines, user, transaction, cancellationToken);
         ShipmentRules.EnsureNotBilled(row.BillingFlow, row.ShipNo, save.Deleted);
         var lineIds = await shipments.UpdateAsync(
@@ -289,6 +301,16 @@ public sealed class ShipmentService(
             ?? throw new ConcurrencyException();
         await ApplyAsync(id, row.ShipNo, row, businessPlaceId: null, save, lineIds, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        // posting-events.md: the shipment and its SHIP_AND_BILL invoice as they were are reversed, then posted as saved
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [
+                ShipmentPosting.Event(
+                    PostingEventTypes.GoodsIssueReversed, before, PostingEvents.ReversalDt(moved.Reversals, before.ShipDt), moved.Reversals),
+                invoiceBefore,
+                ShipmentPosting.Event(PostingEventTypes.GoodsIssuePosted, dto, dto.ShipDt, moved.Posted),
+                await InvoiceEventAsync(PostingEventTypes.SalesInvoicePosted, dto, null, transaction, cancellationToken),
+            ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -311,6 +333,9 @@ public sealed class ShipmentService(
         // Invoices before orders, as a save locks them (SD-BR-177)
         await LockInvoiceLinesAsync(lines.Select(l => l.SalesInvoiceLineId), transaction, cancellationToken);
         var orderLines = await LockOrderLinesAsync(lines.Select(l => l.SalesOrderLineId), transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
+        var voidDt = PostingEvents.ReversalDt(clock.Today(), row.ShipDt);
+        var invoiceBefore = await InvoiceEventAsync(PostingEventTypes.SalesInvoiceVoided, before, voidDt, transaction, cancellationToken);
 
         await ReverseAsync(row.ShipNo, row, lines, row.ShipDt, user, transaction, cancellationToken);
         await TakeBackQtyAsync(row.BillingFlow, [], lines, orderLines, user, transaction, cancellationToken);
@@ -322,10 +347,23 @@ public sealed class ShipmentService(
         {
             throw new ConcurrencyException();
         }
+        var reversals = inventory.TakeWritten(transaction).Reversals;
+        await posting.PublishAllAsync(
+            [
+                ShipmentPosting.Event(PostingEventTypes.GoodsIssueReversed, before, PostingEvents.ReversalDt(reversals, voidDt), reversals),
+                invoiceBefore,
+            ], user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
+
+    // posting-events.md: the invoice a SHIP_AND_BILL shipment made, as stored; null for the other flows
+    private Task<PostingEvent?> InvoiceEventAsync(
+        string eventType, ShipmentDto shipment, DateOnly? eventDt, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        shipment.BillingFlow == Customer.ShipAndBill
+            ? postingDocuments.ReadAsync(eventType, shipment.SalesInvoiceId, eventDt, companyContext.CompanyId, transaction, cancellationToken)
+            : Task.FromResult<PostingEvent?>(null);
 
     // Code fields the request sends must be code values in use (codes.md)
     private async Task EnsureCodesAsync(SaveShipmentRequest r, CancellationToken cancellationToken)

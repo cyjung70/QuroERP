@@ -16,6 +16,7 @@ using QuroErp.Application.Bc.UserProfiles;
 using QuroErp.Application.Bc.Users;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Codes;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.I18n;
 using QuroErp.Application.Mm.ApPayments;
@@ -52,6 +53,9 @@ public static class DependencyInjection
         services.AddScoped<IBusinessClock>(provider => new BusinessClock(
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<CompanyTimeZones>(),
             provider.GetRequiredService<ICompanyContext>()));
+        // posting-events.md: the Community defaults. A handler or publisher registered after AddApplication replaces them
+        services.AddScoped<IPostingEventPublisher, OutboxPostingEventPublisher>();
+        services.AddSingleton<IPostingHandler, NoOpPostingHandler>();
         services.AddScoped<LoginService>();
         services.AddScoped<ApiKeyAuthenticator>();
         services.AddScoped<TranslationService>();

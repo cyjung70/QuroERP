@@ -3,6 +3,7 @@ using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Contracts.Sd.CreditApplications;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
@@ -22,7 +23,8 @@ public sealed class CreditApplicationService(
     ICreditApplicationRepository applications,
     ILocalizationRepository localization,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IPostingEventPublisher posting)
 {
     /// <summary>The sales invoice does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -89,7 +91,9 @@ public sealed class CreditApplicationService(
             invoice.ToDocument(), request.ClsDt, [.. stored.Select(l => l.ToStored())],
             [.. request.Lines.Select(l => new CmClearInput(l.Id, l.CreditMemoId, l.ClsAmt))], creditMemos, baseCurrency, rounder);
 
-        if (calculation.Added.Count > 0 || calculation.DeletedLineIds.Count > 0)
+        var changed = calculation.Added.Count > 0 || calculation.DeletedLineIds.Count > 0;
+        var before = changed ? await ReadAsync(salesInvoiceId, flag, transaction, cancellationToken) : null;
+        if (changed)
         {
             var headerId = header?.Id
                 ?? await applications.InsertHeaderAsync(
@@ -107,6 +111,15 @@ public sealed class CreditApplicationService(
             await applications.UpdateDocumentsAsync(calculation.Documents, user, companyId, transaction, cancellationToken);
         }
         var dto = await ReadAsync(salesInvoiceId, flag, transaction, cancellationToken);
+        if (before is not null)
+        {
+            // posting-events.md: the application as it was is reversed, then the application as saved is posted
+            await posting.PublishAllAsync(
+                [
+                    CreditApplicationPosting.Event(PostingEventTypes.ClearingReversed, before),
+                    CreditApplicationPosting.Event(PostingEventTypes.ClearingPosted, dto),
+                ], user, transaction, cancellationToken);
+        }
         await uow.CommitAsync(cancellationToken);
         return dto;
     }

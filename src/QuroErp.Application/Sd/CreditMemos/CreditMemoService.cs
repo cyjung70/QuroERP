@@ -8,6 +8,8 @@ using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
+using QuroErp.Application.Sd.SalesInvoices;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Application.Sd.Shipments;
@@ -41,7 +43,9 @@ public sealed class CreditMemoService(
     DocumentNumberService numbers,
     ICodeValidator codes,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IPostingEventPublisher posting,
+    ISalesInvoicePostingRepository postingDocuments)
 {
     /// <summary>The Credit Memo does not exist, or the id is an invoice's (SD-BR-120). Arg: id.</summary>
     public const string NotFoundCode = CreditMemoRules.NotFoundCode;
@@ -84,6 +88,8 @@ public sealed class CreditMemoService(
         var dnNo = await numbers.NextAsync(DocumentNumberFormat.CreditMemo, header.DnDt, user, transaction, cancellationToken);
         var id = await memos.InsertAsync(dnNo, businessPlaceId, header, lines, user, companyContext.CompanyId, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        await posting.PublishAllAsync(
+            [await DocumentEventAsync(PostingEventTypes.SalesInvoicePosted, id, transaction, cancellationToken)], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -107,12 +113,17 @@ public sealed class CreditMemoService(
         CreditMemoRules.EnsureEditable(row.DnNo, row.Status, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
         CreditMemoRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         var storedLines = await memos.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await DocumentEventAsync(PostingEventTypes.SalesInvoiceVoided, id, transaction, cancellationToken);
         var (header, lines, deleted) = await PrepareAsync(request, row, storedLines, user, transaction, cancellationToken);
         if (!await memos.UpdateAsync(id, header, deleted, lines, row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        // posting-events.md: the Credit Memo as it was is voided, then the Credit Memo as saved is posted
+        await posting.PublishAllAsync(
+            [before, await DocumentEventAsync(PostingEventTypes.SalesInvoicePosted, id, transaction, cancellationToken)],
+            user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -121,18 +132,26 @@ public sealed class CreditMemoService(
     /// <exception cref="DomainException">SD-E-203 once applied, when a document made it or when it is void.</exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
-    public async Task DeleteAsync(long id, DateTimeOffset updatedAt, CancellationToken cancellationToken)
+    public async Task DeleteAsync(long id, DateTimeOffset updatedAt, string user, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
         CreditMemoRules.EnsureEditable(row.DnNo, row.Status, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
+        // It moved no stock, so it is voided on its own date
+        var voided = await DocumentEventAsync(PostingEventTypes.SalesInvoiceVoided, id, transaction, cancellationToken);
         if (!await memos.DeleteAsync(id, row.UpdatedAt, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
+        await posting.PublishAllAsync([voided], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
+
+    // posting-events.md: the Credit Memo as stored, with its negative amounts
+    private Task<PostingEvent?> DocumentEventAsync(
+        string eventType, long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        postingDocuments.ReadAsync(eventType, id, null, companyContext.CompanyId, transaction, cancellationToken);
 
     private async Task<CreditMemoRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {

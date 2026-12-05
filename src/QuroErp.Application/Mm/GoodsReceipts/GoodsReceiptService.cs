@@ -5,6 +5,7 @@ using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Pallets;
 using QuroErp.Application.Mm.Warehouses;
@@ -41,7 +42,8 @@ public sealed class GoodsReceiptService(
     DocumentNumberService numbers,
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IPostingEventPublisher posting)
 {
     /// <summary>The goods receipt does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -126,6 +128,9 @@ public sealed class GoodsReceiptService(
         var id = await receipts.InsertAsync(grNo, businessPlaceId, save.Write, user, companyContext.CompanyId, transaction, cancellationToken);
         await ApplyAsync(id, grNo, save, edit: false, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptPosted, dto, dto.GrDt, moved.Posted)], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -153,6 +158,7 @@ public sealed class GoodsReceiptService(
             await uow.CommitAsync(cancellationToken);
             return updated;
         }
+        var before = await ReadAsync(id, transaction, cancellationToken);
         var save = await PrepareAsync(request, row, lines, user, transaction, cancellationToken);
         // MM-BR-601: an edit closes the Pallets of its deleted lines on the receipt's own date
         await ReleaseDeletedLinesAsync(row.GrNo, save, row.GrDt, transaction, user, cancellationToken);
@@ -163,6 +169,13 @@ public sealed class GoodsReceiptService(
         }
         await ApplyAsync(id, row.GrNo, save, edit: true, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        // posting-events.md: the receipt as it was is reversed, then the receipt as saved is posted
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [
+                GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptReversed, before, PostingEvents.ReversalDt(moved.Reversals, before.GrDt), moved.Reversals),
+                GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptPosted, dto, dto.GrDt, moved.Posted),
+            ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -184,6 +197,7 @@ public sealed class GoodsReceiptService(
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
         var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         GoodsReceiptRules.EnsureEditable(row.GrNo, lines.Select(l => l.ToStored()));
+        var before = await ReadAsync(id, transaction, cancellationToken);
         var poLines = await LockPoLinesAsync(lines.Select(l => l.PurchaseOrderLineId), transaction, cancellationToken);
         var save = new PreparedSave(new GoodsReceiptWrite(Header(row), new(0, 0, 0, 0), []), [], lines, poLines, BaseCurrencyCode: "");
         await ReleaseDeletedLinesAsync(row.GrNo, save, ReversalDt(save.Write.Header), transaction, user, cancellationToken);
@@ -192,6 +206,10 @@ public sealed class GoodsReceiptService(
         {
             throw new ConcurrencyException();
         }
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptReversed, before, PostingEvents.ReversalDt(moved.Reversals, before.GrDt), moved.Reversals)],
+            user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 
