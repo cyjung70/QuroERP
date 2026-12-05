@@ -14,6 +14,7 @@ using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 
 namespace QuroErp.Infrastructure.Tests.Mm.Lots;
 
@@ -43,7 +44,7 @@ public class LotTraceServiceTests(AuthSchemaFixture db)
 
     private AssemblyService Assemblies => new(
         db.Get<IAssemblyRepository>(), db.Get<IInventoryRepository>(), db.Get<ISetComponentRepository>(), db.Get<ILocalizationRepository>(),
-        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
+        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher());
 
     [DatabaseFact, Trait("Id", "MM-UC-040-T01"), Trait("Id", "MM-UT-366"), Trait("Rule", "MM-BR-366")]
     public async Task Forward_FromAReceivedLot_ShowsItsReceiptAndTheShipmentsToTwoCustomers_WithoutAReversedOne()

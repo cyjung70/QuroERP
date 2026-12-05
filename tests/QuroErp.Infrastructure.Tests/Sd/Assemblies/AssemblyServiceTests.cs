@@ -13,6 +13,7 @@ using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Lots;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 
 namespace QuroErp.Infrastructure.Tests.Sd.Assemblies;
 
@@ -30,7 +31,7 @@ public sealed class AssemblySchemaDefinition : ICollectionFixture<AuthSchemaFixt
 /// <see cref="Today"/>.
 /// </summary>
 [Collection(AssemblySchemaDefinition.Name)]
-public class AssemblyServiceTests(AuthSchemaFixture db)
+public partial class AssemblyServiceTests(AuthSchemaFixture db)
 {
     private const string Deny = "DENY";
     private const string AllowInMonth = "ALLOW_IN_MONTH";
@@ -40,7 +41,7 @@ public class AssemblyServiceTests(AuthSchemaFixture db)
 
     private AssemblyService Service => new(
         db.Get<IAssemblyRepository>(), db.Get<IInventoryRepository>(), db.Get<ISetComponentRepository>(), db.Get<ILocalizationRepository>(),
-        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
+        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher());
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),

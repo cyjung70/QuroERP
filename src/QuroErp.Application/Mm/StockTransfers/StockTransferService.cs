@@ -4,6 +4,7 @@ using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Pallets;
 using QuroErp.Application.Mm.Warehouses;
@@ -33,7 +34,8 @@ public sealed class StockTransferService(
     DocumentNumberService numbers,
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IPostingEventPublisher posting)
 {
     public const string RequiredCode = "Common-E-005";
     public const string InvalidCode = "Common-E-002";
@@ -125,6 +127,9 @@ public sealed class StockTransferService(
         var id = await transfers.InsertAsync(transferNo, save.Header, user, companyContext.CompanyId, tx, cancellationToken);
         await PostAsync(id, transferNo, save, user, tx, cancellationToken);
         var dto = await ReadAsync(id, tx, cancellationToken);
+        await posting.PublishAllAsync(
+            [Event(PostingEventTypes.StockTransferPosted, id, transferNo, save.Header.TransferDt, inventory.TakeWritten(tx).Posted)],
+            user, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -157,6 +162,13 @@ public sealed class StockTransferService(
         await PostAsync(id, row.TransferNo, save, user, tx, cancellationToken);
         await inventory.ReverseOnOriginalDatesAsync(movementIds, ReversalSide.Increases, user, tx, cancellationToken);
         var dto = await ReadAsync(id, tx, cancellationToken);
+        // posting-events.md: the old movements reversed on their own date, then the new ones
+        var moved = inventory.TakeWritten(tx);
+        await posting.PublishAllAsync(
+            [
+                Event(PostingEventTypes.StockTransferReversed, id, row.TransferNo, row.TransferDt, moved.Reversals),
+                Event(PostingEventTypes.StockTransferPosted, id, row.TransferNo, save.Header.TransferDt, moved.Posted),
+            ], user, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -174,13 +186,21 @@ public sealed class StockTransferService(
         var tx = uow.Transaction;
         var row = await LockAsync(id, updatedAt, tx, cancellationToken);
         var today = clock.Today();
-        await UndoAsync(row, today < row.TransferDt ? row.TransferDt : today, user, tx, cancellationToken);
+        var reversalDt = today < row.TransferDt ? row.TransferDt : today;
+        await UndoAsync(row, reversalDt, user, tx, cancellationToken);
         if (!await transfers.DeleteAsync(id, row.UpdatedAt, companyContext.CompanyId, tx, cancellationToken))
         {
             throw new ConcurrencyException();
         }
+        await posting.PublishAllAsync(
+            [Event(PostingEventTypes.StockTransferReversed, id, row.TransferNo, reversalDt, inventory.TakeWritten(tx).Reversals)],
+            user, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
+
+    // posting-events.md: a transfer moves stock at cost in the base currency; the movements are its amounts
+    private static PostingEvent Event(string eventType, long id, string transferNo, DateOnly eventDt, IReadOnlyList<GoodsMovement> movements) =>
+        new(eventType, DocumentNumberFormat.StockTransfer.Prefix, id, transferNo, eventDt, PostingPayload.OfMovements(movements));
 
     private async Task<StockTransferRow> LockAsync(
         long id, DateTimeOffset updatedAt, IDbTransaction tx, CancellationToken cancellationToken)

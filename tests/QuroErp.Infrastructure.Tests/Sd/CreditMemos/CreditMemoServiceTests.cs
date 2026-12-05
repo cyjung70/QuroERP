@@ -28,6 +28,7 @@ using QuroErp.Domain.Sd.SalesInvoices;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 
 namespace QuroErp.Infrastructure.Tests.Sd.CreditMemos;
 
@@ -52,7 +53,7 @@ public partial class CreditMemoServiceTests(AuthSchemaFixture db)
         db.Get<ICreditMemoRepository>(), db.Get<ICustomerRepository>(), db.Get<ISalesOrderRepository>(), db.Get<IShipmentRepository>(),
         db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company), db.Get<ILocalizationRepository>(),
         db.Get<IBusinessPlaceRepository>(), Rates, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), db.Get<IUnitOfWorkFactory>(), db.Company);
+        new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.SalesDocuments());
 
     private SalesInvoiceService Invoices => new(
         db.Get<ISalesInvoiceRepository>(), db.Get<IShipmentRepository>(), db.Get<ISalesOrderRepository>(), db.Get<ICustomerRepository>(),
@@ -60,7 +61,7 @@ public partial class CreditMemoServiceTests(AuthSchemaFixture db)
         db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(), Rates, Inventory,
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
         new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(),
-        db.Company);
+        db.Company, db.Publisher(), db.SalesDocuments());
 
     private CreditMemoPrintService Print => new(
         Service, db.Get<ICreditMemoRepository>(), db.Get<ICustomerRepository>(), db.Get<ICompanyRepository>(), db.Get<IBusinessPlaceRepository>(),
@@ -119,7 +120,7 @@ public partial class CreditMemoServiceTests(AuthSchemaFixture db)
         (saved.SupplyAmt, saved.TaxAmt, saved.TotDnAmt, saved.BalAmt).Should().Be((170m, 2m, 172m, 172m));
         (await StoredAsync(cm.Id)).Should().Be(("CM", "OP", -170m, -2m, -172m, -172m));
 
-        await Service.DeleteAsync(cm.Id, saved.UpdatedAt, None);
+        await Service.DeleteAsync(cm.Id, saved.UpdatedAt, "kim", None);
         var get = () => Service.GetAsync(cm.Id, None);
         await get.Should().ThrowAsync<NotFoundException>();
         (await CountAsync("SELECT count(*) FROM sd_sales_invoice_line WHERE sales_invoice_id = @Id", cm.Id)).Should().Be(0);
@@ -154,7 +155,7 @@ public partial class CreditMemoServiceTests(AuthSchemaFixture db)
         var saved = await Service.UpdateAsync(cm.Id, Saved(cm, Keep(cm.Lines[0])) with { Remarks = "x" }, "kim", None);
 
         var stale = () => Service.UpdateAsync(cm.Id, Saved(cm, Keep(cm.Lines[0])), "kim", None);
-        var staleDelete = () => Service.DeleteAsync(cm.Id, cm.UpdatedAt, None);
+        var staleDelete = () => Service.DeleteAsync(cm.Id, cm.UpdatedAt, "kim", None);
         var customer = () => Service.UpdateAsync(cm.Id, Saved(saved, Keep(saved.Lines[0])) with { CustomerId = other.Customer }, "kim", None);
         var foreignLine = () => Service.UpdateAsync(cm.Id, Saved(saved, Keep(otherCm.Lines[0])), "kim", None);
 
@@ -174,7 +175,7 @@ public partial class CreditMemoServiceTests(AuthSchemaFixture db)
 
         var applied = await Service.GetAsync(cm.Id, None);
         var update = () => Service.UpdateAsync(cm.Id, Saved(applied, Keep(applied.Lines[0])), "kim", None);
-        var delete = () => Service.DeleteAsync(cm.Id, applied.UpdatedAt, None);
+        var delete = () => Service.DeleteAsync(cm.Id, applied.UpdatedAt, "kim", None);
 
         (applied.Status, applied.Applied, applied.BalAmt).Should().Be(("PA", true, 40m));
         (await update.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(
@@ -194,7 +195,7 @@ public partial class CreditMemoServiceTests(AuthSchemaFixture db)
 
         var cm = await Service.GetAsync(cancel.CreditMemoId, None);
         var update = () => Service.UpdateAsync(cm.Id, Saved(cm, Keep(cm.Lines[0])), "kim", None);
-        var delete = () => Service.DeleteAsync(cm.Id, cm.UpdatedAt, None);
+        var delete = () => Service.DeleteAsync(cm.Id, cm.UpdatedAt, "kim", None);
         var invoiceAsCreditMemo = () => Service.GetAsync(invoice.Id, None);
         var creditMemoAsInvoice = () => Invoices.GetAsync(cm.Id, None);
 
@@ -240,7 +241,7 @@ public partial class CreditMemoServiceTests(AuthSchemaFixture db)
 
         var voided = await Service.GetAsync(cm.Id, None);
         var update = () => Service.UpdateAsync(cm.Id, Saved(voided, Line(m.Item, 1m, 100m)), "kim", None);
-        var delete = () => Service.DeleteAsync(cm.Id, voided.UpdatedAt, None);
+        var delete = () => Service.DeleteAsync(cm.Id, voided.UpdatedAt, "kim", None);
 
         voided.Status.Should().Be("VO");
         (await update.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(

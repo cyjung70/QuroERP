@@ -26,6 +26,7 @@ using QuroErp.Domain.Sd.SalesInvoices;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 
 namespace QuroErp.Infrastructure.Tests.Sd.SalesInvoices;
 
@@ -57,13 +58,13 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
         db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company), db.Get<ILocalizationRepository>(),
         db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(), Rates, Inventory,
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
-        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
+        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.SalesDocuments());
 
     private ShipmentService Shipments => new(
         db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(), Rates, Inventory,
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
-        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
+        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.SalesDocuments());
 
     private ExchangeRateService Rates => new(
         db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),

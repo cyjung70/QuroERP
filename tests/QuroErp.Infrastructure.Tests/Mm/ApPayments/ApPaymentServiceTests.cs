@@ -18,6 +18,7 @@ using QuroErp.Domain.Mm.ApPayments;
 using QuroErp.Domain.Mm.SupplierInvoices;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 
 namespace QuroErp.Infrastructure.Tests.Mm.ApPayments;
 
@@ -41,7 +42,7 @@ public partial class ApPaymentServiceTests(AuthSchemaFixture db)
     private ApPaymentService Service => new(
         db.Get<IApPaymentRepository>(), db.Get<ICodeRepository>(), db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(),
         db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        db.Get<IUnitOfWorkFactory>(), db.Company);
+        db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher());
 
     private SupplierInvoiceService Invoices => new(
         db.Get<ISupplierInvoiceRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
@@ -49,7 +50,7 @@ public partial class ApPaymentServiceTests(AuthSchemaFixture db)
         new InventoryService(
             db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
             new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new SystemClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new SystemClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher());
 
     [DatabaseFact, Trait("Id", "MM-UC-020-T01"), Trait("Id", "MM-UT-951"), Trait("Id", "MM-UT-955"), Trait("Id", "MM-UT-962")]
     public async Task TwoInvoices_PaidInParts_UpdateTheirBalanceAndStatus()

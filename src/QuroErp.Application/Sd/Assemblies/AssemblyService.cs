@@ -3,6 +3,7 @@ using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Contracts.Sd.Assemblies;
 using QuroErp.Domain.Bc.Localization;
@@ -27,7 +28,8 @@ public sealed class AssemblyService(
     DocumentNumberService numbers,
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IPostingEventPublisher posting)
 {
     public const string RequiredCode = "Common-E-005";
     public const string InvalidCode = "Common-E-002";
@@ -179,6 +181,7 @@ public sealed class AssemblyService(
                 .ToList();
             await assemblies.InsertLotLinksAsync(id, links, user, companyContext.CompanyId, tx, cancellationToken);
         }
+        await PublishAsync(id, assemblyNo, dt, reversed: false, user, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new AssemblyCreatedDto(id, assemblyNo, setLot?.LotNo ?? StockKeyRules.System);
     }
@@ -252,6 +255,7 @@ public sealed class AssemblyService(
         await assemblies.InsertLinesAsync(newId, [.. received.Select((m, i) => new NewAssemblyLine(
             i + 1, m.ItemId, m.Qty, source.WarehouseId, m.LocationId!.Value, m.LotId!.Value, m.Prc, m.Amount))], user, companyContext.CompanyId,
             tx, cancellationToken);
+        await PublishAsync(newId, number, dt, reversed: false, user, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new AssemblyCreatedDto(newId, number, source.SetLotNo ?? StockKeyRules.System);
     }
@@ -278,16 +282,39 @@ public sealed class AssemblyService(
             throw new ConflictException(AssemblyRules.DisassemblyCode, row.AssemblyNo, row.QtyLeft);
         }
         var today = clock.Today();
+        var reversalDt = today < row.AssemblyDt ? row.AssemblyDt : today;
         var movementIds = await assemblies.FindOpenMovementIdsAsync(row.AssemblyNo, companyContext.CompanyId, tx, cancellationToken);
         if (movementIds.Count > 0)
         {
-            await inventory.ReverseAsync(movementIds, today < row.AssemblyDt ? row.AssemblyDt : today, user, tx, cancellationToken);
+            await inventory.ReverseAsync(movementIds, reversalDt, user, tx, cancellationToken);
         }
         await assemblies.VoidAsync(id, user, companyContext.CompanyId, tx, cancellationToken);
+        await PublishAsync(id, row.AssemblyNo, reversalDt, reversed: true, user, tx, cancellationToken);
         var voided = await assemblies.FindAsync(id, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return voided!.ToSummary();
     }
+
+    // posting-events.md: an assembly or disassembly issues one side and receives the other at cost. The issues (qty below 0) are
+    // a GoodsIssuePosted and the receipts a GoodsReceiptPosted; a void reverses them, the issues' reversals (qty above 0) first
+    private Task PublishAsync(
+        long id, string assemblyNo, DateOnly eventDt, bool reversed, string user, IDbTransaction tx, CancellationToken cancellationToken)
+    {
+        var moved = inventory.TakeWritten(tx);
+        var movements = reversed ? moved.Reversals : moved.Posted;
+        IReadOnlyList<GoodsMovement> issues = [.. movements.Where(m => reversed ? m.Qty > 0 : m.Qty < 0)];
+        IReadOnlyList<GoodsMovement> receipts = [.. movements.Except(issues)];
+        return posting.PublishAllAsync(
+            [
+                Event(reversed ? PostingEventTypes.GoodsIssueReversed : PostingEventTypes.GoodsIssuePosted, id, assemblyNo, eventDt, issues),
+                Event(reversed ? PostingEventTypes.GoodsReceiptReversed : PostingEventTypes.GoodsReceiptPosted, id, assemblyNo, eventDt, receipts),
+            ], user, tx, cancellationToken);
+    }
+
+    private static PostingEvent? Event(string eventType, long id, string assemblyNo, DateOnly eventDt, IReadOnlyList<GoodsMovement> movements) =>
+        movements.Count == 0
+            ? null
+            : new(eventType, DocumentNumberFormat.Assembly.Prefix, id, assemblyNo, eventDt, PostingPayload.OfMovements(movements));
 
     private static (long SetItemId, decimal Qty, long WarehouseId) Required(long? setItemId, decimal? qty, long? warehouseId)
     {

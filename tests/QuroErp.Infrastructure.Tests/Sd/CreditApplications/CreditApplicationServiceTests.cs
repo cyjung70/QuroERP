@@ -28,6 +28,7 @@ using QuroErp.Domain.Sd.SalesInvoices;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 using QuroErp.Infrastructure.Tests.Sd.CreditMemos;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 
 namespace QuroErp.Infrastructure.Tests.Sd.CreditApplications;
 
@@ -37,7 +38,7 @@ namespace QuroErp.Infrastructure.Tests.Sd.CreditApplications;
 /// currency is USD.
 /// </summary>
 [Collection(CreditMemoSchemaDefinition.Name)]
-public class CreditApplicationServiceTests(AuthSchemaFixture db)
+public partial class CreditApplicationServiceTests(AuthSchemaFixture db)
 {
     private const string I = CreditApplicationRules.FromInvoice;
     private const string C = CreditApplicationRules.FromReceipt;
@@ -45,13 +46,13 @@ public class CreditApplicationServiceTests(AuthSchemaFixture db)
     private static readonly DateOnly Day = new(2026, 12, 5);
 
     private CreditApplicationService Service => new(
-        db.Get<ICreditApplicationRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
+        db.Get<ICreditApplicationRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher());
 
     private CreditMemoService CreditMemos => new(
         db.Get<ICreditMemoRepository>(), db.Get<ICustomerRepository>(), db.Get<ISalesOrderRepository>(), db.Get<IShipmentRepository>(),
         db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company), db.Get<ILocalizationRepository>(),
         db.Get<IBusinessPlaceRepository>(), Rates, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), db.Get<IUnitOfWorkFactory>(), db.Company);
+        new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.SalesDocuments());
 
     private SalesInvoiceService Invoices => new(
         db.Get<ISalesInvoiceRepository>(), db.Get<IShipmentRepository>(), db.Get<ISalesOrderRepository>(), db.Get<ICustomerRepository>(),
@@ -62,7 +63,7 @@ public class CreditApplicationServiceTests(AuthSchemaFixture db)
             new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company),
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
         new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(),
-        db.Company);
+        db.Company, db.Publisher(), db.SalesDocuments());
 
     private ExchangeRateService Rates => new(
         db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
@@ -163,7 +164,7 @@ public class CreditApplicationServiceTests(AuthSchemaFixture db)
 
         var appliedCm = await CreditMemos.GetAsync(cm.Id, None);
         var cmUpdate = () => CreditMemos.UpdateAsync(cm.Id, CmRequest(m, 30m) with { UpdatedAt = appliedCm.UpdatedAt }, "kim", None);
-        var cmDelete = () => CreditMemos.DeleteAsync(cm.Id, appliedCm.UpdatedAt, None);
+        var cmDelete = () => CreditMemos.DeleteAsync(cm.Id, appliedCm.UpdatedAt, "kim", None);
         var invoiceUpdate = () => Invoices.UpdateAsync(invoice, InvoiceRequest(m, applied.UpdatedAt), "kim", None);
         var invoiceVoid = () => Invoices.VoidAsync(invoice, applied.UpdatedAt, "kim", None);
         var invoiceDelete = () => Invoices.DeleteAsync(invoice, applied.UpdatedAt, "kim", None);
@@ -175,7 +176,7 @@ public class CreditApplicationServiceTests(AuthSchemaFixture db)
         (await invoiceDelete.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(SalesInvoiceRules.PaidCode);
 
         var cleared = await Service.SaveAsync(invoice, I, Save(applied), "kim", None);
-        await CreditMemos.DeleteAsync(cm.Id, (await CreditMemos.GetAsync(cm.Id, None)).UpdatedAt, None);
+        await CreditMemos.DeleteAsync(cm.Id, (await CreditMemos.GetAsync(cm.Id, None)).UpdatedAt, "kim", None);
         (await Invoices.VoidAsync(invoice, cleared.UpdatedAt, "kim", None)).Status.Should().Be("VO");
     }
 
@@ -370,7 +371,7 @@ public class CreditApplicationServiceTests(AuthSchemaFixture db)
         await Service.SaveAsync(invoice, C, Save(await Service.GetAsync(invoice, C, None), Line(cm.Id, 10m)), "kim", None);
         var other = new CreditApplicationService(
             db.Get<ICreditApplicationRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(),
-            new FixedCompany(await OtherCompanyAsync()));
+            new FixedCompany(await OtherCompanyAsync()), db.Publisher());
 
         (await Service.HistoryAsync(invoice.ToString(CultureInfo.InvariantCulture), None)).Should().ContainSingle();
         (await other.HistoryAsync(invoice.ToString(CultureInfo.InvariantCulture), None)).Should().BeEmpty();

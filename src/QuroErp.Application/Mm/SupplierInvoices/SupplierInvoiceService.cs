@@ -5,6 +5,7 @@ using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Contracts.Mm.SupplierInvoices;
 using QuroErp.Domain.Bc.BusinessPlaces;
@@ -34,7 +35,8 @@ public sealed class SupplierInvoiceService(
     DocumentNumberService numbers,
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IPostingEventPublisher posting)
 {
     /// <summary>The supplier invoice does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -95,6 +97,9 @@ public sealed class SupplierInvoiceService(
         var id = await invoices.InsertAsync(invoiceNo, businessPlaceId, save.Write, user, companyContext.CompanyId, transaction, cancellationToken);
         await ApplyAsync(invoiceNo, save, edit: false, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        await posting.PublishAllAsync(
+            [SupplierInvoicePosting.Event(PostingEventTypes.SupplierInvoicePosted, dto, dto.InvoiceDt, inventory.TakeWritten(transaction).Posted)],
+            user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -116,6 +121,7 @@ public sealed class SupplierInvoiceService(
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
         SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
         var save = await PrepareAsync(request, row, lines, transaction, cancellationToken);
         await EnsureUniqueRefNoAsync(save.Write.Header, id, transaction, cancellationToken);
         if (!await invoices.UpdateAsync(
@@ -125,6 +131,14 @@ public sealed class SupplierInvoiceService(
         }
         await ApplyAsync(row.InvoiceNo, save, edit: true, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        // posting-events.md: the invoice as it was is reversed, then the invoice as saved is posted
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [
+                SupplierInvoicePosting.Event(
+                    PostingEventTypes.SupplierInvoiceReversed, before, PostingEvents.ReversalDt(moved.Reversals, before.InvoiceDt), moved.Reversals),
+                SupplierInvoicePosting.Event(PostingEventTypes.SupplierInvoicePosted, dto, dto.InvoiceDt, moved.Posted),
+            ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -140,6 +154,7 @@ public sealed class SupplierInvoiceService(
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
         SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
         // Lock the receipts before giving their qty back, as a save does
         await invoices.LockReceiptLinesAsync(
             [.. lines.Select(l => l.GoodsReceiptLineId).OfType<long>().Distinct()], companyContext.CompanyId, transaction, cancellationToken);
@@ -149,6 +164,11 @@ public sealed class SupplierInvoiceService(
         {
             throw new ConcurrencyException();
         }
+        var reversals = inventory.TakeWritten(transaction).Reversals;
+        await posting.PublishAllAsync(
+            [SupplierInvoicePosting.Event(
+                PostingEventTypes.SupplierInvoiceReversed, before, PostingEvents.ReversalDt(reversals, before.InvoiceDt), reversals)],
+            user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 

@@ -14,6 +14,7 @@ using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 
 namespace QuroErp.Infrastructure.Tests.Mm.StockTransfers;
 
@@ -41,7 +42,7 @@ public partial class StockTransferServiceTests(AuthSchemaFixture db)
     private StockTransferService Service => new(
         db.Get<IStockTransferRepository>(), db.Get<IInventoryRepository>(), db.Get<IPalletRepository>(), db.Get<IWarehouseRepository>(),
         db.Get<ILocalizationRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(),
-        db.Get<IUnitOfWorkFactory>(), db.Company);
+        db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher());
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),

@@ -35,6 +35,21 @@ public sealed class InventoryService(
     ICompanyReferenceRepository references,
     ICompanyContext company)
 {
+    private readonly List<(IDbTransaction Transaction, GoodsMovement Movement, bool Reversal)> _written = [];
+
+    /// <summary>
+    /// The movements written in the transaction, and forgets every movement noted so far: a business service takes them after its
+    /// save for its posting events (posting-events.md), the reversals for the reversal event and the new movements for the new
+    /// event. Movements of another transaction (one that failed) are dropped.
+    /// </summary>
+    public WrittenMovements TakeWritten(IDbTransaction transaction)
+    {
+        var mine = _written.Where(w => w.Transaction == transaction).ToList();
+        _written.Clear();
+        return new WrittenMovements(
+            [.. mine.Where(w => !w.Reversal).Select(w => w.Movement)], [.. mine.Where(w => w.Reversal).Select(w => w.Movement)]);
+    }
+
     /// <summary>
     /// Posts original movements. Service items are skipped and set items are expanded into their components, which use
     /// Location and Lot '*' (MM-BR-007, MM-BR-008). A price difference (PV) changes only the item's stock value and moving average
@@ -117,7 +132,9 @@ public sealed class InventoryService(
         }
 
         var stockLines = lines.Where(l => items[l.ItemId].IsStockManaged).ToList();
-        return await ApplyAsync(stockLines, items, closeYearMonth, user, companyId, transaction, cancellationToken);
+        var posted = await ApplyAsync(stockLines, items, closeYearMonth, user, companyId, transaction, cancellationToken);
+        _written.AddRange(posted.Select(m => (transaction, m, false)));
+        return posted;
     }
 
     /// <summary>
@@ -192,7 +209,9 @@ public sealed class InventoryService(
         var lines = reversals.Select(r => new Line(
             r.ItemId, r.WarehouseId, r.DocumentDt, r.MovType, r.SetItemId is { } setId ? items[setId].ItemCd : "", r.Qty,
             r.LocationId, r.LotId, null, true, MovementType.IsAmountOnly(r.MovType), _ => r, PalletId: r.PalletId)).ToList();
-        return await ApplyAsync(lines, items, closeYearMonth, user, companyId, transaction, cancellationToken);
+        var written = await ApplyAsync(lines, items, closeYearMonth, user, companyId, transaction, cancellationToken);
+        _written.AddRange(written.Select(m => (transaction, m, true)));
+        return written;
     }
 
     // MM-BR-603: ① lock on-hand ② on-hand check ③ point-in-time and month-end check ④ update on-hand, item and ledger
@@ -486,3 +505,6 @@ internal static class ReversalSideExtensions
         _ => true,
     };
 }
+
+/// <summary>The stock movements a save wrote: new movements, and reversals of earlier ones (opposite quantity and amount).</summary>
+public sealed record WrittenMovements(IReadOnlyList<GoodsMovement> Posted, IReadOnlyList<GoodsMovement> Reversals);

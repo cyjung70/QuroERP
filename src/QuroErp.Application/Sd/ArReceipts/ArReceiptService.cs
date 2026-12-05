@@ -6,6 +6,7 @@ using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Contracts.Sd.ArReceipts;
 using QuroErp.Domain.Bc.BusinessPlaces;
 using QuroErp.Domain.Bc.Localization;
@@ -27,7 +28,8 @@ public sealed class ArReceiptService(
     IBusinessPlaceRepository businessPlaces,
     DocumentNumberService numbers,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IPostingEventPublisher posting)
 {
     /// <summary>The receipt does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -78,6 +80,7 @@ public sealed class ArReceiptService(
         var id = await receipts.InsertAsync(clsArNo, businessPlaceId, save.Write, user, companyContext.CompanyId, transaction, cancellationToken);
         await ApplyAsync(id, save, [], user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        await posting.PublishAllAsync([ArReceiptPosting.Event(PostingEventTypes.ReceiptPosted, dto, dto.ClsDt)], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -95,6 +98,7 @@ public sealed class ArReceiptService(
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
         var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
         var save = await PrepareAsync(request, row, lines, transaction, cancellationToken);
         if (!await receipts.UpdateAsync(id, save.Write, row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
         {
@@ -103,6 +107,10 @@ public sealed class ArReceiptService(
         var keptIds = save.Lines.Where(l => l.Id is not null).Select(l => l.Id!.Value).ToHashSet();
         await ApplyAsync(id, save, [.. lines.Where(l => !keptIds.Contains(l.Id)).Select(l => l.Id)], user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        // posting-events.md: the document as it was is reversed, then the document as saved is posted
+        await posting.PublishAllAsync(
+            [ArReceiptPosting.Event(PostingEventTypes.ReceiptReversed, before, before.ClsDt), ArReceiptPosting.Event(PostingEventTypes.ReceiptPosted, dto, dto.ClsDt)],
+            user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -115,6 +123,7 @@ public sealed class ArReceiptService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         await LockAsync(id, updatedAt, transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
         var stored = (await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken)).Select(l => l.ToStored()).ToList();
         var invoices = await LockInvoicesAsync(stored.Select(l => l.SalesInvoiceId), transaction, cancellationToken);
         await receipts.UpdateInvoicesAsync(ArReceiptRules.Reverse(stored, invoices), user, companyContext.CompanyId, transaction, cancellationToken);
@@ -122,6 +131,7 @@ public sealed class ArReceiptService(
         {
             throw new ConcurrencyException();
         }
+        await posting.PublishAllAsync([ArReceiptPosting.Event(PostingEventTypes.ReceiptReversed, before, before.ClsDt)], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 

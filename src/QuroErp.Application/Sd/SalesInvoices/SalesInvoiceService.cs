@@ -7,6 +7,7 @@ using QuroErp.Application.Common;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Application.Sd.Customers;
@@ -50,7 +51,9 @@ public sealed class SalesInvoiceService(
     ICodeValidator codes,
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IPostingEventPublisher posting,
+    ISalesInvoicePostingRepository postingDocuments)
 {
     /// <summary>The invoice or Credit Memo does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -107,6 +110,12 @@ public sealed class SalesInvoiceService(
         var (id, _) = await invoices.InsertAsync(dnNo, businessPlaceId, save.Header, save.AddedWrites, user, companyContext.CompanyId, transaction, cancellationToken);
         await ApplyAsync(id, dnNo, save, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [
+                await DocumentEventAsync(PostingEventTypes.SalesInvoicePosted, id, null, transaction, cancellationToken),
+                SalesInvoicePosting.Transfers(PostingEventTypes.StockTransferPosted, "IV", id, dnNo, save.Header.DnDt, moved.Posted),
+            ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -129,6 +138,7 @@ public sealed class SalesInvoiceService(
         SalesInvoiceRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         SalesInvoiceRules.EnsureOpen(row.DnNo, row.TotDnAmt, row.BalAmt);
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await DocumentEventAsync(PostingEventTypes.SalesInvoiceVoided, id, null, transaction, cancellationToken);
         var save = await PrepareAsync(request, row, lines, user, transaction, cancellationToken);
         SalesInvoiceRules.EnsureDeletable(row.DnNo, row.BillingFlow, save.Deleted);
         _ = await invoices.UpdateAsync(
@@ -136,6 +146,15 @@ public sealed class SalesInvoiceService(
             ?? throw new ConcurrencyException();
         await ApplyAsync(id, row.DnNo, save, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        // posting-events.md: the invoice as it was is voided, then the invoice as saved is posted
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [
+                before,
+                SalesInvoicePosting.Transfers(PostingEventTypes.StockTransferReversed, "IV", id, row.DnNo, row.DnDt, moved.Reversals),
+                await DocumentEventAsync(PostingEventTypes.SalesInvoicePosted, id, null, transaction, cancellationToken),
+                SalesInvoicePosting.Transfers(PostingEventTypes.StockTransferPosted, "IV", id, row.DnNo, save.Header.DnDt, moved.Posted),
+            ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -151,11 +170,13 @@ public sealed class SalesInvoiceService(
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
         var lines = (await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken)).Select(l => l.ToStored()).ToList();
         SalesInvoiceRules.EnsureVoidable(row.DnNo, row.BillingFlow, row.TotDnAmt, row.BalAmt, lines);
+        var voided = await VoidedEventAsync(row, transaction, cancellationToken);
         await TakeBackAsync(row, lines, user, transaction, cancellationToken);
         if (!await invoices.DeleteAsync(id, row.UpdatedAt, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
+        await PublishVoidedAsync(voided, row, user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 
@@ -173,11 +194,13 @@ public sealed class SalesInvoiceService(
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
         var lines = (await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken)).Select(l => l.ToStored()).ToList();
         SalesInvoiceRules.EnsureVoidable(row.DnNo, row.BillingFlow, row.TotDnAmt, row.BalAmt, lines);
+        var voided = await VoidedEventAsync(row, transaction, cancellationToken);
         await TakeBackAsync(row, lines, user, transaction, cancellationToken);
         if (!await invoices.VoidAsync(id, row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
+        await PublishVoidedAsync(voided, row, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -242,6 +265,13 @@ public sealed class SalesInvoiceService(
         {
             throw new ConcurrencyException();
         }
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [
+                await DocumentEventAsync(PostingEventTypes.SalesInvoicePosted, creditMemoId, null, transaction, cancellationToken),
+                SalesInvoicePosting.Transfers(
+                    PostingEventTypes.StockTransferPosted, SalesInvoicePosting.CreditMemoType, creditMemoId, cmNo, request.CancelDt, moved.Posted),
+            ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new CancelUnshippedResult(creditMemoId, cmNo);
     }
@@ -282,14 +312,44 @@ public sealed class SalesInvoiceService(
             }
         }
 
+        var voided = await DocumentEventAsync(PostingEventTypes.SalesInvoiceVoided, creditMemoId, null, transaction, cancellationToken);
         await ReverseTransfersAsync(cm.CmNo, [.. cmLines.Select(l => l.Seq)], cm.CmDt, user, transaction, cancellationToken);
         await invoices.AddCancelledQtyAsync(
             Sum(restored.Select(r => (r.Line.Id, -r.Qty))), user, companyContext.CompanyId, transaction, cancellationToken);
         await AddOrderDnQtyAsync(restored.Select(r => (r.Line.SalesOrderLineId, r.Qty)), user, transaction, cancellationToken);
         await invoices.DeleteCreditMemoAsync(creditMemoId, companyContext.CompanyId, transaction, cancellationToken);
         await invoices.TouchAsync(id, null, user, companyContext.CompanyId, transaction, cancellationToken);
+        // The Credit Memo goes: it is voided on the date its stock went back (SD-BR-146)
+        var moved = inventory.TakeWritten(transaction);
+        var undoDt = PostingEvents.ReversalDt(clock.Today(), cm.CmDt);
+        await posting.PublishAllAsync(
+            [
+                voided! with { EventDt = undoDt },
+                SalesInvoicePosting.Transfers(
+                    PostingEventTypes.StockTransferReversed, SalesInvoicePosting.CreditMemoType, creditMemoId, cm.CmNo, undoDt, moved.Reversals),
+            ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
+
+    // posting-events.md: the invoice or Credit Memo as stored
+    private Task<PostingEvent?> DocumentEventAsync(
+        string eventType, long id, DateOnly? eventDt, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        postingDocuments.ReadAsync(eventType, id, eventDt, companyContext.CompanyId, transaction, cancellationToken);
+
+    // A delete or void: the invoice as it was, dated like its stock reversal (today, or the invoice date when later)
+    private Task<PostingEvent?> VoidedEventAsync(SalesInvoiceRow row, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        DocumentEventAsync(
+            PostingEventTypes.SalesInvoiceVoided, row.Id, PostingEvents.ReversalDt(clock.Today(), row.DnDt), transaction, cancellationToken);
+
+    private Task PublishVoidedAsync(
+        PostingEvent? voided, SalesInvoiceRow row, string user, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        posting.PublishAllAsync(
+            [
+                voided,
+                SalesInvoicePosting.Transfers(
+                    PostingEventTypes.StockTransferReversed, "IV", row.Id, row.DnNo, voided?.EventDt ?? row.DnDt,
+                    inventory.TakeWritten(transaction).Reversals),
+            ], user, transaction, cancellationToken);
 
     // Code fields the request sends must be code values in use (codes.md)
     private async Task EnsureCodesAsync(SaveSalesInvoiceRequest r, CancellationToken cancellationToken)

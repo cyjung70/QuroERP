@@ -16,6 +16,7 @@ using QuroErp.Domain.Sd.ArReceipts;
 using QuroErp.Domain.Sd.SalesInvoices;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 
 namespace QuroErp.Infrastructure.Tests.Sd.ArReceipts;
 
@@ -334,7 +335,7 @@ public partial class ArReceiptServiceTests(AuthSchemaFixture db)
     private ArReceiptService For(ICompanyContext company) => new(
         db.Get<IArReceiptRepository>(), db.Get<ICodeRepository>(), db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(),
         db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), company),
-        db.Get<IUnitOfWorkFactory>(), company);
+        db.Get<IUnitOfWorkFactory>(), company, db.Publisher(company));
 
     private static SaveArReceiptRequest Request(long customer, decimal receiveAmt, params SaveArReceiptLineRequest[] lines) =>
         new(customer, Day, "CHECK", null, null, null, receiveAmt, null, lines, null);

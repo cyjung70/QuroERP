@@ -47,7 +47,7 @@ public sealed class CreditMemoController(CreditMemoService service, CreditMemoPr
     [HttpDelete("{id:long}"), Authorize(Policy = Screen)]
     public async Task<IActionResult> Delete(long id, [FromQuery] DateTimeOffset updatedAt, CancellationToken cancellationToken)
     {
-        await service.DeleteAsync(id, updatedAt, cancellationToken);
+        await service.DeleteAsync(id, updatedAt, User.Identity!.Name!, cancellationToken);
         return NoContent();
     }
 
