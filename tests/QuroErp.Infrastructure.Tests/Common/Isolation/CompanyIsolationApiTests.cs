@@ -36,9 +36,9 @@ public sealed class CompanyIsolationApiTests(CompanyIsolationApiFixture api, ITe
     public sealed record MainRows(
         long User, long Role, long BusinessPlace, long Item, long TaxArea, long Vendor, long PurchaseOrder, long GoodsReceipt,
         long SupplierInvoice, long Customer, long SalesOrder, long Shipment, long SalesInvoice, long Pallet, long StockTransfer, long Assembly,
-        long ApPayment, long ArReceipt);
+        long ApPayment, long ArReceipt, long CreditMemo);
 
-    // Endpoints that exist today. Credit memos have no API yet (SD-007)
+    // Endpoints that exist today
     private static readonly Endpoint[] Endpoints =
     [
         new("users", "api/bc/users", r => r.User, Put: true, Delete: false),
@@ -59,6 +59,7 @@ public sealed class CompanyIsolationApiTests(CompanyIsolationApiFixture api, ITe
         new("sales orders", "api/sd/sales-orders", r => r.SalesOrder, Put: true, Delete: true),
         new("shipments", "api/sd/shipments", r => r.Shipment, Put: true, Delete: false),
         new("sales invoices", "api/sd/sales-invoices", r => r.SalesInvoice, Put: true, Delete: true),
+        new("credit memos", "api/sd/credit-memos", r => r.CreditMemo, Put: true, Delete: true),
         new("pallets", "api/mm/pallets", r => r.Pallet, Put: false, Delete: false),
         new("stock transfers", "api/mm/stock-transfers", r => r.StockTransfer, Put: true, Delete: true),
         new("assemblies", "api/sd/assemblies", r => r.Assembly, Put: false, Delete: false),
@@ -298,6 +299,14 @@ public sealed class CompanyIsolationApiFixture : IAsyncLifetime, IDisposable
                  dl AS (INSERT INTO sd_sales_invoice_line (company_id, sales_invoice_id, seq, item_id, dn_qty, dn_prc, dn_amt, warehouse_id,
                                                            location_id, lot_id, tax_code_id, created_by, updated_by)
                         SELECT co.id, d.id, 1, i.id, 3, 2, 6, k.warehouse_id, k.location_id, lt.id, k.tax_id, 't', 't' FROM co, d, i, k, lt),
+                 cm AS (INSERT INTO sd_sales_invoice (company_id, dn_no, type, status, customer_id, dn_dt, warehouse_id, currency_code,
+                                                      exchange_rate, business_place_id, tot_dn_amt, bal_amt, created_by, updated_by)
+                        SELECT co.id, 'ISO-API-CM', 'CM', 'OP', c.id, @Day, k.warehouse_id, 'USD', 1, k.place_id, -4, -4, 't', 't'
+                        FROM co, c, k RETURNING id),
+                 cml AS (INSERT INTO sd_sales_invoice_line (company_id, sales_invoice_id, seq, item_id, dn_qty, dn_prc, dn_amt, warehouse_id,
+                                                            location_id, lot_id, tax_code_id, restock, created_by, updated_by)
+                         SELECT co.id, cm.id, 1, i.id, -2, 2, -4, k.warehouse_id, k.location_id, lt.id, k.tax_id, false, 't', 't'
+                         FROM co, cm, i, k, lt),
                  s AS (INSERT INTO sd_shipment (company_id, ship_no, status, billing_flow, customer_id, sales_order_id, ship_dt, warehouse_id,
                                                 currency_code, exchange_rate, business_place_id, created_by, updated_by)
                        SELECT co.id, 'ISO-API-SH', 'OP', 'SHIP_THEN_BILL', c.id, o.id, @Day, k.warehouse_id, 'USD', 1, k.place_id, 't', 't'
@@ -322,7 +331,7 @@ public sealed class CompanyIsolationApiFixture : IAsyncLifetime, IDisposable
                    (SELECT id FROM p) AS purchase_order, (SELECT id FROM g) AS goods_receipt, (SELECT id FROM si) AS supplier_invoice,
                    (SELECT id FROM c) AS customer, (SELECT id FROM o) AS sales_order, (SELECT id FROM s) AS shipment,
                    (SELECT id FROM d) AS sales_invoice, (SELECT id FROM pa) AS pallet, (SELECT id FROM st) AS stock_transfer,
-                   (SELECT id FROM a) AS assembly, (SELECT id FROM ap) AS ap_payment, (SELECT id FROM cr) AS ar_receipt
+                   (SELECT id FROM a) AS assembly, (SELECT id FROM ap) AS ap_payment, (SELECT id FROM cr) AS ar_receipt, (SELECT id FROM cm) AS credit_memo
             """,
             new { Day });
 }

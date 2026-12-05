@@ -1,0 +1,101 @@
+@* Credit Memo (print-documents.md "credit-memo"): bill-to, date, rep, currency and the reasons checked (SD-BR-208), lines with item,
+   qty, unit price and amount, and the stored supply, tax and total. Qty and amounts are positive (SD-BR-201). Values use Razor
+   output only. *@
+@using QuroErp.Application.Sd.CreditMemos
+
+<PrintLayout Company="Print.Company" Title="@T("Print.CreditMemo.Title")" DocumentNo="@Memo.DnNo" Culture="Culture">
+    <section class="parties">
+        <div class="party">
+            <div class="label">@T("Print.SalesOrder.BillTo")</div>
+            <div class="name">@Print.BillTo.Name</div>
+            @foreach (var line in Print.BillTo.AddressLines)
+            {
+                <div>@line</div>
+            }
+        </div>
+        <table class="fields">
+            <tbody>
+                <tr><th>@T("Print.CreditMemo.DnDt")</th><td>@Memo.DnDt.ToString("d", Culture)</td></tr>
+                <tr><th>@T("Print.SalesOrder.Rep")</th><td>@Memo.Rep</td></tr>
+                <tr><th>@T("Print.SalesOrder.Currency")</th><td>@Memo.CurrencyCode</td></tr>
+                @if (Reasons.Count > 0)
+                {
+                    <tr><th>@T("Print.CreditMemo.Reasons")</th><td>@string.Join(", ", Reasons)</td></tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <table class="lines">
+        <thead>
+            <tr>
+                <th class="num">@T("Print.SalesOrder.Seq")</th>
+                <th>@T("Print.SalesOrder.ItemCode")</th>
+                <th>@T("Print.SalesOrder.ItemName")</th>
+                <th>@T("Print.SalesOrder.Unit")</th>
+                <th class="num">@T("Print.SalesOrder.Qty")</th>
+                <th class="num">@T("Print.SalesOrder.UnitPrice")</th>
+                <th class="num">@T("Print.SalesOrder.Amount")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Memo.Lines.OrderBy(l => l.Seq))
+            {
+                <tr>
+                    <td class="num">@line.Seq</td>
+                    <td class="mono">@line.ItemCd</td>
+                    <td>@line.ItemName</td>
+                    <td>@line.Unit</td>
+                    <td class="num">@N(line.DnQty, Print.QtyDecimals)</td>
+                    <td class="num">@N(line.DnPrc, Print.PriceDecimals)</td>
+                    <td class="num">@N(line.DnAmt, Print.AmountDecimals)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <table class="totals">
+        <tbody>
+            <tr><th>@T("Print.SalesOrder.Subtotal")</th><td class="num">@N(Memo.SupplyAmt, Print.AmountDecimals)</td></tr>
+            <tr><th>@T("Print.SalesOrder.Tax")</th><td class="num">@N(Memo.TaxAmt, Print.AmountDecimals)</td></tr>
+            <tr class="total"><th>@T("Print.CreditMemo.Total") (@Memo.CurrencyCode)</th><td class="num">@N(Memo.TotDnAmt, Print.AmountDecimals)</td></tr>
+        </tbody>
+    </table>
+
+    @if (!string.IsNullOrWhiteSpace(Memo.Remarks))
+    {
+        <section class="remarks">
+            <div class="label">@T("Print.SalesOrder.Remarks")</div>
+            <div class="text">@Memo.Remarks</div>
+        </section>
+    }
+
+    <style>
+        .parties { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 12px; }
+        .parties .label, .remarks .label { font-size: 8.5pt; color: #555; }
+        .parties .name { font-weight: 700; font-size: 11pt; }
+        table.fields { width: auto; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        table.totals { width: 45%; margin: 12px 0 0 auto; }
+        table.totals th { background: none; text-align: right; }
+        table.totals tr.total th, table.totals tr.total td { font-weight: 700; border-top: 2px solid #333; }
+        .remarks { margin-top: 16px; }
+        .remarks .text { white-space: pre-wrap; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public CreditMemoPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private QuroErp.Contracts.Sd.CreditMemos.CreditMemoDto Memo => Print.Memo;
+
+    // The names of the reasons checked, in order (SD-BR-208)
+    private List<string> Reasons =>
+        [.. Memo.Reasons.Select((on, i) => (on, i)).Where(r => r.on).Select(r => T($"Print.CreditMemo.Reason{r.i + 1:00}"))];
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string N(decimal value, int decimals) => value.ToString("N" + decimals, Culture);
+}

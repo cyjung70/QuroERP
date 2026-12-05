@@ -133,4 +133,18 @@
   <data name="Print.TaxInvoice.WrittenDt" xml:space="preserve"><value>작성일자</value></data>
   <data name="Print.TaxInvoice.SupplyAmt" xml:space="preserve"><value>공급가액</value></data>
   <data name="Print.TaxInvoice.TaxAmt" xml:space="preserve"><value>세액</value></data>
+  <data name="Print.TaxInvoice.AmendedTitle" xml:space="preserve"><value>수정세금계산서</value></data>
+  <data name="Print.TaxInvoice.OriginalDnNo" xml:space="preserve"><value>당초 송장 번호</value></data>
+  <data name="Print.CreditMemo.Title" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.CreditMemo.DnDt" xml:space="preserve"><value>Credit Memo 일자</value></data>
+  <data name="Print.CreditMemo.Reasons" xml:space="preserve"><value>사유</value></data>
+  <data name="Print.CreditMemo.Reason01" xml:space="preserve"><value>파손</value></data>
+  <data name="Print.CreditMemo.Reason02" xml:space="preserve"><value>가격 조정</value></data>
+  <data name="Print.CreditMemo.Reason03" xml:space="preserve"><value>불량품</value></data>
+  <data name="Print.CreditMemo.Reason04" xml:space="preserve"><value>주문 오류</value></data>
+  <data name="Print.CreditMemo.Reason05" xml:space="preserve"><value>출하 오류</value></data>
+  <data name="Print.CreditMemo.Reason06" xml:space="preserve"><value>디자인 불만족</value></data>
+  <data name="Print.CreditMemo.Reason07" xml:space="preserve"><value>가격 불만족</value></data>
+  <data name="Print.CreditMemo.Reason08" xml:space="preserve"><value>교환</value></data>
+  <data name="Print.CreditMemo.Total" xml:space="preserve"><value>Credit 합계</value></data>
 </root>

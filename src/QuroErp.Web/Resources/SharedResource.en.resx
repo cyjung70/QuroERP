@@ -1182,6 +1182,12 @@
   <data name="SD-E-708" xml:space="preserve"><value>The received amount {0} must be 0 or more and not less than the receipt total {1}.</value></data>
   <data name="SD-E-714" xml:space="preserve"><value>The customer of receipt {0} can't be changed. Delete the receipt and create a new one.</value></data>
   <data name="SD-E-721" xml:space="preserve"><value>Invoice {0} is in another currency than the receipt currency {1}, or the currency of a receipt with lines was changed.</value></data>
+  <data name="SD-E-201" xml:space="preserve"><value>Line {0}: qty must be above 0.</value></data>
+  <data name="SD-E-202" xml:space="preserve"><value>Line {0}: the unit price can&apos;t be 0.</value></data>
+  <data name="SD-E-203" xml:space="preserve"><value>Credit Memo {0} is applied to an invoice, or a sales return or cancellation made it, so it can&apos;t be changed or deleted.</value></data>
+  <data name="SD-E-207" xml:space="preserve"><value>Line {0}: a Credit Memo takes Inventory or Service items only ({1}).</value></data>
+  <data name="SD-E-212" xml:space="preserve"><value>The customer of a saved Credit Memo can&apos;t change.</value></data>
+  <data name="SD-E-231" xml:space="preserve"><value>The Credit Memo currency {0} differs from the original invoice currency {1}.</value></data>
   <data name="Sd.SalesInvoice.Title" xml:space="preserve"><value>Sales Invoice</value></data>
   <data name="Sd.SalesInvoice.DnNo" xml:space="preserve"><value>Invoice No.</value></data>
   <data name="Sd.SalesInvoice.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
@@ -1486,6 +1492,7 @@
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>AR Receipt</value></data>
+  <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ Menu</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>Scan</value></data>
   <data name="Pda.ScanHint" xml:space="preserve"><value>Scan a barcode</value></data>
