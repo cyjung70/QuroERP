@@ -205,6 +205,24 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(1, "the closing of the report equals the on-hand stock (MM-BR-659)");
     }
 
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-201"), Trait("Rule", "SD-BR-206"), Trait("Rule", "SD-BR-209")]
+    public void UpgradeWithDemo_AddsAnOpenCreditMemo_StoredNegative_WithTheCounterMovedOn()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM sd_sales_invoice d JOIN bc_customer c ON c.id = d.customer_id AND c.c_name = 'MAPLE HILL SUPPLY'
+            JOIN sys_document_number n ON n.trans_type = 'CM' AND n.period = '2611' AND n.trans_no = d.dn_no
+            WHERE d.type = 'CM' AND d.status = 'OP' AND d.tot_dn_amt = -20 AND d.bal_amt = d.tot_dn_amt AND d.cm_reason02
+              AND NOT d.cm_reason01
+              AND (SELECT sum(l.dn_amt) FROM sd_sales_invoice_line l WHERE l.sales_invoice_id = d.id) = d.tot_dn_amt
+              AND NOT EXISTS (SELECT 1 FROM sd_sales_invoice_line l WHERE l.sales_invoice_id = d.id AND (l.dn_qty >= 0 OR l.restock))
+            """).Should().Be(1, "the API numbers the next Credit Memo after the demo one");
+    }
+
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-712")]
     public void UpgradeWithDemo_AddsLocationsInAndNotInUse_AndEveryWarehouseHasItsStar()
     {
