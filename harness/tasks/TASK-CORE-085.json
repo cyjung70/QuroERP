@@ -23,5 +23,5 @@
     "테스트: 패턴이 있는 임시 파일로 실패, 없으면 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
