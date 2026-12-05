@@ -1351,6 +1351,32 @@
   <data name="Sd.CreditMemoApply.RemainingAmt" xml:space="preserve"><value>Credit 잔액</value></data>
   <data name="Sd.CreditMemoApply.SelectInvoiceFirst" xml:space="preserve"><value>먼저 송장을 찾으세요 (F3).</value></data>
   <data name="Sd.CreditMemoApply.LinesHint" xml:space="preserve"><value>Credit Memo에 사용 금액을 넣으세요. 저장한 줄은 삭제만 됩니다.</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.Title" xml:space="preserve"><value>Credit Memo 적용 (입금)</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.DnDt" xml:space="preserve"><value>송장 일자</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.CustomerId" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.Status" xml:space="preserve"><value>상태</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ClsDt" xml:space="preserve"><value>적용 일자</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.TotDnAmt" xml:space="preserve"><value>송장 합계</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.PaidAmt" xml:space="preserve"><value>입금 합계</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.TotalAmt" xml:space="preserve"><value>이 창 적용</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.OtherPathAmt" xml:space="preserve"><value>송장 화면 적용</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.BalAfter" xml:space="preserve"><value>적용 후 잔액</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ApplyDt" xml:space="preserve"><value>적용 일자</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.CmDt" xml:space="preserve"><value>Credit 일자</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.CmNo" xml:space="preserve"><value>Credit 번호</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.CreditAmt" xml:space="preserve"><value>Credit 금액</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ClsAmt" xml:space="preserve"><value>사용 금액</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.RemainingAmt" xml:space="preserve"><value>Credit 잔액</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.SelectInvoiceFirst" xml:space="preserve"><value>먼저 송장을 찾으세요 (F3).</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.LinesHint" xml:space="preserve"><value>Credit Memo에 사용 금액을 넣으세요. 저장한 줄은 삭제만 됩니다.</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.History" xml:space="preserve"><value>입금 송장의 Credit 적용 이력</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.HistoryDnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ApplyOn" xml:space="preserve"><value>적용 위치</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ApplyOn.I" xml:space="preserve"><value>송장</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ApplyOn.C" xml:space="preserve"><value>입금</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.HistoryEmpty" xml:space="preserve"><value>아직 적용한 Credit이 없습니다.</value></data>
   <data name="Mm.GoodsReceipt.Title" xml:space="preserve"><value>입고 등록</value></data>
   <data name="Mm.GoodsReceipt.GrNo" xml:space="preserve"><value>입고 번호</value></data>
   <data name="Mm.GoodsReceipt.Status" xml:space="preserve"><value>상태</value></data>
@@ -1500,6 +1526,7 @@
   <data name="Sd.ArReceipt.ImportHint" xml:space="preserve"><value>송장 불러오기로 줄을 넣으세요.</value></data>
   <data name="Sd.ArReceipt.OpenInvoice" xml:space="preserve"><value>송장 열기</value></data>
   <data name="Sd.ArReceipt.ApplyCredit" xml:space="preserve"><value>Credit 적용</value></data>
+  <data name="Sd.ArReceipt.SelectInvoiceLine" xml:space="preserve"><value>먼저 송장 줄을 고르세요.</value></data>
   <data name="Sd.ArReceipt.FindFrom" xml:space="preserve"><value>입금일 시작</value></data>
   <data name="Sd.ArReceipt.FindTo" xml:space="preserve"><value>입금일 끝</value></data>
   <data name="Sd.ArReceipt.Seq" xml:space="preserve"><value>No</value></data>

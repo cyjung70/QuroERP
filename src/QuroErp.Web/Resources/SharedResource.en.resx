@@ -1351,6 +1351,32 @@
   <data name="Sd.CreditMemoApply.RemainingAmt" xml:space="preserve"><value>Credit Balance</value></data>
   <data name="Sd.CreditMemoApply.SelectInvoiceFirst" xml:space="preserve"><value>Find the invoice first (F3).</value></data>
   <data name="Sd.CreditMemoApply.LinesHint" xml:space="preserve"><value>Enter the amount to use on a Credit Memo. A saved line can only be deleted.</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.Title" xml:space="preserve"><value>Credit Memo Apply (Receipt)</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.CustomerId" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ClsDt" xml:space="preserve"><value>Apply Date</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.TotDnAmt" xml:space="preserve"><value>Invoice Total</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.PaidAmt" xml:space="preserve"><value>Paid</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.TotalAmt" xml:space="preserve"><value>Applied here</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.OtherPathAmt" xml:space="preserve"><value>Applied on invoice</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.BalAfter" xml:space="preserve"><value>Balance after apply</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ApplyDt" xml:space="preserve"><value>Apply Date</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.CmDt" xml:space="preserve"><value>Credit Date</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.CmNo" xml:space="preserve"><value>Credit No</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.CreditAmt" xml:space="preserve"><value>Credit Amount</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ClsAmt" xml:space="preserve"><value>Amount to Use</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.RemainingAmt" xml:space="preserve"><value>Credit Balance</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.SelectInvoiceFirst" xml:space="preserve"><value>Find the invoice first (F3).</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.LinesHint" xml:space="preserve"><value>Enter the amount to use on a Credit Memo. A saved line can only be deleted.</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.History" xml:space="preserve"><value>Applied credit of the receipt invoices</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.HistoryDnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ApplyOn" xml:space="preserve"><value>Apply On</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ApplyOn.I" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.ApplyOn.C" xml:space="preserve"><value>Receipt</value></data>
+  <data name="Sd.CreditMemoApplyReceipt.HistoryEmpty" xml:space="preserve"><value>No credit applied yet.</value></data>
   <data name="Mm.GoodsReceipt.Title" xml:space="preserve"><value>Goods Receipt</value></data>
   <data name="Mm.GoodsReceipt.GrNo" xml:space="preserve"><value>GR No.</value></data>
   <data name="Mm.GoodsReceipt.Status" xml:space="preserve"><value>Status</value></data>
@@ -1500,6 +1526,7 @@
   <data name="Sd.ArReceipt.ImportHint" xml:space="preserve"><value>Add lines with Import Invoices.</value></data>
   <data name="Sd.ArReceipt.OpenInvoice" xml:space="preserve"><value>Open Invoice</value></data>
   <data name="Sd.ArReceipt.ApplyCredit" xml:space="preserve"><value>Apply Credit</value></data>
+  <data name="Sd.ArReceipt.SelectInvoiceLine" xml:space="preserve"><value>Select an invoice line first.</value></data>
   <data name="Sd.ArReceipt.FindFrom" xml:space="preserve"><value>Receipt Date From</value></data>
   <data name="Sd.ArReceipt.FindTo" xml:space="preserve"><value>Receipt Date To</value></data>
   <data name="Sd.ArReceipt.Seq" xml:space="preserve"><value>No</value></data>
