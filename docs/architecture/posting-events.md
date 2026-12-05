@@ -52,6 +52,6 @@ Community는 회계 분개를 만들지 않는다. 대신 상위 에디션의 �
 - 금액은 문서에 저장된 값을 그대로 넣는다 (다시 계산하지 않는다).
 
 ## 4. 문서별 규칙
-- **조립** (`doc_type` `AS`): 조립은 구성품 출고 `GoodsIssuePosted`와 Set 입고 `GoodsReceiptPosted`를 쓴다. 조립을 Void하면 `GoodsIssueReversed`와 `GoodsReceiptReversed`를 쓴다.
+- **조립·해체** (`doc_type` `AS`): 조립은 구성품 출고 `GoodsIssuePosted`와 Set 입고 `GoodsReceiptPosted`를 쓴다. 해체는 Set 출고 `GoodsIssuePosted`와 구성품 입고 `GoodsReceiptPosted`를 쓴다 (이동 수량의 부호로 출고·입고를 나누므로 조립과 같은 규칙이다). 조립·해체를 Void하면 `GoodsIssueReversed`와 `GoodsReceiptReversed`를 쓴다.
 - **지급·입금 반제**: 지급·입금의 반제 줄은 별도 이벤트로 쓰지 않고 그 지급·입금 이벤트의 `payload`에 넣는다 — 반제한 문서 id, 반제 금액, 할인, 환차(기준 통화). 지급·입금을 수정·삭제하면 `PaymentReversed`·`ReceiptReversed`를 쓴다 (수정은 3절대로 새 `PaymentPosted`·`ReceiptPosted`를 더한다).
 - **Credit Memo 적용**: `ClearingPosted`·`ClearingReversed`, `doc_type` `DN`, `doc_id`는 매출 송장 id다. 적용을 바꾸면 3절대로 `ClearingReversed`와 새 `ClearingPosted`를 쓴다. 바뀐 것이 없는 저장은 이벤트를 쓰지 않는다.
