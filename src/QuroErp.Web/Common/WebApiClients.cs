@@ -25,6 +25,7 @@ using QuroErp.Web.Mm.SupplierInvoices;
 using QuroErp.Web.Mm.PurchaseOrders;
 using QuroErp.Web.Mm.Vendors;
 using QuroErp.Web.Sd.ArReceipts;
+using QuroErp.Web.Sd.CreditApplications;
 using QuroErp.Web.Sd.CreditMemos;
 using QuroErp.Web.Sd.Customers;
 using QuroErp.Web.Sd.SalesInvoices;
@@ -84,6 +85,7 @@ public static class WebApiClients
         services.AddHttpClient<SupplierInvoiceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ApPaymentApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ArReceiptApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<CreditApplicationApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<PurchasePriceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ExchangeRateApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<FieldPolicyApiClient>(http => http.BaseAddress = apiBaseUrl);

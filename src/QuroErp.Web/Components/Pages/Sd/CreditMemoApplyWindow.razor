@@ -1,0 +1,49 @@
+@using QuroErp.Web.Components.Layout
+@inject IStringLocalizer<SharedResource> L
+@inject IQuroConfirm Confirm
+
+@* The invoice screen's Apply Credit window (SD-UC-030 flow 1, 4): the Credit Memo apply screen for one invoice. The screen inside
+   is not the tab's screen, so it gets no tab state: the tab keeps the invoice screen's title and unsaved-changes dot. Closing
+   asks first when the window has changes that are not saved, then tells the invoice screen to read the invoice again. *@
+
+@if (Visible)
+{
+    <div class="quro-dialog-backdrop">
+        <div class="quro-dialog credit-memo-apply-window" role="dialog" aria-modal="true" aria-label="@L["Sd.CreditMemoApply.Title"]"
+             data-testid="@TestId">
+            <CascadingValue TValue="ShellTabState" Value="null" IsFixed="true">
+                <CreditMemoApply @ref="_screen" SalesInvoiceId="SalesInvoiceId" InWindow="true" />
+            </CascadingValue>
+            <div class="quro-dialog-actions">
+                <button type="button" data-testid="@($"{TestId}-close")" @onclick="CloseAsync">@L["Common.Close"]</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private CreditMemoApply? _screen;
+
+    [Parameter]
+    public bool Visible { get; set; }
+
+    /// <summary>The invoice the window opens.</summary>
+    [Parameter]
+    public long SalesInvoiceId { get; set; }
+
+    /// <summary>Called when the window closes, so the invoice screen reads the invoice again.</summary>
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    [Parameter]
+    public string TestId { get; set; } = "";
+
+    private async Task CloseAsync()
+    {
+        if (_screen?.IsDirty == true && !await Confirm.ConfirmAsync(L["Common.ConfirmUnsaved"]))
+        {
+            return;
+        }
+        await OnClosed.InvokeAsync();
+    }
+}

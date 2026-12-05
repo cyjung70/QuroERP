@@ -17,6 +17,7 @@ using QuroErp.Contracts.Common.Codes;
 using QuroErp.Contracts.Mm.Locations;
 using QuroErp.Contracts.Mm.Lots;
 using QuroErp.Contracts.Mm.Warehouses;
+using QuroErp.Contracts.Sd.CreditApplications;
 using QuroErp.Contracts.Sd.Customers;
 using QuroErp.Contracts.Sd.SalesInvoices;
 using QuroErp.Contracts.Sd.SalesOrders;
@@ -28,12 +29,14 @@ using QuroErp.Web.Bc.Localization;
 using QuroErp.Web.Bc.Tax;
 using QuroErp.Web.Bc.UserProfiles;
 using QuroErp.Web.Common;
+using QuroErp.Web.Components.Layout;
 using QuroErp.Web.Components.Pages.Sd;
 using QuroErp.Web.Components.Pages.Sd.Models;
 using QuroErp.Web.Components.Screens;
 using QuroErp.Web.Mm.Locations;
 using QuroErp.Web.Mm.Lots;
 using QuroErp.Web.Mm.Warehouses;
+using QuroErp.Web.Sd.CreditApplications;
 using QuroErp.Web.Sd.Customers;
 using QuroErp.Web.Sd.SalesInvoices;
 using QuroErp.Web.Sd.SalesOrders;
@@ -61,6 +64,7 @@ public class SalesInvoiceScreenTests : BunitContext
         Services.AddScoped<AccessTokenProvider>();
         Services.AddHttpClient<AuthApiClient>(http => http.BaseAddress = new Uri("http://api.test"));
         Services.AddHttpClient<SalesInvoiceApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
+        Services.AddHttpClient<CreditApplicationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<SalesOrderApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<CustomerApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<ItemApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
@@ -312,13 +316,14 @@ public class SalesInvoiceScreenTests : BunitContext
 
     [Theory, Trait("Id", "SD-UT-105"), Trait("Rule", "SD-BR-105"), Trait("Rule", "SD-BR-104"), Trait("Rule", "SD-BR-113")]
     // An open invoice of shipment lines takes more shipment lines, never bill-first order lines (SD-BR-141)
-    [InlineData("OP", "brand", "save,add-row,mark-delete,import-shipment,void,delete,pdf")]
-    [InlineData("PA", "warn", "pdf")]
+    [InlineData("OP", "brand", "save,add-row,mark-delete,import-shipment,apply-credit,void,delete,pdf")]
+    [InlineData("PA", "warn", "apply-credit,pdf")]
     [InlineData("CL", "ok", "pdf")]
     [InlineData("VO", "neutral", "pdf")]
     public void Status_SetsTheChipAndTheEnabledButtons(string status, string chip, string enabled)
     {
-        _api.Invoice = Invoice(status);
+        // A closed invoice has nothing left to pay
+        _api.Invoice = Invoice(status) with { BalAmt = status == "CL" ? 0m : Invoice(status).BalAmt };
 
         var page = Open();
         Frame(page).Lines.MoveTo(Lines(page).KeyOf(0));
@@ -336,7 +341,7 @@ public class SalesInvoiceScreenTests : BunitContext
         Frame(page).Lines.MoveTo(Lines(page).KeyOf(0));
         page.Render();
 
-        Enabled(page).Except(["search", "new"]).Should().BeEquivalentTo("save", "add-row", "pdf");
+        Enabled(page).Except(["search", "new"]).Should().BeEquivalentTo("save", "add-row", "apply-credit", "pdf");
     }
 
     [Fact, Trait("Id", "SD-UT-144"), Trait("Rule", "SD-BR-144")]
@@ -488,16 +493,123 @@ public class SalesInvoiceScreenTests : BunitContext
     }
 
     [Fact, Trait("Id", "SD-UC-003-T06"), Trait("Rule", "SD-BR-104")]
-    public void PaidInvoice_DisablesSaveDeleteAndVoid_AndShowsTheCreditApplyPlaceholderDisabled()
+    public void PaidInvoice_DisablesSaveDeleteAndVoid_ButCreditCanStillBeApplied()
     {
         _api.Invoice = Invoice("PA");
 
         var page = Open();
 
         Enabled(page).Should().NotContain(["save", "delete", "void"]);
-        // No 6: TASK-SD-038 wires the Credit Memo apply window and its enabled rule; until then it stays in place, disabled
-        Button(page, "apply-credit").HasAttribute("disabled").Should().BeTrue();
+        Button(page, "apply-credit").HasAttribute("disabled").Should().BeFalse("a partly paid invoice still has a balance");
         Button(page, "apply-credit").TextContent.Should().Be("Credit 적용");
+    }
+
+    [Theory, Trait("Id", "SD-UC-030-T01"), Trait("Rule", "SD-BR-251")]
+    [InlineData("OP", 44, false)]
+    [InlineData("PA", 20, false)]
+    [InlineData("CL", 5, false)]
+    [InlineData("CL", 0, true)]
+    [InlineData("VO", 44, true)]
+    public void ApplyCredit_IsEnabledForAnInvoiceThatCanTakeCredit(string status, decimal balance, bool disabled)
+    {
+        _api.Invoice = Invoice(status) with { BalAmt = balance };
+
+        var page = Open();
+
+        Button(page, "apply-credit").HasAttribute("disabled").Should().Be(disabled, "a blocked command is disabled, not hidden");
+    }
+
+    [Fact, Trait("Id", "SD-UC-030-T01")]
+    public void ApplyCredit_IsDisabledForANewInvoice()
+    {
+        var page = RenderAs("admin");
+
+        Button(page, "apply-credit").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Fact, Trait("Id", "SD-UC-030-T01"), Trait("Rule", "SD-BR-253"), Trait("Rule", "SD-BR-118")]
+    public async Task ApplyCredit_SavesInTheWindow_AndClosingReadsTheInvoiceAgain()
+    {
+        _api.Invoice = Invoice() with { AvailableCredit = 30m };
+        var page = Open();
+
+        Button(page, "apply-credit").Click();
+        page.WaitForAssertion(() => ApplyLines(page).Rows.Should().HaveCount(1));
+        page.Find("[data-testid=credit-memo-apply-doc-no]").TextContent.Should().Be("DN0000001");
+        (await ApplyLines(page).EditAsync(0, "clsAmt", "10")).Should().BeTrue();
+        page.Find("[data-testid=credit-memo-apply-totals-bal-amt]").TextContent.Should().Contain("34.00");
+        page.Find("[data-testid=credit-memo-apply-toolbar-save]").Click();
+
+        page.WaitForAssertion(() => _api.Applied.Should().ContainSingle());
+        _api.Applied[0].Lines.Select(l => (l.Id, l.CreditMemoId, l.ClsAmt)).Should().Equal(((long?)null, 951L, 10m));
+        _api.Applied[0].UpdatedAt.Should().Be(AuditTimes.Updated);
+        page.WaitForAssertion(() => ApplyLines(page).Column("remainingAmt").Should().Equal("20.00"));
+
+        page.Find("[data-testid=sales-invoice-apply-window-close]").Click();
+
+        page.WaitForAssertion(() => page.FindAll("[data-testid=sales-invoice-apply-window]").Should().BeEmpty());
+        page.WaitForAssertion(() => Frame(page).Header.BalAmt.Should().Be(34m));
+        (Frame(page).Header.CreditApplied, Frame(page).Header.AvailableCredit).Should().Be((10m, 20m));
+        page.Find("[data-testid=sales-invoice-totals-bal-amt]").TextContent.Should().Contain("34.00");
+        _confirm.Questions.Should().BeEmpty("nothing was left unsaved");
+    }
+
+    [Fact, Trait("Id", "SD-UC-030-T01")]
+    public async Task ClosingTheWindowWithAnAmountNotSaved_AsksFirst()
+    {
+        _api.Invoice = Invoice();
+        var page = Open();
+        Button(page, "apply-credit").Click();
+        page.WaitForAssertion(() => ApplyLines(page).Rows.Should().HaveCount(1));
+        (await ApplyLines(page).EditAsync(0, "clsAmt", "10")).Should().BeTrue();
+        _confirm.Answer = false;
+
+        page.Find("[data-testid=sales-invoice-apply-window-close]").Click();
+
+        _confirm.Questions.Should().ContainSingle();
+        page.FindAll("[data-testid=sales-invoice-apply-window]").Should().ContainSingle("no keeps the window open");
+        _api.Applied.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "SD-UC-030-T01")]
+    public void ApplyCredit_WithInvoiceChangesNotSaved_AsksToSaveFirst()
+    {
+        _api.Invoice = Invoice();
+        var page = Open();
+        page.Field("sales-invoice-header-remarks").Change("Late");
+
+        Button(page, "apply-credit").Click();
+
+        page.Find("[data-testid=sales-invoice-message]").TextContent.Should().Be("변경 내용을 먼저 저장하세요.");
+        page.FindAll("[data-testid=sales-invoice-apply-window]").Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "SD-UC-030-T01")]
+    public void TheWindow_LeavesTheTabTitleAndDotToTheInvoiceScreen()
+    {
+        _api.Invoice = Invoice();
+        var tab = new ShellTabState("/sd/sales-invoice");
+        var page = RenderAs("admin", "DN0000001", tab);
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(1));
+
+        Button(page, "apply-credit").Click();
+        page.WaitForAssertion(() => ApplyLines(page).Rows.Should().HaveCount(1));
+
+        tab.Title.Should().Be("매출 송장");
+        tab.IsDirty.Should().BeFalse();
+    }
+
+    [Fact, Trait("Id", "BC-UT-214"), Trait("Rule", "BC-BR-214")]
+    public void UserWithoutFullAccess_OpensTheWindowToLookOnly()
+    {
+        _api.Invoice = Invoice();
+        var page = Open("user");
+
+        Button(page, "apply-credit").Click();
+
+        page.WaitForAssertion(() => ApplyLines(page).Rows.Should().HaveCount(1));
+        page.Find("[data-testid=credit-memo-apply-toolbar-save]").HasAttribute("disabled").Should().BeTrue();
+        page.Field("credit-memo-apply-header-cls-dt").IsReadOnly.Should().BeTrue();
     }
 
     [Fact, Trait("Id", "SD-UC-003-T08"), Trait("Rule", "SD-BR-133")]
@@ -582,7 +694,8 @@ public class SalesInvoiceScreenTests : BunitContext
         _api.Invoice = BillFirstInvoice();
         var page = Open("user");
 
-        Enabled(page).Except(["search", "new"]).Should().BeEquivalentTo("pdf");
+        // The Credit Memo apply window opens to look only (BC-BR-214)
+        Enabled(page).Except(["search", "new"]).Should().BeEquivalentTo("apply-credit", "pdf");
         page.Find("[data-testid=sales-invoice-header-customer-lookup]").HasAttribute("disabled").Should().BeTrue();
     }
 
@@ -601,14 +714,21 @@ public class SalesInvoiceScreenTests : BunitContext
         page.Find("[data-testid=sales-invoice-status-chip]").TextContent.Should().Contain("Open");
     }
 
-    private IRenderedComponent<SalesInvoice> RenderAs(string role, string? dnNo = null)
+    private IRenderedComponent<SalesInvoice> RenderAs(string role, string? dnNo = null, ShellTabState? tab = null)
     {
         var store = Services.GetRequiredService<AccessTokenStore>();
         var sessionId = store.Add(new LoginResponse($"token-{role}", DateTimeOffset.UtcNow.AddHours(24), "kim", "Kim", role, false, "ko"));
         _auth.SetAuthorized("kim");
         _auth.SetRoles(role);
         _auth.SetClaims(new Claim(WebAuthClaims.SessionId, sessionId));
-        var page = Render<SalesInvoice>(p => p.Add(x => x.DnNo, dnNo));
+        var page = Render<SalesInvoice>(p =>
+        {
+            p.Add(x => x.DnNo, dnNo);
+            if (tab is not null)
+            {
+                p.AddCascadingValue(tab);
+            }
+        });
         page.WaitForElement("[data-testid=sales-invoice-header-customer-name]");
         return page;
     }
@@ -630,6 +750,9 @@ public class SalesInvoiceScreenTests : BunitContext
 
     private static DataGridPage<SalesInvoiceLine> Lines(IRenderedComponent<SalesInvoice> page) =>
         page.DataGrid<SalesInvoiceLine, SalesInvoice>("sales-invoice-line");
+
+    private static DataGridPage<CreditApplicationLine> ApplyLines(IRenderedComponent<SalesInvoice> page) =>
+        page.DataGrid<CreditApplicationLine, SalesInvoice>("credit-memo-apply-line");
 
     private static QuroHeaderDetail<SalesInvoiceHeader, SalesInvoiceLine> Frame(IRenderedComponent<SalesInvoice> page) =>
         page.FindComponent<QuroHeaderDetail<SalesInvoiceHeader, SalesInvoiceLine>>().Instance;
@@ -701,6 +824,8 @@ public class SalesInvoiceScreenTests : BunitContext
         public List<CancelUnshippedRequest> Cancelled { get; } = [];
 
         public List<long> Undone { get; } = [];
+
+        public List<SaveCreditApplicationRequest> Applied { get; } = [];
 
         public SalesInvoiceDto? Invoice { get; set; }
 
@@ -814,6 +939,22 @@ public class SalesInvoiceScreenTests : BunitContext
                     Undone.Add(7701);
                     Invoice = BillFirstInvoice();
                     return new HttpResponseMessage(HttpStatusCode.NoContent);
+                case "/api/sd/sales-invoices/901/credit-applications" when request.Method == HttpMethod.Put:
+                    // The applied amount comes off the invoice balance and the customer's unapplied credit (SD-BR-253)
+                    var apply = (await request.Content!.ReadFromJsonAsync<SaveCreditApplicationRequest>(cancellationToken))!;
+                    Applied.Add(apply);
+                    var used = apply.Lines.Sum(l => l.ClsAmt);
+                    Invoice = Invoice! with
+                    {
+                        Status = Invoice.BalAmt - used == 0m ? "CL" : "PA",
+                        BalAmt = Invoice.BalAmt - used,
+                        CreditApplied = used,
+                        AvailableCredit = Invoice.AvailableCredit - used,
+                        UpdatedAt = AuditTimes.Updated.AddMinutes(1),
+                    };
+                    return Json(Application(Invoice, apply.Lines.Select(l => (l.CreditMemoId, l.ClsAmt))));
+                case "/api/sd/sales-invoices/901/credit-applications":
+                    return Json(Application(Invoice!, []));
                 case "/api/sd/sales-invoices/901":
                     return Json(Invoice);
                 case "/api/sd/sales-invoices/901/print/sales-invoice.pdf":
@@ -835,6 +976,20 @@ public class SalesInvoiceScreenTests : BunitContext
                 parts.Add(new StockSuggestionDto(20, "*", 2, "L2", second));
             }
             return new StockSuggestionResultDto(parts, qty - first - second);
+        }
+
+        // The invoice's application window: one Credit Memo of 30 with the credit the lines left
+        private static CreditApplicationDto Application(SalesInvoiceDto invoice, IEnumerable<(long CreditMemoId, decimal ClsAmt)> lines)
+        {
+            var applied = lines.ToList();
+            var used = applied.Sum(l => l.ClsAmt);
+            return new CreditApplicationDto(
+                invoice.Id, invoice.DnNo, invoice.Status, invoice.CustomerId, invoice.CustomerName, invoice.CurrencyCode, "I",
+                invoice.TotDnAmt, invoice.PaymentApplied, used, used, invoice.BalAmt, applied.Count == 0 ? null : new DateOnly(2026, 12, 5),
+                used < 30m ? [new AvailableCreditMemoDto(951, "CM0000009", new DateOnly(2026, 11, 20), 30m, 30m - used)] : [],
+                [.. applied.Select((l, i) => new CreditApplicationLineDto(
+                    9600 + i, l.CreditMemoId, "CM0000009", new DateOnly(2026, 11, 20), new DateOnly(2026, 12, 5), 30m, 30m, l.ClsAmt, 30m - l.ClsAmt, 0m))],
+                invoice.UpdatedAt);
         }
 
         private static IReadOnlyList<CodeItemDto> Codes(string major) => major switch

@@ -376,8 +376,9 @@ window.quroEntryShortcuts = (frame, root) => {
     const onKeyDown = (e) => {
         const command = commands(e);
         if (!command || !isVisible(root)) return;
-        // A dialog left open in a hidden tab does not block this one
-        if ([...document.querySelectorAll(".quro-dialog-backdrop")].some(isVisible)) return;
+        // A dialog left open in a hidden tab does not block this one. A frame inside an open window (the Credit Memo apply
+        // window) acts; the frame under the window and a dialog over the window's frame block it
+        if ([...document.querySelectorAll(".quro-dialog-backdrop")].some((b) => isVisible(b) && !b.contains(root))) return;
         e.preventDefault();
         // An edited input commits its value on change, so let it fire before the command runs
         const input = document.activeElement;
