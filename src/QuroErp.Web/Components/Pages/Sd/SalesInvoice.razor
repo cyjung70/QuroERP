@@ -93,8 +93,9 @@
                     @onclick="TaxInvoicePdfAsync">@L["Sd.SalesInvoice.TaxInvoice"]</button>
         </OutputCommands>
         <StatusCommands Context="s">
-            @* No 6: Credit Memo apply (SD-BR-251~259) has its place only; TASK-SD-038 opens the window and sets when it is enabled *@
-            <button type="button" disabled data-testid="sales-invoice-toolbar-apply-credit">@L["Sd.SalesInvoice.ApplyCredit"]</button>
+            @* No 6: the Credit Memo apply window (SD-UC-030). It opens without write access too, to look only (BC-BR-214) *@
+            <button type="button" disabled="@(!CreditApplicationAccess.CanOpen(s))" data-testid="sales-invoice-toolbar-apply-credit"
+                    @onclick="OpenApply">@L["Sd.SalesInvoice.ApplyCredit"]</button>
             <button type="button" disabled="@(!_canEdit || !SalesInvoiceStatus.CanCancelUnshipped(s, SavedLines()))"
                     data-testid="sales-invoice-toolbar-cancel-unshipped" @onclick="OpenCancel">@L["Sd.SalesInvoice.CancelUnshipped"]</button>
             <button type="button" class="quro-danger-text" disabled="@(!_canEdit || !CanVoid(s))"
@@ -244,6 +245,9 @@
     <SalesInvoiceCancelDialog @bind-Visible="_cancelOpen" Rows="_cancelRows" QtyDecimals="_decimals.Qty"
                               UpdatedAt="@(_frame?.Header.UpdatedAt ?? default)" OnConfirm="CancelUnshippedAsync"
                               TestId="sales-invoice-cancel-dialog" />
+
+    <CreditMemoApplyWindow Visible="_applyOpen" SalesInvoiceId="_applyInvoiceId" OnClosed="CloseApplyAsync"
+                           TestId="sales-invoice-apply-window" />
 }
 
 @code {
@@ -284,6 +288,8 @@
     private bool _shipmentLookupOpen;
     private bool _orderLookupOpen;
     private bool _cancelOpen;
+    private bool _applyOpen;
+    private long _applyInvoiceId;
     private bool _applying;
     private string? _loadError;
 
@@ -473,6 +479,25 @@
             return await DocumentAsync(await Api.GetAsync(s.Id, CancellationToken.None));
         },
         string.Format(CultureInfo.CurrentCulture, L["Sd.SalesInvoice.ConfirmUndoCancel"], cancellation.CmNo));
+
+    // SD-UC-030 flow 1: the window opens on the saved invoice, so changes not saved would be lost when it reads it again
+    private void OpenApply()
+    {
+        if (_frame!.IsDirty)
+        {
+            _frame.ShowMessage(L["Common.SaveFirst"], isError: true);
+            return;
+        }
+        _applyInvoiceId = _frame.Header.Id;
+        _applyOpen = true;
+    }
+
+    // SD-UC-030 flow 4: closing the window reads the invoice again for its applied total, balance and available credit
+    private Task CloseApplyAsync()
+    {
+        _applyOpen = false;
+        return _frame!.RunStatusAsync(async s => await DocumentAsync(await Api.GetAsync(s.Id, CancellationToken.None)));
+    }
 
     // Saved invoices only; the files come straight from the API
     private Task InvoicePdfAsync() => DownloadAsync(s => Api.InvoicePdfAsync(s.Id, s.DnNo!, CancellationToken.None));

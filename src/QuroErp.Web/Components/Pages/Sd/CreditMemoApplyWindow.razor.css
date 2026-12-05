@@ -1,0 +1,3 @@
+/* Credit Memo apply window: the whole entry frame of the apply screen over the invoice screen */
+.credit-memo-apply-window { width: min(72rem, 94vw); max-height: 92vh; display: grid; gap: .75rem; }
+.quro-dialog-actions { gap: .5rem; }

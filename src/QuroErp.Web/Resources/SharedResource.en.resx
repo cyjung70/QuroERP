@@ -1332,6 +1332,25 @@
   <data name="Sd.CreditMemo.TaxInvoice" xml:space="preserve"><value>Amended Tax Invoice</value></data>
   <data name="Sd.CreditMemo.LockedApplied" xml:space="preserve"><value>A Credit Memo applied to an invoice cannot be changed or deleted.</value></data>
   <data name="Sd.CreditMemo.LockedByDocument" xml:space="preserve"><value>Invoice {0}'s sales return or unshipped cancellation made this Credit Memo, so it cannot be changed or deleted here.</value></data>
+  <data name="Sd.CreditMemoApply.Title" xml:space="preserve"><value>Credit Memo Apply</value></data>
+  <data name="Sd.CreditMemoApply.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Sd.CreditMemoApply.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Sd.CreditMemoApply.CustomerId" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.CreditMemoApply.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Sd.CreditMemoApply.ClsDt" xml:space="preserve"><value>Apply Date</value></data>
+  <data name="Sd.CreditMemoApply.TotDnAmt" xml:space="preserve"><value>Invoice Total</value></data>
+  <data name="Sd.CreditMemoApply.PaidAmt" xml:space="preserve"><value>Paid</value></data>
+  <data name="Sd.CreditMemoApply.TotalAmt" xml:space="preserve"><value>Applied Credit</value></data>
+  <data name="Sd.CreditMemoApply.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Sd.CreditMemoApply.BalAfter" xml:space="preserve"><value>Balance after apply</value></data>
+  <data name="Sd.CreditMemoApply.ApplyDt" xml:space="preserve"><value>Apply Date</value></data>
+  <data name="Sd.CreditMemoApply.CmDt" xml:space="preserve"><value>Credit Date</value></data>
+  <data name="Sd.CreditMemoApply.CmNo" xml:space="preserve"><value>Credit No</value></data>
+  <data name="Sd.CreditMemoApply.CreditAmt" xml:space="preserve"><value>Credit Amount</value></data>
+  <data name="Sd.CreditMemoApply.ClsAmt" xml:space="preserve"><value>Amount to Use</value></data>
+  <data name="Sd.CreditMemoApply.RemainingAmt" xml:space="preserve"><value>Credit Balance</value></data>
+  <data name="Sd.CreditMemoApply.SelectInvoiceFirst" xml:space="preserve"><value>Find the invoice first (F3).</value></data>
+  <data name="Sd.CreditMemoApply.LinesHint" xml:space="preserve"><value>Enter the amount to use on a Credit Memo. A saved line can only be deleted.</value></data>
   <data name="Mm.GoodsReceipt.Title" xml:space="preserve"><value>Goods Receipt</value></data>
   <data name="Mm.GoodsReceipt.GrNo" xml:space="preserve"><value>GR No.</value></data>
   <data name="Mm.GoodsReceipt.Status" xml:space="preserve"><value>Status</value></data>

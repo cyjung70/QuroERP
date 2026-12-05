@@ -1,0 +1,244 @@
+@page "/sd/credit-memo-apply"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Bc.Localization
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.CreditApplications
+@using QuroErp.Contracts.Sd.SalesInvoices
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.CreditApplications
+@using QuroErp.Web.Sd.SalesInvoices
+@implements IDisposable
+@inject CreditApplicationApiClient Api
+@inject SalesInvoiceApiClient InvoiceApi
+@inject LocalizationApiClient LocalizationApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* SD-UC-030 Credit Memo apply (invoice), screen type SM on the entry frame (entry-frame.md). The invoice screen's Apply Credit
+   button shows this page in a window with the invoice id; from the menu the invoice is picked with the find dialog. The API
+   checks every rule and writes both documents' balances (SD-BR-251~262); this screen shows the amounts after the lines on
+   screen (SD-BR-258). *@
+
+@if (!InWindow)
+{
+    <PageTitle>@L["Sd.CreditMemoApply.Title"]</PageTitle>
+}
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="credit-memo-apply-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="CreditApplicationHeader" TLine="CreditApplicationLine" Title="@L["Sd.CreditMemoApply.Title"]"
+                      TestId="credit-memo-apply" Path="@L["Menu.G3SD"]" ReadOnly="!_canEdit"
+                      FindKeywordLabel="@L["Sd.CreditMemoApply.DnNo"]" DocumentNo="s => s.DnNo"
+                      Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreditApplicationHeader.New"
+                      CreateLine="_ => new CreditApplicationLine()" Save="SaveAsync" CanAddLine="false"
+                      CanSave="s => s.Status != SalesInvoiceStatus.Void"
+                      Definition="sd.credit-memo-apply.entry" ColumnFormats="CreditApplicationFormats.Of(_decimals.Amount)"
+                      IsLineReadOnly="l => l.IsSaved()" IsLineRemovable="l => l.IsSaved()" LinesHint="LinesHint">
+        <FindColumns>
+            <QuroColumn TRow="CreditApplicationHeader" Title="@L["Sd.CreditMemoApply.DnNo"]" Value="s => s.DnNo" />
+            <QuroColumn TRow="CreditApplicationHeader" Title="@L["Sd.CreditMemoApply.DnDt"]" Value="s => s.DnDt" />
+            <QuroColumn TRow="CreditApplicationHeader" Title="@L["Sd.CreditMemoApply.CustomerId"]" Value="s => s.CustomerName" />
+            <QuroColumn TRow="CreditApplicationHeader" Title="@L["Sd.CreditMemoApply.Status"]" Value="s => StatusText(s.Status)" />
+            <QuroColumn TRow="CreditApplicationHeader" Title="@L["Sd.CreditMemoApply.TotDnAmt"]" Value="s => Money(s.TotDnAmt, s.CurrencyCode)" />
+            <QuroColumn TRow="CreditApplicationHeader" Title="@L["Sd.CreditMemoApply.BalAmt"]" Value="s => Money(s.BalAmt, s.CurrencyCode)" />
+        </FindColumns>
+        <StatusChip Context="s">
+            <QuroStatusChip Code="@s.Status" Kind="SalesInvoiceStatus.ChipOf(s.Status)" Text="@StatusText(s.Status)" />
+        </StatusChip>
+        <HeaderFields Context="s">
+            @* 1: invoice, customer (2), application date of the new lines (SD-BR-257) *@
+            <QuroText Label="@L["Sd.CreditMemoApply.DnNo"]" Field="DnNo" LockMode="LockMode.Always" TestId="credit-memo-apply-header-dn-no" />
+            <QuroText Label="@L["Sd.CreditMemoApply.CustomerId"]" Field="CustomerName" LockMode="LockMode.Always" Span="2"
+                      TestId="credit-memo-apply-header-customer-name" />
+            <QuroDate Label="@L["Sd.CreditMemoApply.ClsDt"]" Field="ClsDt" Required TestId="credit-memo-apply-header-cls-dt" />
+            @* 2: the stored invoice amounts (SD-BR-259) *@
+            <QuroNumber Label="@L["Sd.CreditMemoApply.TotDnAmt"]" Field="TotDnAmt" Decimals="_decimals.Amount" LockMode="LockMode.Always"
+                        TestId="credit-memo-apply-header-tot-dn-amt" />
+            <QuroNumber Label="@L["Sd.CreditMemoApply.PaidAmt"]" Field="PaidAmt" Decimals="_decimals.Amount" LockMode="LockMode.Always"
+                        TestId="credit-memo-apply-header-paid-amt" />
+            <QuroNumber Label="@L["Sd.CreditMemoApply.TotalAmt"]" Field="TotalAmt" Decimals="_decimals.Amount" LockMode="LockMode.Always"
+                        TestId="credit-memo-apply-header-total-amt" />
+            <QuroNumber Label="@L["Sd.CreditMemoApply.BalAmt"]" Field="BalAmt" Decimals="_decimals.Amount" LockMode="LockMode.Always"
+                        TestId="credit-memo-apply-header-bal-amt" />
+        </HeaderFields>
+        <Totals Context="lines">
+            @* This path's total and the invoice balance after the lines on screen (SD-BR-256, SD-BR-258); the API stores its own *@
+            @{ var totals = _frame is null ? new CreditApplicationTotals(0m, 0m) : CreditApplicationTotals.Of(Header(), lines); }
+            <div class="quro-totals-row" data-testid="credit-memo-apply-totals-total-amt">
+                <span>@L["Sd.CreditMemoApply.TotalAmt"]</span><b>@Money(totals.TotalAmt, _decimals.CurrencyCode)</b>
+            </div>
+            <div class="quro-totals-total@(totals.BalAmt < 0 ? " quro-totals-danger" : "")" data-testid="credit-memo-apply-totals-bal-amt">
+                <span>@L["Sd.CreditMemoApply.BalAfter"]</span>
+                <span><b>@Amount(totals.BalAmt)</b><small>@_decimals.CurrencyCode</small></span>
+            </div>
+        </Totals>
+    </QuroHeaderDetail>
+}
+
+@code {
+    private const string ScreenPath = "/sd/credit-memo-apply";
+
+    private const string UnavailableCode = "BC-E-003";
+    private const string RequiredCode = "Common-E-005";
+    private const string InvoicePrefix = "DN";
+
+    private QuroHeaderDetail<CreditApplicationHeader, CreditApplicationLine>? _frame;
+    private QuroDataSet<CreditApplicationLine>? _watchedLines;
+    private LocalizationDto? _localization;
+    private SalesOrderDecimals _decimals = new("USD", 2, 2, 2, PurchaseOrderCalculator.HalfUp, PurchaseOrderCalculator.LineMode, "USD", 2);
+    private bool _canEdit;
+    private bool _ready;
+    private string? _loadError;
+
+    /// <summary>The sales invoice to open, given by the invoice screen's window.</summary>
+    [Parameter]
+    public long? SalesInvoiceId { get; set; }
+
+    /// <summary>Drawn in the invoice screen's window: the browser title stays the invoice screen's.</summary>
+    [Parameter]
+    public bool InWindow { get; set; }
+
+    /// <summary>The window asks before it closes with changes that are not saved.</summary>
+    public bool IsDirty => _frame?.IsDirty == true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            _localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _decimals = SalesOrderDecimals.Of(_localization, null);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The frame exists after its first render; its lines are watched once for the credit left after the amount to use
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_frame is not null && _watchedLines is null)
+        {
+            _watchedLines = _frame.Lines;
+            _watchedLines.ValueChanged += OnLineValueChanged;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_watchedLines is not null)
+        {
+            _watchedLines.ValueChanged -= OnLineValueChanged;
+        }
+    }
+
+    private Func<Task<HeaderLines<CreditApplicationHeader, CreditApplicationLine>?>>? Initial => SalesInvoiceId is { } id
+        ? async () => Document(await Api.GetAsync(id, CancellationToken.None))
+        : null;
+
+    // The find dialog (F3): a keyword that starts like an invoice number searches by number, any other keyword by customer name.
+    // A void invoice takes no credit (SD-BR-251)
+    private async Task<IReadOnlyList<CreditApplicationHeader>> FindAsync(string? keyword)
+    {
+        var text = keyword?.Trim();
+        var byNumber = text is { Length: > 0 } && text.StartsWith(InvoicePrefix, StringComparison.OrdinalIgnoreCase);
+        var invoices = await InvoiceApi.SearchAsync(new SalesInvoiceSearchQuery(byNumber ? text : null, null, null, null, null), CancellationToken.None);
+        return [.. invoices
+            .Where(i => i.Status != SalesInvoiceStatus.Void)
+            .Where(i => byNumber || string.IsNullOrEmpty(text) || (i.CustomerName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Select(CreditApplicationHeader.From)];
+    }
+
+    private async Task<HeaderLines<CreditApplicationHeader, CreditApplicationLine>?> LoadAsync(CreditApplicationHeader picked) =>
+        Document(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    // The saved lines in the order they were applied, then the Credit Memos not on the application (SD-BR-254)
+    private HeaderLines<CreditApplicationHeader, CreditApplicationLine> Document(CreditApplicationDto application)
+    {
+        UseDecimals(application.CurrencyCode);
+        var applied = application.Lines.Select(l => l.CreditMemoId).ToHashSet();
+        return new HeaderLines<CreditApplicationHeader, CreditApplicationLine>(
+            CreditApplicationHeader.From(application),
+            [.. application.Lines.Select(CreditApplicationLine.From),
+             .. application.CreditMemos.Where(c => !applied.Contains(c.CreditMemoId)).Select(CreditApplicationLine.From)]);
+    }
+
+    // One request: the saved lines kept, and the Credit Memos with an amount to use (SD-BR-253, SD-BR-255)
+    private async Task<HeaderLines<CreditApplicationHeader, CreditApplicationLine>> SaveAsync(
+        CreditApplicationHeader s, bool isNew, BatchChanges<CreditApplicationLine> changes)
+    {
+        if (s.Id == 0)
+        {
+            throw new ApiProblemException(new ApiProblem(422, RequiredCode, [L["Sd.CreditMemoApply.DnNo"].Value]));
+        }
+        var saved = await Api.SaveAsync(s.Id, s.ToRequest(ActiveLines()), CancellationToken.None);
+        return Document(saved);
+    }
+
+    private string? LinesHint(CreditApplicationHeader s) => s.Id == 0
+        ? L["Sd.CreditMemoApply.SelectInvoiceFirst"].Value
+        : L["Sd.CreditMemoApply.LinesHint"].Value;
+
+    private string StatusText(string? status) => status is null ? "" : L["Sd.SalesInvoice.Status." + status].Value;
+
+    // The credit left after the amount to use (SD-BR-258)
+    private void OnLineValueChanged(object? sender, DataSetValueChangedEventArgs e)
+    {
+        var lines = _frame!.Lines;
+        if (lines.GetState(e.RowKey) is RowState.Normal or RowState.Deleted
+            || !string.Equals(e.Field, nameof(CreditApplicationLine.ClsAmt), StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+        lines.SetValue(e.RowKey, nameof(CreditApplicationLine.RemainingAmt), lines.GetItem(e.RowKey).Remaining());
+    }
+
+    private string AmountFormat => "N" + _decimals.Amount.ToString(CultureInfo.InvariantCulture);
+
+    private string Amount(decimal amount) => amount.ToString(AmountFormat, CultureInfo.CurrentCulture);
+
+    private string Money(decimal amount, string? currencyCode) =>
+        amount.ToString("N" + DecimalsOf(currencyCode).Amount.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture)
+        + " " + currencyCode;
+
+    // The line formats are a frame parameter, so the page draws again when the currency changes
+    private void UseDecimals(string? currencyCode)
+    {
+        var decimals = DecimalsOf(currencyCode);
+        if (decimals != _decimals)
+        {
+            _decimals = decimals;
+            StateHasChanged();
+        }
+    }
+
+    private SalesOrderDecimals DecimalsOf(string? currencyCode) =>
+        _localization is null ? _decimals : SalesOrderDecimals.Of(_localization, currencyCode);
+
+    private List<CreditApplicationLine> ActiveLines()
+    {
+        var lines = _frame!.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).Select(lines.GetItem)];
+    }
+
+    // The header as the frame holds it (the inputs write to this object)
+    private CreditApplicationHeader Header() => _frame!.Header;
+}

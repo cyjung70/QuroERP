@@ -1,0 +1,43 @@
+# SD-UC-030 Credit Memo apply (invoice) (TASK-SD-038), screen type SM on the entry frame. The lines are this path's saved
+# application lines, which can only be deleted (SD-BR-255), then the customer's Credit Memos with credit left in the invoice
+# currency (SD-BR-259), where only the amount to use is entered (SD-BR-252). The API checks every rule and writes the balances.
+screen:
+  id: sd.credit-memo-apply.entry
+  module: SD
+  title: Sd.CreditMemoApply.Title
+  version: 1
+  api: /api/sd/sales-invoices/{id}/credit-applications
+  key: id
+  layout: form-grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[3]: query,new,save
+# The page draws the header; these are the fields the frame binds by id. Every field but the application date is locked
+form:
+  cols: 4
+  fields[12]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    customerId,"",hidden,ro,"","","","",0,""
+    dnNo,Sd.CreditMemoApply.DnNo,text,ro,"",upper,"","",1,""
+    customerName,Sd.CreditMemoApply.CustomerId,text,ro,"",upper,"","",2,""
+    clsDt,Sd.CreditMemoApply.ClsDt,date,req,"","","","",1,""
+    totDnAmt,Sd.CreditMemoApply.TotDnAmt,number,ro,"","","","",1,""
+    paidAmt,Sd.CreditMemoApply.PaidAmt,number,ro,"","","","",1,""
+    totalAmt,Sd.CreditMemoApply.TotalAmt,number,ro,"","","","",1,""
+    balAmt,Sd.CreditMemoApply.BalAmt,number,ro,"","","","",1,""
+    currencyCode,"",hidden,ro,"","","","",0,""
+    status,"",hidden,ro,"","","","",0,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[6]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      applyDt,Sd.CreditMemoApply.ApplyDt,date,100,false,false,"","",false,false
+      cmDt,Sd.CreditMemoApply.CmDt,date,100,false,false,"","",false,false
+      cmNo,Sd.CreditMemoApply.CmNo,text,150,false,false,"","",false,false
+      creditAmt,Sd.CreditMemoApply.CreditAmt,number,130,false,false,N2,"",false,false
+      clsAmt,Sd.CreditMemoApply.ClsAmt,number,130,true,false,N2,"",false,false
+      remainingAmt,Sd.CreditMemoApply.RemainingAmt,number,130,false,false,N2,"",false,false

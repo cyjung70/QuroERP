@@ -48,5 +48,5 @@
     "bUnit: 상태별 버튼 활성, 적용 저장 뒤 송장 화면의 적용 합계·잔액·사용 가능 Credit 갱신"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
