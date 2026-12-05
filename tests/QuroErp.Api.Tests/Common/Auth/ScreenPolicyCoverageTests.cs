@@ -31,9 +31,13 @@ public class ScreenPolicyCoverageTests
     private static IEnumerable<AuthorizeAttribute> AuthorizeOf(Type controller, MethodInfo action) =>
         controller.GetCustomAttributes<AuthorizeAttribute>().Concat(action.GetCustomAttributes<AuthorizeAttribute>());
 
-    private static string? ScreenPathOf(Type controller, MethodInfo action) =>
-        AuthorizeOf(controller, action).Select(a => a.Policy).FirstOrDefault(p => p?.StartsWith(ScreenPolicy.Prefix, StringComparison.Ordinal) == true)
-            ?[ScreenPolicy.Prefix.Length..];
+    // The screen policy paths of the action, and the paths it picks from the request and checks itself (ScreenPathsChecked)
+    private static IReadOnlyList<string> ScreenPathsOf(Type controller, MethodInfo action) =>
+    [
+        .. AuthorizeOf(controller, action).Select(a => a.Policy)
+            .Where(p => p?.StartsWith(ScreenPolicy.Prefix, StringComparison.Ordinal) == true).Select(p => p![ScreenPolicy.Prefix.Length..]),
+        .. action.GetCustomAttributes<ScreenPathsCheckedAttribute>().SelectMany(a => a.Paths),
+    ];
 
     [Fact, Trait("Id", "BC-UT-214")]
     public void NoActionChecksARole()
@@ -50,15 +54,15 @@ public class ScreenPolicyCoverageTests
             .Where(a => !OwnChanges.Contains($"{a.Controller.Name}.{a.Action.Name}"))
             .ToList();
 
-        changes.Where(a => ScreenPathOf(a.Controller, a.Action) is null)
+        changes.Where(a => ScreenPathsOf(a.Controller, a.Action).Count == 0)
             .Select(a => $"{a.Controller.Name}.{a.Action.Name}").Should().BeEmpty();
-        changes.Select(a => ScreenPathOf(a.Controller, a.Action)).Distinct().Should().BeSubsetOf(ScreenPaths.All);
+        changes.SelectMany(a => ScreenPathsOf(a.Controller, a.Action)).Distinct().Should().BeSubsetOf(ScreenPaths.All);
     }
 
     [Fact, Trait("Id", "BC-UT-214")]
     public void ScreenOnlyReads_HaveTheirScreenPolicy()
     {
-        var reads = Actions().Where(a => ScreenPathOf(a.Controller, a.Action) is not null
+        var reads = Actions().Where(a => ScreenPathsOf(a.Controller, a.Action).Count > 0
                 && a.Action.GetCustomAttributes<HttpMethodAttribute>().SelectMany(h => h.HttpMethods).Contains("GET"))
             .Select(a => $"{a.Controller.Name}.{a.Action.Name}");
 
@@ -71,7 +75,8 @@ public class ScreenPolicyCoverageTests
             "SupplierInvoiceController.Search", "SupplierInvoiceController.Get", "SupplierInvoiceController.OpenReceiptLines",
             "ApPaymentController.Search", "ApPaymentController.Get", "ApPaymentController.OpenInvoices",
             "ArReceiptController.Search", "ArReceiptController.Get", "ArReceiptController.OpenInvoices",
-            "CreditApplicationController.Get",
+            // TASK-SD-039: the window's path picks the invoice or the receipt apply screen; the history is the receipt screen's
+            "CreditApplicationController.Get", "CreditApplicationController.History",
             "PurchaseOrderController.PrintPdf", "PurchaseOrderController.PrintXlsx",
             "SalesOrderController.Search", "SalesOrderController.Get", "SalesOrderController.LineDefaults", "SalesOrderController.DiscountRates",
             "SalesOrderController.PrintSalesOrder", "SalesOrderController.PrintPickingList", "SalesOrderController.PrintSetComponentList",

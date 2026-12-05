@@ -1,3 +1,4 @@
+using System.Globalization;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.SalesInvoices;
@@ -81,6 +82,32 @@ public static class CreditApplicationRules
     {
         var flag = string.IsNullOrWhiteSpace(applyFlag) ? FromInvoice : applyFlag.Trim().ToUpperInvariant();
         return flag is FromInvoice or FromReceipt ? flag : throw new DomainException(RequiredCode, "applyFlag");
+    }
+
+    /// <summary>The most invoices one history read takes: a receipt's lines (SD-BR-260).</summary>
+    public const int MaxHistoryInvoices = 200;
+
+    /// <summary>
+    /// SD-BR-260: the invoices of a history read, given as ids separated by commas (the receipt lines' invoices). Repeated ids count once.
+    /// </summary>
+    /// <exception cref="DomainException">Common-E-005 for no id, an id that is not a number above 0, or more than 200 ids.</exception>
+    public static IReadOnlyList<long> HistoryIds(string? salesInvoiceIds)
+    {
+        const string field = "salesInvoiceIds";
+        var parts = (salesInvoiceIds ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var ids = new List<long>();
+        foreach (var part in parts)
+        {
+            if (!long.TryParse(part, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id <= 0)
+            {
+                throw new DomainException(RequiredCode, field);
+            }
+            if (!ids.Contains(id))
+            {
+                ids.Add(id);
+            }
+        }
+        return ids.Count is > 0 and <= MaxHistoryInvoices ? ids : throw new DomainException(RequiredCode, field);
     }
 
     /// <summary>

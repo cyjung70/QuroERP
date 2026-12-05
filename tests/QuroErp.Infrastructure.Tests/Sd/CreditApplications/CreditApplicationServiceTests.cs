@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dapper;
 using FluentAssertions;
 using Npgsql;
@@ -5,6 +6,7 @@ using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
@@ -30,7 +32,7 @@ using QuroErp.Infrastructure.Tests.Sd.CreditMemos;
 namespace QuroErp.Infrastructure.Tests.Sd.CreditApplications;
 
 /// <summary>
-/// CreditApplicationService with the Dapper repository on real PostgreSQL (SD-UC-030). Each test makes its own USD customer;
+/// CreditApplicationService with the Dapper repository on real PostgreSQL (SD-UC-030, SD-UC-031). Each test makes its own USD customer;
 /// invoices are inserted open (total = balance) and Credit Memos are made by the Credit Memo service. Without a company the base
 /// currency is USD.
 /// </summary>
@@ -38,6 +40,7 @@ namespace QuroErp.Infrastructure.Tests.Sd.CreditApplications;
 public class CreditApplicationServiceTests(AuthSchemaFixture db)
 {
     private const string I = CreditApplicationRules.FromInvoice;
+    private const string C = CreditApplicationRules.FromReceipt;
     private static readonly CancellationToken None = CancellationToken.None;
     private static readonly DateOnly Day = new(2026, 12, 5);
 
@@ -277,6 +280,104 @@ public class CreditApplicationServiceTests(AuthSchemaFixture db)
         await creditMemoAsInvoice.Should().ThrowAsync<NotFoundException>();
     }
 
+    [DatabaseFact, Trait("Id", "SD-UC-031-T01"), Trait("Id", "SD-UT-260"), Trait("Id", "SD-UT-118")]
+    public async Task ApplyingFromTheReceipt_GivesBackTheBalanceTheCreditColumnAndTheAvailableCredit()
+    {
+        var m = await MastersAsync();
+        var invoice = await InvoiceAsync(m, 100m);
+        var cm = await CreditMemoAsync(m, 30m);
+        await CreditMemoAsync(m, 15m);
+
+        var window = await Service.GetAsync(invoice, C, None);
+        var saved = await Service.SaveAsync(invoice, C, Save(window, Line(cm.Id, 20m)), "kim", None);
+        var stored = await Invoices.GetAsync(invoice, None);
+
+        (window.ApplyFlag, window.AvailableCredit, window.CreditMemos.Count).Should().Be(("C", 45m, 2));
+        (saved.BalAmt, saved.Status, saved.AppliedAmt, saved.TotalAmt, saved.AvailableCredit).Should().Be((80m, "PA", 20m, 20m, 25m));
+        (stored.BalAmt, stored.CreditApplied, stored.AvailableCredit).Should().Be((80m, 20m, 25m));
+        (await StoredAsync(cm.Id)).Should().Be(("PA", -30m, -10m));
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UC-031-T02"), Trait("Id", "SD-UT-260")]
+    public async Task TheHistory_ShowsBothPathsOfTheGivenInvoices_ByInvoiceAndDate()
+    {
+        var m = await MastersAsync();
+        var first = await InvoiceAsync(m, 100m);
+        var second = await InvoiceAsync(m, 100m);
+        var notAsked = await InvoiceAsync(m, 100m);
+        var a = await CreditMemoAsync(m, 30m);
+        var b = await CreditMemoAsync(m, 40m);
+        await Service.SaveAsync(first, I, Save(await Service.GetAsync(first, I, None), Line(a.Id, 10m)) with { ClsDt = Day.AddDays(-2) }, "kim", None);
+        await Service.SaveAsync(first, C, Save(await Service.GetAsync(first, C, None), Line(b.Id, 15m)), "kim", None);
+        await Service.SaveAsync(second, C, Save(await Service.GetAsync(second, C, None), Line(a.Id, 5m)), "kim", None);
+        await Service.SaveAsync(notAsked, I, Save(await Service.GetAsync(notAsked, I, None), Line(b.Id, 1m)), "kim", None);
+        var numbers = (await QueryAsync<(long, string)>(
+            "SELECT id, dn_no FROM sd_sales_invoice WHERE id = ANY(@Ids)", new { Ids = new[] { first, second } })).ToDictionary(r => r.Item1, r => r.Item2);
+
+        var history = await Service.HistoryAsync($" {second}, {first},{first},999999999 ", None);
+
+        var expected = new[]
+        {
+            (first, I, Day.AddDays(-2), a.DnNo, 30m, 10m, 20m),
+            (first, C, Day, b.DnNo, 40m, 15m, 25m),
+            (second, C, Day, a.DnNo, 20m, 5m, 15m),
+        }.OrderBy(r => numbers[r.Item1], StringComparer.Ordinal).ThenBy(r => r.Item3).ToList();
+        history.Select(h => (h.SalesInvoiceId, h.ApplyFlag, h.ClsDt, h.CmNo, h.CreditAmt, h.ClsAmt, h.RemainingAmt)).Should().Equal(expected);
+        history.Select(h => h.DnNo).Should().Equal(expected.Select(r => numbers[r.Item1]));
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UC-031-T03"), Trait("Id", "SD-UT-254"), Trait("Id", "SD-UT-256")]
+    public async Task TheInvoiceAndReceiptPaths_KeepTheirOwnHeader_AndClearingOneLeavesTheOther()
+    {
+        var m = await MastersAsync();
+        var invoice = await InvoiceAsync(m, 100m);
+        var cm = await CreditMemoAsync(m, 50m);
+        await Service.SaveAsync(invoice, I, Save(await Service.GetAsync(invoice, I, None), Line(cm.Id, 10m)), "kim", None);
+        var fromReceipt = await Service.SaveAsync(invoice, C, Save(await Service.GetAsync(invoice, C, None), Line(cm.Id, 20m)), "kim", None);
+
+        var flags = await QueryAsync<string>("SELECT apply_flag FROM sd_cm_apply WHERE sales_invoice_id = @Id ORDER BY apply_flag", new { Id = invoice });
+        var cleared = await Service.SaveAsync(invoice, C, Save(fromReceipt), "kim", None);
+
+        flags.Should().Equal("C", "I");
+        (fromReceipt.AppliedAmt, fromReceipt.TotalAmt).Should().Be((30m, 20m), "the Credit column counts both paths, TotalAmt this one");
+        (cleared.BalAmt, cleared.AppliedAmt, cleared.TotalAmt, cleared.AvailableCredit).Should().Be((90m, 10m, 0m, 40m));
+        (await QueryAsync<string>("SELECT apply_flag FROM sd_cm_apply WHERE sales_invoice_id = @Id", new { Id = invoice })).Should().Equal("I");
+        (await Service.GetAsync(invoice, I, None)).Lines.Should().ContainSingle().Which.ClsAmt.Should().Be(10m);
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UC-031-T04"), Trait("Id", "SD-UT-252")]
+    public async Task FromTheReceipt_AnAmountAboveTheCreditOrTheBalance_IsRefused()
+    {
+        var m = await MastersAsync();
+        var invoice = await InvoiceAsync(m, 40m);
+        var cm = await CreditMemoAsync(m, 50m);
+        var window = await Service.GetAsync(invoice, C, None);
+
+        foreach (var amount in new[] { 50.01m, 40.01m })
+        {
+            var act = () => Service.SaveAsync(invoice, C, Save(window, Line(cm.Id, amount)), "kim", None);
+            (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(CreditApplicationRules.AmountCode);
+        }
+        (await Service.GetAsync(invoice, C, None)).Should().BeEquivalentTo(window);
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-260")]
+    public async Task TheHistory_OfAnotherCompany_IsEmpty_AndBadIdsAreRefused()
+    {
+        var m = await MastersAsync();
+        var invoice = await InvoiceAsync(m, 100m);
+        var cm = await CreditMemoAsync(m, 50m);
+        await Service.SaveAsync(invoice, C, Save(await Service.GetAsync(invoice, C, None), Line(cm.Id, 10m)), "kim", None);
+        var other = new CreditApplicationService(
+            db.Get<ICreditApplicationRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(),
+            new FixedCompany(await OtherCompanyAsync()));
+
+        (await Service.HistoryAsync(invoice.ToString(CultureInfo.InvariantCulture), None)).Should().ContainSingle();
+        (await other.HistoryAsync(invoice.ToString(CultureInfo.InvariantCulture), None)).Should().BeEmpty();
+        (await ((Func<Task>)(() => Service.HistoryAsync("1,x", None))).Should().ThrowAsync<DomainException>())
+            .Which.Code.Should().Be(CreditApplicationRules.RequiredCode);
+    }
+
     private static SaveCreditApplicationRequest Save(CreditApplicationDto d, params SaveCreditApplicationLineRequest[] lines) =>
         new(Day, lines, d.UpdatedAt);
 
@@ -352,6 +453,24 @@ public class CreditApplicationServiceTests(AuthSchemaFixture db)
     {
         await using var connection = new NpgsqlConnection(db.ConnectionString);
         return [.. await connection.QueryAsync<T>(sql, parameters)];
+    }
+
+    // A second company, committed like the service's own writes
+    private async Task<long> OtherCompanyAsync()
+    {
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        return await connection.QuerySingleAsync<long>(
+            """
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, tax_calc_mode,
+                                    created_by, updated_by)
+            VALUES (@Code, 'Other company', 'US', 'USD', 'en', 'America/New_York', 'DOCUMENT', 't', 't') RETURNING id
+            """,
+            new { Code = "OC-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant() });
+    }
+
+    private sealed class FixedCompany(long companyId) : ICompanyContext
+    {
+        public long CompanyId { get; } = companyId;
     }
 
     private sealed class FixedClock : IBusinessClock

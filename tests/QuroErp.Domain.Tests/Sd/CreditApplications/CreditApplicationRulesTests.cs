@@ -225,6 +225,36 @@ public class CreditApplicationRulesTests
             e => e.Code == CreditApplicationRules.RequiredCode && (string)e.Args[0] == "applyFlag");
     }
 
+    [Fact, Trait("Id", "SD-UT-260"), Trait("Rule", "SD-BR-260")]
+    public void TheHistoryIds_AreCommaSeparated_AndRepeatedIdsCountOnce() =>
+        CreditApplicationRules.HistoryIds(" 12, 7,12 ,,3").Should().Equal(12L, 7L, 3L);
+
+    [Theory, Trait("Id", "SD-UT-260")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" , ")]
+    [InlineData("1,x")]
+    [InlineData("0")]
+    [InlineData("-4")]
+    [InlineData("+4")]
+    [InlineData("99999999999999999999")]
+    public void BadOrMissingHistoryIds_AreRefused(string? ids)
+    {
+        var act = () => CreditApplicationRules.HistoryIds(ids);
+
+        act.Should().Throw<DomainException>().Which.Should().Match<DomainException>(
+            e => e.Code == CreditApplicationRules.RequiredCode && (string)e.Args[0] == "salesInvoiceIds");
+    }
+
+    [Fact, Trait("Id", "SD-UT-260")]
+    public void TheHistory_TakesAtMost200Invoices()
+    {
+        var ids = (int count) => string.Join(',', Enumerable.Range(1, count));
+
+        CreditApplicationRules.HistoryIds(ids(CreditApplicationRules.MaxHistoryInvoices)).Should().HaveCount(200);
+        FluentActions.Invoking(() => CreditApplicationRules.HistoryIds(ids(201))).Should().Throw<DomainException>();
+    }
+
     [Fact]
     public void NothingNewAndNothingDeleted_ChangesNoDocument()
     {

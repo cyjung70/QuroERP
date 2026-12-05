@@ -34,6 +34,9 @@ public sealed class InMemoryRoleRepository : IRoleRepository
         new(UserMenuId, "USER", "User", "P", "bc"),
     ];
 
+    /// <summary>More screen paths for a role by code, such as the API key's manager role: a test gives it one screen to read or change.</summary>
+    public List<(string RoleCode, RoleMenuGrant Grant)> ExtraGrants { get; } = [];
+
     public Dictionary<(long RoleId, long MenuId), (bool FullAccess, DateTimeOffset UpdatedAt)> Assignments { get; } = new()
     {
         [(AdminRoleId, RoleMenuId)] = (true, Start),
@@ -149,7 +152,8 @@ public sealed class InMemoryRoleRepository : IRoleRepository
                 .Where(m => Assignments.ContainsKey((role.Id, m.MenuId)))
                 .Select(m => new RoleMenuGrant(Paths[m.MenuId], Assignments[(role.Id, m.MenuId)].FullAccess));
             var seeded = role.Id == AdminRoleId ? ScreenPaths.All.Select(p => new RoleMenuGrant(p, true)) : [];
-            return Task.FromResult<IReadOnlyList<RoleMenuGrant>>([.. grants, .. seeded]);
+            var extra = ExtraGrants.Where(g => g.RoleCode == roleCode).Select(g => g.Grant);
+            return Task.FromResult<IReadOnlyList<RoleMenuGrant>>([.. grants, .. seeded, .. extra]);
         }
     }
 }

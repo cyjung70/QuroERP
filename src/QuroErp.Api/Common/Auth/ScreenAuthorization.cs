@@ -52,3 +52,22 @@ public sealed class ScreenAuthorizationHandler(MenuPermissionService permissions
         }
     }
 }
+
+/// <summary>
+/// Base of an authorization filter that picks the screen path from the request and checks it with
+/// <see cref="ScreenAccess.CanUseAsync"/> instead of a fixed policy, for example a Credit Memo application whose path I or C belongs
+/// to the invoice or the receipt screen. Lists every path the filter may check, so the policy coverage test can see them.
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+public abstract class ScreenPathsCheckedAttribute(params string[] screenPaths) : Attribute
+{
+    public IReadOnlyList<string> Paths { get; } = screenPaths;
+}
+
+/// <summary>The "Screen:&lt;path&gt;" policy checked in an action, for a screen path known only from the request.</summary>
+public static class ScreenAccess
+{
+    /// <summary>True when the caller may use the screen with this request's method (GET and HEAD read, others need Full Access).</summary>
+    public static async Task<bool> CanUseAsync(this IAuthorizationService authorization, HttpContext http, string screenPath) =>
+        (await authorization.AuthorizeAsync(http.User, http, ScreenPolicy.Prefix + screenPath)).Succeeded;
+}

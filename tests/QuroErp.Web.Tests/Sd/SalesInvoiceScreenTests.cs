@@ -989,7 +989,7 @@ public class SalesInvoiceScreenTests : BunitContext
                 used < 30m ? [new AvailableCreditMemoDto(951, "CM0000009", new DateOnly(2026, 11, 20), 30m, 30m - used)] : [],
                 [.. applied.Select((l, i) => new CreditApplicationLineDto(
                     9600 + i, l.CreditMemoId, "CM0000009", new DateOnly(2026, 11, 20), new DateOnly(2026, 12, 5), 30m, 30m, l.ClsAmt, 30m - l.ClsAmt, 0m))],
-                invoice.UpdatedAt);
+                invoice.UpdatedAt, 30m - used);
         }
 
         private static IReadOnlyList<CodeItemDto> Codes(string major) => major switch

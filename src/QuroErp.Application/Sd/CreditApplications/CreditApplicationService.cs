@@ -27,7 +27,10 @@ public sealed class CreditApplicationService(
     /// <summary>The sales invoice does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
 
-    /// <summary>SD-BR-259: the invoice's amounts, the Credit Memos it can take credit from and this path's lines.</summary>
+    /// <summary>
+    /// SD-BR-259: the invoice's amounts, the Credit Memos it can take credit from and this path's lines, with the customer's
+    /// available credit (SD-BR-118).
+    /// </summary>
     /// <exception cref="DomainException">Common-E-005 for an applyFlag other than I or C.</exception>
     /// <exception cref="NotFoundException">Common-E-006 for an id that is not a sales invoice of the company.</exception>
     public async Task<CreditApplicationDto> GetAsync(long salesInvoiceId, string? applyFlag, CancellationToken cancellationToken)
@@ -37,6 +40,20 @@ public sealed class CreditApplicationService(
         var dto = await ReadAsync(salesInvoiceId, flag, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
+    }
+
+    /// <summary>
+    /// SD-BR-260: the applications of the receipt lines' invoices by both paths (I and C), for the receipt window's history grid.
+    /// Ids of other companies or unknown ids give no rows.
+    /// </summary>
+    /// <exception cref="DomainException">Common-E-005 for no id, an id that is not a number above 0, or more than 200 ids.</exception>
+    public async Task<IReadOnlyList<CreditApplicationHistoryDto>> HistoryAsync(string? salesInvoiceIds, CancellationToken cancellationToken)
+    {
+        var ids = CreditApplicationRules.HistoryIds(salesInvoiceIds);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var rows = await applications.FindHistoryAsync(ids, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return rows;
     }
 
     /// <summary>
@@ -108,13 +125,14 @@ public sealed class CreditApplicationService(
         var header = await applications.FindHeaderAsync(id, flag, companyId, transaction, cancellationToken);
         var lines = header is null ? [] : await applications.FindLinesAsync(header.Id, companyId, transaction, cancellationToken);
         var creditMemos = await applications.FindCreditMemosAsync(i.CustomerId, i.CurrencyCode, companyId, transaction, cancellationToken);
+        var availableCredit = await applications.FindAvailableCreditAsync(i.CustomerId, companyId, transaction, cancellationToken);
         return new CreditApplicationDto(
             i.Id, i.DnNo, SalesInvoiceStatus.Of(i.Status == SalesInvoiceStatus.Void, i.TotDnAmt, i.BalAmt), i.CustomerId, i.CustomerName,
             i.CurrencyCode, flag, i.TotDnAmt, i.PaidAmt, i.AppliedAmt, header?.TotalAmt ?? 0m, i.BalAmt, header?.ClsDt, creditMemos,
             [.. lines.Select(l => new CreditApplicationLineDto(
                 l.Id, l.CreditMemoId, l.CmNo, l.CmDt, l.ClsDt, CreditMemoRules.Flip(l.TotDnAmt), l.CreditAmt, l.ClsAmt, l.CreditAmt - l.ClsAmt,
                 l.FxDiffBaseAmt))],
-            i.UpdatedAt);
+            i.UpdatedAt, availableCredit);
     }
 
     // The company's base currency (USD without a company) and the currency decimals (BC-BR-421)

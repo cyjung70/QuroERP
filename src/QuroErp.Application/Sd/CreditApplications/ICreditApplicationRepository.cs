@@ -46,6 +46,16 @@ public interface ICreditApplicationRepository
     Task<IReadOnlyList<AvailableCreditMemoDto>> FindCreditMemosAsync(
         long customerId, string currencyCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>SD-BR-118: the credit the customer's Credit Memos that are not void have left, in every currency, positive.</summary>
+    Task<decimal> FindAvailableCreditAsync(long customerId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// SD-BR-260: the saved lines of both paths of the given invoices, by invoice number, apply date and line id. Ids not in the
+    /// company are left out.
+    /// </summary>
+    Task<IReadOnlyList<CreditApplicationHistoryDto>> FindHistoryAsync(
+        IReadOnlyCollection<long> salesInvoiceIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>
     /// Locks the given sales invoice rows in id order and reads them as they are after the lock (SD-BR-253). Ids not in the
     /// company are left out.

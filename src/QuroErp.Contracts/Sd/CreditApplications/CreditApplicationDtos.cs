@@ -8,13 +8,17 @@ public static class CreditApplicationRoutes
 
     /// <summary>The route of one invoice.</summary>
     public static string Of(long salesInvoiceId) => $"api/sd/sales-invoices/{salesInvoiceId}/credit-applications";
+
+    /// <summary>GET {History}?salesInvoiceIds=1,2: the applications of the receipt lines' invoices by every path (SD-BR-260).</summary>
+    public const string History = "api/sd/credit-applications";
 }
 
 /// <summary>
 /// The application window of one invoice and path (SD-BR-259). Amounts are positive. PaidAmt is what receipts took off the
 /// invoice (amount and discount), AppliedAmt what Credit Memos took off by every path, and TotalAmt what this path's application
 /// took off (SD-BR-256). ClsDt is the date of this path's last application (SD-BR-257), null when there is none. UpdatedAt is the
-/// invoice's, which the PUT sends back.
+/// invoice's, which the PUT sends back. AvailableCredit is the credit the customer's Credit Memos have left in every currency
+/// (SD-BR-118), which the receipt screen shows again after a save (SD-BR-260).
 /// </summary>
 /// <param name="ApplyFlag">I from the invoice screen, C from the receipt screen.</param>
 /// <param name="CreditMemos">The customer's Credit Memos in the invoice currency that are not void and have credit left (SD-BR-259).</param>
@@ -35,7 +39,8 @@ public sealed record CreditApplicationDto(
     DateOnly? ClsDt,
     IReadOnlyList<AvailableCreditMemoDto> CreditMemos,
     IReadOnlyList<CreditApplicationLineDto> Lines,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    decimal AvailableCredit);
 
 /// <summary>A Credit Memo the invoice can take credit from. TotDnAmt is its total and CreditAmt the credit left, both positive.</summary>
 public sealed record AvailableCreditMemoDto(long CreditMemoId, string DnNo, DateOnly? DnDt, decimal TotDnAmt, decimal CreditAmt);
@@ -55,6 +60,24 @@ public sealed record CreditApplicationLineDto(
     decimal ClsAmt,
     decimal RemainingAmt,
     decimal FxDiffBaseAmt);
+
+/// <summary>
+/// A saved application line of an invoice by either path (SD-BR-260), for the receipt window's history grid. ApplyFlag is I (invoice
+/// screen) or C (receipt screen); CreditAmt is the credit the Credit Memo had left before the line and RemainingAmt = CreditAmt −
+/// ClsAmt (SD-BR-258). Rows come by invoice number, then apply date and line id.
+/// </summary>
+public sealed record CreditApplicationHistoryDto(
+    long Id,
+    long SalesInvoiceId,
+    string DnNo,
+    string ApplyFlag,
+    DateOnly ClsDt,
+    long CreditMemoId,
+    string CmNo,
+    DateOnly? CmDt,
+    decimal CreditAmt,
+    decimal ClsAmt,
+    decimal RemainingAmt);
 
 /// <summary>
 /// The application to save. New lines are dated ClsDt (required when there is one).
