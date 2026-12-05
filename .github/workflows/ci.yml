@@ -45,6 +45,24 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The leak check reads the commit messages of the pull request
+          fetch-depth: 0
+
+      # Names that belong only to a higher edition must not reach this public repository (TASK-CORE-085). The patterns are the
+      # repository variable EDITION_LEAK_PATTERNS, one regular expression per line; without it the check warns and passes
+      - name: Check edition leaks
+        shell: pwsh
+        env:
+          EDITION_LEAK_PATTERNS: ${{ vars.EDITION_LEAK_PATTERNS }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if ($env:BASE_SHA -and $env:HEAD_SHA) {
+            ./scripts/check-edition-leak.ps1 -CommitRange "$($env:BASE_SHA)..$($env:HEAD_SHA)"
+          } else {
+            ./scripts/check-edition-leak.ps1
+          }
 
       - uses: actions/setup-dotnet@v4
         with:
