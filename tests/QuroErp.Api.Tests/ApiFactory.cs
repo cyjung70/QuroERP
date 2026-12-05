@@ -41,6 +41,8 @@ using QuroErp.Api.Tests.Mm.Locations;
 using QuroErp.Api.Tests.Mm.Lots;
 using QuroErp.Api.Tests.Mm.Reports;
 using QuroErp.Application.Mm.Reports;
+using QuroErp.Api.Tests.Sd.Reports;
+using QuroErp.Application.Sd.Reports;
 using QuroErp.Api.Tests.Mm.Pallets;
 using QuroErp.Api.Tests.Mm.Labels;
 using QuroErp.Application.Mm.Labels;
@@ -259,6 +261,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ILotRepository>(new InMemoryLotRepository());
             services.AddSingleton<ILotTraceRepository>(new InMemoryLotTraceRepository());
             services.AddSingleton<IInventoryStatementRepository>(new InMemoryInventoryStatementRepository());
+            services.AddSingleton<IOpenSalesOrderRepository>(new InMemoryOpenSalesOrderRepository());
             services.AddSingleton<IPalletRepository>(Pallets);
             services.AddSingleton<ILabelFormatRepository>(new InMemoryLabelFormatRepository());
             services.AddSingleton<ILabelPdfRenderer>(new FakeLabelPdfRenderer());

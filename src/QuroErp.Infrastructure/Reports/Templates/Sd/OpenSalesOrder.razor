@@ -1,0 +1,118 @@
+@* Open sales order report (SD-UC-006) and its detail (SD-UC-007): the conditions, then the rows exactly as the screen shows them
+   and a total row. Amounts are in the base currency; a detail price is in its order's currency. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T(OpenSalesOrderText.Title(Print))" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.DetailRows is { } detail)
+    {
+        @if (detail.Count == 0)
+        {
+            <p>@T("Print.OpenSalesOrder.None")</p>
+        }
+        else
+        {
+            <table class="lines">
+                <thead>
+                    <tr>
+                        @foreach (var key in OpenSalesOrderText.DetailTextKeys)
+                        {
+                            <th>@T(key)</th>
+                        }
+                        @foreach (var key in OpenSalesOrderText.DetailQtyKeys)
+                        {
+                            <th class="num">@T(key)</th>
+                        }
+                        <th class="num">@T("Print.OpenSalesOrder.SoPrc")</th>
+                        <th>@T("Print.OpenSalesOrder.CurrencyCode")</th>
+                        <th class="num">@T("Print.OpenSalesOrder.RemainAmt")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in detail)
+                    {
+                        <tr>
+                            @foreach (var text in OpenSalesOrderText.Texts(r, Culture))
+                            {
+                                <td>@text</td>
+                            }
+                            @foreach (var qty in OpenSalesOrderText.Qtys(r))
+                            {
+                                <td class="num">@qty.ToString("N" + Print.QtyDecimals, Culture)</td>
+                            }
+                            <td class="num">@r.SoPrc.ToString("N" + Print.PriceDecimalsOf(r.CurrencyCode), Culture)</td>
+                            <td class="mono">@r.CurrencyCode</td>
+                            <td class="num">@Amount(r.RemainAmt)</td>
+                        </tr>
+                    }
+                    <tr class="total">
+                        <th colspan="11">@T("Print.OpenSalesOrder.Total")</th>
+                        <th class="num">@Amount(detail.Sum(r => r.RemainAmt))</th>
+                    </tr>
+                </tbody>
+            </table>
+        }
+    }
+    else if (Print.Rows is not { Count: > 0 } rows)
+    {
+        <p>@T("Print.OpenSalesOrder.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.OpenSalesOrder.CName")</th>
+                    @foreach (var key in OpenSalesOrderText.AmountKeys)
+                    {
+                        <th class="num">@T(key)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in rows)
+                {
+                    <tr>
+                        <td>@r.CName</td>
+                        @foreach (var value in OpenSalesOrderText.Amounts(r))
+                        {
+                            <td class="num">@Amount(value)</td>
+                        }
+                    </tr>
+                }
+                <tr class="total">
+                    <th>@T("Print.OpenSalesOrder.Total")</th>
+                    @foreach (var value in OpenSalesOrderText.Totals(rows))
+                    {
+                        <th class="num">@Amount(value)</th>
+                    }
+                </tr>
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public OpenSalesOrderPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value) => value.ToString("N" + Print.AmountDecimals, Culture);
+}

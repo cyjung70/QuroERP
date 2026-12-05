@@ -1,0 +1,37 @@
+# SD-UC-007 open sales order detail (TASK-SD-012, merged into SD-011): the "Show detail" view of the open sales order screen. Read
+# only: one row per order line still to ship, by customer, order date (newest first) and order number (SD-BR-961). Quantities use
+# the SD qty decimals; the price is in the order's currency; the remaining amount is in the base currency (SD-BR-981).
+screen:
+  id: sd.report-open-sales-order-detail.list
+  module: SD
+  title: Sd.OpenSalesOrderDetailReport.Title
+  version: 1
+  api: /api/sd/reports/open-sales-order-detail
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[12]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      cName,Sd.OpenSalesOrderDetailReport.CName,text,180,false,false,"","",false,false
+      itemCd,Sd.OpenSalesOrderDetailReport.ItemCd,text,120,false,false,"","",false,false
+      itemName,Sd.OpenSalesOrderDetailReport.ItemName,text,180,false,false,"","",false,false
+      soNo,Sd.OpenSalesOrderDetailReport.SoNo,text,110,false,false,"","",false,false
+      soDt,Sd.OpenSalesOrderDetailReport.SoDt,date,100,false,false,"","",false,false
+      dueDt,Sd.OpenSalesOrderDetailReport.DueDt,date,100,false,false,"","",false,false
+      soQty,Sd.OpenSalesOrderDetailReport.SoQty,number,100,false,false,N2,"",false,false
+      shippedQty,Sd.OpenSalesOrderDetailReport.ShippedQty,number,100,false,false,N2,"",false,false
+      remainQty,Sd.OpenSalesOrderDetailReport.RemainQty,number,100,false,false,N2,"",false,false
+      soPrc,Sd.OpenSalesOrderDetailReport.SoPrc,number,110,false,false,N2,"",false,false
+      currencyCode,Sd.OpenSalesOrderDetailReport.CurrencyCode,text,70,false,false,"","",false,false
+      remainAmt,Sd.OpenSalesOrderDetailReport.RemainAmt,number,130,false,false,N2,"",true,false
