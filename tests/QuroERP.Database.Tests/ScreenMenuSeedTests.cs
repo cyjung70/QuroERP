@@ -82,6 +82,44 @@ public partial class MigrationTests
             """).Should().Equal("G4RP01 /sd/report-open-sales-order", "G4RP03 /mm/report-inventory-statement Y");
     }
 
+    // 0742 (TASK-SD-011): a database where an earlier build seeded the report on G4RP01 keeps that menu and gives the admin role
+    // Full Access once; another database gets G4RP01 next to the inventory statement's G4RP03
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_OpenSalesOrderMenu_KeepsAnEarlierMenu_OrIsAddedOnce()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var earlier = new ScratchSchema();
+        earlier.ApplySchemaScriptsBefore("9999");
+        earlier.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP01', 'Open Sales Orders', 'P', '/sd/report-open-sales-order', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+
+        foreach (var schema in new[] { earlier, fresh })
+        {
+            schema.ApplyScript("Seed", "0735_seed_sys_menu_inventory_statement.sql");
+            schema.ApplyScript("Seed", "0742_seed_sys_menu_open_sales_order_report.sql");
+            schema.ApplyScript("Seed", "0742_seed_sys_menu_open_sales_order_report.sql");
+        }
+
+        earlier.Rows(Menus).Should().Equal("G4RP01 /sd/report-open-sales-order Y", "G4RP03 /mm/report-inventory-statement Y");
+        fresh.Rows(Menus).Should().Equal("G4RP01 /sd/report-open-sales-order Y", "G4RP03 /mm/report-inventory-statement Y");
+    }
+
     // 0738 (TASK-SD-035): a database where earlier builds put AR Receipt on G3SD06 and PDA Issue on G3SD07 gets the codes
     // swapped, so each screen shows its own name; another database gets G3SD07 for AR Receipt; running it again changes nothing
     [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]

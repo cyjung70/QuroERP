@@ -1,0 +1,205 @@
+@page "/sd/report-open-sales-order"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject OpenSalesOrderApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-006 open sales orders with the SD-UC-007 detail, screen type M, read only. The order date period (default 7 days ago to
+   today) and the start of the customer name give one row per customer: order, shipped and remaining amounts in the base currency
+   (SD-BR-960, SD-BR-981). A customer row's Open button shows that customer's detail; "Show detail" alone shows every customer of
+   the conditions: the order lines still to ship (SD-BR-961). Print gives the same rows as PDF; Excel writes the grid's rows
+   (SD-BR-969). *@
+
+<PageTitle>@L["Sd.OpenSalesOrderReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-open-sales-order-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @if (_detail)
+    {
+        @* The grid is made again for each customer, so it reads the rows of the customer opened *@
+        <QuroMultiGrid @key="@("detail-" + _customer?.Id)" TRow="OpenSalesOrderDetailRow"
+                       Title="@L["Sd.OpenSalesOrderDetailReport.Title"]" TestId="report-open-sales-order" Path="@L["Menu.G4RP"]"
+                       Definition="sd.report-open-sales-order-detail.list" Adjust="AdjustGrid" Load="LoadDetailAsync" LoadOnStart="_loadOnShow"
+                       CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+    else
+    {
+        <QuroMultiGrid @key="@("summary")" TRow="OpenSalesOrderRow" Title="@L["Sd.OpenSalesOrderReport.Title"]"
+                       TestId="report-open-sales-order" Path="@L["Menu.G4RP"]" Definition="sd.report-open-sales-order.list" Adjust="AdjustGrid"
+                       Load="LoadSummaryAsync" LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync"
+                       OnOpen="OpenCustomer">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-open-sales-order-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    private DateOnly? _fromDt = DateOnly.FromDateTime(DateTime.Today).AddDays(-7);
+    private DateOnly? _toDt = DateOnly.FromDateTime(DateTime.Today);
+    private string? _cName;
+    private bool _detail;
+    private (long Id, string Name)? _customer;
+    private bool _loadOnShow;
+    private SalesOrderDecimals? _decimals;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions and view the shown rows were read with: Print sends the same ones
+    private (OpenSalesOrderQuery Query, bool Detail)? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _decimals = SalesOrderDecimals.Of(localization, null);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The conditions of both views; the customer opened shows read only in the detail (spec "화면 필드")
+    private RenderFragment Conditions => @<text>
+        <QuroText Label="@L["Sd.OpenSalesOrderReport.CName"]" @bind-Value="_cName" TextCase="TextCase.Upper"
+                  TestId="report-open-sales-order-search-c-name" />
+        <QuroDate Label="@L["Sd.OpenSalesOrderReport.FromDt"]" @bind-Value="_fromDt" Required TestId="report-open-sales-order-search-from-dt" />
+        <QuroDate Label="@L["Sd.OpenSalesOrderReport.ToDt"]" @bind-Value="_toDt" Required TestId="report-open-sales-order-search-to-dt" />
+        <QuroCheckbox Label="@L["Sd.OpenSalesOrderReport.ShowDetail"]" Value="_detail" ValueChanged="SetDetail"
+                      TestId="report-open-sales-order-search-detail" />
+        @if (_detail && _customer is { } customer)
+        {
+            <QuroText Label="@L["Sd.OpenSalesOrderDetailReport.Customer"]" Value="@customer.Name" LockMode="LockMode.Always"
+                      TestId="report-open-sales-order-search-customer" />
+        }
+    </text>;
+
+    // Quantities show the SD qty decimals, prices the SD unit price decimals, amounts the base currency's (BC-BR-421 to BC-BR-423)
+    private GridDef AdjustGrid(GridDef grid) => _decimals is { } decimals ? OpenSalesOrderGrid.Adjust(grid, decimals) : grid;
+
+    // "Show detail" alone: every customer of the conditions; off: back to the customers (SD-BR-961)
+    private void SetDetail(bool detail)
+    {
+        _detail = detail;
+        _customer = null;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    // A customer row's Open button: that customer's detail with the same conditions
+    private void OpenCustomer(OpenSalesOrderRow row)
+    {
+        _customer = (row.CustomerId, row.CName);
+        _detail = true;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    private async Task<IReadOnlyList<OpenSalesOrderRow>> LoadSummaryAsync()
+    {
+        var query = Query(customerId: null);
+        var rows = await Api.SummaryAsync(query, CancellationToken.None);
+        _searched = (query, false);
+        return [.. rows.Select(OpenSalesOrderRow.From)];
+    }
+
+    private async Task<IReadOnlyList<OpenSalesOrderDetailRow>> LoadDetailAsync()
+    {
+        var query = Query(_customer?.Id);
+        var rows = await Api.DetailAsync(query, CancellationToken.None);
+        _searched = (query, true);
+        return [.. rows.Select(OpenSalesOrderDetailRow.From)];
+    }
+
+    // SD-BR-960: both dates of the order date period
+    private OpenSalesOrderQuery Query(long? customerId)
+    {
+        _searched = null;
+        _printError = null;
+        if (_fromDt is null)
+        {
+            throw Required("Sd.OpenSalesOrderReport.FromDt");
+        }
+        if (_toDt is null)
+        {
+            throw Required("Sd.OpenSalesOrderReport.ToDt");
+        }
+        return new OpenSalesOrderQuery
+        {
+            FromDt = _fromDt,
+            ToDt = _toDt,
+            CName = string.IsNullOrWhiteSpace(_cName) ? null : _cName.Trim().ToUpperInvariant(),
+            CustomerId = customerId,
+        };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.OpenSalesOrderReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.FileAsync(searched.Query, searched.Detail, pdf: true, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _fromDt = DateOnly.FromDateTime(DateTime.Today).AddDays(-7);
+        _toDt = DateOnly.FromDateTime(DateTime.Today);
+        _cName = null;
+        _customer = null;
+        _searched = null;
+        _printError = null;
+    }
+}

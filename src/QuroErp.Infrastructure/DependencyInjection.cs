@@ -64,6 +64,8 @@ using QuroErp.Infrastructure.Mm.Inventory;
 using QuroErp.Infrastructure.Mm.Labels;
 using QuroErp.Infrastructure.Mm.Reports;
 using QuroErp.Application.Mm.Reports;
+using QuroErp.Application.Sd.Reports;
+using QuroErp.Infrastructure.Sd.Reports;
 using QuroErp.Infrastructure.Mm.Locations;
 using QuroErp.Infrastructure.Mm.Pallets;
 using QuroErp.Infrastructure.Mm.Lots;
@@ -162,6 +164,7 @@ public static class DependencyInjection
         services.AddSingleton<ILotRepository, LotRepository>();
         services.AddSingleton<ILotTraceRepository, LotTraceRepository>();
         services.AddSingleton<IInventoryStatementRepository, InventoryStatementRepository>();
+        services.AddSingleton<IOpenSalesOrderRepository, OpenSalesOrderRepository>();
         services.AddSingleton<ILabelPrintRepository, LabelPrintRepository>();
         services.AddSingleton<ILabelFormatRepository, LabelFormatRepository>();
         services.AddSingleton<ILabelTargetRepository, LabelTargetRepository>();
@@ -186,6 +189,7 @@ public static class DependencyInjection
         services.AddSingleton<IPurchaseOrderDocument, PurchaseOrderDocument>();
         services.AddSingleton<ILotTraceDocument, LotTraceDocument>();
         services.AddSingleton<IInventoryStatementDocument, InventoryStatementDocument>();
+        services.AddSingleton<IOpenSalesOrderDocument, OpenSalesOrderDocument>();
         services.AddSingleton<ILabelPdfRenderer, LabelPdfRenderer>();
         services.AddSingleton<IPrintTemplateResolver>(_ => new PrintTemplateResolver());
         services.AddHealthChecks()

@@ -106,6 +106,26 @@
   <data name="Print.InventoryStatement.StockAmt" xml:space="preserve"><value>Stock Amount</value></data>
   <data name="Print.InventoryStatement.SalesAmt" xml:space="preserve"><value>Sales Amount</value></data>
   <data name="Print.InventoryStatement.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.OpenSalesOrder.Title" xml:space="preserve"><value>Open Sales Orders</value></data>
+  <data name="Print.OpenSalesOrder.Title.Detail" xml:space="preserve"><value>Open Sales Order Detail</value></data>
+  <data name="Print.OpenSalesOrder.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.OpenSalesOrder.Period" xml:space="preserve"><value>SO Date</value></data>
+  <data name="Print.OpenSalesOrder.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.OpenSalesOrder.Customer" xml:space="preserve"><value>Customer (Detail)</value></data>
+  <data name="Print.OpenSalesOrder.SoAmt" xml:space="preserve"><value>SO Amount</value></data>
+  <data name="Print.OpenSalesOrder.ShippedAmt" xml:space="preserve"><value>Shipped Amount</value></data>
+  <data name="Print.OpenSalesOrder.RemainAmt" xml:space="preserve"><value>Remaining Amount</value></data>
+  <data name="Print.OpenSalesOrder.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Print.OpenSalesOrder.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.OpenSalesOrder.SoNo" xml:space="preserve"><value>SO No</value></data>
+  <data name="Print.OpenSalesOrder.SoDt" xml:space="preserve"><value>SO Date</value></data>
+  <data name="Print.OpenSalesOrder.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Print.OpenSalesOrder.SoQty" xml:space="preserve"><value>SO Qty</value></data>
+  <data name="Print.OpenSalesOrder.ShippedQty" xml:space="preserve"><value>Shipped Qty</value></data>
+  <data name="Print.OpenSalesOrder.RemainQty" xml:space="preserve"><value>Remaining Qty</value></data>
+  <data name="Print.OpenSalesOrder.SoPrc" xml:space="preserve"><value>Unit Price</value></data>
+  <data name="Print.OpenSalesOrder.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.OpenSalesOrder.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>Delivery Note</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>Ship Date</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>Order No.</value></data>

@@ -38,6 +38,7 @@ using QuroErp.Application.Sd.CreditMemos;
 using QuroErp.Application.Sd.SalesInvoices;
 using QuroErp.Application.Sd.Assemblies;
 using QuroErp.Application.Sd.Shipments;
+using QuroErp.Application.Sd.Reports;
 using QuroErp.Application.Mm.Reports;
 
 namespace QuroErp.Application;
@@ -117,6 +118,8 @@ public static class DependencyInjection
         services.AddScoped<LotTracePrintService>();
         services.AddScoped<InventoryStatementService>();
         services.AddScoped<InventoryStatementPrintService>();
+        services.AddScoped<OpenSalesOrderService>();
+        services.AddScoped<OpenSalesOrderPrintService>();
         services.AddScoped<LabelPrintService>();
         services.AddScoped<LabelFormatService>();
         services.AddScoped<LabelPrintRequestService>();

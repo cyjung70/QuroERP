@@ -37,10 +37,14 @@
                           ItemsProvider="LoadPage" PageSize="@(_definition.PageSize > 0 ? _definition.PageSize : 100)"
                           OnCellValueChanging="OnCellValueChanging" OnCellValueChanged="OnCellValueChanged"
                           OnRowAdded="OnRowAdded" OnRowDeleting="OnRowDeleting" OnPasting="OnPasting" OnPasted="OnPasted"
-                          OnPopupRequested="OnPopupRequested" RowReadOnly="IsRowReadOnly"
+                          OnPopupRequested="OnPopupRequested" OnCellButtonClick="OnCellButtonClick" RowReadOnly="IsRowReadOnly"
                           TreeKeyField="@TreeKeyField" TreeParentField="@TreeParentField" TreeColumn="@TreeColumn">
                     @* The package puts declared columns after the definition's: the screen's own, then row state *@
                     @Columns
+                    @if (OnOpen.HasDelegate)
+                    {
+                        <Quro.Grid.QuroColumn Field="@OpenField" HeaderKey="Common.Open" Type="CellType.Button" TextKey="Common.Open" Width="70" />
+                    }
                     @if (Editable)
                     {
                         <Quro.Grid.QuroColumn Field="@StateField" HeaderKey="Common.RowState" Width="60" Compute="StateOf" />
@@ -66,6 +70,9 @@
 
 @code {
     private const string StateField = "rowState";
+
+    /// <summary>Field of the open button column, for <c>ClickButton</c> in tests.</summary>
+    public const string OpenField = "open";
 
     private readonly Dictionary<string, IReadOnlyList<ComboOption>> _options = [];
     private QuroDataSet<TRow> _data = new();
@@ -194,6 +201,13 @@
 
     [Parameter]
     public EventCallback OnPrint { get; set; }
+
+    /// <summary>
+    /// Opens a row: with it the grid shows an Open button column after the screen's columns, as QuroListGrid does (for example a
+    /// report row that opens its detail view).
+    /// </summary>
+    [Parameter]
+    public EventCallback<TRow> OnOpen { get; set; }
 
     /// <summary>The screen's own commands after the standard buttons and a separator (screen-templates.md 0).</summary>
     [Parameter]
@@ -604,6 +618,14 @@
     private Task<IReadOnlyList<string>> LookupFor(string lookupId, string text) => GridLookups.CodesAsync(Lookup, lookupId, text);
 
     // Several matches or F4: the lookup's dialog opens and the grid waits for the picked code (null keeps the cell as it is)
+    private async Task OnCellButtonClick(CellButtonClickArgs<TRow> args)
+    {
+        if (!Busy && args.Field == OpenField)
+        {
+            await OnOpen.InvokeAsync(args.Item);
+        }
+    }
+
     private async Task OnPopupRequested(PopupRequestedArgs<TRow> args)
     {
         if (Lookup is null || ColumnOf(args.Field)?.Lookup is not { Length: > 0 } lookupId || !CanEdit)
