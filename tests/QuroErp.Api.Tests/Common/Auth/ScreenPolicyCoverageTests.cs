@@ -71,6 +71,7 @@ public class ScreenPolicyCoverageTests
             "SupplierInvoiceController.Search", "SupplierInvoiceController.Get", "SupplierInvoiceController.OpenReceiptLines",
             "ApPaymentController.Search", "ApPaymentController.Get", "ApPaymentController.OpenInvoices",
             "ArReceiptController.Search", "ArReceiptController.Get", "ArReceiptController.OpenInvoices",
+            "CreditApplicationController.Get",
             "PurchaseOrderController.PrintPdf", "PurchaseOrderController.PrintXlsx",
             "SalesOrderController.Search", "SalesOrderController.Get", "SalesOrderController.LineDefaults", "SalesOrderController.DiscountRates",
             "SalesOrderController.PrintSalesOrder", "SalesOrderController.PrintPickingList", "SalesOrderController.PrintSetComponentList",

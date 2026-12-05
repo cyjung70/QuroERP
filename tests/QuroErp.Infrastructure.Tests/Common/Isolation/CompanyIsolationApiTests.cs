@@ -60,6 +60,9 @@ public sealed class CompanyIsolationApiTests(CompanyIsolationApiFixture api, ITe
         new("shipments", "api/sd/shipments", r => r.Shipment, Put: true, Delete: false),
         new("sales invoices", "api/sd/sales-invoices", r => r.SalesInvoice, Put: true, Delete: true),
         new("credit memos", "api/sd/credit-memos", r => r.CreditMemo, Put: true, Delete: true),
+        // The invoice's Credit Memo applications: no list and no delete; a PUT of the window's values saves no line
+        new("credit applications", "api/sd/sales-invoices", r => r.SalesInvoice, Put: true, Delete: false, List: false,
+            Path: "/credit-applications", NotInPutBody: ["clsDt"]),
         new("pallets", "api/mm/pallets", r => r.Pallet, Put: false, Delete: false),
         new("stock transfers", "api/mm/stock-transfers", r => r.StockTransfer, Put: true, Delete: true),
         new("assemblies", "api/sd/assemblies", r => r.Assembly, Put: false, Delete: false),

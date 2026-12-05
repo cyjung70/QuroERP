@@ -20,6 +20,7 @@ using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.I18n;
 using QuroErp.Application.Mm.ApPayments;
 using QuroErp.Application.Sd.ArReceipts;
+using QuroErp.Application.Sd.CreditApplications;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Labels;
 using QuroErp.Application.Mm.Locations;
@@ -102,6 +103,7 @@ public static class DependencyInjection
         services.AddScoped<SupplierInvoiceService>();
         services.AddScoped<ApPaymentService>();
         services.AddScoped<ArReceiptService>();
+        services.AddScoped<CreditApplicationService>();
         services.AddScoped<PurchaseOrderPrintService>();
         services.AddScoped<RoleService>();
         services.AddScoped<MenuService>();
