@@ -49,6 +49,22 @@ internal sealed class CreditApplicationRepository : ICreditApplicationRepository
         ORDER BY dn_dt, dn_no
         """;
 
+    private const string SelectAvailableCredit = """
+        SELECT -coalesce(sum(bal_amt), 0) FROM sd_sales_invoice
+        WHERE company_id = @CompanyId AND customer_id = @CustomerId AND type = 'CM' AND coalesce(status, 'OP') <> 'VO'
+        """;
+
+    private const string SelectHistory = """
+        SELECT x.id, s.id AS sales_invoice_id, s.dn_no, p.apply_flag, x.cls_dt, x.credit_memo_id, m.dn_no AS cm_no, m.dn_dt AS cm_dt,
+               x.credit_amt, x.cls_amt, x.credit_amt - x.cls_amt AS remaining_amt
+        FROM sd_cm_clear x
+        JOIN sd_cm_apply p ON p.id = x.cm_apply_id AND p.company_id = @CompanyId
+        JOIN sd_sales_invoice s ON s.id = p.sales_invoice_id AND s.company_id = @CompanyId
+        JOIN sd_sales_invoice m ON m.id = x.credit_memo_id AND m.company_id = @CompanyId
+        WHERE x.company_id = @CompanyId AND p.sales_invoice_id = ANY(@Ids)
+        ORDER BY s.dn_no, x.cls_dt, x.id
+        """;
+
     // In id order, so two applications of the same Credit Memos cannot deadlock; FOR UPDATE reads each row as it is after the lock
     private const string LockDocuments = """
         SELECT id, dn_no, coalesce(type, '') AS type, status, coalesce(customer_id, 0) AS customer_id, currency_code, exchange_rate,
@@ -111,6 +127,17 @@ internal sealed class CreditApplicationRepository : ICreditApplicationRepository
         long customerId, string currencyCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         [.. await transaction.Connection!.QueryAsync<AvailableCreditMemoDto>(CompanySql.Command(
             SelectCreditMemos, companyId, new { CustomerId = customerId, CurrencyCode = currencyCode }, transaction, cancellationToken))];
+
+    public Task<decimal> FindAvailableCreditAsync(long customerId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteScalarAsync<decimal>(
+            CompanySql.Command(SelectAvailableCredit, companyId, new { CustomerId = customerId }, transaction, cancellationToken));
+
+    public async Task<IReadOnlyList<CreditApplicationHistoryDto>> FindHistoryAsync(
+        IReadOnlyCollection<long> salesInvoiceIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        salesInvoiceIds.Count == 0
+            ? []
+            : [.. await transaction.Connection!.QueryAsync<CreditApplicationHistoryDto>(CompanySql.Command(
+                SelectHistory, companyId, new { Ids = salesInvoiceIds.ToArray() }, transaction, cancellationToken))];
 
     public async Task<IReadOnlyList<ApplyDocument>> LockDocumentsAsync(
         IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>

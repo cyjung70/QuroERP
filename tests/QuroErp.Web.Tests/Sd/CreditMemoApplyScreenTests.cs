@@ -295,7 +295,7 @@ public class CreditMemoApplyScreenTests : BunitContext
                 new AvailableCreditMemoDto(951, "CM0000009", new DateOnly(2026, 11, 20), 30m, 30m),
             ],
             [new CreditApplicationLineDto(9601, 950, "CM0000008", new DateOnly(2026, 11, 10), new DateOnly(2026, 12, 1), 20m, 20m, 5m, 15m, 0m)],
-            AuditTimes.Updated);
+            AuditTimes.Updated, 45m);
 
         private static HttpResponseMessage Json<T>(T value) => new(HttpStatusCode.OK) { Content = JsonContent.Create(value) };
     }

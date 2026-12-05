@@ -42,6 +42,7 @@ public static class ScreenPaths
     public const string SalesInvoice = "/sd/sales-invoice";
     public const string CreditMemo = "/sd/credit-memo";
     public const string CreditMemoApply = "/sd/credit-memo-apply";
+    public const string CreditMemoApplyReceipt = "/sd/credit-memo-apply-receipt";
     public const string Assembly = "/sd/assembly";
     public const string StockTransfer = "/mm/stock-transfer";
     public const string InventoryStatementReport = "/mm/report-inventory-statement";
@@ -53,5 +54,6 @@ public static class ScreenPaths
         ExchangeRate, TaxCode, TaxArea, LocalizationSetting, SetItem, SalesPrice, AlternateItem, AlternateItemGroup, Vendor,
         Warehouse, Customer, SalesOrder, Shipment, SupplierInvoice, SalesInvoice, Location, Pallet, LabelFormat, LabelPrint,
         Assembly, LotTrace, StockTransfer, ApPayment, InventoryStatementReport, ArReceipt, CreditMemo, CreditMemoApply,
+        CreditMemoApplyReceipt,
     ];
 }
