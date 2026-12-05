@@ -80,7 +80,7 @@
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
-      "sha256": "b6a102c9ab15da3411a571d6d81b6741136e9c1dd5d7f9afbced69bf97d45907"
+      "sha256": "5559566735f4a3e8cda21fe6c77e96f99d0ca2d06e9eb0b2b6951903f4b6e93c"
     },
     {
       "path": "docs/architecture/database-tables/BC.md",
@@ -108,7 +108,7 @@
     },
     {
       "path": "docs/architecture/database-tables.md",
-      "sha256": "e50611f0b0e52e9cf7f55ca48571f3476563a50639b5d4a2f6b7d21caf6b9316"
+      "sha256": "e74c8771e473d6ea4e4ad3d35b80b1be8f17ddc7953b7a887d59353e2d8ee34e"
     },
     {
       "path": "docs/architecture/database.md",
@@ -148,7 +148,7 @@
     },
     {
       "path": "docs/architecture/posting-events.md",
-      "sha256": "8a3857bd93d56d2a02cc3445ead1c4b3368e1ee174c45b1d3fb24cf86e39df45"
+      "sha256": "ecb5d2051a534f07998dedcd1cbebe69e02ecfd4bbb0f8546228cb4faebf7be3"
     },
     {
       "path": "docs/architecture/print-documents.md",
@@ -376,7 +376,7 @@
     },
     {
       "path": "docs/glossary.md",
-      "sha256": "4b33eda28292b2a1339a7da865570e07bbb52a7aadf074c30a09fe15755b23b2"
+      "sha256": "58ceee8276fd60292e2c3df31b51cc73e65968b082d1ef366e51920248991eaf"
     },
     {
       "path": "docs/INDEX.md",
