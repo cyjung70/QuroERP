@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using QuroErp.Application.Bc.BusinessPlaces;
+using QuroErp.Application.Bc.Carts;
+using QuroErp.Api.Tests.Bc.Carts;
 using QuroErp.Application.Bc.Codes;
 using QuroErp.Application.Bc.Companies;
 using QuroErp.Application.Bc.FieldPolicies;
@@ -262,6 +264,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ILotTraceRepository>(new InMemoryLotTraceRepository());
             services.AddSingleton<IInventoryStatementRepository>(new InMemoryInventoryStatementRepository());
             services.AddSingleton<IOpenSalesOrderRepository>(new InMemoryOpenSalesOrderRepository());
+            services.AddSingleton<ICartRepository>(new InMemoryCartRepository());
             services.AddSingleton<IArAgingRepository>(new InMemoryArAgingRepository());
             services.AddSingleton<IPalletRepository>(Pallets);
             services.AddSingleton<ILabelFormatRepository>(new InMemoryLabelFormatRepository());

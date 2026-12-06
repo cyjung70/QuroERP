@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using QuroErp.Application.Bc.BusinessPlaces;
+using QuroErp.Application.Bc.Carts;
 using QuroErp.Application.Bc.Codes;
 using QuroErp.Application.Bc.Companies;
 using QuroErp.Application.Bc.FieldPolicies;
@@ -87,6 +88,7 @@ public static class DependencyInjection
         services.AddScoped<ItemBarcodeService>();
         services.AddScoped<AlternateItemService>();
         services.AddScoped<AlternateItemGroupService>();
+        services.AddScoped<CartService>();
         services.AddScoped<WarehouseService>();
         services.AddScoped<LocationService>();
         services.AddScoped<PalletService>();
