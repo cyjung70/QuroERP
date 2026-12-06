@@ -8,19 +8,25 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import httpx
 import psycopg
 import pytest
 
-from quro_tester.api import ApiClient, LoginError, problem_code, sign_in
+from quro_tester.api import ApiClient, AuthBudget, LoginError, UserClient, problem_code, sign_in
 from quro_tester.config import Settings, SettingsError, load_env_file, load_settings
 from quro_tester.db import UnsafeDatabaseError, connect
 
 LOCALIZATION = "/api/bc/localization"
 CODES = "/api/bc/codes"
 ISSUE_REF = re.compile(r"#\d+")
+
+# Runs at the end of the serial group: for a minute after it, auth requests from this IP are refused (BC-TS-004)
+LAST_SCENARIOS = ("BC-TS-004",)
+
+# Auth requests left under the rate limit for the session login and requests outside user_client
+AUTH_RESERVE = 5
 
 # Business data codes the Seed leaves without Minor codes (architecture.md "Fixture": base_codes)
 BASE_CODE_MAJORS = ("ITEM_CLASS", "SALES_REP", "GRADE", "OFFSET", "DISCOUNT_STATUS")
@@ -110,6 +116,13 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     if offenders:
         raise pytest.UsageError("\n".join(offenders))
 
+    items.sort(key=_runs_last)
+
+
+def _runs_last(item: pytest.Item) -> bool:
+    """Sort key: the scenarios in LAST_SCENARIOS go after every other test (a stable sort keeps the rest in order)."""
+    return any(str(a) in LAST_SCENARIOS for mark in item.iter_markers("ts") for a in mark.args)
+
 
 @pytest.fixture(autouse=True)
 def _country_only(request: pytest.FixtureRequest) -> None:
@@ -196,3 +209,27 @@ def base_codes(_session_api: ApiClient) -> dict[str, list[str]]:
             assert len(in_use) >= 2, f"{major}: PUT {CODES} -> {saved.status_code} {problem_code(saved)}"
         codes[major] = in_use
     return codes
+
+
+@pytest.fixture(scope="session")
+def _auth_budget(settings: Settings) -> AuthBudget:
+    return AuthBudget(settings.auth_rate_limit - AUTH_RESERVE)
+
+
+@pytest.fixture
+def user_client(settings: Settings, lang: str, _auth_budget: AuthBudget) -> Iterator[Callable[..., UserClient]]:
+    """Makes clients for users the test creates, each with its own login and token (not the admin `api`).
+
+    `user_client()` uses the default language, `user_client("en")` another one. Every client closes after the test.
+    Their /api/auth/* requests share one budget under QURO_AUTH_RATE_LIMIT, so the serial auth tests are not refused.
+    """
+    clients: list[UserClient] = []
+
+    def make(client_lang: str | None = None) -> UserClient:
+        client = UserClient(settings, client_lang or lang, _auth_budget)
+        clients.append(client)
+        return client
+
+    yield make
+    for client in clients:
+        client.close()
