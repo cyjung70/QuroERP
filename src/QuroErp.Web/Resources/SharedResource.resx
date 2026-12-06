@@ -1189,6 +1189,7 @@
   <data name="SD-E-212" xml:space="preserve"><value>저장한 Credit Memo의 고객은 바꿀 수 없습니다.</value></data>
   <data name="SD-E-231" xml:space="preserve"><value>Credit Memo 통화 {0}이(가) 원 송장 통화 {1}과(와) 다릅니다.</value></data>
   <data name="SD-E-251" xml:space="preserve"><value>Credit Memo {0}을(를) 송장 {1}에 적용할 수 없습니다. 둘 다 같은 고객이고 Void가 아니어야 하며, Credit Memo에는 남은 크레딧이, 송장에는 잔액이 있어야 합니다.</value></data>
+  <data name="SD-E-802" xml:space="preserve"><value>구간 일수는 {0}에서 {1} 사이의 정수여야 합니다.</value></data>
   <data name="SD-E-252" xml:space="preserve"><value>Credit Memo {0}: 적용 금액 {1}은(는) 0보다 크고 남은 크레딧 {2}과(와) 송장 잔액 {3}을(를) 넘을 수 없습니다.</value></data>
   <data name="SD-E-254" xml:space="preserve"><value>Credit Memo {0}은(는) 이미 이 적용에 들어 있습니다.</value></data>
   <data name="SD-E-255" xml:space="preserve"><value>Credit Memo {0}: 저장한 적용 줄은 고칠 수 없습니다. 줄을 지우고 다시 넣으세요.</value></data>
@@ -1579,6 +1580,38 @@
   <data name="Sd.OpenSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>단가</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.RemainAmt" xml:space="preserve"><value>남은 금액</value></data>
+  <data name="Sd.ArAgingReport.Title" xml:space="preserve"><value>매출채권 연령 분석</value></data>
+  <data name="Sd.ArAgingReport.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Sd.ArAgingReport.Days" xml:space="preserve"><value>구간 일수</value></data>
+  <data name="Sd.ArAgingReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.ArAgingReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>
+  <data name="Sd.ArAgingReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.ArAgingReport.ArAmt" xml:space="preserve"><value>매출채권 금액</value></data>
+  <data name="Sd.ArAgingReport.ClosedAmt" xml:space="preserve"><value>반제 금액</value></data>
+  <data name="Sd.ArAgingReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Sd.ArAgingReport.CurAmt" xml:space="preserve"><value>Current</value></data>
+  <data name="Sd.ArAgingReport.OneAmt" xml:space="preserve"><value>1–30</value></data>
+  <data name="Sd.ArAgingReport.TwoAmt" xml:space="preserve"><value>31–60</value></data>
+  <data name="Sd.ArAgingReport.ThreeAmt" xml:space="preserve"><value>61–90</value></data>
+  <data name="Sd.ArAgingReport.FourAmt" xml:space="preserve"><value>90일 초과</value></data>
+  <data name="Sd.ArAgingReport.Over" xml:space="preserve"><value>{0}일 초과</value></data>
+  <data name="Sd.ArAgingReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Sd.ArAgingReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Sd.ArAgingReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.ArAgingDetailReport.Title" xml:space="preserve"><value>매출채권 연령 분석 상세</value></data>
+  <data name="Sd.ArAgingDetailReport.Customer" xml:space="preserve"><value>고객 (열기)</value></data>
+  <data name="Sd.ArAgingDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.ArAgingDetailReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.ArAgingDetailReport.Type" xml:space="preserve"><value>유형</value></data>
+  <data name="Sd.ArAgingDetailReport.Type.Invoice" xml:space="preserve"><value>송장</value></data>
+  <data name="Sd.ArAgingDetailReport.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.ArAgingDetailReport.DnDt" xml:space="preserve"><value>송장일</value></data>
+  <data name="Sd.ArAgingDetailReport.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Sd.ArAgingDetailReport.DueDt" xml:space="preserve"><value>만기일</value></data>
+  <data name="Sd.ArAgingDetailReport.Days" xml:space="preserve"><value>경과일</value></data>
+  <data name="Sd.ArAgingDetailReport.ArAmt" xml:space="preserve"><value>매출채권 금액</value></data>
+  <data name="Sd.ArAgingDetailReport.ClosedAmt" xml:space="preserve"><value>반제 금액</value></data>
+  <data name="Sd.ArAgingDetailReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>바코드 라벨 출력</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>라벨 종류</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1610,6 +1643,7 @@
   <data name="Menu.G2MM11" xml:space="preserve"><value>지급 처리</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
+  <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA 출고</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>입금 처리</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>

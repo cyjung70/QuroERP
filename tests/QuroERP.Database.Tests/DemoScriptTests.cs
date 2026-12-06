@@ -223,6 +223,28 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(1, "the API numbers the next Credit Memo after the demo one");
     }
 
+    // 0927 (TASK-SD-041): five open invoices of BLUE RIVER MARKET, one per aging bucket on 2026-12-05, the last in KRW
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-802"), Trait("Rule", "SD-BR-821")]
+    public void UpgradeWithDemo_AddsAgingInvoices_InEachBucket_OneInKrw_WithTheCounterMovedOn()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT (string_agg(concat_ws(' ', DATE '2026-12-05' - d.due_dt, d.currency_code, d.bal_amt), ', ' ORDER BY d.due_dt DESC)
+                    = '-26 USD 120, 15 USD 80, 46 USD 150, 76 USD 60, 126 KRW 1350000')::int
+            FROM sd_sales_invoice d JOIN bc_customer c ON c.id = d.customer_id AND c.c_name = 'BLUE RIVER MARKET'
+            WHERE d.type = 'IV' AND d.status = 'OP' AND d.bal_amt = d.tot_dn_amt
+              AND (SELECT sum(l.dn_amt) FROM sd_sales_invoice_line l WHERE l.sales_invoice_id = d.id) = d.tot_dn_amt
+            """).Should().Be(1, "Current, 1–30, 31–60, 61–90 and over 90 days each have one invoice");
+        Scalar(connection, """
+            SELECT count(*) FROM sys_document_number n
+            WHERE n.trans_type = 'DN' AND n.trans_no = (SELECT max(dn_no) FROM sd_sales_invoice WHERE dn_no ~ '^DN[0-9]{7}$')
+            """).Should().Be(1, "the API numbers the next invoice after the demo ones");
+    }
+
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-712")]
     public void UpgradeWithDemo_AddsLocationsInAndNotInUse_AndEveryWarehouseHasItsStar()
     {

@@ -169,6 +169,7 @@ public static class DependencyInjection
         services.AddSingleton<ILotTraceRepository, LotTraceRepository>();
         services.AddSingleton<IInventoryStatementRepository, InventoryStatementRepository>();
         services.AddSingleton<IOpenSalesOrderRepository, OpenSalesOrderRepository>();
+        services.AddSingleton<IArAgingRepository, ArAgingRepository>();
         services.AddSingleton<ILabelPrintRepository, LabelPrintRepository>();
         services.AddSingleton<ILabelFormatRepository, LabelFormatRepository>();
         services.AddSingleton<ILabelTargetRepository, LabelTargetRepository>();
@@ -194,6 +195,7 @@ public static class DependencyInjection
         services.AddSingleton<ILotTraceDocument, LotTraceDocument>();
         services.AddSingleton<IInventoryStatementDocument, InventoryStatementDocument>();
         services.AddSingleton<IOpenSalesOrderDocument, OpenSalesOrderDocument>();
+        services.AddSingleton<IArAgingDocument, ArAgingDocument>();
         services.AddSingleton<ILabelPdfRenderer, LabelPdfRenderer>();
         services.AddSingleton<IPrintTemplateResolver>(_ => new PrintTemplateResolver());
         services.AddHealthChecks()

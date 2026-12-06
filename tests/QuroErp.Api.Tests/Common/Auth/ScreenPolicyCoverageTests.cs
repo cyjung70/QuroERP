@@ -90,6 +90,8 @@ public class ScreenPolicyCoverageTests
             // TASK-SD-011: the detail is a view of the open sales order screen, so it uses that screen's menu
             "OpenSalesOrderController.GetSummary", "OpenSalesOrderController.SummaryPdf", "OpenSalesOrderController.SummaryXlsx",
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
+            // TASK-SD-041: the AR aging detail is a view of the AR aging screen
+            "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");

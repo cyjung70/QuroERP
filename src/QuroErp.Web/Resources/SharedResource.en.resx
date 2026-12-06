@@ -1189,6 +1189,7 @@
   <data name="SD-E-212" xml:space="preserve"><value>The customer of a saved Credit Memo can&apos;t change.</value></data>
   <data name="SD-E-231" xml:space="preserve"><value>The Credit Memo currency {0} differs from the original invoice currency {1}.</value></data>
   <data name="SD-E-251" xml:space="preserve"><value>Credit Memo {0} can&apos;t be applied to invoice {1}: both must be of the same customer and not void, the Credit Memo with credit left and the invoice with a balance.</value></data>
+  <data name="SD-E-802" xml:space="preserve"><value>Bucket days must be a whole number from {0} to {1}.</value></data>
   <data name="SD-E-252" xml:space="preserve"><value>Credit Memo {0}: the amount {1} must be above 0 and not above the credit left {2} or the invoice balance {3}.</value></data>
   <data name="SD-E-254" xml:space="preserve"><value>Credit Memo {0} is already on this application.</value></data>
   <data name="SD-E-255" xml:space="preserve"><value>Credit Memo {0}: a saved application line can&apos;t be changed. Delete the line and add it again.</value></data>
@@ -1579,6 +1580,38 @@
   <data name="Sd.OpenSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>Unit Price</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.RemainAmt" xml:space="preserve"><value>Remaining Amount</value></data>
+  <data name="Sd.ArAgingReport.Title" xml:space="preserve"><value>AR Aging</value></data>
+  <data name="Sd.ArAgingReport.CurDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Sd.ArAgingReport.Days" xml:space="preserve"><value>Bucket Days</value></data>
+  <data name="Sd.ArAgingReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.ArAgingReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
+  <data name="Sd.ArAgingReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.ArAgingReport.ArAmt" xml:space="preserve"><value>AR Amount</value></data>
+  <data name="Sd.ArAgingReport.ClosedAmt" xml:space="preserve"><value>Closed Amount</value></data>
+  <data name="Sd.ArAgingReport.BalAmt" xml:space="preserve"><value>Balance Amount</value></data>
+  <data name="Sd.ArAgingReport.CurAmt" xml:space="preserve"><value>Current</value></data>
+  <data name="Sd.ArAgingReport.OneAmt" xml:space="preserve"><value>1–30</value></data>
+  <data name="Sd.ArAgingReport.TwoAmt" xml:space="preserve"><value>31–60</value></data>
+  <data name="Sd.ArAgingReport.ThreeAmt" xml:space="preserve"><value>61–90</value></data>
+  <data name="Sd.ArAgingReport.FourAmt" xml:space="preserve"><value>Over 90</value></data>
+  <data name="Sd.ArAgingReport.Over" xml:space="preserve"><value>Over {0}</value></data>
+  <data name="Sd.ArAgingReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Sd.ArAgingReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Sd.ArAgingReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.ArAgingDetailReport.Title" xml:space="preserve"><value>AR Aging Detail</value></data>
+  <data name="Sd.ArAgingDetailReport.Customer" xml:space="preserve"><value>Customer (Opened)</value></data>
+  <data name="Sd.ArAgingDetailReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.ArAgingDetailReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.ArAgingDetailReport.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Sd.ArAgingDetailReport.Type.Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Sd.ArAgingDetailReport.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.ArAgingDetailReport.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Sd.ArAgingDetailReport.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Sd.ArAgingDetailReport.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Sd.ArAgingDetailReport.Days" xml:space="preserve"><value>Aging</value></data>
+  <data name="Sd.ArAgingDetailReport.ArAmt" xml:space="preserve"><value>AR Amount</value></data>
+  <data name="Sd.ArAgingDetailReport.ClosedAmt" xml:space="preserve"><value>Closed Amount</value></data>
+  <data name="Sd.ArAgingDetailReport.BalAmt" xml:space="preserve"><value>Balance Amount</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>Barcode Label Printing</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>Label Type</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1610,6 +1643,7 @@
   <data name="Menu.G2MM11" xml:space="preserve"><value>Pay Bills</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
+  <data name="Menu.G4RP02" xml:space="preserve"><value>AR Aging</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>AR Receipt</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>

@@ -48,5 +48,5 @@
     "단위 테스트: N을 바꾼 구간 경계값, 통화 조건·통화별 합계"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }
