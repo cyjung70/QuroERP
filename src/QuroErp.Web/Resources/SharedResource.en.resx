@@ -1187,6 +1187,9 @@
   <data name="SD-E-203" xml:space="preserve"><value>Credit Memo {0} is applied to an invoice, or a sales return or cancellation made it, so it can&apos;t be changed or deleted.</value></data>
   <data name="SD-E-207" xml:space="preserve"><value>Line {0}: a Credit Memo takes Inventory or Service items only ({1}).</value></data>
   <data name="SD-E-212" xml:space="preserve"><value>The customer of a saved Credit Memo can&apos;t change.</value></data>
+  <data name="SD-E-213" xml:space="preserve"><value>Credit Memo {0}&apos;s date can change only within its month. To move it to another month, delete it and enter a new one.</value></data>
+  <data name="SD-E-214" xml:space="preserve"><value>Credit Memo {0} is a migrated Credit Memo that took stock back, so it can&apos;t be changed or deleted.</value></data>
+  <data name="SD-E-215" xml:space="preserve"><value>A Credit Memo needs at least one line and a total above 0.</value></data>
   <data name="SD-E-231" xml:space="preserve"><value>The Credit Memo currency {0} differs from the original invoice currency {1}.</value></data>
   <data name="SD-E-251" xml:space="preserve"><value>Credit Memo {0} can&apos;t be applied to invoice {1}: both must be of the same customer and not void, the Credit Memo with credit left and the invoice with a balance.</value></data>
   <data name="SD-E-802" xml:space="preserve"><value>Bucket days must be a whole number from {0} to {1}.</value></data>
@@ -1332,6 +1335,7 @@
   <data name="Sd.CreditMemo.Delete" xml:space="preserve"><value>Delete Credit Memo</value></data>
   <data name="Sd.CreditMemo.TaxInvoice" xml:space="preserve"><value>Amended Tax Invoice</value></data>
   <data name="Sd.CreditMemo.LockedApplied" xml:space="preserve"><value>A Credit Memo applied to an invoice cannot be changed or deleted.</value></data>
+  <data name="Sd.CreditMemo.LockedRestocked" xml:space="preserve"><value>A migrated Credit Memo that took stock back is read only and cannot be changed or deleted.</value></data>
   <data name="Sd.CreditMemo.LockedByDocument" xml:space="preserve"><value>Invoice {0}'s sales return or unshipped cancellation made this Credit Memo, so it cannot be changed or deleted here.</value></data>
   <data name="Sd.CreditMemoApply.Title" xml:space="preserve"><value>Credit Memo Apply</value></data>
   <data name="Sd.CreditMemoApply.DnNo" xml:space="preserve"><value>Invoice No</value></data>
