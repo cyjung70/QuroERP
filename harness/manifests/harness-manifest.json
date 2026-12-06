@@ -264,7 +264,7 @@
     },
     {
       "path": "docs/business-rules/MM/purchase-order.md",
-      "sha256": "2220987d881b9060fd3bb8826ccdbb4444c3d763555c298a790176bb1190d66f"
+      "sha256": "0905af93e63f9c53708278722564ce1b3d39093d8c448793a597b273182e63b2"
     },
     {
       "path": "docs/business-rules/MM/purchase-price.md",
@@ -2108,7 +2108,7 @@
     },
     {
       "path": "tester/docs/architecture.md",
-      "sha256": "d61abf945904e7e60beb4c6cc564455356c88b0f3c3611f3ccef4abcc5338897"
+      "sha256": "0c7968ecd7e61aa057536fd8c9f90ceda2b0e1c859ed8bd3e2544292c711ac78"
     },
     {
       "path": "tester/docs/INDEX.md",
@@ -2196,19 +2196,19 @@
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-001.md",
-      "sha256": "c230ed90454b1c120aba2724d154476243669bcdbf50154670604707ce624c3a"
+      "sha256": "4dad0e210ba305c65008f7f1257677026bbf2abe4db94fc52d848586411f6dfa"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-002.md",
-      "sha256": "1f597d0ad1229360b53d9da1f4c5872dfd96fa9f01d3ac834654ac21115261b4"
+      "sha256": "6e69accdd5a20d11b258133bef88fa814b2ab696ef3635f427f53e6e394706be"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-003.md",
-      "sha256": "3b8e94576f317a625211baf23a71b7db0eb41d351ce52f1519fdce1dfac4b5c1"
+      "sha256": "61e65f25e054610a5947412a6b4348d739d7935a3714f690fb9dd4cc75f53fe0"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-004.md",
-      "sha256": "a76c435d9e33eca529a426838b0f6bd73df86efadd4c1822f1d43a670ec6868a"
+      "sha256": "e096c49285ac0ee628927142cc35dddbd6164c3129bacc6cc7c7952c2be2a262"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-005.md",
@@ -2284,7 +2284,7 @@
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-023.md",
-      "sha256": "3f03a256e264b3bd71db2689695904b8eb2c99f984f25c9e97c503ca8f795e70"
+      "sha256": "302de23deaee632ff6dc44105ee0587b6465d378a160a4f2a98719316b162949"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-024.md",
