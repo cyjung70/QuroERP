@@ -7,6 +7,10 @@ on:
     branches: [dev]
   # dev 배포가 같은 커밋의 검증 성공을 기다릴 수 있도록 재사용합니다.
   workflow_call:
+    # The only secret a caller passes: the edition leak patterns (TASK-CORE-085). Without it the check warns and skips
+    secrets:
+      EDITION_LEAK_PATTERNS:
+        required: false
 
 permissions:
   contents: read

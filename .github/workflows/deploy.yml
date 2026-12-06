@@ -19,6 +19,9 @@ jobs:
   verify:
     # GitHub 호스팅 Ubuntu에서 기존 CI를 실행합니다. 개발 DB Secret은 전달하지 않습니다.
     uses: ./.github/workflows/ci.yml
+    # Only the edition leak patterns are passed (TASK-CORE-085), not secrets: inherit, so no other secret reaches CI
+    secrets:
+      EDITION_LEAK_PATTERNS: ${{ secrets.EDITION_LEAK_PATTERNS }}
 
   deploy:
     needs: verify
