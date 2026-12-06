@@ -328,7 +328,7 @@
     },
     {
       "path": "docs/business-rules/SD/credit-memo.md",
-      "sha256": "fef6aba3306d3ea1a13dd14f18aa8b78623ba7a782ba33d97bde376c7ce5f605"
+      "sha256": "27ebbaa2db17bd9eea1b902bc8b1b2af550d5f8f9afa92393ce97f77a6c6b889"
     },
     {
       "path": "docs/business-rules/SD/customer.md",
@@ -676,7 +676,7 @@
     },
     {
       "path": "docs/specifications/SD/credit-memo.md",
-      "sha256": "f2122d6ebfca8fa1bca444a54398311e8f8f746149e0deb6a7f22014b0a2450d"
+      "sha256": "f238e1677dd186ed322a56aafffc5a653d7e65706877472b5a491b4679b67883"
     },
     {
       "path": "docs/specifications/SD/customer-upload.md",
@@ -1535,6 +1535,10 @@
       "sha256": "b82740c96ef5773b87e6eae477c3fe404ac9442359e0798d07d05bd05ac83988"
     },
     {
+      "path": "harness/tasks/TASK-CORE-104.json",
+      "sha256": "10ab3ad6fb8ac4ea644fb3c2b2b05105048144b22253644c37f02b05f8db3f13"
+    },
+    {
       "path": "harness/tasks/TASK-MM-001.json",
       "sha256": "0d62ef2717409c7a0e368bb9c1e454fba8e84990494dae1dd7c698de4d376b4a"
     },
@@ -2077,6 +2081,10 @@
     {
       "path": "harness/tasks/TASK-SD-073.json",
       "sha256": "92eb607e2850e2fe6eb9b599efd510ef90e18e5694ea30ee57ae0b00df9a1349"
+    },
+    {
+      "path": "harness/tasks/TASK-SD-074.json",
+      "sha256": "1b77e31d015eaddf64a9f1f5e64f6078ec85364aa640707431512f93275f73e8"
     },
     {
       "path": "scripts/generate-harness.ps1",
