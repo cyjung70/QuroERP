@@ -286,6 +286,25 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(0);
     }
 
+    // 0928 (TASK-BC-038): two HARDWARE groups; the bolt is in the first, so the screen refuses to delete it (MM-BR-814)
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-810"), Trait("Rule", "MM-BR-814")]
+    public void UpgradeWithDemo_AddsAlternateItemGroups_OneWithTheBolt()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_alternate_item_group
+            WHERE class = 'HARDWARE' AND alt_item_group_cd IN ('DEMO-FASTENER', 'DEMO-SPARE')
+            """).Should().Be(2);
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item i JOIN bc_alternate_item_group g ON g.id = i.alternate_item_group_id
+            WHERE i.item_cd = 'DEMO-BOLT-10' AND g.alt_item_group_cd = 'DEMO-FASTENER'
+            """).Should().Be(1, "a group with items can't be deleted (0928)");
+    }
+
     public void Dispose()
     {
         if (_connectionString.Length > 0)
