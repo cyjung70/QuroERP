@@ -1,0 +1,48 @@
+{
+  "id": "TASK-SD-074",
+  "project": "core",
+  "release": "1.1",
+  "title": "Credit Memo 후속 수정: 일자 같은 달, 반입 이관 Credit Memo 읽기 전용, 줄·합계 검사, 고객 이름 찾기",
+  "module": "SD",
+  "layer": [
+    "Api",
+    "Application",
+    "Domain",
+    "Infrastructure",
+    "Blazor"
+  ],
+  "screenType": "SM",
+  "specs": [
+    "docs/specifications/SD/credit-memo.md"
+  ],
+  "rules": [
+    "SD-BR-213",
+    "SD-BR-214",
+    "SD-BR-215",
+    "SD-BR-203",
+    "SD-BR-202",
+    "SD-BR-231"
+  ],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-blazor",
+    "quro-grid",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-SD-007",
+    "TASK-SD-008"
+  ],
+  "acceptance": [
+    "수정 저장에서 문서 일자를 다른 달로 바꾸면 422 SD-E-213. 같은 달 안의 변경은 그대로 된다 (SD-BR-213)",
+    "`restock = true`인 Credit Memo의 수정·삭제·Void는 422 SD-E-214. 화면은 읽기 전용으로 열고 저장·삭제 버튼을 숨긴다 (SD-BR-214)",
+    "줄이 없거나 합계(저장값)가 0 이상이면 422 SD-E-215. 음수 단가 줄은 합계 조건 안에서만 된다 (SD-BR-215)",
+    "Credit Memo 목록 API에 고객 이름 조건(부분 일치, 대소문자 무시)을 더하고, 찾기 화면이 최근 200행을 화면에서 거르는 대신 이 조건으로 서버에서 찾는다",
+    "원 송장 통화 검사(`EnsureCurrency`, SD-E-231)와 `Restock` 상수는 지우지 않는다. 매출 반품 태스크(TASK-SD-065)가 쓸 때까지 그 태스크 ID를 적은 주석을 단다",
+    "관련 BR마다 테스트, 오류 리소스 ko·en"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
