@@ -1,0 +1,239 @@
+@page "/sd/report-ar-aging"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject ArAgingApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-032 AR aging with the SD-UC-033 detail, screen type M, read only. The as-of date (default today), the bucket days N
+   (default 30) and the currency (all or one) give one row per currency and customer: total, cleared and as-of balance with the
+   balance per bucket (SD-BR-801 to SD-BR-803), then a total per currency and in the base currency (SD-BR-821). The Open button
+   shows the detail: of the customer on a customer row, of the currency on its total, of everything on the base total. "Show
+   detail" alone shows every customer. Print gives the same rows as PDF. *@
+
+<PageTitle>@L["Sd.ArAgingReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-ar-aging-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @if (_detail)
+    {
+        @* The grid is made again for each customer or currency opened, so it reads that one's rows *@
+        <QuroMultiGrid @key="@("detail-" + _customer?.Id + "-" + _currencyCode + "-" + _days)" TRow="ArAgingDetailRow"
+                       Title="@L["Sd.ArAgingDetailReport.Title"]" TestId="report-ar-aging" Path="@L["Menu.G4RP"]"
+                       Definition="sd.report-ar-aging-detail.list" Adjust="AdjustDetail" Load="LoadDetailAsync" LoadOnStart="_loadOnShow"
+                       CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+    else
+    {
+        @* The bucket titles follow N, so the grid is made again when the days searched change *@
+        <QuroMultiGrid @key="@("summary-" + _titleDays)" TRow="ArAgingRow" Title="@L["Sd.ArAgingReport.Title"]"
+                       TestId="report-ar-aging" Path="@L["Menu.G4RP"]" Definition="sd.report-ar-aging.list" Adjust="AdjustSummary"
+                       Load="LoadSummaryAsync" LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync"
+                       OnOpen="Open">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-ar-aging-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const string DaysCode = "SD-E-802";
+    private const int DefaultDays = 30;
+
+    private DateOnly? _curDt = DateOnly.FromDateTime(DateTime.Today);
+    private decimal? _days = DefaultDays;
+    private string? _currencyCode;
+    private bool _detail;
+    private (long Id, string Name)? _customer;
+    private bool _loadOnShow;
+    private int _amountDecimals = 2;
+    private IReadOnlyList<CodeItemDto> _currencies = [];
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The bucket days the summary columns are titled for: the last search's, so the titles match the rows
+    private int _titleDays = DefaultDays;
+
+    // The conditions and view the shown rows were read with: Print sends the same ones
+    private (ArAgingQuery Query, bool Detail)? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _currencies = [.. localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, c.CurrencyCode))];
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The conditions of both views; the customer opened shows read only in the detail (spec "화면 필드")
+    private RenderFragment Conditions => @<text>
+        <QuroDate Label="@L["Sd.ArAgingReport.CurDt"]" @bind-Value="_curDt" Required TestId="report-ar-aging-search-cur-dt" />
+        <QuroNumber Label="@L["Sd.ArAgingReport.Days"]" @bind-Value="_days" Decimals="0" Required TestId="report-ar-aging-search-days" />
+        <QuroSelect Label="@L["Sd.ArAgingReport.CurrencyCode"]" @bind-Value="_currencyCode" Options="_currencies"
+                    TestId="report-ar-aging-search-currency-code" />
+        <QuroCheckbox Label="@L["Sd.ArAgingReport.ShowDetail"]" Value="_detail" ValueChanged="SetDetail" TestId="report-ar-aging-search-detail" />
+        @if (_detail && _customer is { } customer)
+        {
+            <QuroText Label="@L["Sd.ArAgingDetailReport.Customer"]" Value="@customer.Name" LockMode="LockMode.Always"
+                      TestId="report-ar-aging-search-customer" />
+        }
+    </text>;
+
+    private GridDef AdjustSummary(GridDef grid) => ArAgingGrid.Adjust(grid, _amountDecimals,
+        ArAgingGrid.BucketTitles(_titleDays, L["Sd.ArAgingReport.CurAmt"], n => L["Sd.ArAgingReport.Over", n]));
+
+    private GridDef AdjustDetail(GridDef grid) => ArAgingGrid.Adjust(grid, _amountDecimals, null);
+
+    // "Show detail" alone: every customer of the conditions; off: back to the customers (SD-BR-803)
+    private void SetDetail(bool detail)
+    {
+        _detail = detail;
+        _customer = null;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    // The Open button: a customer row shows that customer's documents of its currency, a currency total that currency's, the base
+    // total every document of the conditions
+    private void Open(ArAgingRow row)
+    {
+        _customer = row.Kind == ArAgingRowKind.Row ? (row.CustomerId, row.CName) : null;
+        if (row.Kind != ArAgingRowKind.BaseTotal)
+        {
+            _currencyCode = row.CurrencyCode;
+        }
+        _detail = true;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    private async Task<IReadOnlyList<ArAgingRow>> LoadSummaryAsync()
+    {
+        var query = Query(customerId: null);
+        if (query.Days != _titleDays)
+        {
+            // New bucket days: the grid is made again with their titles and reads the rows itself
+            _titleDays = query.Days!.Value;
+            _loadOnShow = true;
+            StateHasChanged();
+            return [];
+        }
+        var report = await Api.SummaryAsync(query, CancellationToken.None);
+        _searched = (query, false);
+        return ArAgingRow.From(report, TotalOf, BaseTotal);
+    }
+
+    private async Task<IReadOnlyList<ArAgingDetailRow>> LoadDetailAsync()
+    {
+        var query = Query(_customer?.Id);
+        var report = await Api.DetailAsync(query, CancellationToken.None);
+        _searched = (query, true);
+        return ArAgingDetailRow.From(report, TypeName, TotalOf, BaseTotal);
+    }
+
+    private string TypeName(string type) =>
+        L[type == "CM" ? "Sd.ArAgingDetailReport.Type.CreditMemo" : "Sd.ArAgingDetailReport.Type.Invoice"];
+
+    private string TotalOf(string currencyCode) => L["Sd.ArAgingReport.CurrencyTotal", currencyCode];
+
+    private string BaseTotal(string currencyCode) => L["Sd.ArAgingReport.BaseTotal", currencyCode];
+
+    // SD-BR-802: the as-of date and whole bucket days from 1 to 365; the API checks the range again
+    private ArAgingQuery Query(long? customerId)
+    {
+        _searched = null;
+        _printError = null;
+        if (_curDt is null)
+        {
+            throw Required("Sd.ArAgingReport.CurDt");
+        }
+        if (_days is null)
+        {
+            throw Required("Sd.ArAgingReport.Days");
+        }
+        if (_days is not { } days || days != decimal.Truncate(days) || days < 1 || days > 365)
+        {
+            throw new ApiProblemException(new ApiProblem(400, DaysCode, ["1", "365"]));
+        }
+        return new ArAgingQuery
+        {
+            CurDt = _curDt,
+            Days = (int)days,
+            CurrencyCode = string.IsNullOrWhiteSpace(_currencyCode) ? null : _currencyCode,
+            CustomerId = customerId,
+        };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.ArAgingReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched.Query, searched.Detail, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _curDt = DateOnly.FromDateTime(DateTime.Today);
+        _days = DefaultDays;
+        _currencyCode = null;
+        _customer = null;
+        _searched = null;
+        _printError = null;
+    }
+}

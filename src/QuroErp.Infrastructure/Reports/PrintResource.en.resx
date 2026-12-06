@@ -126,6 +126,28 @@
   <data name="Print.OpenSalesOrder.SoPrc" xml:space="preserve"><value>Unit Price</value></data>
   <data name="Print.OpenSalesOrder.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
   <data name="Print.OpenSalesOrder.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.ArAging.Title" xml:space="preserve"><value>Accounts Receivable Aging</value></data>
+  <data name="Print.ArAging.Title.Detail" xml:space="preserve"><value>Accounts Receivable Aging Detail</value></data>
+  <data name="Print.ArAging.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.ArAging.CurDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Print.ArAging.Days" xml:space="preserve"><value>Bucket Days</value></data>
+  <data name="Print.ArAging.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.ArAging.Customer" xml:space="preserve"><value>Customer (Detail)</value></data>
+  <data name="Print.ArAging.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.ArAging.ArAmt" xml:space="preserve"><value>AR Amount</value></data>
+  <data name="Print.ArAging.ClosedAmt" xml:space="preserve"><value>Closed Amount</value></data>
+  <data name="Print.ArAging.BalAmt" xml:space="preserve"><value>Balance Amount</value></data>
+  <data name="Print.ArAging.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Print.ArAging.Over" xml:space="preserve"><value>Over {0}</value></data>
+  <data name="Print.ArAging.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Print.ArAging.Type.Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Print.ArAging.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.ArAging.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Print.ArAging.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Print.ArAging.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Print.ArAging.Aging" xml:space="preserve"><value>Aging</value></data>
+  <data name="Print.ArAging.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.ArAging.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>Delivery Note</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>Ship Date</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>Order No.</value></data>

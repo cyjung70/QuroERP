@@ -1,0 +1,153 @@
+@* AR aging report (SD-UC-032) and its detail (SD-UC-033): the conditions, then the rows exactly as the screen shows them, a total
+   row per document currency and the total in the base currency (SD-BR-821). Each amount uses its currency's decimals. Values use
+   Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T(ArAgingText.Title(Print))" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.DetailReport is { } detail)
+    {
+        @if (detail.Rows.Count == 0)
+        {
+            <p>@T("Print.ArAging.None")</p>
+        }
+        else
+        {
+            <table class="lines">
+                <thead>
+                    <tr>
+                        <th>@T("Print.ArAging.CurrencyCode")</th>
+                        @foreach (var key in ArAgingText.DetailTextKeys)
+                        {
+                            <th>@T(key)</th>
+                        }
+                        <th class="num">@T("Print.ArAging.Aging")</th>
+                        @foreach (var key in ArAgingText.AmountKeys)
+                        {
+                            <th class="num">@T(key)</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in detail.Rows)
+                    {
+                        <tr>
+                            <td class="mono">@r.CurrencyCode</td>
+                            @foreach (var text in ArAgingText.Texts(r, Culture))
+                            {
+                                <td>@text</td>
+                            }
+                            <td class="num">@r.Days.ToString(Culture)</td>
+                            @foreach (var value in ArAgingText.Amounts(r.Amounts))
+                            {
+                                <td class="num">@Amount(value, r.CurrencyCode)</td>
+                            }
+                        </tr>
+                    }
+                    @foreach (var t in detail.CurrencyTotals)
+                    {
+                        <tr class="total">
+                            <th colspan="7">@TotalOf(t.CurrencyCode)</th>
+                            @foreach (var value in ArAgingText.Amounts(t.Amounts))
+                            {
+                                <th class="num">@Amount(value, t.CurrencyCode)</th>
+                            }
+                        </tr>
+                    }
+                    <tr class="total">
+                        <th colspan="7">@BaseTotalTitle</th>
+                        @foreach (var value in ArAgingText.Amounts(detail.BaseTotal))
+                        {
+                            <th class="num">@Amount(value, detail.BaseCurrencyCode)</th>
+                        }
+                    </tr>
+                </tbody>
+            </table>
+        }
+    }
+    else if (Print.Summary is not { Rows.Count: > 0 } summary)
+    {
+        <p>@T("Print.ArAging.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.ArAging.CurrencyCode")</th>
+                    <th>@T("Print.ArAging.CName")</th>
+                    @foreach (var key in ArAgingText.AmountKeys)
+                    {
+                        <th class="num">@T(key)</th>
+                    }
+                    @foreach (var title in ArAgingText.BucketTitles(summary.Days, Culture))
+                    {
+                        <th class="num">@title</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in summary.Rows)
+                {
+                    <tr>
+                        <td class="mono">@r.CurrencyCode</td>
+                        <td>@r.CName</td>
+                        @foreach (var value in Values(r.Amounts))
+                        {
+                            <td class="num">@Amount(value, r.CurrencyCode)</td>
+                        }
+                    </tr>
+                }
+                @foreach (var t in summary.CurrencyTotals)
+                {
+                    <tr class="total">
+                        <th colspan="2">@TotalOf(t.CurrencyCode)</th>
+                        @foreach (var value in Values(t.Amounts))
+                        {
+                            <th class="num">@Amount(value, t.CurrencyCode)</th>
+                        }
+                    </tr>
+                }
+                <tr class="total">
+                    <th colspan="2">@BaseTotalTitle</th>
+                    @foreach (var value in Values(summary.BaseTotal))
+                    {
+                        <th class="num">@Amount(value, summary.BaseCurrencyCode)</th>
+                    }
+                </tr>
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public ArAgingPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value, string currencyCode) => value.ToString("N" + Print.DecimalsOf(currencyCode), Culture);
+
+    private string TotalOf(string currencyCode) => string.Format(Culture, T("Print.ArAging.CurrencyTotal"), currencyCode);
+
+    private string BaseTotalTitle => string.Format(Culture, T("Print.ArAging.BaseTotal"), Print.BaseCurrencyCode);
+
+    private static IEnumerable<decimal> Values(ArAgingAmountsDto a) => [.. ArAgingText.Amounts(a), .. ArAgingText.Buckets(a)];
+}

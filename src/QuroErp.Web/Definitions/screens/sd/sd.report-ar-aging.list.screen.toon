@@ -1,0 +1,37 @@
+# SD-UC-032 AR aging (TASK-SD-041), screen type M. Read only: one row per document currency and customer with the total, cleared
+# and as-of balance and the balance per aging bucket (SD-BR-801 to SD-BR-803), then a total row per currency and the total in the
+# base currency (SD-BR-821). The page titles the bucket columns for the bucket days N and adds an Open button: on a customer it
+# shows that customer's detail (SD-UC-033, sd.report-ar-aging-detail.list), on a currency total that currency's, on the base total
+# every document. Print gives the same rows as PDF.
+screen:
+  id: sd.report-ar-aging.list
+  module: SD
+  title: Sd.ArAgingReport.Title
+  version: 1
+  api: /api/sd/reports/ar-aging
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[10]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      currencyCode,Sd.ArAgingReport.CurrencyCode,text,70,false,false,"","",false,false
+      cName,Sd.ArAgingReport.CName,text,220,false,false,"","",false,false
+      arAmt,Sd.ArAgingReport.ArAmt,number,120,false,false,N2,"",false,false
+      closedAmt,Sd.ArAgingReport.ClosedAmt,number,120,false,false,N2,"",false,false
+      balAmt,Sd.ArAgingReport.BalAmt,number,120,false,false,N2,"",false,false
+      curAmt,Sd.ArAgingReport.CurAmt,number,110,false,false,N2,"",false,false
+      oneAmt,Sd.ArAgingReport.OneAmt,number,110,false,false,N2,"",false,false
+      twoAmt,Sd.ArAgingReport.TwoAmt,number,110,false,false,N2,"",false,false
+      threeAmt,Sd.ArAgingReport.ThreeAmt,number,110,false,false,N2,"",false,false
+      fourAmt,Sd.ArAgingReport.FourAmt,number,110,false,false,N2,"",false,false
