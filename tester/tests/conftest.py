@@ -1,0 +1,198 @@
+"""Session fixtures and safety checks (tester/docs/architecture.md "Fixture", "테스트 DB", "국가").
+
+The checks and the one login run once in the main process before any test, also under pytest-xdist: the workers get
+the token from the main process, so the auth rate limit and the forced password change see a single sign-in.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+from collections.abc import Iterator
+
+import httpx
+import psycopg
+import pytest
+
+from quro_tester.api import ApiClient, LoginError, problem_code, sign_in
+from quro_tester.config import Settings, SettingsError, load_env_file, load_settings
+from quro_tester.db import UnsafeDatabaseError, connect
+
+LOCALIZATION = "/api/bc/localization"
+CODES = "/api/bc/codes"
+ISSUE_REF = re.compile(r"#\d+")
+
+# Business data codes the Seed leaves without Minor codes (architecture.md "Fixture": base_codes)
+BASE_CODE_MAJORS = ("ITEM_CLASS", "SALES_REP", "GRADE", "OFFSET", "DISCOUNT_STATUS")
+BASE_CODE_VALUES = (("TST1", "테스트 1", "Test 1"), ("TST2", "테스트 2", "Test 2"))
+
+_TOKEN_KEY = "quro_token"
+_RUN_ID_KEY = "quro_run_id"
+_settings_key = pytest.StashKey[Settings]()
+_token_key = pytest.StashKey[str]()
+_run_id_key = pytest.StashKey[str]()
+
+
+def _is_worker(config: pytest.Config) -> bool:
+    return hasattr(config, "workerinput")
+
+
+def _runs_tests(config: pytest.Config) -> bool:
+    return not (config.option.collectonly or config.option.help or config.option.version)
+
+
+def _prepare(config: pytest.Config) -> None:
+    """Main process: settings, DB safety, one login, company country. Any failure stops the whole run."""
+    try:
+        settings = load_settings()
+    except SettingsError as e:
+        raise pytest.UsageError(str(e)) from None
+
+    if settings.db is not None:
+        try:
+            connect(settings.db).close()
+        except UnsafeDatabaseError as e:
+            raise pytest.UsageError(str(e)) from None
+        except psycopg.Error as e:
+            raise pytest.UsageError(f"Cannot connect to the test DB: {type(e).__name__}") from None
+
+    try:
+        token = sign_in(settings)
+    except LoginError as e:
+        raise pytest.UsageError(str(e)) from None
+    except httpx.HTTPError as e:
+        raise pytest.UsageError(f"Cannot reach the API at {settings.api_url}: {type(e).__name__}") from None
+
+    with ApiClient(settings.api_url, token, settings.default_lang) as client:
+        r = client.get(LOCALIZATION)
+    if r.status_code != 200:
+        raise pytest.UsageError(f"GET {LOCALIZATION} -> {r.status_code} {problem_code(r) or ''}".strip())
+    country = r.json().get("countryCode")
+    if country != settings.country:
+        raise pytest.UsageError(f"The test DB company country is {country}, but QURO_COUNTRY is {settings.country}")
+
+    config.stash[_settings_key] = settings
+    config.stash[_token_key] = token
+    config.stash[_run_id_key] = "T" + uuid.uuid4().hex[:8].upper()
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    load_env_file()
+    if not _runs_tests(config):
+        return
+    if _is_worker(config):
+        config.stash[_settings_key] = load_settings()
+        config.stash[_token_key] = config.workerinput[_TOKEN_KEY]
+        config.stash[_run_id_key] = config.workerinput[_RUN_ID_KEY]
+    else:
+        _prepare(config)
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_configure_node(node) -> None:
+    """pytest-xdist: hands the main process's token and run ID to each worker."""
+    node.workerinput[_TOKEN_KEY] = node.config.stash[_token_key]
+    node.workerinput[_RUN_ID_KEY] = node.config.stash[_run_id_key]
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """A skip or xfail is only for a known bug with a GitHub Issue number in its reason (tester/docs/qa/defects.md)."""
+    offenders = []
+    for item in items:
+        for mark in item.iter_markers():
+            if mark.name not in ("skip", "skipif", "xfail"):
+                continue
+            reason = mark.kwargs.get("reason", "")
+            if mark.name == "skip" and not reason and mark.args:
+                reason = str(mark.args[0])
+            if not ISSUE_REF.search(str(reason)):
+                offenders.append(f"{item.nodeid}: @pytest.mark.{mark.name} without a GitHub Issue number (#123)")
+    if offenders:
+        raise pytest.UsageError("\n".join(offenders))
+
+
+@pytest.fixture(autouse=True)
+def _country_only(request: pytest.FixtureRequest) -> None:
+    """A test marked country('KR') runs only on a KR test DB; elsewhere it is skipped, which is no failure."""
+    mark = request.node.get_closest_marker("country")
+    if mark is None:
+        return
+    settings = request.config.stash[_settings_key]
+    wanted = tuple(str(c).upper() for c in mark.args)
+    if settings.country not in wanted:
+        pytest.skip(f"Company country {'/'.join(wanted)} only; this test DB is {settings.country}")
+
+
+@pytest.fixture(scope="session")
+def settings(pytestconfig: pytest.Config) -> Settings:
+    return pytestconfig.stash[_settings_key]
+
+
+@pytest.fixture(scope="session")
+def run_id(pytestconfig: pytest.Config) -> str:
+    """Prefix of this run, for the business keys of test data (T + 8 hex characters)."""
+    return pytestconfig.stash[_run_id_key]
+
+
+@pytest.fixture(scope="session")
+def db(settings: Settings) -> Iterator[psycopg.Connection]:
+    """Read-only connection to the test DB, checked again (name ends with _test, read-only)."""
+    if settings.db is None:
+        pytest.fail("QURO_TEST_DB is not set; this test reads the test DB")
+    conn = connect(settings.db)
+    yield conn
+    conn.close()
+
+
+@pytest.fixture(scope="session")
+def _session_api(pytestconfig: pytest.Config, settings: Settings) -> Iterator[ApiClient]:
+    with ApiClient(settings.api_url, pytestconfig.stash[_token_key], settings.default_lang) as client:
+        yield client
+
+
+@pytest.fixture
+def lang(settings: Settings) -> str:
+    """The default language: the first of QURO_LANGS."""
+    return settings.default_lang
+
+
+@pytest.fixture
+def api(_session_api: ApiClient, lang: str) -> ApiClient:
+    """The signed-in admin client (one login per run), Accept-Language = lang."""
+    return _session_api
+
+
+@pytest.fixture(params=["ko", "en"])
+def error_lang(request: pytest.FixtureRequest, _session_api: ApiClient) -> Iterator[ApiClient]:
+    """For tests that expect an error: the same token with Accept-Language ko, then en."""
+    with _session_api.with_lang(request.param) as client:
+        yield client
+
+
+@pytest.fixture(scope="session")
+def base_codes(_session_api: ApiClient) -> dict[str, list[str]]:
+    """Business data codes with at least two in use (TST1, TST2 added through PUT /api/bc/codes when short)."""
+    codes: dict[str, list[str]] = {}
+    for major in BASE_CODE_MAJORS:
+        r = _session_api.get(CODES, params={"majorCode": major})
+        assert r.status_code == 200, f"GET {CODES}?majorCode={major} -> {r.status_code} {problem_code(r)}"
+        rows = r.json()
+        in_use = [c["minorCode"] for c in rows if c["useYn"]]
+        if len(in_use) < 2:
+            existing = {c["minorCode"] for c in rows}
+            # The sort order is required, 1 or more, and unique within the Major (SD-BR-913)
+            next_order = max((c["sortOrder"] for c in rows), default=0) + 1
+            missing = [v for v in BASE_CODE_VALUES if v[0] not in existing]
+            inserted = [
+                {"minorCode": code, "names": {"ko": ko, "en": en}, "sortOrder": next_order + i, "useYn": True}
+                for i, (code, ko, en) in enumerate(missing)
+            ]
+            saved = _session_api.put(
+                CODES, json={"majorCode": major, "inserted": inserted, "updated": [], "deleted": []}
+            )
+            # Another xdist worker may have added them first, so a refused save is judged by reading again
+            r = saved if saved.status_code == 200 else _session_api.get(CODES, params={"majorCode": major})
+            in_use = [c["minorCode"] for c in r.json() if c["useYn"]] if r.status_code == 200 else []
+            assert len(in_use) >= 2, f"{major}: PUT {CODES} -> {saved.status_code} {problem_code(saved)}"
+        codes[major] = in_use
+    return codes
