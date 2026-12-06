@@ -1,0 +1,45 @@
+[project]
+name = "quro-tester"
+version = "0.1.0"
+description = "Tests that check a running QuroERP from outside: REST API, screens, business flows and migration."
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28",
+    "playwright>=1.49",
+    "psycopg[binary]>=3.2",
+    "pypdf>=5.1",
+    "pytest>=8.3",
+    "pytest-html>=4.1",
+    "pytest-xdist>=3.6",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+xfail_strict = true
+# Reports go to tester/reports/ through run_tests.py, one pair per group, so the serial run does not overwrite the parallel one
+addopts = ["--strict-markers", "--strict-config", "-ra"]
+markers = [
+    "api: REST API layer (requests, responses, status and error codes)",
+    "e2e: Blazor screen layer (Playwright)",
+    "scenario: business flow across APIs and screens",
+    "migration: migrated data checks (run only where the migration source is)",
+    "serial: changes company-wide state; runs after the parallel tests, never in parallel",
+    "br(id): business rule ID the test covers, e.g. br('SD-BR-001')",
+    "ts(id): test scenario ID the test covers, e.g. ts('SD-TS-001')",
+    "country(code): runs only on a test DB of that company country (US or KR)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PT"]

@@ -483,3 +483,8 @@ $RECYCLE.BIN/
 
 # Local agent work log (CLAUDE.md section 4)
 .worklog/
+
+# Tester (TASK-TESTER-001)
+tester/.venv/
+tester/reports/
+tester/.env
