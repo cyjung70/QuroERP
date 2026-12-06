@@ -248,6 +248,7 @@
   <data name="SD-E-302" xml:space="preserve"><value>Customer name '{0}' already exists.</value></data>
   <data name="SD-E-303" xml:space="preserve"><value>Enter the ship zip code when you enter a ship address.</value></data>
   <data name="SD-E-307" xml:space="preserve"><value>Customer {0} has sales orders, shipments, invoices, Credit Memos or receipts and cannot be deleted. Set it to not in use instead.</value></data>
+  <data name="SD-E-310" xml:space="preserve"><value>Select an existing customer and enter a new name different from its current name ({0}).</value></data>
   <data name="SD-E-314" xml:space="preserve"><value>Enter {0} in the right form, up to {1} characters.</value></data>
   <data name="SD-E-331" xml:space="preserve"><value>A US customer needs its ship-to tax code ({0}).</value></data>
   <data name="SD-E-332" xml:space="preserve"><value>The {0} of a KR customer is not valid. The party type is BUSINESS or INDIVIDUAL, zip codes have 5 digits and the state stays empty.</value></data>

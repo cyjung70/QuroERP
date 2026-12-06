@@ -25,6 +25,11 @@ public sealed record CustomerSearch(string? CName, string? ValidFlag, int Offset
 /// <summary>A stored exemption certificate of a customer (sd_customer_tax_exemption).</summary>
 public sealed record CustomerTaxExemptionRow(long Id, TaxExemptionCertificate Certificate, DateTimeOffset UpdatedAt);
 
+/// <summary>
+/// A customer's sales orders, shipments, invoices and Credit Memos, receipts and opening balances (SD-BR-313). Void documents count.
+/// </summary>
+public sealed record CustomerDocumentCounts(int SalesOrders, int Shipments, int Invoices, int Receipts, int OpeningBalances);
+
 public interface ICustomerRepository
 {
     /// <param name="forUpdate">Lock the customer row until the transaction ends.</param>
@@ -51,6 +56,24 @@ public interface ICustomerRepository
 
     /// <summary>The customer has a sales order, shipment, invoice or Credit Memo, receipt or opening balance (SD-BR-307).</summary>
     Task<bool> HasDocumentsAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>The id of the customer with exactly this (normalized) name, or null (SD-BR-311, SD-BR-312).</summary>
+    Task<long?> FindIdByNameAsync(string cName, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>The customer's documents by kind (SD-BR-313).</summary>
+    Task<CustomerDocumentCounts> CountDocumentsAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>Changes only the customer's name (SD-BR-311); the price level stays.</summary>
+    /// <returns>False when the row is gone.</returns>
+    Task<bool> RenameAsync(long id, string cName, string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Moves the customer's sales orders, shipments, invoices and Credit Memos, receipts and opening balances to the target customer
+    /// and sets the customer not in use (SD-BR-312). The caller runs it in one transaction.
+    /// </summary>
+    /// <returns>The moved rows by kind.</returns>
+    Task<CustomerDocumentCounts> MergeAsync(
+        long fromId, long toId, string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Deletes the customer and its exemption certificates.</summary>
     /// <returns>False when updated_at changed or the row is gone.</returns>
