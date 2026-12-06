@@ -29,6 +29,7 @@ public static class ScreenPaths
     public const string SalesPrice = "/bc/sales-price";
     public const string AlternateItem = "/bc/alternate-item";
     public const string AlternateItemGroup = "/bc/alternate-item-group";
+    public const string Cart = "/bc/cart";
     public const string Vendor = "/mm/vendor";
     public const string Warehouse = "/mm/warehouse";
     public const string Location = "/mm/location";
@@ -56,6 +57,6 @@ public static class ScreenPaths
         ExchangeRate, TaxCode, TaxArea, LocalizationSetting, SetItem, SalesPrice, AlternateItem, AlternateItemGroup, Vendor,
         Warehouse, Customer, SalesOrder, Shipment, SupplierInvoice, SalesInvoice, Location, Pallet, LabelFormat, LabelPrint,
         Assembly, LotTrace, StockTransfer, ApPayment, InventoryStatementReport, ArReceipt, CreditMemo, CreditMemoApply,
-        CreditMemoApplyReceipt, OpenSalesOrderReport, ArAgingReport,
+        CreditMemoApplyReceipt, OpenSalesOrderReport, ArAgingReport, Cart,
     ];
 }

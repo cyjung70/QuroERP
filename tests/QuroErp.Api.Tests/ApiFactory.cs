@@ -21,6 +21,7 @@ using QuroErp.Api.Tests.Bc.Localization;
 using QuroErp.Api.Tests.Bc.Tax;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Api.Tests.Bc.Codes;
+using QuroErp.Api.Tests.Bc.Carts;
 using QuroErp.Api.Tests.Bc.Menus;
 using QuroErp.Api.Tests.Bc.Roles;
 using QuroErp.Api.Tests.Bc.Users;
@@ -31,6 +32,7 @@ using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.I18n;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
+using QuroErp.Application.Bc.Carts;
 using QuroErp.Application.Bc.Menus;
 using QuroErp.Application.Bc.Roles;
 using QuroErp.Application.Bc.Tax;
@@ -178,6 +180,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public InMemoryAlternateItemGroupRepository AlternateItemGroups { get; } = new();
 
+    /// <summary>Cart lines of every user; empty at start (BC-UC-017).</summary>
+    public InMemoryCartRepository Carts { get; } = new();
+
     /// <summary>Vendors ACME (in use) and BETA (KR business number) (MM-UC-001).</summary>
     public InMemoryVendorRepository Vendors { get; } = new();
 
@@ -256,6 +261,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ITaxAreaRepository>(TaxAreas);
             services.AddSingleton<IAlternateItemRepository>(AlternateItems);
             services.AddSingleton<IAlternateItemGroupRepository>(AlternateItemGroups);
+            services.AddSingleton<ICartRepository>(Carts);
             services.AddSingleton<IVendorRepository>(Vendors);
             services.AddSingleton<ILocationRepository>(Locations);
             services.AddSingleton<ILotRepository>(new InMemoryLotRepository());
@@ -520,6 +526,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["DISPLAY_OPTIONS"] = ["Y", "N", "ALL"],
             ["STATE"] = ["CA", "NY"],
             ["TERMS"] = ["NET_30", "NET_60"],
+            ["CART_NO"] = ["1", "2", "3", "4", "5"],
         };
 
         public Task<IReadOnlyList<CodeMinorRow>?> FindActiveMinorsAsync(

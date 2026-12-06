@@ -1194,6 +1194,7 @@
   <data name="SD-E-254" xml:space="preserve"><value>Credit Memo {0} is already on this application.</value></data>
   <data name="SD-E-255" xml:space="preserve"><value>Credit Memo {0}: a saved application line can&apos;t be changed. Delete the line and add it again.</value></data>
   <data name="SD-E-262" xml:space="preserve"><value>Credit Memo {0} is in {1}, but the invoice is in {2}. Credit is applied only between documents of the same currency.</value></data>
+  <data name="SD-E-602" xml:space="preserve"><value>Can't add to the cart. Enter a quantity over 0, and an item group {0} that has an item in use with plating R or none.</value></data>
   <data name="Sd.SalesInvoice.Title" xml:space="preserve"><value>Sales Invoice</value></data>
   <data name="Sd.SalesInvoice.DnNo" xml:space="preserve"><value>Invoice No.</value></data>
   <data name="Sd.SalesInvoice.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
@@ -1649,6 +1650,7 @@
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
   <data name="Menu.G3SD09" xml:space="preserve"><value>Credit Memo Apply</value></data>
   <data name="Menu.G3SD10" xml:space="preserve"><value>Credit Memo Apply (Receipt)</value></data>
+  <data name="Menu.G3SD11" xml:space="preserve"><value>Cart</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ Menu</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>Scan</value></data>
   <data name="Pda.ScanHint" xml:space="preserve"><value>Scan a barcode</value></data>

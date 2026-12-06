@@ -94,6 +94,8 @@ public class ScreenPolicyCoverageTests
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
-            "CompanyController.List");
+            "CompanyController.List",
+            // TASK-BC-033: users the cart menu is assigned to read their cart (BC-UC-017)
+            "CartController.Summary");
     }
 }
