@@ -189,4 +189,12 @@
   <data name="Print.CreditMemo.Reason07" xml:space="preserve"><value>Unsatisfactory Price</value></data>
   <data name="Print.CreditMemo.Reason08" xml:space="preserve"><value>Exchange</value></data>
   <data name="Print.CreditMemo.Total" xml:space="preserve"><value>Credit Total</value></data>
+  <data name="Print.SetItemDownload.Title" xml:space="preserve"><value>Set Item Components</value></data>
+  <data name="Print.SetItemDownload.ItemCdCondition" xml:space="preserve"><value>Set Code</value></data>
+  <data name="Print.SetItemDownload.SetItemCd" xml:space="preserve"><value>Set</value></data>
+  <data name="Print.SetItemDownload.Seq" xml:space="preserve"><value>Seq</value></data>
+  <data name="Print.SetItemDownload.ItemCd" xml:space="preserve"><value>Item</value></data>
+  <data name="Print.SetItemDownload.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.SetItemDownload.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Print.SetItemDownload.Qty" xml:space="preserve"><value>Qty</value></data>
 </root>

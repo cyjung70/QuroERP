@@ -58,6 +58,7 @@ using QuroErp.Infrastructure.Common.I18n;
 using QuroErp.Infrastructure.Common.Health;
 using QuroErp.Infrastructure.Common.Persistence;
 using QuroErp.Infrastructure.Reports;
+using QuroErp.Infrastructure.Reports.Bc;
 using QuroErp.Infrastructure.Reports.Mm;
 using QuroErp.Infrastructure.Mm.ApPayments;
 using QuroErp.Infrastructure.Sd.ArReceipts;
@@ -193,6 +194,7 @@ public static class DependencyInjection
         services.AddSingleton<IExcelWriter, ExcelWriter>();
         services.AddSingleton<IPurchaseOrderDocument, PurchaseOrderDocument>();
         services.AddSingleton<ILotTraceDocument, LotTraceDocument>();
+        services.AddSingleton<ISetItemDownloadDocument, SetItemDownloadDocument>();
         services.AddSingleton<IInventoryStatementDocument, InventoryStatementDocument>();
         services.AddSingleton<IOpenSalesOrderDocument, OpenSalesOrderDocument>();
         services.AddSingleton<IArAgingDocument, ArAgingDocument>();

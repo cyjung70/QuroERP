@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<CodeMinorService>();
         services.AddScoped<PurchasePriceService>();
         services.AddScoped<SetItemService>();
+        services.AddScoped<SetItemDownloadService>();
         services.AddScoped<SalesPriceService>();
         services.AddScoped<CompanyLogoService>();
         services.AddScoped<CompanyService>();
