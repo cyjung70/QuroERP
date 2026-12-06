@@ -241,7 +241,7 @@
   <data name="MM-E-857" xml:space="preserve"><value>Vendor {0} has purchase orders, goods receipts, payments or purchase prices and cannot be deleted. Set it to not in use instead.</value></data>
   <data name="MM-E-859" xml:space="preserve"><value>Enter {0} in the right form, up to {1} characters.</value></data>
   <data name="MM-E-872" xml:space="preserve"><value>For a KR vendor, choose {0}: BUSINESS or INDIVIDUAL.</value></data>
-  <data name="MM-E-901" xml:space="preserve"><value>Price group {0} / item {1}: a price group is up to 5 uppercase characters, and each item appears once in it.</value></data>
+  <data name="MM-E-901" xml:space="preserve"><value>Price group {0} / item {1}: a price group is up to 100 uppercase characters, and each item appears once in it.</value></data>
   <data name="MM-E-902" xml:space="preserve"><value>Item {0} does not exist, is not an inventory item, or is not in use.</value></data>
   <data name="MM-E-903" xml:space="preserve"><value>The purchase price of item {0} must be above 0.</value></data>
   <data name="SD-E-301" xml:space="preserve"><value>Enter the required field {0}.</value></data>
@@ -325,6 +325,13 @@
   <data name="Bc.SalesPrice.SalesPrc" xml:space="preserve"><value>Sales price</value></data>
   <data name="Bc.SalesPrice.StdPrc" xml:space="preserve"><value>Standard price</value></data>
   <data name="Bc.SalesPrice.FindItem" xml:space="preserve"><value>Find item</value></data>
+  <data name="Bc.PurchasePrice.Title" xml:space="preserve"><value>Purchase Prices</value></data>
+  <data name="Bc.PurchasePrice.VendorPrice" xml:space="preserve"><value>Price group</value></data>
+  <data name="Bc.PurchasePrice.ItemCd" xml:space="preserve"><value>Item code</value></data>
+  <data name="Bc.PurchasePrice.ItemName" xml:space="preserve"><value>Item name</value></data>
+  <data name="Bc.PurchasePrice.PurchasePrc" xml:space="preserve"><value>Purchase price</value></data>
+  <data name="Bc.PurchasePrice.StdPrc" xml:space="preserve"><value>Standard price</value></data>
+  <data name="Bc.PurchasePrice.FindItem" xml:space="preserve"><value>Find item</value></data>
   <data name="Bc.ItemBarcode.ItemClass" xml:space="preserve"><value>Item Class</value></data>
   <data name="Bc.ItemBarcode.ValidFlag" xml:space="preserve"><value>Valid Flag</value></data>
   <data name="Bc.ItemBarcode.StartNo" xml:space="preserve"><value>Start No.</value></data>
