@@ -178,6 +178,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public InMemoryAlternateItemGroupRepository AlternateItemGroups { get; } = new();
 
+    public InMemoryAlternateItemListRepository AlternateItemList { get; } = new();
+
     /// <summary>Vendors ACME (in use) and BETA (KR business number) (MM-UC-001).</summary>
     public InMemoryVendorRepository Vendors { get; } = new();
 
@@ -256,6 +258,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ITaxAreaRepository>(TaxAreas);
             services.AddSingleton<IAlternateItemRepository>(AlternateItems);
             services.AddSingleton<IAlternateItemGroupRepository>(AlternateItemGroups);
+            services.AddSingleton<IAlternateItemListRepository>(AlternateItemList);
             services.AddSingleton<IVendorRepository>(Vendors);
             services.AddSingleton<ILocationRepository>(Locations);
             services.AddSingleton<ILotRepository>(new InMemoryLotRepository());

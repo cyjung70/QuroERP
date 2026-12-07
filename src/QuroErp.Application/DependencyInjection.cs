@@ -87,6 +87,7 @@ public static class DependencyInjection
         services.AddScoped<ItemBarcodeService>();
         services.AddScoped<AlternateItemService>();
         services.AddScoped<AlternateItemGroupService>();
+        services.AddScoped<AlternateItemListService>();
         services.AddScoped<WarehouseService>();
         services.AddScoped<LocationService>();
         services.AddScoped<PalletService>();
