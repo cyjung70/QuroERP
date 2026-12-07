@@ -18,9 +18,12 @@ public static class LocalizationRoutes
 /// </summary>
 /// <param name="CountryCode">US or KR (BC-BR-313).</param>
 /// <param name="TaxMethod">SALES_TAX or VAT, from the country.</param>
-/// <param name="DateFormat">.NET date format of the country, e.g. MM/dd/yyyy.</param>
+/// <param name="DateFormat">
+/// The company date format (BC-BR-438): yyyy-MM-dd, MM/dd/yyyy or dd/MM/yyyy. Screens enter and show dates in it.
+/// </param>
 /// <param name="TaxCalcMode">DOCUMENT or LINE (BC-BR-543).</param>
 /// <param name="TimeZone">IANA name of the company time zone; the web shows every time in it (BC-BR-318).</param>
+/// <param name="TaxIncludedDefault">VAT included default of new documents (BC-BR-550); always false outside KR.</param>
 public sealed record LocalizationDto(
     string CountryCode,
     string BaseCurrencyCode,
@@ -32,7 +35,8 @@ public sealed record LocalizationDto(
     IReadOnlyList<LanguageDto> Languages,
     IReadOnlyList<CurrencyDto> Currencies,
     IReadOnlyList<CountryDecimalDto> CountryDecimals,
-    IReadOnlyList<DecimalSettingDto> DecimalSettings);
+    IReadOnlyList<DecimalSettingDto> DecimalSettings,
+    bool TaxIncludedDefault = false);
 
 /// <summary>A language in use, in sort order.</summary>
 public sealed record LanguageDto(string LangCode, int SortOrder);
@@ -54,10 +58,13 @@ public sealed record CountryDecimalDto(string CountryCode, string Module, int Un
 public sealed record DecimalSettingDto(string Module, int QtyDecimals, string RoundingMode);
 
 /// <summary>
-/// The localization setting screen (BC-UC-027): company values (read only, changed on the company screen) and the
-/// values PUT changes, with every language whether in use or not.
+/// The localization setting screen (BC-UC-027): the company country and base currency (read only, BC-BR-439) and the values PUT
+/// changes, with every language whether in use or not.
 /// </summary>
 /// <param name="UpdatedAt">Latest change of the setting rows. Send it back on PUT to detect concurrent updates.</param>
+/// <param name="TimeZone">IANA name of the company time zone (BC-BR-318).</param>
+/// <param name="DateFormat">The company date format (BC-BR-438).</param>
+/// <param name="TaxIncludedDefault">VAT included default of new documents (BC-BR-550); KR only.</param>
 public sealed record LocalizationSettingDto(
     string CountryCode,
     string BaseCurrencyCode,
@@ -66,7 +73,10 @@ public sealed record LocalizationSettingDto(
     IReadOnlyList<LanguageSettingDto> Languages,
     IReadOnlyList<CountryDecimalDto> CountryDecimals,
     IReadOnlyList<DecimalSettingDto> DecimalSettings,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string TimeZone = "",
+    string DateFormat = "",
+    bool TaxIncludedDefault = false);
 
 /// <summary>Language use (BC-BR-401, BC-BR-403). en is always in use.</summary>
 public sealed record LanguageSettingDto([Required] string LangCode, bool UseYn);
@@ -76,9 +86,17 @@ public sealed record LanguageSettingDto([Required] string LangCode, bool UseYn);
 /// </summary>
 /// <param name="TaxCalcMode">DOCUMENT or LINE (BC-BR-543).</param>
 /// <param name="UpdatedAt">The UpdatedAt from the last GET. A different value means someone else saved first (409 Common-E-004).</param>
+/// <param name="DefaultLangCode">Company default language, a language in use (BC-BR-314, 400 BC-E-314). Null keeps it.</param>
+/// <param name="TimeZone">Company time zone, an IANA name (BC-BR-318, 400 BC-E-318). Null keeps it.</param>
+/// <param name="DateFormat">yyyy-MM-dd, MM/dd/yyyy or dd/MM/yyyy (BC-BR-438, 400 BC-E-438). Null keeps it.</param>
+/// <param name="TaxIncludedDefault">VAT included default of new documents; true only for KR (BC-BR-550, 400 BC-E-549). Null keeps it.</param>
 public sealed record UpdateLocalizationSettingRequest(
     [Required] IReadOnlyList<LanguageSettingDto> Languages,
     [Required] IReadOnlyList<CountryDecimalDto> CountryDecimals,
     [Required] IReadOnlyList<DecimalSettingDto> DecimalSettings,
     [Required, AllowedValues("DOCUMENT", "LINE")] string TaxCalcMode,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? DefaultLangCode = null,
+    string? TimeZone = null,
+    string? DateFormat = null,
+    bool? TaxIncludedDefault = null);

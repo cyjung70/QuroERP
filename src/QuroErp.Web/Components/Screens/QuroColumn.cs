@@ -18,6 +18,10 @@ public sealed class QuroColumn<TRow> : ComponentBase
     [CascadingParameter]
     public QuroFieldPolicy? Policies { get; set; }
 
+    // The company date format of the circuit (BC-BR-438), when the scope has one
+    [Inject]
+    private IServiceProvider ScopeServices { get; set; } = default!;
+
     /// <summary>The column's field key (field-policy.md "필드 키"); a HIDDEN column is left out unless "show all fields" is on.</summary>
     [Parameter]
     public string? Policy { get; set; }
@@ -30,7 +34,7 @@ public sealed class QuroColumn<TRow> : ComponentBase
     [Parameter]
     public Func<TRow, object?>? Value { get; set; }
 
-    /// <summary>Format of an IFormattable value, e.g. N2. Without it a date shows in the user language's date pattern.</summary>
+    /// <summary>Format of an IFormattable value, e.g. N2. Without it a date shows in the company date format (BC-BR-438).</summary>
     [Parameter]
     public string? Format { get; set; }
 
@@ -49,9 +53,9 @@ public sealed class QuroColumn<TRow> : ComponentBase
     internal string Text(TRow row) => Value?.Invoke(row) switch
     {
         null => "",
-        DateOnly date when Format is null => DisplayCulture.FormatDate(date),
-        DateTime at when Format is null => DisplayCulture.FormatDate(at),
-        DateTimeOffset at when Format is null => DisplayCulture.FormatDate(at.DateTime),
+        DateOnly date when Format is null => DisplayCulture.FormatDate(date, CompanyDateFormat.CultureOf(ScopeServices)),
+        DateTime at when Format is null => DisplayCulture.FormatDate(at, CompanyDateFormat.CultureOf(ScopeServices)),
+        DateTimeOffset at when Format is null => DisplayCulture.FormatDate(at.DateTime, CompanyDateFormat.CultureOf(ScopeServices)),
         IFormattable formattable => formattable.ToString(Format, CultureInfo.CurrentCulture),
         var value => value.ToString() ?? "",
     };

@@ -99,6 +99,15 @@ internal sealed class LocalizationSettingRepository : ILocalizationSettingReposi
         WHERE id = @CompanyId AND tax_calc_mode <> @TaxCalcMode
         """;
 
+    private const string UpdateCompanyDefaults = """
+        UPDATE bc_company
+        SET default_lang_code = @DefaultLangCode, time_zone = @TimeZone, date_format = @DateFormat,
+            tax_included_default = @TaxIncludedDefault, updated_at = now(), updated_by = @UpdatedBy
+        WHERE id = @CompanyId
+          AND (default_lang_code <> @DefaultLangCode OR time_zone <> @TimeZone OR date_format <> @DateFormat
+               OR tax_included_default <> @TaxIncludedDefault)
+        """;
+
     // Languages are shared (TASK-CORE-094): users of every company move to their own company's default language
     private const string UpdateUserLanguages = """
         UPDATE sys_app_user u
@@ -160,6 +169,15 @@ internal sealed class LocalizationSettingRepository : ILocalizationSettingReposi
         string taxCalcMode, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteAsync(CompanySql.Command(
             UpdateTaxCalcMode, companyId, new { TaxCalcMode = taxCalcMode, UpdatedBy = updatedBy }, transaction, cancellationToken));
+
+    public Task UpdateCompanyDefaultsAsync(
+        CompanyDefaultsRow defaults, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            UpdateCompanyDefaults,
+            companyId,
+            new { defaults.DefaultLangCode, defaults.TimeZone, defaults.DateFormat, defaults.TaxIncludedDefault, UpdatedBy = updatedBy },
+            transaction,
+            cancellationToken));
 
     public Task<int> MoveUserLanguagesAsync(
         IReadOnlyList<string> fromLangCodes, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
