@@ -92,6 +92,9 @@ public class ScreenPolicyCoverageTests
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
+            // TASK-MM-024: the vendor balance detail is a view of the vendor balance screen
+            "VendorBalanceController.GetSummary", "VendorBalanceController.SummaryPdf", "VendorBalanceController.GetDetail",
+            "VendorBalanceController.DetailPdf",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");

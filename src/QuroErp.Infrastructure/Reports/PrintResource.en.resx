@@ -148,6 +148,26 @@
   <data name="Print.ArAging.Aging" xml:space="preserve"><value>Aging</value></data>
   <data name="Print.ArAging.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Print.ArAging.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Print.VendorBalance.Title" xml:space="preserve"><value>Vendor Balance</value></data>
+  <data name="Print.VendorBalance.Title.Detail" xml:space="preserve"><value>Vendor Balance Detail</value></data>
+  <data name="Print.VendorBalance.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.VendorBalance.Period" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Print.VendorBalance.VName" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Print.VendorBalance.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.VendorBalance.Vendors" xml:space="preserve"><value>Vendors (Detail)</value></data>
+  <data name="Print.VendorBalance.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Print.VendorBalance.Type.Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Print.VendorBalance.Type.DebitMemo" xml:space="preserve"><value>Debit Memo</value></data>
+  <data name="Print.VendorBalance.InvoiceDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Print.VendorBalance.InvoiceNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Print.VendorBalance.RefNo" xml:space="preserve"><value>Vendor Invoice No</value></data>
+  <data name="Print.VendorBalance.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Print.VendorBalance.TotAmt" xml:space="preserve"><value>Total Amount</value></data>
+  <data name="Print.VendorBalance.ClsAmt" xml:space="preserve"><value>Paid Amount</value></data>
+  <data name="Print.VendorBalance.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Print.VendorBalance.RunAmt" xml:space="preserve"><value>Running Balance</value></data>
+  <data name="Print.VendorBalance.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.VendorBalance.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>Delivery Note</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>Ship Date</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>Order No.</value></data>
