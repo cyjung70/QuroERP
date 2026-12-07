@@ -223,6 +223,22 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(1, "the API numbers the next Credit Memo after the demo one");
     }
 
+    // 0928 (TASK-BC-048): KRW rates on 2026-12-01 to 2026-12-05 for the exchange rate screen
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-907")]
+    public void UpgradeWithDemo_AddsKrwRates_ForTheDefaultCompany()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_exchange_rate
+            WHERE currency_code = 'KRW' AND rate_dt BETWEEN DATE '2026-12-01' AND DATE '2026-12-05' AND rate > 0
+              AND company_id IS NOT DISTINCT FROM sys_default_company_id()
+            """).Should().Be(5, "the exchange rate screen lists them (0928)");
+    }
+
     // 0927 (TASK-SD-041): five open invoices of BLUE RIVER MARKET, one per aging bucket on 2026-12-05, the last in KRW
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-802"), Trait("Rule", "SD-BR-821")]
     public void UpgradeWithDemo_AddsAgingInvoices_InEachBucket_OneInKrw_WithTheCounterMovedOn()
