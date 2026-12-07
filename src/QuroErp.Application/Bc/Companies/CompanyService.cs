@@ -26,13 +26,13 @@ public sealed class CompanyService(
     /// <summary>Saves the company and returns it as stored.</summary>
     /// <exception cref="BadRequestException">400 BC-E-313 for a country other than US or KR, BC-E-318 for an unknown time zone.</exception>
     /// <exception cref="DomainException">422 BC-E-302, 303, 312, 314, 316.</exception>
-    /// <exception cref="ConflictException">409 BC-E-312 or 313 once trading started, BC-E-316 with unbilled shipments.</exception>
+    /// <exception cref="ConflictException">409 BC-E-312 or 313 once trading started.</exception>
     /// <exception cref="ConcurrencyException">409 when the company changed after it was read (BC-BR-304).</exception>
     public async Task<CompanyDto> UpdateAsync(UpdateCompanyRequest request, string updatedBy, CancellationToken cancellationToken)
     {
         var fields = CompanyRules.Normalize(new CompanyFields(
             request.Name, request.Billto, request.Shipto, request.Contact, request.TelNo, request.FaxNo, request.Represent, request.Email,
-            request.CountryCode, request.BaseCurrencyCode, request.DefaultLangCode, request.TimeZone, request.BillingMode));
+            request.CountryCode, request.BaseCurrencyCode, request.DefaultLangCode, request.TimeZone, request.DefaultBillingFlow));
         if (fields.CountryCode is not { } country || !CompanyRules.Countries.Contains(country))
         {
             throw new BadRequestException(CompanyRules.CountryCode, fields.CountryCode ?? "");
@@ -70,11 +70,7 @@ public sealed class CompanyService(
                 ? new ConflictException(CompanyRules.CountryCode, country)
                 : new ConflictException(CompanyRules.BaseCurrencyCode, fields.BaseCurrencyCode!);
         }
-        if (CompanyRules.NeedsAllShipmentsBilled(current.BillingMode, fields.BillingMode!)
-            && await companies.HasUnbilledShipmentsAsync(companyContext.CompanyId, uow.Transaction, cancellationToken))
-        {
-            throw new ConflictException(CompanyRules.BillingModeCode, fields.BillingMode!);
-        }
+        // BC-BR-316: the default billing flow can change at any time; customers, orders and shipments keep their own flow
 
         if (!await companies.UpdateAsync(fields, request.UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {

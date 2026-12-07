@@ -56,7 +56,7 @@ public sealed class CustomerService(
         var country = await CountryAsync(tx, cancellationToken);
         var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var fields = await ResolveCurrencyAndTaxCodeAsync(ToFields(request), country, tx, cancellationToken);
-        var customer = Customer.Create(request.CName, fields, country, clock.Today(), Customer.BillingFlowOf(company?.BillingMode));
+        var customer = Customer.Create(request.CName, fields, country, clock.Today(), Customer.BillingFlowOf(company?.DefaultBillingFlow));
         if (await customers.NameExistsAsync(customer.CName, companyContext.CompanyId, tx, cancellationToken))
         {
             throw new DomainException(Customer.DuplicateNameCode, customer.CName);

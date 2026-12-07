@@ -7,7 +7,7 @@ namespace QuroErp.Domain.Bc.Companies;
 public sealed record CompanyFields(
     string? Name, string? Billto, string? Shipto, string? Contact, string? TelNo, string? FaxNo, string? Represent, string? Email,
     string? CountryCode, string? BaseCurrencyCode, string? DefaultLangCode,
-    string? TimeZone, string? BillingMode);
+    string? TimeZone, string? DefaultBillingFlow);
 
 /// <summary>
 /// Company rules BC-BR-302, 303, 313, 316 and 318. Master data checks (currency, language) and trading checks are the caller's.
@@ -38,14 +38,24 @@ public static partial class CompanyRules
     /// <summary>Default language not in use. Arg: language code.</summary>
     public const string DefaultLanguageCode = "BC-E-314";
 
-    /// <summary>Unknown billing mode (422) or unbilled shipments block WITH_SHIPMENT (409). Arg: billing mode.</summary>
-    public const string BillingModeCode = "BC-E-316";
+    /// <summary>BC-BR-316: unknown default billing flow (422). Arg: billing flow.</summary>
+    public const string BillingFlowCode = "BC-E-316";
 
     /// <summary>Time zone is not a known IANA name (400). Arg: time zone.</summary>
     public const string TimeZoneCode = "BC-E-318";
 
-    public const string WithShipment = "WITH_SHIPMENT";
-    public const string Separate = "SEPARATE";
+    /// <summary>BC-BR-316: saving a shipment makes its invoice too (default).</summary>
+    public const string ShipAndBill = "SHIP_AND_BILL";
+
+    /// <summary>BC-BR-316: the invoice is made separately after the shipment.</summary>
+    public const string ShipThenBill = "SHIP_THEN_BILL";
+
+    /// <summary>BC-BR-316: the invoice is made first and the shipment follows.</summary>
+    public const string BillThenShip = "BILL_THEN_SHIP";
+
+    /// <summary>BC-BR-316: the default billing flow values, in screen order.</summary>
+    public static IReadOnlyList<string> BillingFlows { get; } = [ShipAndBill, ShipThenBill, BillThenShip];
+
     public const string Korea = "KR";
 
     public const int NameMaxLength = 40;
@@ -66,17 +76,17 @@ public static partial class CompanyRules
     ];
 
     /// <summary>
-    /// Trims text (blank → null) and upper-cases the codes, then checks name, lengths, email and billing mode.
+    /// Trims text (blank → null) and upper-cases the codes, then checks name, lengths, email and default billing flow.
     /// The country itself is checked with <see cref="Countries"/>.
     /// </summary>
-    /// <exception cref="DomainException">BC-E-302 or 303 with the property name; BC-E-316 with the billing mode.</exception>
+    /// <exception cref="DomainException">BC-E-302 or 303 with the property name; BC-E-316 with the billing flow.</exception>
     public static CompanyFields Normalize(CompanyFields fields)
     {
         var normalized = new CompanyFields(
             Clean(fields.Name), Clean(fields.Billto), Clean(fields.Shipto), Clean(fields.Contact), Clean(fields.TelNo), Clean(fields.FaxNo),
             Clean(fields.Represent), Clean(fields.Email),
             Clean(fields.CountryCode)?.ToUpperInvariant(), Clean(fields.BaseCurrencyCode)?.ToUpperInvariant(),
-            Clean(fields.DefaultLangCode)?.ToLowerInvariant(), Clean(fields.TimeZone), Clean(fields.BillingMode)?.ToUpperInvariant() ?? WithShipment);
+            Clean(fields.DefaultLangCode)?.ToLowerInvariant(), Clean(fields.TimeZone), Clean(fields.DefaultBillingFlow)?.ToUpperInvariant() ?? ShipAndBill);
 
         if (normalized.Name is null || normalized.Name.Length > NameMaxLength)
         {
@@ -93,9 +103,9 @@ public static partial class CompanyRules
         {
             throw new DomainException(InvalidFieldCode, nameof(CompanyFields.Email));
         }
-        if (normalized.BillingMode is not (WithShipment or Separate))
+        if (normalized.DefaultBillingFlow is not (ShipAndBill or ShipThenBill or BillThenShip))
         {
-            throw new DomainException(BillingModeCode, normalized.BillingMode ?? "");
+            throw new DomainException(BillingFlowCode, normalized.DefaultBillingFlow ?? "");
         }
         return normalized;
     }
@@ -120,10 +130,6 @@ public static partial class CompanyRules
         !string.IsNullOrWhiteSpace(timeZone)
         && TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone)
         && zone.HasIanaId;
-
-    /// <summary>BC-BR-316: going back to billing with the shipment needs every shipment line billed.</summary>
-    public static bool NeedsAllShipmentsBilled(string currentBillingMode, string newBillingMode) =>
-        currentBillingMode == Separate && newBillingMode == WithShipment;
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

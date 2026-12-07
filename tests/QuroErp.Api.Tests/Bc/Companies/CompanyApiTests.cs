@@ -17,8 +17,8 @@ public class CompanyApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var company = await factory.NonAdmin().GetFromJsonAsync<CompanyDto>(CompanyRoutes.Base);
 
         company!.Name.Should().Be("Quro");
-        (company.CountryCode, company.BaseCurrencyCode, company.DefaultLangCode, company.TimeZone, company.BillingMode)
-            .Should().Be(("KR", "KRW", "ko", "Asia/Seoul", "WITH_SHIPMENT"));
+        (company.CountryCode, company.BaseCurrencyCode, company.DefaultLangCode, company.TimeZone, company.DefaultBillingFlow)
+            .Should().Be(("KR", "KRW", "ko", "Asia/Seoul", "SHIP_AND_BILL"));
         company.UpdatedAt.Should().Be(Created);
     }
 
@@ -65,7 +65,7 @@ public class CompanyApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var client = factory.NonAdmin();
         var request = new UpdateCompanyRequest(
-            "Other", null, null, null, null, null, null, null, "KR", "KRW", "ko", "Asia/Seoul", "WITH_SHIPMENT", Created);
+            "Other", null, null, null, null, null, null, null, "KR", "KRW", "ko", "Asia/Seoul", "SHIP_AND_BILL", Created);
 
         using var company = await client.PutAsJsonAsync(CompanyRoutes.Base, request);
         using var logo = await client.DeleteAsync(CompanyRoutes.Logo);
@@ -96,7 +96,7 @@ public class CompanyApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 public class CompanySaveApiTests
 {
     private static readonly UpdateCompanyRequest Request = new(
-        "Quro Korea", "Seoul", null, "Lee", "02-000-0000", null, "Kim", "info@quro.kr", "KR", "KRW", "ko", "Asia/Seoul", "SEPARATE", Created);
+        "Quro Korea", "Seoul", null, "Lee", "02-000-0000", null, "Kim", "info@quro.kr", "KR", "KRW", "ko", "Asia/Seoul", "BILL_THEN_SHIP", Created);
 
     [Fact, Trait("Id", "BC-UC-007-T01")]
     public async Task Update_SavesAndReturnsTheCompany()
@@ -108,7 +108,7 @@ public class CompanySaveApiTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var saved = await response.Content.ReadFromJsonAsync<CompanyDto>();
-        (saved!.Name, saved.Represent, saved.BillingMode).Should().Be(("Quro Korea", "Kim", "SEPARATE"));
+        (saved!.Name, saved.Represent, saved.DefaultBillingFlow).Should().Be(("Quro Korea", "Kim", "BILL_THEN_SHIP"));
         factory.Companies.UpdatedBy.Should().Be(ApiFactory.UserId);
     }
 
