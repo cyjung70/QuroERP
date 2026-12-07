@@ -9,7 +9,7 @@ internal sealed class LocalizationRepository : ILocalizationRepository
 {
     // The signed-in company (TASK-CORE-094): country, base currency and tax calculation mode are per company
     private const string SelectCompany = """
-        SELECT country_code, base_currency_code, default_lang_code, tax_calc_mode, time_zone
+        SELECT country_code, base_currency_code, default_lang_code, tax_calc_mode, time_zone, tax_included_default
         FROM bc_company
         WHERE id = @CompanyId
         """;

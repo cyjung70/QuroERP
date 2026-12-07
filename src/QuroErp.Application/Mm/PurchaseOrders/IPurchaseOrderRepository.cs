@@ -10,7 +10,7 @@ public sealed record PurchaseOrderRow(
     string? Incoterms, DateOnly? DueDt, long? WarehouseId, string? PaymentTerms, string? Buyer, string? Remarks, decimal SupplyAmt,
     decimal TaxAmt, decimal TotPoAmt, decimal TotBaseAmt, int RevisionNo, DateTimeOffset? ApprovedAt, string? ApprovedBy,
     DateTimeOffset? ClosedAt, string? ClosedBy, DateTimeOffset? CancelledAt, string? CancelledBy, decimal ReceivedQty,
-    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy);
+    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
 
 /// <summary>mm_purchase_order_line row with the item code and unit and its received quantity (mm_goods_receipt_line.gr_qty).</summary>
 public sealed record PurchaseOrderLineRow(
@@ -23,8 +23,11 @@ public sealed record PurchaseOrderPrintVendorRow(
     string VName, string? Addr1, string? Addr2, string? City, string? State, string? ZipCode, string? Country, string? Contact,
     string? Phone1, string? FaxNo, string? Email);
 
-/// <summary>The vendor fields a purchase order defaults from (MM-BR-031, BC-BR-542) and its price group (MM-BR-016).</summary>
-public sealed record PurchaseOrderVendorRow(long Id, string? VName, string? CurrencyCode, long? TaxCodeId, string? VendorPrice);
+/// <summary>
+/// The vendor fields a purchase order defaults from (MM-BR-031, BC-BR-542, BC-BR-550) and its price group (MM-BR-016).
+/// </summary>
+public sealed record PurchaseOrderVendorRow(
+    long Id, string? VName, string? CurrencyCode, long? TaxCodeId, string? VendorPrice, bool? TaxIncluded = null);
 
 /// <summary>A purchase order to insert or update: header fields, computed totals, status and revision.</summary>
 public sealed record PurchaseOrderWrite(

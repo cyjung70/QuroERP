@@ -22,11 +22,11 @@ public class TaxAreaRateProviderTests
     [InlineData(TaxKind.None, "0", null, "0")]
     public async Task Rate_IsTheCodeRate_TheTaxAreaRateOnTheDate_OrZero(string kind, string codeRate, long? areaId, string expected)
     {
-        var code = new TaxCodeRow(5, "T1", kind, decimal.Parse(codeRate, System.Globalization.CultureInfo.InvariantCulture), areaId, true, true);
+        var code = new TaxCodeRow(5, "T1", kind, decimal.Parse(codeRate, System.Globalization.CultureInfo.InvariantCulture), areaId, true);
 
         var rate = await _provider.GetRateAsync(code, InvoiceDt, null!, CancellationToken.None);
 
-        rate.Should().Be(new TaxCodeRate(5, decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), true));
+        rate.Should().Be(new TaxCodeRate(5, decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     [Theory, Trait("Id", "BC-UT-513"), Trait("Id", "BC-UC-029-T03")]
@@ -34,7 +34,7 @@ public class TaxAreaRateProviderTests
     [InlineData(null)]
     public async Task SalesTax_WithoutARateOnTheDate_IsBcE513(long? areaId)
     {
-        var code = new TaxCodeRow(6, "LA", TaxKind.SalesTax, 0m, areaId, false, true);
+        var code = new TaxCodeRow(6, "LA", TaxKind.SalesTax, 0m, areaId, true);
 
         var act = () => _provider.GetRateAsync(code, InvoiceDt, null!, CancellationToken.None);
 
@@ -45,7 +45,7 @@ public class TaxAreaRateProviderTests
     public async Task SalesTax_ReadsTheTaxAreaRatesOfTheSignedInCompany()
     {
         var provider = new TaxAreaRateProvider(new FakeTaxRepository(), new FixedCompanyContext(2));
-        var code = new TaxCodeRow(5, "T1", TaxKind.SalesTax, 0m, 7, false, true);
+        var code = new TaxCodeRow(5, "T1", TaxKind.SalesTax, 0m, 7, true);
 
         var act = () => provider.GetRateAsync(code, InvoiceDt, null!, CancellationToken.None);
 

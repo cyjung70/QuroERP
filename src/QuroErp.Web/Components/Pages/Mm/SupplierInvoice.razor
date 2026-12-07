@@ -491,14 +491,18 @@
         PurchaseOrderCalculator.Line(line.Qty ?? 0, line.Prc ?? 0, 0m, _decimals.Amount, _decimals.RoundingMode).Amount;
 
     private decimal LineTax(SupplierInvoiceLine line, decimal amount) => TaxOf(line.TaxCodeId) is { } tax
-        ? PurchaseOrderCalculator.Tax(amount, tax.Rate, tax.PriceIncluded, _decimals.Amount, _decimals.RoundingMode)
+        ? PurchaseOrderCalculator.Tax(amount, tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode)
         : 0m;
+
+    // Tax codes no longer say whether prices include VAT; the document header does (BC-BR-551). The screen previews VAT excluded
+    // amounts; the server computes the saved amounts from the document flag
+    private const bool TaxIncludedPreview = false;
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private PoDisplayTotals TotalsOf(IEnumerable<SupplierInvoiceLine> lines) => PurchaseOrderCalculator.Totals(
         lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-            ? new PoLineInput(l.Qty ?? 0, l.Prc ?? 0, 0m, tax.Id, tax.Rate, tax.PriceIncluded)
+            ? new PoLineInput(l.Qty ?? 0, l.Prc ?? 0, 0m, tax.Id, tax.Rate, TaxIncludedPreview)
             : new PoLineInput(l.Qty ?? 0, l.Prc ?? 0, 0m, l.TaxCodeId ?? 0, 0m)),
         _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
 

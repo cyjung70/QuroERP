@@ -160,9 +160,12 @@
   <data name="BC-E-501" xml:space="preserve"><value>세금 코드 '{0}'은(는) 비었거나, 영문 대문자·숫자 10자 이하가 아니거나, 이미 있습니다.</value></data>
   <data name="BC-E-502" xml:space="preserve"><value>세금 코드 '{0}'의 세금 종류는 회사 국가에서 쓸 수 없습니다.</value></data>
   <data name="BC-E-503" xml:space="preserve"><value>세금 코드 '{0}'의 세율이 맞지 않습니다. 세율은 0 이상 100 미만, 소수 4자리 이하이고, Sales Tax는 세율 지역이 필요합니다.</value></data>
-  <data name="BC-E-504" xml:space="preserve"><value>세금 코드 '{0}': 가격 포함은 부가세 과세(VAT_STANDARD)만 고를 수 있습니다.</value></data>
+  <data name="BC-E-504" xml:space="preserve"><value>세금 코드 '{0}': 세금 코드에는 가격 포함 설정이 없습니다. VAT 포함·별도는 문서에서 고르세요.</value></data>
   <data name="BC-E-505" xml:space="preserve"><value>세금 코드 '{0}'은(는) 지우거나 사용 안 함으로 바꾸거나 코드·종류를 바꿀 수 없습니다.</value></data>
   <data name="BC-E-506" xml:space="preserve"><value>세금 코드 '{0}'은(는) 문서나 거래처가 쓰고 있어 삭제하거나 세율·종류를 바꿀 수 없습니다. 사용 안 함으로 바꾸거나 새 코드를 만드세요.</value></data>
+  <data name="BC-E-549" xml:space="preserve"><value>VAT 포함 문서는 한국 회사만 쓸 수 있습니다.</value></data>
+  <data name="BC-E-551" xml:space="preserve"><value>문서 '{0}'에 입금·지급·Credit 반제가 있어 VAT 포함·별도를 바꿀 수 없습니다.</value></data>
+  <data name="BC-E-553" xml:space="preserve"><value>VAT 포함·별도는 원 문서 '{0}'과(와) 같아야 합니다.</value></data>
   <data name="BC-E-428" xml:space="preserve"><value>통화 '{0}'의 국가가 올바르지 않습니다. 국가 코드는 영문 대문자 2자이거나 비워 둡니다. 문서가 있는 통화의 국가는 바꿀 수 없습니다.</value></data>
   <data name="BC-E-422" xml:space="preserve"><value>{0} 자릿수가 범위를 벗어났습니다. 단가는 0~6, 수량은 0~4입니다.</value></data>
   <data name="BC-E-423" xml:space="preserve"><value>{0}은(는) 소수 {1}자리까지 입력할 수 있습니다.</value></data>

@@ -110,6 +110,11 @@ public sealed class CreditMemoService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        // BC-BR-553: a Credit Memo a document made has the original invoice's flag
+        if (row.MadeByDocument && TaxIncludedRules.DiffersFromOriginal(row.TaxIncluded, request.TaxIncluded))
+        {
+            throw new BadRequestException(TaxIncludedRules.OriginalCode, row.OriginalDnNo ?? row.DnNo);
+        }
         CreditMemoRules.EnsureEditable(row.DnNo, row.Status, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
         CreditMemoRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         var storedLines = await memos.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
@@ -212,6 +217,16 @@ public sealed class CreditMemoService(
         var defaultTaxCodes = items.Values.ToDictionary(
             i => i.Id, i => SalesOrderDefaults.TaxCode(c.TaxCodeId, exemptCodeId, isKr ? i.VatKind != "EXEMPT" : i.Taxable, null).TaxCodeId ?? 0);
         var dnDt = request.DnDt;
+        // BC-BR-549, BC-BR-550, BC-BR-553: a Credit Memo without an original document takes the customer's flag, then the company
+        // default; a saved one keeps its own unless the request changes it
+        var country = company?.CountryCode ?? CountryProfiles.Us;
+        if (!TaxIncludedRules.Allowed(country, request.TaxIncluded == true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+        var taxIncluded = TaxIncludedRules.Resolve(
+            request.TaxIncluded, stored?.TaxIncluded,
+            () => TaxIncludedRules.Default(country, [], c.TaxIncluded, company?.TaxIncludedDefault ?? false));
         var rates = await TaxRatesAsync(
             inputs.Select(i => i.Input.TaxCodeId ?? 0).Concat(defaultTaxCodes.Values), dnDt, transaction, cancellationToken);
         var masters = new CreditMemoMasters(
@@ -221,7 +236,7 @@ public sealed class CreditMemoService(
 
         var (amounts, totals) = ShipmentInvoice.Calculate(
             [.. lines.Select(l => new ShipmentInvoiceInput(l.Seq, l.DnQty, l.DnPrc, 0m, l.TaxCodeId))],
-            currencyCode, exchangeRate, rates, settings, rounder);
+            currencyCode, exchangeRate, rates, settings, rounder, taxIncluded);
         var bySeq = amounts.Select(CreditMemoRules.Stored).ToDictionary(a => a.Seq);
         var writes = lines.Select(l => new CreditMemoLineSave(
             l.Id, l.Seq, l.ItemId, l.ItemName, CreditMemoRules.Flip(l.DnQty), l.DnPrc, bySeq[l.Seq].DnAmt, l.TaxCodeId, bySeq[l.Seq].SupplyAmt,
@@ -241,7 +256,7 @@ public sealed class CreditMemoService(
         }
         var header = new CreditMemoSave(
             request.CustomerId, dnDt, currencyCode, exchangeRate, warehouseId, rep, Clean(request.Remarks), CreditMemoRules.Reasons(request.Reasons),
-            storedTotals.SupplyAmt, storedTotals.TaxAmt, storedTotals.TotDnAmt, storedTotals.TotBaseAmt);
+            storedTotals.SupplyAmt, storedTotals.TaxAmt, storedTotals.TotDnAmt, storedTotals.TotBaseAmt, taxIncluded);
         return (header, writes, deleted);
     }
 
@@ -307,7 +322,7 @@ public sealed class CreditMemoService(
             [.. lines.Select(l => new CreditMemoLineDto(
                 l.Id, l.Seq, l.ItemId, l.ItemCd, l.ItemName, l.Unit, flip(l.DnQty), l.DnPrc, flip(l.DnAmt), l.StdPrc, l.TaxCodeId, flip(l.SupplyAmt),
                 flip(l.TaxAmt)))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

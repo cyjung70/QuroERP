@@ -32,7 +32,8 @@ public sealed class TaxCodeService(
     /// Saves added, changed and deleted rows in one transaction. One failing row saves nothing; its tax code is the message arg.
     /// Returns every tax code after the save, with names in langCode.
     /// </summary>
-    /// <exception cref="DomainException">422 BC-E-501, BC-E-502, BC-E-503, BC-E-504, BC-E-404 or BC-E-405.</exception>
+    /// <exception cref="BadRequestException">400 BC-E-504 when a row sends priceIncluded (BC-BR-504).</exception>
+    /// <exception cref="DomainException">422 BC-E-501, BC-E-502, BC-E-503, BC-E-404 or BC-E-405.</exception>
     /// <exception cref="ConflictException">
     /// 409 BC-E-505 when NONE is deleted, renamed, given another kind or set not in use; 409 BC-E-506 when documents use a code whose
     /// kind, rate or tax area changes, or a deleted code is used by documents or partners.
@@ -44,6 +45,10 @@ public sealed class TaxCodeService(
         IReadOnlyList<TaxCodeSaveRow> added = request.Added ?? [];
         IReadOnlyList<TaxCodeSaveRow> updated = request.Updated ?? [];
         IReadOnlyList<TaxCodeKey> deleted = request.Deleted ?? [];
+        if (added.Concat(updated).FirstOrDefault(r => r.PriceIncluded is not null) is { } priceIncluded)
+        {
+            throw new BadRequestException(TaxCodeRules.PriceIncludedCode, priceIncluded.TaxCode?.Trim().ToUpperInvariant() ?? "");
+        }
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var stored = (await taxCodes.FindAllAsync(forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(t => t.Id);
@@ -63,7 +68,7 @@ public sealed class TaxCodeService(
         var knownAreas = await taxCodes.FindTaxAreasAsync(areaIds, companyContext.CompanyId, uow.Transaction, cancellationToken);
 
         TaxCodeFields Normalize(string code, TaxCodeSaveRow row) => TaxCodeRules.Normalize(
-            code, row.TaxKind, row.Rate, row.TaxAreaId, row.PriceIncluded, row.UseYn, row.Names, countryKinds, knownAreas);
+            code, row.TaxKind, row.Rate, row.TaxAreaId, row.UseYn, row.Names, countryKinds, knownAreas);
 
         var newRows = added.Select(row =>
         {
@@ -149,7 +154,7 @@ public sealed class TaxCodeService(
             var byLang = names[r.Id].ToDictionary(t => t.LangCode, t => t.Name!, StringComparer.Ordinal);
             var name = Translation.Pick(byLang.ToDictionary(n => n.Key, n => (string?)n.Value), langCode, company?.DefaultLangCode);
             return new TaxCodeDto(
-                r.Id, r.TaxCode, name, byLang, r.TaxKind, r.Rate, r.TaxAreaId, r.TaxAreaCode, r.PriceIncluded, r.UseYn, used.Contains(r.Id), r.UpdatedAt);
+                r.Id, r.TaxCode, name, byLang, r.TaxKind, r.Rate, r.TaxAreaId, r.TaxAreaCode, r.UseYn, used.Contains(r.Id), r.UpdatedAt);
         }).ToList();
     }
 }

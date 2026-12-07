@@ -23,7 +23,7 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
         d.exchange_rate, d.rep, d.terms, d.ship_via, d.freight_charge, d.ship_name, d.ship_addr1, d.ship_addr2, d.ship_city, d.ship_state,
         d.ship_zip_code, d.ship_country, d.ship_phone, d.ship_fax, d.remarks, d.tax_exemption_cert_no, d.supply_amt, d.tax_amt,
         coalesce(d.tot_dn_amt, 0) AS tot_dn_amt, d.tot_base_amt, coalesce(d.bal_amt, 0) AS bal_amt, s.id AS shipment_id, s.ship_no,
-        d.updated_at, d.created_at, d.created_by, d.updated_by
+        d.updated_at, d.created_at, d.created_by, d.updated_by, d.tax_included
         """;
 
     // SD-BR-120: the invoice API reads type IV only
@@ -111,10 +111,10 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
         INSERT INTO sd_sales_invoice (company_id, dn_no, customer_id, sales_order_id, dn_dt, ship_dt, due_dt, tot_dn_amt, bal_amt, remarks,
                                       terms, type, rep, ship_via, freight_charge, ship_name, ship_addr1, ship_addr2, ship_city, ship_state,
                                       ship_zip_code, ship_country, ship_phone, ship_fax, status, currency_code, exchange_rate, supply_amt, tax_amt, tot_base_amt,
-                                      tax_exemption_cert_no, warehouse_id, business_place_id, billing_flow, created_by, updated_by)
+                                      tax_exemption_cert_no, warehouse_id, business_place_id, billing_flow, tax_included, created_by, updated_by)
         VALUES (@CompanyId, @DnNo, @CustomerId, @SalesOrderId, @DnDt, @DnDt, @DueDt, 0, 0, @Remarks, @Terms, 'IV', @Rep, @ShipVia, @FreightCharge,
                 @ShipName, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipZipCode, @ShipCountry, @ShipPhone, @ShipFax, 'OP', @CurrencyCode,
-                @ExchangeRate, 0, 0, 0, @TaxExemptionCertNo, @WarehouseId, @BusinessPlaceId, @BillingFlow, @User, @User)
+                @ExchangeRate, 0, 0, 0, @TaxExemptionCertNo, @WarehouseId, @BusinessPlaceId, @BillingFlow, @TaxIncluded, @User, @User)
         RETURNING id
         """;
 
@@ -123,7 +123,8 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
         SET sales_order_id = @SalesOrderId, due_dt = @DueDt, warehouse_id = @WarehouseId, billing_flow = @BillingFlow, rep = @Rep, terms = @Terms,
             ship_via = @ShipVia, freight_charge = @FreightCharge, ship_name = @ShipName, ship_addr1 = @ShipAddr1, ship_addr2 = @ShipAddr2,
             ship_city = @ShipCity, ship_state = @ShipState, ship_zip_code = @ShipZipCode, ship_country = @ShipCountry, ship_phone = @ShipPhone,
-            ship_fax = @ShipFax, remarks = @Remarks, tax_exemption_cert_no = @TaxExemptionCertNo, updated_at = now(), updated_by = @User
+            ship_fax = @ShipFax, remarks = @Remarks, tax_exemption_cert_no = @TaxExemptionCertNo, tax_included = @TaxIncluded,
+            updated_at = now(), updated_by = @User
         WHERE company_id = @CompanyId AND id = @Id AND type = 'IV' AND updated_at = @UpdatedAt
         """;
 
@@ -251,10 +252,11 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
     private const string InsertCreditMemo = """
         INSERT INTO sd_sales_invoice (company_id, dn_no, customer_id, dn_dt, ship_dt, due_dt, tot_dn_amt, bal_amt, remarks, type, status,
                                       currency_code, exchange_rate, supply_amt, tax_amt, tot_base_amt, warehouse_id, business_place_id, cm_reason01,
-                                      cm_reason02, cm_reason03, cm_reason04, cm_reason05, cm_reason06, cm_reason07, cm_reason08, created_by,
-                                      updated_by)
+                                      cm_reason02, cm_reason03, cm_reason04, cm_reason05, cm_reason06, cm_reason07, cm_reason08, tax_included,
+                                      created_by, updated_by)
         VALUES (@CompanyId, @CmNo, @CustomerId, @CmDt, @CmDt, @CmDt, @TotDnAmt, @TotDnAmt, @Remarks, 'CM', 'OP', @CurrencyCode, @ExchangeRate,
-                @SupplyAmt, @TaxAmt, @TotBaseAmt, @WarehouseId, @BusinessPlaceId, @R1, @R2, @R3, @R4, @R5, @R6, @R7, @R8, @User, @User)
+                @SupplyAmt, @TaxAmt, @TotBaseAmt, @WarehouseId, @BusinessPlaceId, @R1, @R2, @R3, @R4, @R5, @R6, @R7, @R8, @TaxIncluded, @User,
+                @User)
         RETURNING id
         """;
 
@@ -512,6 +514,7 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
                 header.TotBaseAmt,
                 header.WarehouseId,
                 header.BusinessPlaceId,
+                header.TaxIncluded,
                 R1 = r[0],
                 R2 = r[1],
                 R3 = r[2],
@@ -645,6 +648,7 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
             s.ShipFax,
             h.Remarks,
             h.TaxExemptionCertNo,
+            h.TaxIncluded,
             User = user,
         });
         parameters.AddDynamicParams(keys);
@@ -658,14 +662,14 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
         string? Terms, string? ShipVia, string? FreightCharge, string? ShipName, string? ShipAddr1, string? ShipAddr2, string? ShipCity,
         string? ShipState, string? ShipZipCode, string? ShipCountry, string? ShipPhone, string? ShipFax, string? Remarks,
         string? TaxExemptionCertNo, decimal SupplyAmt, decimal TaxAmt, decimal TotDnAmt, decimal TotBaseAmt, decimal BalAmt, long? ShipmentId,
-        string? ShipNo, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy)
+        string? ShipNo, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded)
     {
         public SalesInvoiceRow ToInvoiceRow() => new(
             Id, DnNo, Status, BillingFlow, CustomerId, CustomerName, SalesOrderId, SoNo, DnDt, DueDt, WarehouseId, BusinessPlaceId, CurrencyCode,
             ExchangeRate, Rep, Terms, ShipVia,
             new SalesOrderShipTo(ShipName, ShipAddr1, ShipAddr2, ShipCity, ShipState, ShipZipCode, ShipCountry, ShipPhone, ShipFax, FreightCharge),
             Remarks, TaxExemptionCertNo, SupplyAmt, TaxAmt, TotDnAmt, TotBaseAmt, BalAmt, ShipmentId, ShipNo, Utc(UpdatedAt),
-            CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy);
+            CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy, TaxIncluded);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }

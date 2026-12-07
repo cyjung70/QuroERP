@@ -22,7 +22,7 @@ internal sealed class CustomerRepository : ICustomerRepository
         c.ceo_name, c.business_type, c.business_item, c.created_at, c.created_by, c.updated_at, c.updated_by,
         coalesce((SELECT sum(coalesce(i.bal_amt, 0)) FROM sd_sales_invoice i
                   WHERE i.company_id = c.company_id AND i.customer_id = c.id AND coalesce(i.status, '') <> 'VO'), 0) AS bal_amt,
-        t.tax_code
+        t.tax_code, c.tax_included
         """;
 
     private const string From = " FROM bc_customer c LEFT JOIN bc_tax_code t ON t.id = c.tax_code_id WHERE c.company_id = @CompanyId";
@@ -57,12 +57,12 @@ internal sealed class CustomerRepository : ICustomerRepository
                                  freight_charge, remarks, memo2, memo3, terms, valid_flag, addr1, addr2, city, state, country, zip_code,
                                  ship_addr1, ship_addr2, ship_city, ship_state, ship_country, ship_zip_code, ship_phone, ship_fax,
                                  credit_limit, dc_status, start_dt, billing_flow, currency_code, tax_code_id, tax_party_type,
-                                 business_reg_no, ceo_name, business_type, business_item, created_by, updated_by)
+                                 business_reg_no, ceo_name, business_type, business_item, tax_included, created_by, updated_by)
         VALUES (@CompanyId, @CName, @ShipName, @Contact, @Contact2, @Phone1, @Phone2, @Phone3, @FaxNo, @Email, @Rep, @PriceLevel,
                 @FreightCharge, @Remarks, @Memo2, @Memo3, @Terms, @ValidFlag, @Addr1, @Addr2, @City, @State, @Country, @ZipCode,
                 @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipCountry, @ShipZipCode, @ShipPhone, @ShipFax,
                 @CreditLimit, @DcStatus, @StartDt, @BillingFlow, @CurrencyCode, @TaxCodeId, @TaxPartyType,
-                @BusinessRegNo, @CeoName, @BusinessType, @BusinessItem, @UserId, @UserId)
+                @BusinessRegNo, @CeoName, @BusinessType, @BusinessItem, @TaxIncluded, @UserId, @UserId)
         RETURNING id
         """;
 
@@ -77,7 +77,7 @@ internal sealed class CustomerRepository : ICustomerRepository
             ship_phone = @ShipPhone, ship_fax = @ShipFax, credit_limit = @CreditLimit, dc_status = @DcStatus, start_dt = @StartDt,
             billing_flow = @BillingFlow, currency_code = @CurrencyCode, tax_code_id = @TaxCodeId, tax_party_type = @TaxPartyType,
             business_reg_no = @BusinessRegNo, ceo_name = @CeoName, business_type = @BusinessType, business_item = @BusinessItem,
-            updated_at = now(), updated_by = @UserId
+            tax_included = @TaxIncluded, updated_at = now(), updated_by = @UserId
         WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt
         """;
 
@@ -282,6 +282,7 @@ internal sealed class CustomerRepository : ICustomerRepository
             f.CeoName,
             f.BusinessType,
             f.BusinessItem,
+            f.TaxIncluded,
             UserId = userId,
         });
         if (expectedUpdatedAt is { } expected)
@@ -343,7 +344,8 @@ internal sealed class CustomerRepository : ICustomerRepository
         DateTime UpdatedAt,
         string UpdatedBy,
         decimal BalAmt,
-        string? TaxCode)
+        string? TaxCode,
+        bool? TaxIncluded)
     {
         public CustomerRow ToCustomerRow() => new(
             Id,
@@ -352,7 +354,7 @@ internal sealed class CustomerRepository : ICustomerRepository
                 ShipName, Contact, Contact2, Phone1, Phone2, Phone3, FaxNo, Email, Rep, PriceLevel, FreightCharge, Remarks, Memo2, Memo3,
                 Terms, ValidFlag, Addr1, Addr2, City, State, Country, ZipCode, ShipAddr1, ShipAddr2, ShipCity, ShipState, ShipCountry,
                 ShipZipCode, ShipPhone, ShipFax, CreditLimit, DcStatus, StartDt, BillingFlow, CurrencyCode, TaxCodeId, TaxPartyType,
-                BusinessRegNo, CeoName, BusinessType, BusinessItem),
+                BusinessRegNo, CeoName, BusinessType, BusinessItem, TaxIncluded),
             BalAmt,
             TaxCode,
             Utc(CreatedAt),

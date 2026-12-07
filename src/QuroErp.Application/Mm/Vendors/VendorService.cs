@@ -7,6 +7,7 @@ using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Mm.Vendors;
 using QuroErp.Domain.Bc.Localization;
+using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Mm.Vendors;
@@ -61,6 +62,7 @@ public sealed class VendorService(
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var country = await CountryAsync(uow.Transaction, cancellationToken);
+        EnsureTaxIncludedAllowed(request, country);
         var vendor = Vendor.Create(request.VName, ToFields(request), country == CountryProfiles.Kr);
         if (await vendors.NameExistsAsync(vendor.VName, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
@@ -90,6 +92,7 @@ public sealed class VendorService(
             throw new ConcurrencyException();
         }
         var country = await CountryAsync(uow.Transaction, cancellationToken);
+        EnsureTaxIncludedAllowed(request, country);
         var vendor = Vendor.Restore(row.Id, row.VName, row.Fields);
         vendor.Change(ToFields(request), country == CountryProfiles.Kr);
         vendor = Vendor.Restore(row.Id, row.VName, await ResolveCurrencyAndTaxCodeAsync(vendor.Fields, country, uow.Transaction, cancellationToken));
@@ -134,6 +137,15 @@ public sealed class VendorService(
     private async Task<string> CountryAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
         (await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken))?.CountryCode ?? CountryProfiles.Us;
 
+    // BC-BR-549: a US company has no VAT included documents, so its vendors have no VAT included default
+    private static void EnsureTaxIncludedAllowed(VendorFieldsRequest request, string country)
+    {
+        if (!TaxIncludedRules.Allowed(country, request.TaxIncluded == true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+    }
+
     // BC-BR-415: a currency in use, empty for the base currency. BC-BR-523: a tax code in use, empty for the country default
     private async Task<VendorFields> ResolveCurrencyAndTaxCodeAsync(
         VendorFields fields, string country, IDbTransaction transaction, CancellationToken cancellationToken)
@@ -169,7 +181,7 @@ public sealed class VendorService(
     private static VendorFields ToFields(VendorFieldsRequest r) => new(
         r.Contact, r.Contact2, r.Phone1, r.Phone2, r.Phone3, r.FaxNo, r.Email, r.Terms, r.ValidFlag, r.Remarks, r.Addr1, r.Addr2, r.City,
         r.State, r.Country, r.ZipCode, r.ShipAddr1, r.ShipAddr2, r.ShipCity, r.ShipState, r.ShipCountry, r.ShipZipCode, r.VendorPrice,
-        r.CurrencyCode, r.TaxCodeId, r.TaxPartyType, r.BusinessRegNo, r.CeoName, r.BusinessType, r.BusinessItem);
+        r.CurrencyCode, r.TaxCodeId, r.TaxPartyType, r.BusinessRegNo, r.CeoName, r.BusinessType, r.BusinessItem, r.TaxIncluded);
 
     private static VendorDto ToDto(VendorRow r, IReadOnlyList<ApiWarning>? warnings = null)
     {
@@ -181,6 +193,7 @@ public sealed class VendorService(
             f.BusinessType, f.BusinessItem, r.CreatedAt, r.CreatedBy, r.UpdatedAt, r.UpdatedBy)
         {
             Warnings = warnings ?? [],
+            TaxIncluded = f.TaxIncluded,
         };
     }
 }

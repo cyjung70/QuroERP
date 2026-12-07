@@ -48,7 +48,8 @@ public sealed record SalesOrderSummaryDto(
 /// One sales order. Amounts are computed by the server: SupplyAmt + TaxAmt = TotSoAmt (SD-BR-007, SD-BR-034), TotBaseAmt in base
 /// currency; TaxAmt is an estimate (BC-BR-547). DcStatus is the customer's discount status, shown only. BillingFlowLocked is true
 /// when a shipment or invoice exists, so the billing flow cannot change (SD-BR-035). Status is set by shipments (SD-BR-012).
-/// CreatedAt, CreatedBy and UpdatedBy are the audit line of the screen; migrated rows may lack them.
+/// CreatedAt, CreatedBy and UpdatedBy are the audit line of the screen; migrated rows may lack them. TaxIncluded: prices and line
+/// amounts include VAT, so the supply amount is computed back (BC-BR-544, BC-BR-549); always false in a US company.
 /// </summary>
 public sealed record SalesOrderDto(
     long Id,
@@ -86,7 +87,8 @@ public sealed record SalesOrderDto(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
-    string? UpdatedBy = null);
+    string? UpdatedBy = null,
+    bool TaxIncluded = false);
 
 /// <summary>
 /// One line. SoAmt = SoQty × SoPrc × (1 + DcRate / 100) (SD-BR-005); DcRate is a negative percentage from the discount code
@@ -120,7 +122,9 @@ public sealed record SalesOrderLineDto(
 /// rate (BC-BR-412); ExpShipDt to SoDt; DueDt to the terms (SD-BR-008). UpdatedAt is required on PUT. The answers:
 /// UpdateCustomerShipTo (SD-BR-009, 422 SD-W-009), UpdatePriceLevel (SD-BR-010, 422 SD-W-010) and ConfirmCreditLimit (SD-BR-309,
 /// 422 SD-W-309). Null asks with 422 and confirmField; true goes on (and for the first two also updates the customer or price
-/// level); false goes on without the update.
+/// level); false goes on without the update. TaxIncluded (VAT included, BC-BR-549~551): null keeps the saved value, and a new order
+/// takes the customer's, then the company default (BC-BR-550); a change recalculates supply and tax with the prices as they are.
+/// True in a US company is 400 BC-E-549.
 /// </summary>
 public sealed record SaveSalesOrderRequest(
     long CustomerId,
@@ -148,7 +152,8 @@ public sealed record SaveSalesOrderRequest(
     DateTimeOffset? UpdatedAt,
     bool? UpdateCustomerShipTo = null,
     bool? UpdatePriceLevel = null,
-    bool? ConfirmCreditLimit = null);
+    bool? ConfirmCreditLimit = null,
+    bool? TaxIncluded = null);
 
 /// <summary>
 /// One line. SoQty defaults to 1 (SD-BR-016), SoPrc to the customer's price (SD-BR-401), TaxCodeId to the line tax default
@@ -157,8 +162,11 @@ public sealed record SaveSalesOrderRequest(
 public sealed record SaveSalesOrderLineRequest(
     long? Id, long ItemId, string? ItemName, decimal? SoQty, decimal? SoPrc, string? DcCd, long? TaxCodeId);
 
-/// <summary>The item by code, for the customer and ship-to state of the order. SoDt picks valid exemption certificates (default today).</summary>
-public sealed record SalesOrderLineDefaultsQuery(long CustomerId, string ItemCd, string? ShipState, DateOnly? SoDt);
+/// <summary>
+/// The item by code, for the customer and ship-to state of the order. SoDt picks valid exemption certificates (default today).
+/// TaxIncluded is the order's VAT included flag: a taxed line's price then includes VAT (BC-BR-552).
+/// </summary>
+public sealed record SalesOrderLineDefaultsQuery(long CustomerId, string ItemCd, string? ShipState, DateOnly? SoDt, bool? TaxIncluded = null);
 
 /// <summary>
 /// Values of a new line (SD-BR-016, 033, 401, 405). Warning is BC-W-525 when the ship-to state has only expired exemption
@@ -180,8 +188,11 @@ public sealed record SalesOrderLineDefaultsDto(
 /// <summary>A discount code and its rate, a negative percentage (SD-BR-404).</summary>
 public sealed record SalesOrderDiscountRateDto(string DcCd, decimal DcRate);
 
-/// <summary>Customer and ship-to of the order the file adds to, and the file kind (<see cref="SalesOrderLineFileKind"/>).</summary>
-public sealed record SalesOrderLineFileQuery(long CustomerId, string Kind, string? ShipState, DateOnly? SoDt);
+/// <summary>
+/// Customer and ship-to of the order the file adds to, and the file kind (<see cref="SalesOrderLineFileKind"/>). TaxIncluded is the
+/// order's VAT included flag for the line prices (BC-BR-552).
+/// </summary>
+public sealed record SalesOrderLineFileQuery(long CustomerId, string Kind, string? ShipState, DateOnly? SoDt, bool? TaxIncluded = null);
 
 /// <summary>A file row that cannot be used: line number, the row as read and the reason (FORMAT, QTY, NOT_FOUND, NOT_IN_USE).</summary>
 public sealed record SalesOrderLineFileErrorDto(int LineNo, string Value, string Reason);

@@ -5,7 +5,7 @@ namespace QuroErp.Application.Bc.Tax;
 
 /// <summary>A stored tax code without its names. TaxAreaCode is the code of TaxAreaId.</summary>
 public sealed record TaxCodeRecord(
-    long Id, string TaxCode, string TaxKind, decimal Rate, long? TaxAreaId, string? TaxAreaCode, bool PriceIncluded, bool UseYn,
+    long Id, string TaxCode, string TaxKind, decimal Rate, long? TaxAreaId, string? TaxAreaCode, bool UseYn,
     DateTimeOffset UpdatedAt);
 
 /// <summary>Tax code master (bc_tax_code, bc_tax_code_translation). Callers pass their own transaction.</summary>

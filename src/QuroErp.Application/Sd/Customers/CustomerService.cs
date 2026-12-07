@@ -54,6 +54,7 @@ public sealed class CustomerService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
         var country = await CountryAsync(tx, cancellationToken);
+        EnsureTaxIncludedAllowed(request, country);
         var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var fields = await ResolveCurrencyAndTaxCodeAsync(ToFields(request), country, tx, cancellationToken);
         var customer = Customer.Create(request.CName, fields, country, clock.Today(), Customer.BillingFlowOf(company?.BillingMode));
@@ -85,6 +86,7 @@ public sealed class CustomerService(
             throw new ConcurrencyException();
         }
         var country = await CountryAsync(tx, cancellationToken);
+        EnsureTaxIncludedAllowed(request, country);
         var customer = Customer.Restore(row.Id, row.CName, row.Fields);
         customer.Change(await ResolveCurrencyAndTaxCodeAsync(ToFields(request), country, tx, cancellationToken), country);
         var warnings = await WarningsAsync(customer, id, country, tx, cancellationToken);
@@ -207,6 +209,15 @@ public sealed class CustomerService(
     private async Task<string> CountryAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
         (await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken))?.CountryCode ?? CountryProfiles.Us;
 
+    // BC-BR-549: a US company has no VAT included documents, so its customers have no VAT included default
+    private static void EnsureTaxIncludedAllowed(CustomerFieldsRequest request, string country)
+    {
+        if (!TaxIncludedRules.Allowed(country, request.TaxIncluded == true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+    }
+
     // BC-BR-415: a currency in use, empty for the base currency. BC-BR-523: a tax code in use, empty for the country default
     private async Task<CustomerFields> ResolveCurrencyAndTaxCodeAsync(
         CustomerFields fields, string country, IDbTransaction transaction, CancellationToken cancellationToken)
@@ -245,7 +256,7 @@ public sealed class CustomerService(
         r.ShipName, r.Contact, r.Contact2, r.Phone1, r.Phone2, r.Phone3, r.FaxNo, r.Email, r.Rep, r.PriceLevel, r.FreightCharge, r.Remarks,
         r.Memo2, r.Memo3, r.Terms, r.ValidFlag, r.Addr1, r.Addr2, r.City, r.State, r.Country, r.ZipCode, r.ShipAddr1, r.ShipAddr2,
         r.ShipCity, r.ShipState, r.ShipCountry, r.ShipZipCode, r.ShipPhone, r.ShipFax, r.CreditLimit, r.DcStatus, r.StartDt,
-        r.BillingFlow, r.CurrencyCode, r.TaxCodeId, r.TaxPartyType, r.BusinessRegNo, r.CeoName, r.BusinessType, r.BusinessItem);
+        r.BillingFlow, r.CurrencyCode, r.TaxCodeId, r.TaxPartyType, r.BusinessRegNo, r.CeoName, r.BusinessType, r.BusinessItem, r.TaxIncluded);
 
     private static CustomerTaxExemptionDto ToDto(CustomerTaxExemptionRow r) =>
         new(r.Id, r.Certificate.CertificateNo, r.Certificate.StateCode, r.Certificate.ValidTo, r.UpdatedAt);
@@ -262,6 +273,7 @@ public sealed class CustomerService(
             r.UpdatedBy)
         {
             Warnings = warnings ?? [],
+            TaxIncluded = f.TaxIncluded,
         };
     }
 }

@@ -24,8 +24,8 @@ public class TaxRepositoryTests(AuthSchemaFixture db)
                        SELECT id, d, rt, 't', 't' FROM a, (VALUES (DATE '2026-07-01', 9.5), (DATE '2026-01-01', 9.25)) v(d, rt)),
                  s AS (INSERT INTO bc_tax_code (tax_code, tax_kind, tax_area_id, created_by, updated_by)
                        SELECT 'ZZLA', 'SALES_TAX', id, 't', 't' FROM a RETURNING id),
-                 v AS (INSERT INTO bc_tax_code (tax_code, tax_kind, rate, price_included, use_yn, created_by, updated_by)
-                       VALUES ('ZZVAT', 'VAT_STANDARD', 10, true, false, 't', 't') RETURNING id),
+                 v AS (INSERT INTO bc_tax_code (tax_code, tax_kind, rate, use_yn, created_by, updated_by)
+                       VALUES ('ZZVAT', 'VAT_STANDARD', 10, false, 't', 't') RETURNING id),
                  c AS (INSERT INTO bc_customer (c_name, created_by, updated_by) VALUES ('Customer', 't', 't') RETURNING id),
                  e AS (INSERT INTO sd_customer_tax_exemption (customer_id, certificate_no, state_code, valid_to, created_by, updated_by)
                        SELECT id, n, st, vt, 't', 't' FROM c,
@@ -39,8 +39,8 @@ public class TaxRepositoryTests(AuthSchemaFixture db)
         var exemptions = await repository.FindExemptionsAsync(ids.CustomerId, "CA", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         codes.Should().Equal(
-            new TaxCodeRow(ids.SalesTaxId, "ZZLA", "SALES_TAX", 0m, ids.AreaId, false, true),
-            new TaxCodeRow(ids.VatId, "ZZVAT", "VAT_STANDARD", 10m, null, true, false));
+            new TaxCodeRow(ids.SalesTaxId, "ZZLA", "SALES_TAX", 0m, ids.AreaId, true),
+            new TaxCodeRow(ids.VatId, "ZZVAT", "VAT_STANDARD", 10m, null, false));
         rates.Should().Equal(new TaxAreaRateRow(new DateOnly(2026, 1, 1), 9.25m), new TaxAreaRateRow(new DateOnly(2026, 7, 1), 9.5m));
         exemptions.Should().Equal(new TaxExemptionRow("A-1", "CA", new DateOnly(2026, 12, 31)), new TaxExemptionRow("B-2", "CA", null));
     }

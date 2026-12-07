@@ -894,14 +894,18 @@
         var tax = TaxOf(line.TaxCodeId);
         return (amount, tax is null
             ? 0m
-            : SalesOrderCalculator.Tax(amount, tax.Rate, tax.PriceIncluded, _decimals.Amount, _decimals.RoundingMode));
+            : SalesOrderCalculator.Tax(amount, tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode));
     }
+
+    // Tax codes no longer say whether prices include VAT; the document header does (BC-BR-551). The screen previews VAT excluded
+    // amounts; the server computes the saved amounts from the document flag
+    private const bool TaxIncludedPreview = false;
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private SoDisplayTotals TotalsOf(IEnumerable<SalesOrderLine> lines) => SalesOrderCalculator.Totals(
         lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-            ? new SoLineInput(l.SoQty ?? 0, l.SoPrc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, tax.PriceIncluded)
+            ? new SoLineInput(l.SoQty ?? 0, l.SoPrc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, TaxIncludedPreview)
             : new SoLineInput(l.SoQty ?? 0, l.SoPrc ?? 0, l.DcRate ?? 0, l.TaxCodeId ?? 0, 0m)),
         _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
 

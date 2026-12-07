@@ -61,7 +61,8 @@ public sealed class PurchaseOrderService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var write = await PrepareAsync(
-            request, previousCurrencyCode: null, PoStatus.Draft, revisionNo: 0, stored: null, user, uow.Transaction, cancellationToken);
+            request, previousCurrencyCode: null, PoStatus.Draft, revisionNo: 0, stored: null, storedTaxIncluded: null, user, uow.Transaction,
+            cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
@@ -85,7 +86,8 @@ public sealed class PurchaseOrderService(
         PoStatusRules.EnsureEditable(po);
         var write = await PrepareAsync(
             request, lines.Count > 0 ? row.CurrencyCode : null, po.Status, PoEntryRules.RevisionAfterSave(po.Status, row.RevisionNo),
-            new StoredWarehouses(row.WarehouseId, lines.ToDictionary(l => l.Id, l => l.WarehouseId)), user, uow.Transaction, cancellationToken);
+            new StoredWarehouses(row.WarehouseId, lines.ToDictionary(l => l.Id, l => l.WarehouseId)), row.TaxIncluded, user, uow.Transaction,
+            cancellationToken);
         if (!await orders.UpdateAsync(id, write, row.UpdatedAt, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
@@ -164,7 +166,7 @@ public sealed class PurchaseOrderService(
     // answers the vendor price question (MM-BR-016)
     private async Task<PurchaseOrderWrite> PrepareAsync(
         SavePurchaseOrderRequest request, string? previousCurrencyCode, PoStatus status, int revisionNo, StoredWarehouses? stored,
-        string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        bool? storedTaxIncluded, string user, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var vendor = await orders.FindVendorAsync(request.VendorId, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(PoEntryRules.NotFoundCode, request.VendorId);
@@ -176,10 +178,19 @@ public sealed class PurchaseOrderService(
         var settings = new PurchaseOrderSettings(
             baseCurrency, company?.TaxCalcMode ?? TaxCalcMode.Document, mm is null ? RoundingMode.HalfUp : Rounding.ParseMode(mm.RoundingMode));
 
+        // BC-BR-549, BC-BR-550: the sent flag, else the saved order's, else the vendor's, else the company default. US is always false
+        var country = company?.CountryCode ?? CountryProfiles.Us;
+        if (!TaxIncludedRules.Allowed(country, request.TaxIncluded == true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+        var taxIncluded = TaxIncludedRules.Resolve(
+            request.TaxIncluded, storedTaxIncluded,
+            () => TaxIncludedRules.Default(country, [], vendor.TaxIncluded, company?.TaxIncludedDefault ?? false));
         var header = new PurchaseOrderHeader(
             request.VendorId, request.PoDt, Clean(request.CurrencyCode) ?? vendor.CurrencyCode ?? baseCurrency, request.ExchangeRate ?? 1m,
             Clean(request.Incoterms)?.ToUpperInvariant(), request.DueDt, request.WarehouseId, Clean(request.PaymentTerms), Clean(request.Buyer),
-            Clean(request.Remarks));
+            Clean(request.Remarks), taxIncluded);
         var lines = request.Lines.Select(l => new PurchaseOrderLineInput(
             l.Id, l.ItemId, Clean(l.ItemName), l.PoQty, l.PoPrc, l.DcRate, l.DueDt ?? header.DueDt, l.WarehouseId ?? header.WarehouseId,
             l.TaxCodeId ?? vendor.TaxCodeId ?? 0)).ToList();
@@ -200,8 +211,12 @@ public sealed class PurchaseOrderService(
         var rounder = new AmountRounder(currencies.Select(c => new Currency(c.CurrencyCode, c.Decimals)));
         var (computed, totals) = PoEntryRules.Calculate(
             header, lines, previousCurrencyCode, new PurchaseOrderMasters(itemTypes, warehouses, rates, stored), settings, rounder);
-        await AnswerVendorPriceQuestionAsync(request.UpdateVendorPrice, vendor.VendorPrice, header.CurrencyCode, baseCurrency, computed, user,
-            transaction, cancellationToken);
+        // BC-BR-552: group prices exclude VAT, so a VAT included order's prices are not compared with them
+        if (!taxIncluded)
+        {
+            await AnswerVendorPriceQuestionAsync(
+                request.UpdateVendorPrice, vendor.VendorPrice, header.CurrencyCode, baseCurrency, computed, user, transaction, cancellationToken);
+        }
         return new PurchaseOrderWrite(header, totals, computed, status, revisionNo);
     }
 
@@ -241,7 +256,7 @@ public sealed class PurchaseOrderService(
             lines.Select(l => new PurchaseOrderLineDto(
                 l.Id, l.Seq, l.ItemId, l.ItemCd, l.ItemName, l.PoQty, l.PoPrc, l.GrossAmt, l.DcRate, l.DcAmt, l.PoAmt, l.TaxCodeId,
                 l.SupplyAmt, l.TaxAmt, l.DueDt, l.WarehouseId, l.ReceivedQty, l.Unit)).ToList(),
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

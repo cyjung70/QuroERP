@@ -9,7 +9,7 @@ public sealed record SupplierInvoiceRow(
     long Id, string InvoiceNo, string Type, string Status, long VendorId, string? VendorName, string RefNo, DateOnly InvoiceDt,
     DateOnly DueDt, string? Terms, string CurrencyCode, decimal ExchangeRate, bool TaxInvoiceReceived, string? Remarks,
     decimal SupplyAmt, decimal TaxAmt, decimal TotAmt, decimal TotBaseAmt, decimal ClsAmt, decimal BalAmt, long? VendorReturnId,
-    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy);
+    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
 
 /// <summary>mm_supplier_invoice_line row with the codes it names and the receipt line it matches.</summary>
 public sealed record SupplierInvoiceLineRow(
@@ -21,7 +21,7 @@ public sealed record SupplierInvoiceLineRow(
         new(Id, Seq, GoodsReceiptLineId ?? 0, ItemId, Qty, Prc, TaxCodeId, Deductible, PvAmt);
 }
 
-public sealed record SupplierInvoiceVendorRow(long Id, string? VName, string? Terms);
+public sealed record SupplierInvoiceVendorRow(long Id, string? VName, string? Terms, bool? TaxIncluded = null);
 
 /// <summary>A receipt line the invoice can import, with the PO line's price and discount (MM-BR-763).</summary>
 public sealed record OpenReceiptLineRow(
