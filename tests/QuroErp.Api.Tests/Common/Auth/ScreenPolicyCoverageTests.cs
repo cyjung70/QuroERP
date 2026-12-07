@@ -93,6 +93,9 @@ public class ScreenPolicyCoverageTests
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
+            // TASK-MM-003: the source list, its export and the saved simulations are the purchase simulation screen's (MM-UC-002)
+            "PurchaseSimulationController.Sources", "PurchaseSimulationController.SourcesXlsx", "PurchaseSimulationController.Search",
+            "PurchaseSimulationController.Get",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
     }

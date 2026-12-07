@@ -12,6 +12,7 @@ public static class ScreenPaths
     public const string ItemBarcode = "/bc/item-barcode";
     public const string PurchasePrice = "/bc/purchase-price";
     public const string PurchaseOrder = "/mm/purchase-order";
+    public const string PurchaseSimulation = "/mm/purchase-simulation";
     public const string GoodsReceipt = "/mm/goods-receipt";
     public const string SupplierInvoice = "/mm/supplier-invoice";
     public const string ApPayment = "/mm/ap-payment";
@@ -56,6 +57,6 @@ public static class ScreenPaths
         ExchangeRate, TaxCode, TaxArea, LocalizationSetting, SetItem, SalesPrice, AlternateItem, AlternateItemGroup, Vendor,
         Warehouse, Customer, SalesOrder, Shipment, SupplierInvoice, SalesInvoice, Location, Pallet, LabelFormat, LabelPrint,
         Assembly, LotTrace, StockTransfer, ApPayment, InventoryStatementReport, ArReceipt, CreditMemo, CreditMemoApply,
-        CreditMemoApplyReceipt, OpenSalesOrderReport, ArAgingReport,
+        CreditMemoApplyReceipt, OpenSalesOrderReport, ArAgingReport, PurchaseSimulation,
     ];
 }

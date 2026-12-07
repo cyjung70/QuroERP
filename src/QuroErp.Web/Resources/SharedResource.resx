@@ -52,6 +52,7 @@
   <data name="MM-E-009" xml:space="preserve"><value>품목 {0}의 창고 {1} 재고가 {2}에 {3}(으)로 음수가 되어 저장할 수 없습니다.</value></data>
   <data name="MM-E-011" xml:space="preserve"><value>발주 {0}번 줄의 수량은 0보다 커야 합니다.</value></data>
   <data name="MM-E-012" xml:space="preserve"><value>발주 {0}번 줄의 단가는 0일 수 없습니다.</value></data>
+  <data name="MM-E-507" xml:space="preserve"><value>{0}번 줄의 발주 수량은 0보다 커야 합니다.</value></data>
   <data name="MM-E-013" xml:space="preserve"><value>발주 {0}은(는) 수정·삭제할 수 없습니다. 작성중·승인 상태이고 입고가 없을 때만 됩니다.</value></data>
   <data name="MM-E-014" xml:space="preserve"><value>발주 {0}번 줄의 품목이 없거나 재고품·서비스 품목이 아닙니다.</value></data>
   <data name="MM-E-019" xml:space="preserve"><value>발주 상태를 {0}에서 {1}(으)로 바꿀 수 없습니다.</value></data>
@@ -1641,6 +1642,7 @@
   <data name="Menu.G2MM09" xml:space="preserve"><value>PDA 이동</value></data>
   <data name="Menu.G2MM10" xml:space="preserve"><value>재고 이동</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>지급 처리</value></data>
+  <data name="Menu.G2MM12" xml:space="preserve"><value>구매 시뮬레이션</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>

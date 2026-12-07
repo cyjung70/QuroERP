@@ -224,4 +224,41 @@ public partial class MigrationTests
             WHERE m.menu_code LIKE 'G3SD0%'
             """).Should().Equal("G3SD06 PDA Issue /sd/pda-issue G3SD Y");
     }
+
+    // 0744 (TASK-MM-003): a database that already has the purchase simulation path under another code keeps it and gives the admin
+    // role Full Access once; another database gets G2MM12; running it again changes nothing
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_PurchaseSimulationMenu_KeepsAnEarlierMenu_OrIsAddedOnce()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G2MM', 'Purchasing & Inventory', 'M', 'mm', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var earlier = new ScratchSchema();
+        earlier.ApplySchemaScriptsBefore("9999");
+        earlier.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G2MM90', 'Purchase Simulation', 'P', '/mm/purchase-simulation', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G2MM';
+            """);
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+
+        foreach (var schema in new[] { earlier, fresh })
+        {
+            schema.ApplyScript("Seed", "0744_seed_sys_menu_purchase_simulation.sql");
+            schema.ApplyScript("Seed", "0744_seed_sys_menu_purchase_simulation.sql");
+        }
+
+        earlier.Rows(Menus).Should().Equal("G2MM90 /mm/purchase-simulation Y");
+        fresh.Rows(Menus).Should().Equal("G2MM12 /mm/purchase-simulation Y");
+    }
 }
