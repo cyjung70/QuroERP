@@ -870,6 +870,13 @@
   <data name="MM-W-102" xml:space="preserve"><value>This receives more than the remaining quantity ({2}) of purchase order {0} (receipt line {1}). Save anyway?</value></data>
   <data name="MM-E-103" xml:space="preserve"><value>Line {0}: unit price cannot be 0.</value></data>
   <data name="MM-E-104" xml:space="preserve"><value>Goods receipt {0} cannot be changed or deleted because a supplier invoice matched it or it has a vendor return.</value></data>
+  <data name="MM-E-201" xml:space="preserve"><value>The qty of unplanned receipt line {0} must be above 0.</value></data>
+  <data name="MM-E-202" xml:space="preserve"><value>Item {1} of unplanned receipt line {0} does not exist, is not in use or does not keep stock.</value></data>
+  <data name="MM-E-203" xml:space="preserve"><value>The amount of unplanned receipt line {0} must be 0 or more. 0 is a free receipt.</value></data>
+  <data name="MM-E-205" xml:space="preserve"><value>Unplanned receipt {0} has lines, so its date cannot be changed. Delete the lines and add them again.</value></data>
+  <data name="MM-E-206" xml:space="preserve"><value>Saved unplanned receipt line {0} cannot be changed. Delete the line and add it again.</value></data>
+  <data name="MM-E-209" xml:space="preserve"><value>A line file must be at most {0} bytes and {1} lines.</value></data>
+  <data name="MM-E-210" xml:space="preserve"><value>The line file has {0} rows that cannot be used, so no line was added.</value></data>
   <data name="MM-E-107" xml:space="preserve"><value>Saved receipt line {0} cannot be changed. Delete the line and add it again.</value></data>
   <data name="MM-E-115" xml:space="preserve"><value>Line {0}: the item is missing or is not an inventory or service item.</value></data>
   <data name="MM-E-116" xml:space="preserve"><value>The vendor of a saved receipt cannot be changed. Delete the receipt and create a new one.</value></data>
