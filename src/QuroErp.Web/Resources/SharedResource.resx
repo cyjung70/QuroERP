@@ -49,6 +49,7 @@
   <data name="MM-E-001" xml:space="preserve"><value>품목 {0}의 창고 {1} 현재고({2})보다 많이 줄일 수 없습니다. 요청 수량: {3}</value></data>
   <data name="MM-E-002" xml:space="preserve"><value>{0}은(는) 마감된 기간({1}까지)의 날짜라 재고 이동을 저장할 수 없습니다.</value></data>
   <data name="MM-E-606" xml:space="preserve"><value>재고 이동 수량이 이동 유형과 맞지 않거나 이미 취소된 이동입니다. 유형: {0}, 수량: {1}</value></data>
+  <data name="MM-E-655" xml:space="preserve"><value>구간 일수는 {0} 이상이어야 합니다.</value></data>
   <data name="MM-E-009" xml:space="preserve"><value>품목 {0}의 창고 {1} 재고가 {2}에 {3}(으)로 음수가 되어 저장할 수 없습니다.</value></data>
   <data name="MM-E-011" xml:space="preserve"><value>발주 {0}번 줄의 수량은 0보다 커야 합니다.</value></data>
   <data name="MM-E-012" xml:space="preserve"><value>발주 {0}번 줄의 단가는 0일 수 없습니다.</value></data>
@@ -1612,6 +1613,22 @@
   <data name="Sd.ArAgingDetailReport.ArAmt" xml:space="preserve"><value>매출채권 금액</value></data>
   <data name="Sd.ArAgingDetailReport.ClosedAmt" xml:space="preserve"><value>반제 금액</value></data>
   <data name="Sd.ArAgingDetailReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Mm.InventoryAgingReport.Title" xml:space="preserve"><value>재고 연령 분석</value></data>
+  <data name="Mm.InventoryAgingDetailReport.Title" xml:space="preserve"><value>재고 연령 분석 상세</value></data>
+  <data name="Mm.InventoryAgingReport.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Mm.InventoryAgingReport.Terms" xml:space="preserve"><value>구간 일수</value></data>
+  <data name="Mm.InventoryAgingReport.WarehouseId" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.InventoryAgingReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Mm.InventoryAgingReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>
+  <data name="Mm.InventoryAgingReport.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.InventoryAgingReport.ItemName" xml:space="preserve"><value>품명</value></data>
+  <data name="Mm.InventoryAgingReport.Term1Qty" xml:space="preserve"><value>1구간</value></data>
+  <data name="Mm.InventoryAgingReport.Term2Qty" xml:space="preserve"><value>2구간</value></data>
+  <data name="Mm.InventoryAgingReport.Term3Qty" xml:space="preserve"><value>3구간</value></data>
+  <data name="Mm.InventoryAgingReport.Term4Qty" xml:space="preserve"><value>4구간</value></data>
+  <data name="Mm.InventoryAgingReport.Term5Qty" xml:space="preserve"><value>5구간</value></data>
+  <data name="Mm.InventoryAgingReport.Term6Qty" xml:space="preserve"><value>6구간</value></data>
+  <data name="Mm.InventoryAgingReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>바코드 라벨 출력</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>라벨 종류</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1644,6 +1661,7 @@
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
+  <data name="Menu.G4RP04" xml:space="preserve"><value>재고 연령 분석</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA 출고</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>입금 처리</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>

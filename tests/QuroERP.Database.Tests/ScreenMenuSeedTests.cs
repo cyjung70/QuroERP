@@ -158,6 +158,29 @@ public partial class MigrationTests
         fresh.Rows(Menus).Should().Equal("G4RP01 /sd/report-open-sales-order Y", "G4RP02 /sd/report-ar-aging Y");
     }
 
+    // 0744 (TASK-MM-020): the inventory aging report gets G4RP04 next to the other reports, with Full Access for admin, once
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_InventoryAgingMenu_IsAddedOnceNextToTheOtherReports()
+    {
+        using var schema = new ScratchSchema();
+        schema.ApplySchemaScriptsBefore("9999");
+        schema.Execute("""
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """);
+
+        schema.ApplyScript("Seed", "0735_seed_sys_menu_inventory_statement.sql");
+        schema.ApplyScript("Seed", "0744_seed_sys_menu_inventory_aging_report.sql");
+        schema.ApplyScript("Seed", "0744_seed_sys_menu_inventory_aging_report.sql");
+
+        schema.Rows("""
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """).Should().Equal("G4RP03 /mm/report-inventory-statement Y", "G4RP04 /mm/report-inventory-aging Y");
+    }
     // 0738 (TASK-SD-035): a database where earlier builds put AR Receipt on G3SD06 and PDA Issue on G3SD07 gets the codes
     // swapped, so each screen shows its own name; another database gets G3SD07 for AR Receipt; running it again changes nothing
     [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]

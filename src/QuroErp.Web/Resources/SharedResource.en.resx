@@ -49,6 +49,7 @@
   <data name="MM-E-001" xml:space="preserve"><value>Item {0} in warehouse {1} has {2} on hand and cannot be reduced by {3}.</value></data>
   <data name="MM-E-002" xml:space="preserve"><value>{0} is in a closed month (closed through {1}), so stock movements cannot be saved.</value></data>
   <data name="MM-E-606" xml:space="preserve"><value>The stock movement quantity does not match its type, or the movement is already cancelled. Type: {0}, quantity: {1}</value></data>
+  <data name="MM-E-655" xml:space="preserve"><value>Term days must be {0} or more.</value></data>
   <data name="MM-E-009" xml:space="preserve"><value>Item {0} in warehouse {1} would have {3} on {2}, below zero, so the movement cannot be saved.</value></data>
   <data name="MM-E-011" xml:space="preserve"><value>Line {0}: quantity must be greater than 0.</value></data>
   <data name="MM-E-012" xml:space="preserve"><value>Line {0}: unit price cannot be 0.</value></data>
@@ -1612,6 +1613,22 @@
   <data name="Sd.ArAgingDetailReport.ArAmt" xml:space="preserve"><value>AR Amount</value></data>
   <data name="Sd.ArAgingDetailReport.ClosedAmt" xml:space="preserve"><value>Closed Amount</value></data>
   <data name="Sd.ArAgingDetailReport.BalAmt" xml:space="preserve"><value>Balance Amount</value></data>
+  <data name="Mm.InventoryAgingReport.Title" xml:space="preserve"><value>Inventory Aging</value></data>
+  <data name="Mm.InventoryAgingDetailReport.Title" xml:space="preserve"><value>Inventory Aging Detail</value></data>
+  <data name="Mm.InventoryAgingReport.CurDt" xml:space="preserve"><value>Report Date</value></data>
+  <data name="Mm.InventoryAgingReport.Terms" xml:space="preserve"><value>Term Days</value></data>
+  <data name="Mm.InventoryAgingReport.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.InventoryAgingReport.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Mm.InventoryAgingReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
+  <data name="Mm.InventoryAgingReport.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.InventoryAgingReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.InventoryAgingReport.Term1Qty" xml:space="preserve"><value>Term 1</value></data>
+  <data name="Mm.InventoryAgingReport.Term2Qty" xml:space="preserve"><value>Term 2</value></data>
+  <data name="Mm.InventoryAgingReport.Term3Qty" xml:space="preserve"><value>Term 3</value></data>
+  <data name="Mm.InventoryAgingReport.Term4Qty" xml:space="preserve"><value>Term 4</value></data>
+  <data name="Mm.InventoryAgingReport.Term5Qty" xml:space="preserve"><value>Term 5</value></data>
+  <data name="Mm.InventoryAgingReport.Term6Qty" xml:space="preserve"><value>Term 6</value></data>
+  <data name="Mm.InventoryAgingReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>Barcode Label Printing</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>Label Type</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1644,6 +1661,7 @@
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>AR Aging</value></data>
+  <data name="Menu.G4RP04" xml:space="preserve"><value>Inventory Aging</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>AR Receipt</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
