@@ -80,6 +80,19 @@
   <data name="Common.AddRow" xml:space="preserve"><value>Add Row</value></data>
   <data name="Common.DeleteRow" xml:space="preserve"><value>Delete Row</value></data>
   <data name="Common.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Common.ResetSearch" xml:space="preserve"><value>Reset</value></data>
+  <data name="Common.AllStatuses" xml:space="preserve"><value>All</value></data>
+  <data name="Common.ListCount" xml:space="preserve"><value>{0} rows</value></data>
+  <data name="Common.ListOpenHint" xml:space="preserve"><value>Double-click a row to open the document</value></data>
+  <data name="Common.StatusFilter" xml:space="preserve"><value>Status filter</value></data>
+  <data name="Common.PeriodEnd" xml:space="preserve"><value>{0} end</value></data>
+  <data name="Samples.MultiList.Title" xml:space="preserve"><value>Sample: Multi list (M)</value></data>
+  <data name="Samples.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Samples.Period" xml:space="preserve"><value>Date</value></data>
+  <data name="Samples.Status.DR" xml:space="preserve"><value>Draft</value></data>
+  <data name="Samples.Status.CF" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="Samples.Status.IP" xml:space="preserve"><value>In progress</value></data>
+  <data name="Samples.Status.CL" xml:space="preserve"><value>Completed</value></data>
   <data name="Common.CodeNotFound" xml:space="preserve"><value>The code does not exist.</value></data>
   <data name="Common.SelectPartnerFirst" xml:space="preserve"><value>Select the partner first.</value></data>
   <data name="Common.PasteSkipped" xml:space="preserve"><value>{0} cell(s) were not pasted (read-only or not a valid value).</value></data>

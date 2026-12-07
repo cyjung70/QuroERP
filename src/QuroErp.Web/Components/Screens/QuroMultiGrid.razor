@@ -8,26 +8,40 @@
 @using Quro.Grid.Data
 @using Quro.Grid.Definition
 @using QuroErp.Web.Common
+@using QuroErp.Contracts.Common
+@implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject IServiceProvider Services
 
 <QuroScreenFrame Title="@Title" Path="@Path" TestId="@TestId" IsDirty="IsDirty" OnBeforeInternalNavigation="GuardNavigationAsync"
-                 OnSearch="SearchAsync" SearchContent="SearchContent" Error="@Error" Notice="@Notice" Policies="Policies">
+                 OnSearch="SearchAsync" SearchContent="SearchContent" OnResetSearch="OnResetSearch" Error="@Error" Notice="@Notice" Policies="Policies">
     <Toolbar>
         <QuroToolbar TestId="@TestId" Busy="Busy" OnSearch="SearchAsync" CanShowAllFields="CanShowAllFields" ShowAllFields="Policies.ShowAllFields" OnToggleShowAllFields="ToggleShowAllFields" CanNew="CanWrite" CanSave="CanWrite"
-                     OnNew="@(Editable ? EventCallback.Factory.Create(this, NewAsync) : default)"
+                     OnNew="@(Editable ? EventCallback.Factory.Create(this, NewAsync) : ReadOnly && OnNewDocument.HasDelegate ? EventCallback.Factory.Create(this, NewDocumentAsync) : default)"
                      OnSave="@(Editable ? EventCallback.Factory.Create(this, SaveAsync) : default)"
                      OnAddRow="@(Editable ? EventCallback.Factory.Create(this, AddRow) : default)" CanAddRow="CanAddNow"
                      OnMarkDelete="@(Editable ? EventCallback.Factory.Create(this, MarkDelete) : default)" CanMarkDelete="CanMarkCurrent" MarkDeletePressed="CurrentIsDeleted"
                      OnRestoreRow="@(Editable ? EventCallback.Factory.Create(this, RestoreRow) : default)" CanRestoreRow="CanRestoreCurrent"
-                     OnPrint="OnPrint" OnExport="ExportAsync" ExtraCommands="ExtraCommands" />
+                     OnPrint="OnPrint" OnExport="@(ExportFile is null ? EventCallback.Factory.Create(this, ExportAsync) : EventCallback.Factory.Create(this, ExportFileAsync))"
+                     ExtraCommands="ExtraCommands" />
     </Toolbar>
     <ChildContent>
+        @if (ShowsStatusChips && _statusCounts is { } counts)
+        {
+            @* Status chip filter of a list (screen-templates.md 2): All and each status with the server's count *@
+            <div class="quro-status-filter" role="group" aria-label="@L["Common.StatusFilter"]" data-testid="@Id("status-chip")">
+                @StatusChip(null, L["Common.AllStatuses"], counts.Sum(c => c.Count))
+                @foreach (var count in counts)
+                {
+                    @StatusChip(count.Status, StatusText?.Invoke(count.Status) ?? count.Status, count.Count)
+                }
+            </div>
+        }
         @if (_definition is not null)
         {
             @* The package rows take no test id or row index yet: the id is on this element and rows are found by data-row (TODO(QuroGrid-R3)) *@
             @* Cell colors of an editable grid; the required columns get their color from this grid's style (TODO(QuroGrid-R5)) *@
-            <div class="@(CanEdit ? "quro-grid-host quro-grid-entry" : "quro-grid-host")" id="@_hostId" data-testid="@Id("grid")">
+            <div @ref="_host" class="@(CanEdit ? "quro-grid-host quro-grid-entry" : "quro-grid-host")" id="@_hostId" data-testid="@Id("grid")">
                 @if (CanEdit && GridColors.RequiredStyle(_hostId, _applied) is { } requiredStyle)
                 {
                     <style>@requiredStyle</style>
@@ -51,6 +65,18 @@
                     }
                 </QuroGrid>
             </div>
+            @if (ReadOnly)
+            {
+                @* The row count and how to open a row (screen-templates.md 2) *@
+                <p class="quro-list-footer" role="status" data-testid="@Id("count")">
+                    <span data-testid="@Id("count-rows")">@L["Common.ListCount", _data.RowKeys.Count()]</span>
+                    @if (OpenRow.HasDelegate)
+                    {
+                        <span aria-hidden="true"> · </span>
+                        <span>@L["Common.ListOpenHint"]</span>
+                    }
+                </p>
+            }
         }
         @if (_popup is { } popup)
         {
@@ -86,6 +112,14 @@
     private bool _pasting;
     private readonly List<(int RowKey, string Field)> _pasted = [];
     private Popup? _popup;
+    private IReadOnlyList<TRow> _allRows = [];
+    private IReadOnlyList<StatusCountDto>? _statusCounts;
+    private string? _status;
+    private ElementReference _host;
+    private DotNetObjectReference<QuroMultiGrid<TRow>>? _self;
+    private IJSObjectReference? _rowOpen;
+    private bool _rowOpenWatched;
+    private bool _opening;
 
     /// <summary>
     /// Id of the screen definition (<c>Definitions/screens/**/{id}.screen.toon</c>) whose first grid gives the columns and
@@ -119,9 +153,50 @@
     [Parameter]
     public IReadOnlyCollection<string>? UpperCaseFields { get; set; }
 
-    /// <summary>Reads the rows for the current search conditions.</summary>
-    [Parameter, EditorRequired]
-    public Func<Task<IReadOnlyList<TRow>>> Load { get; set; } = default!;
+    /// <summary>Reads the rows for the current search conditions. A list (<see cref="ReadOnly"/>) may read with <see cref="LoadList"/> instead.</summary>
+    [Parameter]
+    public Func<Task<IReadOnlyList<TRow>>>? Load { get; set; }
+
+    /// <summary>
+    /// A document list, view only (screen-templates.md 2 "조회형"): no save or row commands, the row count and the open hint under
+    /// the grid, and with <see cref="LoadList"/> and <see cref="StatusOf"/> the status chip filter.
+    /// </summary>
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    /// <summary>Reads a list's rows with the server's count of each status (the status chips); it takes the place of <see cref="Load"/>.</summary>
+    [Parameter]
+    public Func<Task<QuroListResult<TRow>>>? LoadList { get; set; }
+
+    /// <summary>The status code of a row, for the status chip filter of a list.</summary>
+    [Parameter]
+    public Func<TRow, string?>? StatusOf { get; set; }
+
+    /// <summary>The translated name of a status code on its chip; the code when null.</summary>
+    [Parameter]
+    public Func<string, string>? StatusText { get; set; }
+
+    /// <summary>
+    /// Opens a list row: a double-click or Enter on the row (screen-templates.md 2 "열기"). The screen opens the document's SM screen
+    /// <c>/{module}/{screen}/{number}</c>.
+    /// </summary>
+    [Parameter]
+    public EventCallback<TRow> OpenRow { get; set; }
+
+    /// <summary>New of a list: the screen opens its SM screen with an empty document.</summary>
+    [Parameter]
+    public EventCallback OnNewDocument { get; set; }
+
+    /// <summary>
+    /// Excel from the server: the list API's <c>.xlsx</c> with the same search conditions, every row of them (screen-templates.md 2
+    /// "엑셀"). Without it Excel writes the rows of the grid.
+    /// </summary>
+    [Parameter]
+    public Func<Task<QuroErp.Web.Mm.PurchaseOrders.DownloadedFile>>? ExportFile { get; set; }
+
+    /// <summary>The search panel's reset button: the screen puts its conditions back to the defaults.</summary>
+    [Parameter]
+    public EventCallback OnResetSearch { get; set; }
 
     /// <summary>
     /// Reads one page of a large list on the server, with the grid's sort and header filters (<c>request.Filters</c>). With a
@@ -231,7 +306,36 @@
     /// <summary>The package grid, e.g. for tests that edit through its entry points.</summary>
     public QuroGrid<TRow>? Grid => _dataGrid;
 
-    private bool Editable => Save is not null && (CreateRow is not null || OnAddRequested.HasDelegate);
+    private bool Editable => !ReadOnly && Save is not null && (CreateRow is not null || OnAddRequested.HasDelegate);
+
+    private bool ShowsStatusChips => ReadOnly && StatusOf is not null && _statusCounts is not null;
+
+    /// <summary>The status the chips show, or null for all.</summary>
+    public string? StatusFilter => _status;
+
+    private RenderFragment StatusChip(string? status, string text, int count) =>
+        @<button type="button" class="quro-chip quro-chip-filter" aria-pressed="@(_status == status ? "true" : "false")" disabled="@Busy"
+                 data-status="@status" data-testid="@Id("status-chip-" + (status?.ToLowerInvariant() ?? "all"))" @onclick="() => FilterStatus(status)">
+            @text <span class="quro-chip-count">@count</span>
+        </button>;
+
+    // A chip shows only the rows of its status; All shows them all (screen-templates.md 2 "상태 칩 필터")
+    private void FilterStatus(string? status)
+    {
+        _status = status;
+        ShowRows();
+    }
+
+    private void ShowRows()
+    {
+        var rows = _status is null || StatusOf is null ? _allRows : [.. _allRows.Where(r => StatusOf(r) == _status)];
+        _data.Load(rows);
+        // Load numbers the rows from 1 again and the package grid redraws a row only when its key, revision or place changes;
+        // applying its own layout again makes it redraw every row (TODO(QuroGrid-request))
+        _dataGrid?.ApplyLayout(_dataGrid.GetLayout());
+    }
+
+    private Task NewDocumentAsync() => CanWrite ? OnNewDocument.InvokeAsync() : Task.CompletedTask;
 
     private bool CanEdit => (Editable || EditWithoutSave) && CanWrite;
 
@@ -510,6 +614,66 @@
 
     private ColumnDef? ColumnOf(string field) => GridLookups.ColumnOf(_definition!, field);
 
+    // The server writes the sheet of every row of the conditions; the screen calls the list API's .xlsx with them
+    private async Task ExportFileAsync() =>
+        await RunAsync(async () =>
+        {
+            var file = await ExportFile!();
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        });
+
+    // TODO(QuroGrid-request): the package has no public row double-click or Enter event, so quro.js reads the row key from data-row
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_rowOpenWatched && OpenRow.HasDelegate && _definition is not null)
+        {
+            _rowOpenWatched = true;
+            _self = DotNetObjectReference.Create(this);
+            _rowOpen = await JS.InvokeAsync<IJSObjectReference?>("quroGridRowOpen", _host, _self);
+        }
+    }
+
+    /// <summary>
+    /// A double-click on a row or Enter in the grid (quro.js) opens the row (screen-templates.md 2 "열기"). Without a row key Enter
+    /// opens the selected row.
+    /// </summary>
+    [JSInvokable]
+    public async Task OnRowOpen(int? rowKey)
+    {
+        var key = rowKey ?? _data.CurrentRowKey;
+        // A second double-click can arrive while the first is still opening
+        if (Busy || _opening || key is not { } k || !_data.RowKeys.Contains(k))
+        {
+            return;
+        }
+        _opening = true;
+        try
+        {
+            await OpenRow.InvokeAsync(_data.GetItem(k));
+        }
+        finally
+        {
+            _opening = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_rowOpen is not null)
+        {
+            try
+            {
+                await _rowOpen.InvokeVoidAsync("dispose");
+                await _rowOpen.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The circuit is gone, and the listener with the page
+            }
+        }
+        _self?.Dispose();
+    }
+
     private async Task ExportAsync()
     {
         if (_definition is null)
@@ -537,11 +701,24 @@
             }
             return;
         }
-        var rows = await Load();
-        _data.Load(rows);
-        // Load numbers the rows from 1 again and the package grid redraws a row only when its key, revision or place changes;
-        // applying its own layout again makes it redraw every row (TODO(QuroGrid-request))
-        _dataGrid?.ApplyLayout(_dataGrid.GetLayout());
+        IReadOnlyList<TRow> rows;
+        if (LoadList is not null)
+        {
+            var result = await LoadList();
+            rows = result.Rows;
+            _statusCounts = result.StatusCounts;
+            // A status the new result does not have shows all again
+            if (_status is not null && !_statusCounts.Any(c => c.Status == _status))
+            {
+                _status = null;
+            }
+        }
+        else
+        {
+            rows = await (Load ?? throw new InvalidOperationException($"{nameof(QuroMultiGrid<TRow>)} needs {nameof(Load)} or {nameof(LoadList)}."))();
+        }
+        _allRows = rows;
+        ShowRows();
         if (rows.Count == 0)
         {
             Notice = L["Common.NoData"];

@@ -73,6 +73,31 @@ public sealed class SampleGroup
     public string Name { get; set; } = "";
 }
 
+/// <summary>Document of the M list sample (TASK-CORE-042): one row per document with its status.</summary>
+public sealed class SampleDocument
+{
+    public long Id { get; set; }
+
+    public string DocNo { get; set; } = "";
+
+    public DateOnly DocDt { get; set; }
+
+    public string Customer { get; set; } = "";
+
+    public decimal Amount { get; set; }
+
+    /// <summary>DR draft, CF confirmed, IP in progress, CL completed.</summary>
+    public string Status { get; set; } = SampleStore.Draft;
+
+    /// <summary>The translated status the grid shows; the screen sets it.</summary>
+    public string? StatusName { get; set; }
+
+    public SampleDocument Copy() => (SampleDocument)MemberwiseClone();
+}
+
+/// <summary>Search conditions of the M list sample, as a list API takes them: the document date period and the customer's start.</summary>
+public sealed record SampleDocumentQuery(DateOnly? From, DateOnly? To, string? Customer);
+
 /// <summary>
 /// In-memory data of the screen type sample pages (TASK-CORE-006). Development only; real screens call the API.
 /// Callers get copies, like data that went through an API.
@@ -104,6 +129,72 @@ public sealed class SampleStore
     };
     private const string SampleUser = "sample";
     private long _nextId = 100;
+
+    public const string Draft = "DR";
+    public const string Confirmed = "CF";
+    public const string InProgress = "IP";
+    public const string Completed = "CL";
+
+    /// <summary>The statuses of the list sample in their chip order.</summary>
+    public static IReadOnlyList<string> DocumentStatuses { get; } = [Draft, Confirmed, InProgress, Completed];
+
+    // Dated from today, so the default period (the last 30 days) finds all but the oldest one
+    private readonly List<SampleDocument> _documents = Documents(DateOnly.FromDateTime(DateTime.Today));
+
+    private static List<SampleDocument> Documents(DateOnly today) =>
+    [
+        new() { Id = 1, DocNo = "PO261000001", DocDt = today.AddDays(-1), Customer = "ABC Trading Co.", Amount = 1825m, Status = Draft },
+        new() { Id = 2, DocNo = "PO261000002", DocDt = today.AddDays(-2), Customer = "Blue Ocean Ltd.", Amount = 420.5m, Status = Draft },
+        new() { Id = 3, DocNo = "PO261000003", DocDt = today.AddDays(-3), Customer = "ABC Trading Co.", Amount = 3100m, Status = Confirmed },
+        new() { Id = 4, DocNo = "PO261000004", DocDt = today.AddDays(-5), Customer = "Cedar Supply", Amount = 77m, Status = Confirmed },
+        new() { Id = 5, DocNo = "PO261000005", DocDt = today.AddDays(-6), Customer = "Delta Foods", Amount = 960m, Status = Confirmed },
+        new() { Id = 6, DocNo = "PO261000006", DocDt = today.AddDays(-8), Customer = "Blue Ocean Ltd.", Amount = 1500m, Status = InProgress },
+        new() { Id = 7, DocNo = "PO261000007", DocDt = today.AddDays(-10), Customer = "Cedar Supply", Amount = 250m, Status = InProgress },
+        new() { Id = 8, DocNo = "PO261000008", DocDt = today.AddDays(-12), Customer = "Delta Foods", Amount = 640m, Status = Completed },
+        new() { Id = 9, DocNo = "PO261000009", DocDt = today.AddDays(-15), Customer = "ABC Trading Co.", Amount = 88m, Status = Completed },
+        new() { Id = 10, DocNo = "PO261000010", DocDt = today.AddDays(-20), Customer = "Cedar Supply", Amount = 1200m, Status = Completed },
+        new() { Id = 11, DocNo = "PO261000011", DocDt = today.AddDays(-60), Customer = "Delta Foods", Amount = 300m, Status = Completed },
+    ];
+
+    /// <summary>The conditions of each Excel request of the list sample, so the tests can check them.</summary>
+    public List<SampleDocumentQuery> DocumentExports { get; } = [];
+
+    /// <summary>
+    /// The documents of the conditions and the count of each status among them, as a list API answers (screen-templates.md 2):
+    /// the counts come from the server, not from the rows the screen shows.
+    /// </summary>
+    public (IReadOnlyList<SampleDocument> Rows, IReadOnlyList<(string Status, int Count)> Counts) FindDocuments(SampleDocumentQuery query)
+    {
+        lock (_lock)
+        {
+            var rows = DocumentsOf(query);
+            var counts = DocumentStatuses.Select(s => (s, rows.Count(r => r.Status == s))).Where(c => c.Item2 > 0).ToList();
+            return (rows, counts);
+        }
+    }
+
+    /// <summary>
+    /// The list API's .xlsx: every document of the conditions (a real API writes it with the server's ClosedXML writer). The
+    /// conditions are kept in <see cref="DocumentExports"/>.
+    /// </summary>
+    public byte[] DocumentsXlsx(SampleDocumentQuery query, string sheetName, IReadOnlyList<string> titles)
+    {
+        lock (_lock)
+        {
+            DocumentExports.Add(query);
+            return Screens.QuroExcel.Create(sheetName, titles,
+                DocumentsOf(query).Select(d => (IReadOnlyList<object?>)[d.DocNo, d.DocDt, d.Customer, d.Amount, d.Status]));
+        }
+    }
+
+    private List<SampleDocument> DocumentsOf(SampleDocumentQuery query) =>
+    [
+        .. _documents.Where(d => (query.From is null || d.DocDt >= query.From) && (query.To is null || d.DocDt <= query.To)
+                                 && (string.IsNullOrWhiteSpace(query.Customer)
+                                     || d.Customer.StartsWith(query.Customer.Trim(), StringComparison.OrdinalIgnoreCase)))
+                     .OrderByDescending(d => d.DocNo)
+                     .Select(d => d.Copy()),
+    ];
 
     public SampleItem? FindItem(string? code)
     {
