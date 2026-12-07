@@ -92,6 +92,8 @@ public class ScreenPolicyCoverageTests
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
+            // TASK-MM-013: the back order list guards its read with its menu
+            "BackOrderListController.List",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");

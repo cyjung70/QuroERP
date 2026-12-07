@@ -1641,6 +1641,7 @@
   <data name="Menu.G2MM09" xml:space="preserve"><value>PDA 이동</value></data>
   <data name="Menu.G2MM10" xml:space="preserve"><value>재고 이동</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>지급 처리</value></data>
+  <data name="Menu.G2MM12" xml:space="preserve"><value>Back Order 목록</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
