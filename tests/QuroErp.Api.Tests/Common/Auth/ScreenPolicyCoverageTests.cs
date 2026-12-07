@@ -93,6 +93,8 @@ public class ScreenPolicyCoverageTests
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
+            // TASK-MM-017: the item stock list guards its reads with its menu (BC-BR-214)
+            "ItemListController.Get", "ItemListController.Pdf", "ItemListController.Xlsx",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
     }
