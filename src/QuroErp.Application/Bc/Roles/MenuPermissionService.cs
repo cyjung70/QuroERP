@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using QuroErp.Application.Common;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Contracts.Common.Auth;
 
 namespace QuroErp.Application.Bc.Roles;
 
@@ -20,6 +22,8 @@ public enum MenuAccess
 /// </summary>
 public sealed class MenuPermissionService(IRoleRepository roles, IUnitOfWorkFactory unitOfWork)
 {
+    private const string RequiredCode = "Common-E-005";
+
     private readonly ConcurrentDictionary<(long CompanyId, string RoleCode), IReadOnlyDictionary<string, bool>> _cache = new();
 
     public async Task<MenuAccess> GetAccessAsync(long companyId, string roleCode, string screenPath, CancellationToken cancellationToken)
@@ -35,6 +39,27 @@ public sealed class MenuPermissionService(IRoleRepository roles, IUnitOfWorkFact
             _cache[(companyId, roleCode)] = paths;
         }
         return paths.TryGetValue(screenPath, out var full) ? full ? MenuAccess.Full : MenuAccess.Read : MenuAccess.None;
+    }
+
+    /// <summary>
+    /// Read and write access of a screen path for the screens' buttons (security.md "화면 쓰기 권한"): the same lookup as the API screen
+    /// path policy, so a screen enables a button only when the API would take the change. Roles have no exception, not even admin.
+    /// </summary>
+    /// <param name="roleCode">The caller's role; none gives no access.</param>
+    /// <exception cref="BadRequestException">400 Common-E-005 when no screen path is given.</exception>
+    public async Task<ScreenAccessResponse> GetScreenAccessAsync(
+        long companyId, string? roleCode, string? screenPath, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(screenPath))
+        {
+            throw new BadRequestException(RequiredCode, "path");
+        }
+        if (string.IsNullOrEmpty(roleCode))
+        {
+            return new ScreenAccessResponse(false, false);
+        }
+        var access = await GetAccessAsync(companyId, roleCode, screenPath.Trim(), cancellationToken);
+        return new ScreenAccessResponse(access != MenuAccess.None, access == MenuAccess.Full);
     }
 
     /// <summary>BC-BR-215: call after a role's menus are saved.</summary>

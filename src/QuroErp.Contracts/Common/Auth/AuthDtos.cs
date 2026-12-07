@@ -75,3 +75,10 @@ public sealed record AuthMenu(
     string MenuCode, string? Name, string? ProgramId, string? Module, string? ParentMenuCode, string? FullAccess, string? Type);
 
 public sealed record AuthWarehouse(long Id, string WarehouseCode, string WarehouseName);
+
+/// <summary>
+/// What the caller may do on a screen (GET /api/auth/screen-access?path=), decided like the API screen path policy (BC-BR-214).
+/// </summary>
+/// <param name="CanRead">A menu in use with this program id is assigned to the caller's role in use.</param>
+/// <param name="CanWrite">One of those menus has Full Access: new, save, delete and action buttons are enabled.</param>
+public sealed record ScreenAccessResponse(bool CanRead, bool CanWrite);

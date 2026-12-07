@@ -92,13 +92,14 @@ public static class WebApiClients
         services.AddHttpClient<PurchasePriceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ExchangeRateApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<FieldPolicyApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<ScreenAccessApiClient>(http => http.BaseAddress = apiBaseUrl);
         // Code lists for combo boxes, read once per circuit
         services.AddScoped<CodeDataSets>();
         // Field policies of a screen, read once per circuit (field-policy.md 3)
         services.AddScoped<FieldPolicyCache>();
         // Company time zone for every shown time (BC-BR-318)
         services.AddScoped(CompanyTime.Create);
-        // Write access of the screens (security.md "화면 쓰기 권한")
+        // Write access of the screens, read once per screen path per circuit (security.md "화면 쓰기 권한")
         services.AddScoped<IScreenAccess, ScreenAccess>();
         return services;
     }

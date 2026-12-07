@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using QuroErp.Application.Bc.Roles;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Contracts.Common.Auth;
 using QuroErp.Domain.Common.Auth;
@@ -57,6 +58,17 @@ public sealed class AuthController(LoginService service, ICompanyContext company
     [HttpGet("me"), Authorize(Policy = AuthenticationSetup.SessionPolicy)]
     public async Task<ActionResult<MeResponse>> Me(CancellationToken cancellationToken) =>
         await service.MeAsync(User.GetAppUserId(), companyContext.CompanyId, cancellationToken);
+
+    /// <summary>
+    /// Read and write access of a screen path for any signed-in caller, decided like the "Screen:&lt;path&gt;" API policy
+    /// (BC-BR-214, security.md "화면 쓰기 권한"). The Web asks it once per screen path for every user, so it is not rate limited.
+    /// 400 Common-E-005 without a path.
+    /// </summary>
+    /// <param name="path">The screen path, e.g. <c>/bc/item</c> (sys_menu.program_id).</param>
+    [HttpGet("screen-access"), DisableRateLimiting]
+    public Task<ScreenAccessResponse> GetScreenAccess(
+        [FromQuery] string? path, [FromServices] MenuPermissionService permissions, CancellationToken cancellationToken) =>
+        permissions.GetScreenAccessAsync(companyContext.CompanyId, User.FindFirst(AuthClaims.Role)?.Value, path, cancellationToken);
 
     /// <summary>토큰 재발급. Web이 가진 사용자 토큰(JWT)으로만 부른다 (API 키 불가).</summary>
     [HttpPost("refresh"), Authorize(Policy = AuthenticationSetup.SessionPolicy)]
