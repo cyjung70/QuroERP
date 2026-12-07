@@ -39,7 +39,7 @@ grids[1]:
     deletedRows: strike
     columns[15]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
       seq,Mm.SupplierInvoice.Seq,number,50,false,false,N0,"",false,false
-      grNo,Mm.SupplierInvoice.GrNo,text,120,false,false,"","",false,false
+      grNo,Mm.SupplierInvoice.GrNo,text,130,false,false,"","",false,false
       grSeq,Mm.SupplierInvoice.GrSeq,number,50,false,false,N0,"",false,false
       itemCd,Mm.SupplierInvoice.ItemCd,text,120,false,false,"","",false,false
       itemName,Mm.SupplierInvoice.ItemName,text,180,false,false,"","",false,false

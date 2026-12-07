@@ -35,7 +35,7 @@ grids[1]:
     deletedRows: strike
     columns[15]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
       seq,Sd.Shipment.Seq,number,50,false,false,N0,"",false,false
-      soNo,Sd.Shipment.SoNo,text,120,false,false,"","",false,false
+      soNo,Sd.Shipment.SoNo,text,130,false,false,"","",false,false
       dnNo,Sd.Shipment.DnNo,text,120,false,false,"","",false,false
       palletNo,Sd.Shipment.PalletNo,text,130,true,false,"",sdShipPallet,false,false
       itemCd,Sd.Shipment.ItemCd,text,130,true,true,"",sdSoItem,false,false

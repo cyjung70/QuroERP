@@ -84,7 +84,7 @@ public class TestIdTests : ScreenContext
         if (screen == "header-detail")
         {
             cut.Find("[data-testid=header-detail-toolbar-search]").Click();
-            cut.Find("[data-testid=header-detail-find-keyword]").Change("SO261000001");
+            cut.Find("[data-testid=header-detail-find-keyword]").Change("SO2610000001");
             cut.Find("[data-testid=header-detail-find] form").Submit();
             cut.WaitForAssertion(() => cut.LookupRows("header-detail-find").Should().ContainSingle());
             cut.PickLookupRow<SampleOrder, ContainerFragment>("header-detail-find", 0);
