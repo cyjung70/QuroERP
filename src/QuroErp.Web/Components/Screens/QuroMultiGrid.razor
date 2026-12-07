@@ -32,7 +32,7 @@
                 {
                     <style>@requiredStyle</style>
                 }
-                <QuroGrid @ref="_dataGrid" TItem="TRow" DataSet="_data" Definition="GridDefinition" Localizer="L" OptionsFor="OptionsFor"
+                <QuroGrid @ref="_dataGrid" TItem="TRow" DataSet="_data" Definition="GridDefinition" Localizer="L" OptionsFor="OptionsOf"
                           Culture="DisplayCulture.Current" ConfirmLeave="false" AddRowsOnPaste="CanChangeRows"LookupFor="LookupFor"
                           ItemsProvider="LoadPage" PageSize="@(_definition.PageSize > 0 ? _definition.PageSize : 100)"
                           OnCellValueChanging="OnCellValueChanging" OnCellValueChanged="OnCellValueChanged"
@@ -114,6 +114,13 @@
     /// </summary>
     [Parameter]
     public Func<LookupQuery, Task<IReadOnlyList<LookupRow>>>? Lookup { get; set; }
+
+    /// <summary>
+    /// The options of a select column whose source is not a common code (for example <c>lookup:bcTaxKind</c>), given by the
+    /// screen. Keep the same delegate: a new one reads the lists again.
+    /// </summary>
+    [Parameter]
+    public Func<string, IReadOnlyList<ComboOption>?>? ScreenOptions { get; set; }
 
     /// <summary>Text fields of a definition grid whose typed value is kept in upper case (a column has no case setting).</summary>
     [Parameter]
@@ -435,7 +442,7 @@
         }
     }
 
-    private IReadOnlyList<ComboOption>? OptionsFor(string source) => _options.GetValueOrDefault(source);
+    private IReadOnlyList<ComboOption>? OptionsOf(string source) => _options.GetValueOrDefault(source) ?? ScreenOptions?.Invoke(source);
 
     private async Task AddRow()
     {
