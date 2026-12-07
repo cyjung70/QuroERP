@@ -74,6 +74,10 @@ public interface IItemRepository
 
     Task<bool> CodeExistsAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>The given item codes that items of the company already have (MM-BR-827).</summary>
+    Task<IReadOnlyList<string>> FindExistingCodesAsync(
+        IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>The item before or after the given one in item class (empty first), item code order; null at either end.</summary>
     Task<ItemRow?> FindAdjacentAsync(long id, bool forward, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 

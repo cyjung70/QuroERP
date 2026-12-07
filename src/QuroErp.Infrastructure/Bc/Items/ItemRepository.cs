@@ -21,6 +21,8 @@ internal sealed class ItemRepository : IItemRepository
 
     private const string SelectCodeExists = "SELECT EXISTS (SELECT 1 FROM bc_item WHERE company_id = @CompanyId AND item_cd = @ItemCd)";
 
+    private const string SelectExistingCodes = "SELECT item_cd FROM bc_item WHERE company_id = @CompanyId AND item_cd = ANY(@ItemCds)";
+
     // Item class, item code order as in the list (class NULLS FIRST): stored text is never blank, so '' sorts as null
     private const string FromAfterCurrent = """
          FROM bc_item, (SELECT coalesce(class, '') AS cur_class, item_cd AS cur_cd FROM bc_item WHERE company_id = @CompanyId AND id = @Id) cur
@@ -221,6 +223,11 @@ internal sealed class ItemRepository : IItemRepository
     public Task<bool> CodeExistsAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
             CompanySql.Command(SelectCodeExists, companyId, new { ItemCd = itemCd }, transaction, cancellationToken));
+
+    public async Task<IReadOnlyList<string>> FindExistingCodesAsync(
+        IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<string>(
+            CompanySql.Command(SelectExistingCodes, companyId, new { ItemCds = itemCds.ToArray() }, transaction, cancellationToken))).ToList();
 
     public async Task<(IReadOnlyList<ItemRow> Items, int Total)> SearchAsync(
         ItemSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)

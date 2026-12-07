@@ -876,6 +876,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public Task<bool> CodeExistsAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(_rows.Values.Any(r => r.ItemCd == itemCd));
 
+        public Task<IReadOnlyList<string>> FindExistingCodesAsync(
+            IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(_rows.Values.Select(r => r.ItemCd).Where(itemCds.Contains).ToList());
+
         public Task<(IReadOnlyList<ItemRow> Items, int Total)> SearchAsync(
             ItemSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
