@@ -148,7 +148,7 @@
     },
     {
       "path": "docs/architecture/posting-events.md",
-      "sha256": "cc842380705bc66bcf1700c16a4f5ed525b803f2965aaa7a17fce4f436547483"
+      "sha256": "e319fd92c8a2e92f61fc556234a8a82c88abf239428404233181690af3fecce3"
     },
     {
       "path": "docs/architecture/print-documents.md",
@@ -256,7 +256,7 @@
     },
     {
       "path": "docs/business-rules/MM/lot.md",
-      "sha256": "10962b2469679fabf2be3e9640fc6a3cbb2fe302c8531b662ff63d5629e21de9"
+      "sha256": "b58b0e652d221a8526dcb48d95f1a62c4ed1256404e6a8b86d3bd6c93e385056"
     },
     {
       "path": "docs/business-rules/MM/pallet.md",
@@ -284,7 +284,7 @@
     },
     {
       "path": "docs/business-rules/MM/stock-count.md",
-      "sha256": "424c6750d6c266fc3f9ac1996b5a714a87e1b808b112924f6afc57655b335d1f"
+      "sha256": "a6c7d15063d6569fc17eb395f28f03373ba6da74c18787085d861acaeac1377a"
     },
     {
       "path": "docs/business-rules/MM/supplier-invoice.md",
@@ -620,7 +620,7 @@
     },
     {
       "path": "docs/specifications/MM/stock-count.md",
-      "sha256": "ae067cee6cb45406ac03eb38c1c6075d15ffa8bf0459c031ad992f301bcccb30"
+      "sha256": "58164c3709d0872ec9fb2f3c6541fafe69999a5dc68e87135f55aae81c1db0d3"
     },
     {
       "path": "docs/specifications/MM/stock-reconciliation.md",
@@ -1580,11 +1580,11 @@
     },
     {
       "path": "harness/tasks/TASK-MM-011.json",
-      "sha256": "56972a97a55c707141bf25efe9ca90a6f0becc7a378f2911b05c1de9b39166b4"
+      "sha256": "bd046ac2a45b765e3ecc4899cc7975230fbf220a48f07add1029cdd139756006"
     },
     {
       "path": "harness/tasks/TASK-MM-012.json",
-      "sha256": "db090ab312fc9c9d7872aacab5751e221c3015daabe00c62bd0905019244759c"
+      "sha256": "d608cad02192ce9c05aa59720f819014075ce13f90c6e92465cd5d8bcc213620"
     },
     {
       "path": "harness/tasks/TASK-MM-013.json",
