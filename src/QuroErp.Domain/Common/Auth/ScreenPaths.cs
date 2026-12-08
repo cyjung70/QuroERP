@@ -48,6 +48,7 @@ public static class ScreenPaths
     public const string InventoryStatementReport = "/mm/report-inventory-statement";
     public const string OpenSalesOrderReport = "/sd/report-open-sales-order";
     public const string ArAgingReport = "/sd/report-ar-aging";
+    public const string VendorTransactionReport = "/mm/report-vendor-transactions";
 
     /// <summary>Every path above. A test checks the seed gives the admin role Full Access to each.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -56,6 +57,6 @@ public static class ScreenPaths
         ExchangeRate, TaxCode, TaxArea, LocalizationSetting, SetItem, SalesPrice, AlternateItem, AlternateItemGroup, Vendor,
         Warehouse, Customer, SalesOrder, Shipment, SupplierInvoice, SalesInvoice, Location, Pallet, LabelFormat, LabelPrint,
         Assembly, LotTrace, StockTransfer, ApPayment, InventoryStatementReport, ArReceipt, CreditMemo, CreditMemoApply,
-        CreditMemoApplyReceipt, OpenSalesOrderReport, ArAgingReport,
+        CreditMemoApplyReceipt, OpenSalesOrderReport, ArAgingReport, VendorTransactionReport,
     ];
 }

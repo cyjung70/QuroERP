@@ -1598,6 +1598,22 @@
   <data name="Sd.ArAgingReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Sd.ArAgingReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
   <data name="Sd.ArAgingReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Mm.VendorTransactionReport.Title" xml:space="preserve"><value>공급자 거래 내역</value></data>
+  <data name="Mm.VendorTransactionReport.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Mm.VendorTransactionReport.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Mm.VendorTransactionReport.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Mm.VendorTransactionReport.FindVendor" xml:space="preserve"><value>공급자 찾기</value></data>
+  <data name="Mm.VendorTransactionReport.TransDt" xml:space="preserve"><value>거래일</value></data>
+  <data name="Mm.VendorTransactionReport.TransNo" xml:space="preserve"><value>거래 번호</value></data>
+  <data name="Mm.VendorTransactionReport.TransType" xml:space="preserve"><value>거래 유형</value></data>
+  <data name="Mm.VendorTransactionReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Mm.VendorTransactionReport.Amount" xml:space="preserve"><value>금액</value></data>
+  <data name="Mm.VendorTransactionReport.Type.PO" xml:space="preserve"><value>발주</value></data>
+  <data name="Mm.VendorTransactionReport.Type.GR" xml:space="preserve"><value>입고</value></data>
+  <data name="Mm.VendorTransactionReport.Type.SI" xml:space="preserve"><value>공급자 송장</value></data>
+  <data name="Mm.VendorTransactionReport.Type.VR" xml:space="preserve"><value>공급자 반품</value></data>
+  <data name="Mm.VendorTransactionReport.Type.PY" xml:space="preserve"><value>지급</value></data>
+  <data name="Mm.VendorTransactionReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Sd.ArAgingDetailReport.Title" xml:space="preserve"><value>매출채권 연령 분석 상세</value></data>
   <data name="Sd.ArAgingDetailReport.Customer" xml:space="preserve"><value>고객 (열기)</value></data>
   <data name="Sd.ArAgingDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
@@ -1644,6 +1660,7 @@
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
+  <data name="Menu.G4RP04" xml:space="preserve"><value>공급자 거래 내역</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA 출고</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>입금 처리</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
