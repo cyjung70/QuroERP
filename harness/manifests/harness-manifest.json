@@ -140,7 +140,7 @@
     },
     {
       "path": "docs/architecture/login.md",
-      "sha256": "c8323113900632864d617363f3bcc6697ff9ac43025b5f8d6ed329edac808276"
+      "sha256": "40957327602669013a4c7c896ed544b663a6e6606a0b581ea6c706aadec217f2"
     },
     {
       "path": "docs/architecture/organization.md",
@@ -172,7 +172,7 @@
     },
     {
       "path": "docs/architecture/security.md",
-      "sha256": "0ed078df61188e14f95f559528a4d1a3867442d12290f850e990012ad00a6cda"
+      "sha256": "d543d74eb0e61371016426acc5f5e9bd8607a7932685377baf8bfddd8f54f215"
     },
     {
       "path": "docs/architecture/subprojects.md",
@@ -184,7 +184,7 @@
     },
     {
       "path": "docs/business-rules/BC/auth.md",
-      "sha256": "53a5ec9521e2aafab3cdd5fc54c22fa1ce3e06d634e88740fa4d87199935d4d4"
+      "sha256": "43940e9cc9ec06c515ee867647e086d8e050878d1229ea5cc58de7a597564970"
     },
     {
       "path": "docs/business-rules/BC/company.md",
@@ -604,11 +604,11 @@
     },
     {
       "path": "docs/specifications/MM/report-vendor-balance-detail.md",
-      "sha256": "6a1f6045562c2cd366e99e75fdbf209a6e481a410816d0308f580b7868969fbe"
+      "sha256": "2bd0f81db7043d3c125050d7139a6e3ce2078d7d4a764400e11c97cd5f862915"
     },
     {
       "path": "docs/specifications/MM/report-vendor-balance.md",
-      "sha256": "d668f5f7744b2f7a4077d1c92ada753476de991d61b3e1ecb14eed7251bb874d"
+      "sha256": "bdfc261453a1789758ec1eb7f62885958af09dc8c4cb96996356764288044e0c"
     },
     {
       "path": "docs/specifications/MM/report-vendor-center.md",
@@ -1428,7 +1428,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-077.json",
-      "sha256": "61da77b3798bc7d3ee0929e1fe81c7ec34d01923d67ca00c684b11744c2fbf7b"
+      "sha256": "eb3450c7e4566c1c6ec06d6dfe3d1d3622c26faf4edfb96a70fc4533e91db40d"
     },
     {
       "path": "harness/tasks/TASK-CORE-078.json",
