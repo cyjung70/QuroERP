@@ -13,7 +13,8 @@ namespace QuroErp.Infrastructure.Sd.CreditMemos;
 /// </summary>
 internal sealed class CreditMemoRepository : ICreditMemoRepository
 {
-    // MadeByDocument: a line cancels an invoice line (SD-BR-145); OriginalDnNo is that invoice
+    // MadeByDocument: a line cancels an invoice line (SD-BR-145); OriginalDnNo is that invoice. Restocked: a migrated line took stock
+    // back (SD-BR-214)
     private const string HeaderColumns = """
         d.id, d.dn_no, d.status, coalesce(d.customer_id, 0) AS customer_id, c.c_name AS customer_name, c.addr1, c.addr2, c.city, c.state,
         c.country, c.zip_code, coalesce(d.dn_dt, d.created_at::date) AS dn_dt, d.warehouse_id, d.business_place_id, d.currency_code,
@@ -21,7 +22,8 @@ internal sealed class CreditMemoRepository : ICreditMemoRepository
         coalesce(d.cm_reason03, false) AS r3, coalesce(d.cm_reason04, false) AS r4, coalesce(d.cm_reason05, false) AS r5,
         coalesce(d.cm_reason06, false) AS r6, coalesce(d.cm_reason07, false) AS r7, coalesce(d.cm_reason08, false) AS r8, d.supply_amt,
         d.tax_amt, coalesce(d.tot_dn_amt, 0) AS tot_dn_amt, d.tot_base_amt, coalesce(d.bal_amt, 0) AS bal_amt, o.dn_no IS NOT NULL AS made_by_document,
-        o.dn_no AS original_dn_no, d.updated_at, d.created_at, d.created_by, d.updated_by
+        o.dn_no AS original_dn_no, d.updated_at, d.created_at, d.created_by, d.updated_by,
+        EXISTS (SELECT 1 FROM sd_sales_invoice_line r WHERE r.company_id = d.company_id AND r.sales_invoice_id = d.id AND r.restock) AS restocked
         """;
 
     private const string HeaderFrom = """
@@ -40,6 +42,7 @@ internal sealed class CreditMemoRepository : ICreditMemoRepository
         WHERE d.company_id = @CompanyId AND d.type = 'CM'
           AND (@DnNo::varchar IS NULL OR starts_with(d.dn_no, @DnNo))
           AND (@CustomerId::bigint IS NULL OR d.customer_id = @CustomerId)
+          AND (@CustomerNamePattern::varchar IS NULL OR c.c_name ILIKE @CustomerNamePattern ESCAPE '\')
           AND (@FromDt::date IS NULL OR d.dn_dt >= @FromDt)
           AND (@ToDt::date IS NULL OR d.dn_dt <= @ToDt)
         ORDER BY d.dn_dt DESC NULLS LAST, d.dn_no DESC
@@ -123,6 +126,7 @@ internal sealed class CreditMemoRepository : ICreditMemoRepository
             {
                 DnNo = string.IsNullOrWhiteSpace(query.DnNo) ? null : query.DnNo.Trim().ToUpperInvariant(),
                 query.CustomerId,
+                CustomerNamePattern = string.IsNullOrWhiteSpace(query.CustomerName) ? null : "%" + EscapeLike(query.CustomerName.Trim()) + "%",
                 query.FromDt,
                 query.ToDt,
                 Limit = limit,
@@ -216,6 +220,8 @@ internal sealed class CreditMemoRepository : ICreditMemoRepository
         }
     }
 
+    private static string EscapeLike(string value) => value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+
     private static DynamicParameters HeaderParameters(CreditMemoSave h, string user, object keys)
     {
         var r = h.Reasons;
@@ -252,12 +258,12 @@ internal sealed class CreditMemoRepository : ICreditMemoRepository
         string? Country, string? ZipCode, DateOnly DnDt, long WarehouseId, long? BusinessPlaceId, string CurrencyCode, decimal ExchangeRate,
         string? Rep, string? Remarks, bool R1, bool R2, bool R3, bool R4, bool R5, bool R6, bool R7, bool R8, decimal SupplyAmt, decimal TaxAmt,
         decimal TotDnAmt, decimal TotBaseAmt, decimal BalAmt, bool MadeByDocument, string? OriginalDnNo, DateTime UpdatedAt, DateTime? CreatedAt,
-        string? CreatedBy, string? UpdatedBy)
+        string? CreatedBy, string? UpdatedBy, bool Restocked)
     {
         public CreditMemoRow ToCreditMemoRow() => new(
             Id, DnNo, Status, CustomerId, CustomerName, Addr1, Addr2, City, State, Country, ZipCode, DnDt, WarehouseId, BusinessPlaceId,
             CurrencyCode, ExchangeRate, Rep, Remarks, [R1, R2, R3, R4, R5, R6, R7, R8], SupplyAmt, TaxAmt, TotDnAmt, TotBaseAmt, BalAmt,
-            MadeByDocument, OriginalDnNo, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy);
+            MadeByDocument, OriginalDnNo, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy, Restocked);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }

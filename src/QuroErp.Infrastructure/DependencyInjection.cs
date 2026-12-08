@@ -84,7 +84,9 @@ using QuroErp.Application.Sd.CreditMemos;
 using QuroErp.Application.Sd.SalesInvoices;
 using QuroErp.Application.Sd.Assemblies;
 using QuroErp.Application.Sd.Shipments;
+using QuroErp.Application.Mm.StockCounts;
 using QuroErp.Application.Mm.StockTransfers;
+using QuroErp.Infrastructure.Mm.StockCounts;
 using QuroErp.Infrastructure.Mm.StockTransfers;
 using QuroErp.Application.Mm.UnplannedReceipts;
 using QuroErp.Infrastructure.Mm.UnplannedReceipts;
@@ -162,6 +164,7 @@ public static class DependencyInjection
         services.AddSingleton<IAssemblyRepository, AssemblyRepository>();
         services.AddSingleton<IStockTransferRepository, StockTransferRepository>();
         services.AddSingleton<IUnplannedReceiptLineUploadRepository, UnplannedReceiptLineUploadRepository>();
+        services.AddSingleton<IStockCountRepository, StockCountRepository>();
         services.AddSingleton<IShipmentRepository, ShipmentRepository>();
         services.AddSingleton<IShipmentDocument, ShipmentDocument>();
         services.AddSingleton<ISalesInvoiceRepository, SalesInvoiceRepository>();
@@ -173,6 +176,7 @@ public static class DependencyInjection
         services.AddSingleton<IInventoryStatementRepository, InventoryStatementRepository>();
         services.AddSingleton<IOpenSalesOrderRepository, OpenSalesOrderRepository>();
         services.AddSingleton<IArAgingRepository, ArAgingRepository>();
+        services.AddSingleton<IApStatusRepository, ApStatusRepository>();
         services.AddSingleton<ILabelPrintRepository, LabelPrintRepository>();
         services.AddSingleton<ILabelFormatRepository, LabelFormatRepository>();
         services.AddSingleton<ILabelTargetRepository, LabelTargetRepository>();
@@ -199,6 +203,7 @@ public static class DependencyInjection
         services.AddSingleton<IInventoryStatementDocument, InventoryStatementDocument>();
         services.AddSingleton<IOpenSalesOrderDocument, OpenSalesOrderDocument>();
         services.AddSingleton<IArAgingDocument, ArAgingDocument>();
+        services.AddSingleton<IApStatusDocument, ApStatusDocument>();
         services.AddSingleton<ILabelPdfRenderer, LabelPdfRenderer>();
         services.AddSingleton<IPrintTemplateResolver>(_ => new PrintTemplateResolver());
         services.AddHealthChecks()

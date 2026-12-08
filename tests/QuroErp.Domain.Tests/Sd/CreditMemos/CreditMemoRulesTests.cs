@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentAssertions;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.CreditMemos;
@@ -127,6 +128,59 @@ public class CreditMemoRulesTests
 
         act.Should().Throw<DomainException>().Which.Code.Should().Be(CreditMemoRules.CustomerLockedCode);
         CreditMemoRules.EnsureSameCustomer(5, 5);
+    }
+
+    [Theory, Trait("Id", "SD-UT-213"), Trait("Rule", "SD-BR-213")]
+    [InlineData("2026-11-01", true)]
+    [InlineData("2026-11-30", true)]
+    [InlineData("2026-12-01", false)]
+    [InlineData("2026-10-31", false)]
+    [InlineData("2025-11-15", false)]
+    public void EnsureSameMonth_AllowsADateInTheSameMonthOnly(string requested, bool allowed)
+    {
+        var date = DateOnly.Parse(requested, CultureInfo.InvariantCulture);
+
+        var act = () => CreditMemoRules.EnsureSameMonth("CM2611000001", new DateOnly(2026, 11, 15), date);
+
+        if (allowed)
+        {
+            act.Should().NotThrow();
+        }
+        else
+        {
+            act.Should().Throw<DomainException>().Which.Should().Match<DomainException>(
+                e => e.Code == CreditMemoRules.MonthLockedCode && (string)e.Args[0] == "CM2611000001");
+        }
+    }
+
+    [Fact, Trait("Id", "SD-UT-214"), Trait("Rule", "SD-BR-214")]
+    public void EnsureNotRestocked_RefusesAMigratedCreditMemoThatTookStockBack()
+    {
+        var act = () => CreditMemoRules.EnsureNotRestocked("CM2001000001", restocked: true);
+
+        act.Should().Throw<DomainException>().Which.Should().Match<DomainException>(
+            e => e.Code == CreditMemoRules.RestockedCode && (string)e.Args[0] == "CM2001000001");
+        CreditMemoRules.EnsureNotRestocked("CM2611000001", restocked: false);
+    }
+
+    [Theory, Trait("Id", "SD-UT-215"), Trait("Rule", "SD-BR-215")]
+    [InlineData(0, 0, false)]
+    [InlineData(1, 0, false)]
+    [InlineData(2, 5, false)]
+    [InlineData(1, -0.01, true)]
+    [InlineData(2, -50, true)]
+    public void EnsureTotal_NeedsALine_AndAStoredTotalBelowZero(int lineCount, decimal storedTotal, bool allowed)
+    {
+        var act = () => CreditMemoRules.EnsureTotal(lineCount, storedTotal);
+
+        if (allowed)
+        {
+            act.Should().NotThrow();
+        }
+        else
+        {
+            act.Should().Throw<DomainException>().Which.Code.Should().Be(CreditMemoRules.TotalCode);
+        }
     }
 
     [Fact, Trait("Id", "SD-UT-231")]
