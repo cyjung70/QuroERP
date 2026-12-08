@@ -52,6 +52,7 @@ Community는 회계 분개를 만들지 않는다. 대신 상위 에디션의 �
 - 금액은 문서에 저장된 값을 그대로 넣는다 (다시 계산하지 않는다).
 
 ## 4. 문서별 규칙
+- **예외 입고** (`doc_type` `UR`): 줄 저장(반입)은 `GoodsReceiptPosted`, 줄 삭제·문서 삭제(반입 취소, MM-BR-204·207)는 `GoodsReceiptReversed`를 쓴다. 재고 이동이 없는 저장(헤더의 부서·요청자·비고만 바꾼 저장)은 이벤트를 쓰지 않는다.
 - **조립·해체** (`doc_type` `AS`): 조립은 구성품 출고 `GoodsIssuePosted`와 Set 입고 `GoodsReceiptPosted`를 쓴다. 해체는 Set 출고 `GoodsIssuePosted`와 구성품 입고 `GoodsReceiptPosted`를 쓴다 (이동 수량의 부호로 출고·입고를 나누므로 조립과 같은 규칙이다). 조립·해체를 Void하면 `GoodsIssueReversed`와 `GoodsReceiptReversed`를 쓴다.
 - **공급자 반품** (`doc_type` `VR`): 저장하면 반품 출고 `GoodsIssuePosted`를 쓴다. Debit Memo를 자동으로 만들면 같은 트랜잭션에서 `SupplierInvoicePosted`(`doc_type` `VI`, `doc_id`는 Debit Memo id, 금액은 음수)도 쓴다. 반품을 Void하면 `GoodsIssueReversed`(`VR`)와, Debit Memo가 있으면 `SupplierInvoiceReversed`(`VI`)를 쓴다 ([공급자 반품](../business-rules/MM/vendor-return.md) MM-BR-785·787·789).
 - **지급·입금 반제**: 지급·입금의 반제 줄은 별도 이벤트로 쓰지 않고 그 지급·입금 이벤트의 `payload`에 넣는다 — 반제한 문서 id, 반제 금액, 할인, 환차(기준 통화). 지급·입금을 수정·삭제하면 `PaymentReversed`·`ReceiptReversed`를 쓴다 (수정은 3절대로 새 `PaymentPosted`·`ReceiptPosted`를 더한다).

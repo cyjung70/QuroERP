@@ -501,7 +501,7 @@
 | `m0_qty` | numeric |  |  |  |
 | `open_so_qty` | numeric |  |  |  |
 | `open_po_qty` | numeric | NOT NULL DEFAULT 0 | 미입고 발주 수량 (MM-BR-504) |  |
-| `rop_qty` | numeric |  |  |  |
+| `rop_qty` | numeric |  | 기준량(Offset ROP): 재주문점에 Offset을 적용한 뒤 값. 품목 재주문점 그대로가 아니다 (MM-BR-505·510) |  |
 | `onhand_qty` | numeric |  |  |  |
 | `estimated_po_qty` | numeric | NOT NULL DEFAULT 0 | 추천 발주 수량 (MM-BR-506) |  |
 | `order_qty` | numeric | NOT NULL DEFAULT 0 | 사용자가 고친 발주 수량 (MM-BR-507·512) |  |

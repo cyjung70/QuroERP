@@ -96,7 +96,7 @@
     },
     {
       "path": "docs/architecture/database-tables/MM.md",
-      "sha256": "aa30b82c3e61a693f2fdb2b0fba3afbba9c691e9cce28e8fa1814e76c492e532"
+      "sha256": "3d182771b72e2dc4d8939e8362544401fd4cfa7ed46e44550fe7969e384638ea"
     },
     {
       "path": "docs/architecture/database-tables/PP.md",
@@ -148,7 +148,7 @@
     },
     {
       "path": "docs/architecture/posting-events.md",
-      "sha256": "9d7ffffeba4cd361907c1b6a7a224406baf1fd8eba6fee9b8bf5e108c8fda641"
+      "sha256": "cc842380705bc66bcf1700c16a4f5ed525b803f2965aaa7a17fce4f436547483"
     },
     {
       "path": "docs/architecture/print-documents.md",
@@ -276,7 +276,7 @@
     },
     {
       "path": "docs/business-rules/MM/purchase-simulation.md",
-      "sha256": "108d4a70e671104c2f89a8b2c018f814a5bbc185eab1cdc03d4857731e9ddb00"
+      "sha256": "f77675459ae821631bf7abd503e057d64a130fd61dd0c4e91136b45f72fc174c"
     },
     {
       "path": "docs/business-rules/MM/README.md",
@@ -292,7 +292,7 @@
     },
     {
       "path": "docs/business-rules/MM/unplanned-receipt.md",
-      "sha256": "62fbf7790c3e3141f93fef7907775b5494d73c919261669d0b38179a89af7e7c"
+      "sha256": "91d0830161f19aaf8916deab215afdd7d35ae13fe60e025504140e36801140a0"
     },
     {
       "path": "docs/business-rules/MM/vendor-return.md",
@@ -556,7 +556,7 @@
     },
     {
       "path": "docs/specifications/MM/purchase-simulation.md",
-      "sha256": "10c029b1138fa7fcd449d1ac0f9742edc3aced69444c4d9944faee8a53c199d1"
+      "sha256": "fbc502b5e658b63d528972d3547a91cf568af77682f40e74c194994ca1e6758e"
     },
     {
       "path": "docs/specifications/MM/report-ap-aging.md",
