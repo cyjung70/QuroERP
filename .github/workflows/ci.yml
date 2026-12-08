@@ -5,6 +5,10 @@ name: ci
 on:
   pull_request:
     branches: [dev]
+  # Nightly Tester run, E2E included, on the default branch (TASK-CORE-012)
+  schedule:
+    - cron: "0 17 * * *"
+  workflow_dispatch:
   # dev 배포가 같은 커밋의 검증 성공을 기다릴 수 있도록 재사용합니다.
   workflow_call:
     # The only secret a caller passes: the edition leak patterns (TASK-CORE-085). Without it the check warns and skips
@@ -125,3 +129,119 @@ jobs:
           name: test-results
           path: TestResults/**/*.trx
           if-no-files-found: warn
+
+  # The Tester against docker-compose.test.yml (tester/docs/architecture.md "실행 환경", TASK-CORE-012).
+  # Pull request: api and scenario on a US test DB. Nightly: every layer but migration, on a US and a KR test DB.
+  # The dev push that calls this workflow for deployment does not run it.
+  tester:
+    name: tester (${{ matrix.country }})
+    needs: ci
+    if: github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        country: ${{ fromJSON(github.event_name == 'pull_request' && '["US"]' || '["US","KR"]') }}
+
+    env:
+      # Passwords come only from Actions secrets; the connection string is built from them in a step and masked
+      QURO_TEST_DB_PASSWORD: ${{ secrets.QURO_TEST_DB_PASSWORD }}
+      QURO_TEST_READONLY_PASSWORD: ${{ secrets.QURO_TEST_READONLY_PASSWORD }}
+      QURO_TEST_INITIAL_PASSWORD: ${{ secrets.QURO_TEST_INITIAL_PASSWORD }}
+      QURO_TEST_PASSWORD: ${{ secrets.QURO_TEST_PASSWORD }}
+      QURO_TEST_USER: ${{ vars.QURO_TEST_USER || 'qtadmin' }}
+      QURO_COMPANY_CODE: QT1
+      QURO_COUNTRY: ${{ matrix.country }}
+      # The test stack serves plain HTTP only, so QURO_API_HTTP_URL (HTTPS redirect check) is not set and that step skips
+      QURO_API_URL: http://localhost:5058
+      QURO_WEB_URL: http://localhost:5218
+      QURO_LANGS: ko,en
+      QURO_AUTH_RATE_LIMIT: "60"
+      # Nightly runs every layer but migration; a pull request runs api and scenario (run_tests.py adds "and not migration")
+      QURO_SCOPE: ${{ github.event_name == 'pull_request' && 'api or scenario' || '' }}
+      COMPOSE_FILE: docker-compose.test.yml
+
+    steps:
+      # A pull request from a fork gets no secrets: the job warns and skips the run instead of using any fallback value
+      - name: Check secrets
+        id: secrets
+        shell: bash
+        run: |
+          missing=""
+          for name in QURO_TEST_DB_PASSWORD QURO_TEST_READONLY_PASSWORD QURO_TEST_INITIAL_PASSWORD QURO_TEST_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::Tester skipped: Actions secrets not set:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+
+      - name: Prepare run settings
+        if: steps.secrets.outputs.ready == 'true'
+        shell: bash
+        run: |
+          # A new JWT signing key for this run only
+          key="$(openssl rand -base64 48 | tr -d '\n')"
+          echo "::add-mask::$key"
+          echo "QURO_TEST_JWT_SIGNING_KEY=$key" >> "$GITHUB_ENV"
+          # Read-only connection of the Tester (QURO_TEST_DB), from the read-only role secret
+          db="host=localhost port=55432 dbname=quroerp_test user=quro_readonly password=$QURO_TEST_READONLY_PASSWORD"
+          echo "::add-mask::$db"
+          echo "QURO_TEST_DB=$db" >> "$GITHUB_ENV"
+
+      # No volume: every run starts from an empty quroerp_test (migration -> --set-country -> --create-admin -> read-only role)
+      - name: Start test stack
+        if: steps.secrets.outputs.ready == 'true'
+        # Starting web starts the chain it depends on; a failed preparation step stops the up with its exit code
+        run: docker compose up -d --build --wait --wait-timeout 600 web
+
+      - uses: astral-sh/setup-uv@v6
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          working-directory: tester
+
+      - name: Install Tester
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: tester
+        run: |
+          uv sync --frozen
+          uv run playwright install --with-deps chromium
+
+      # run_tests.py runs -m "not serial" -n auto, then -m serial, each with its JUnit XML and HTML report in tester/reports/
+      - name: Run Tester
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: tester
+        shell: bash
+        run: |
+          if [ -n "$QURO_SCOPE" ]; then
+            uv run python run_tests.py "$QURO_SCOPE"
+          else
+            uv run python run_tests.py
+          fi
+
+      - name: Test stack logs
+        if: failure() && steps.secrets.outputs.ready == 'true'
+        run: docker compose logs --no-color > tester-stack.log 2>&1 || true
+
+      # JUnit XML, HTML reports, and the screenshots and Playwright traces of failed E2E tests (all under tester/reports/)
+      - name: Upload Tester reports
+        if: always() && steps.secrets.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tester-reports-${{ matrix.country }}
+          path: |
+            tester/reports/
+            tester-stack.log
+          if-no-files-found: warn
+
+      - name: Stop test stack
+        if: always() && steps.secrets.outputs.ready == 'true'
+        run: docker compose down --volumes --remove-orphans
