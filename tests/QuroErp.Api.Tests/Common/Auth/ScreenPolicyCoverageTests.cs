@@ -93,6 +93,8 @@ public class ScreenPolicyCoverageTests
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
+            // TASK-MM-042: the KR purchase VAT report guards its reads with its menu
+            "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
     }

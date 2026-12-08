@@ -189,4 +189,24 @@
   <data name="Print.CreditMemo.Reason07" xml:space="preserve"><value>가격 불만족</value></data>
   <data name="Print.CreditMemo.Reason08" xml:space="preserve"><value>교환</value></data>
   <data name="Print.CreditMemo.Total" xml:space="preserve"><value>Credit 합계</value></data>
+  <data name="Print.VatPurchase.Title" xml:space="preserve"><value>매입 부가세 집계</value></data>
+  <data name="Print.VatPurchase.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.VatPurchase.Period" xml:space="preserve"><value>기간</value></data>
+  <data name="Print.VatPurchase.Vendor" xml:space="preserve"><value>공급자</value></data>
+  <data name="Print.VatPurchase.Currency" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.VatPurchase.Kinds" xml:space="preserve"><value>과세 구분별 집계</value></data>
+  <data name="Print.VatPurchase.Vendors" xml:space="preserve"><value>거래처별 매입 세금계산서 합계</value></data>
+  <data name="Print.VatPurchase.BusinessPlace" xml:space="preserve"><value>사업장</value></data>
+  <data name="Print.VatPurchase.BusinessRegNo" xml:space="preserve"><value>사업자등록번호</value></data>
+  <data name="Print.VatPurchase.TaxKind" xml:space="preserve"><value>과세 구분</value></data>
+  <data name="Print.VatPurchase.Kind.Standard" xml:space="preserve"><value>과세</value></data>
+  <data name="Print.VatPurchase.Kind.Zero" xml:space="preserve"><value>영세율</value></data>
+  <data name="Print.VatPurchase.Kind.Exempt" xml:space="preserve"><value>면세</value></data>
+  <data name="Print.VatPurchase.SupplyAmt" xml:space="preserve"><value>공급가액</value></data>
+  <data name="Print.VatPurchase.TaxAmt" xml:space="preserve"><value>세액</value></data>
+  <data name="Print.VatPurchase.DeductibleTaxAmt" xml:space="preserve"><value>공제 세액</value></data>
+  <data name="Print.VatPurchase.NonDeductibleTaxAmt" xml:space="preserve"><value>불공제 세액</value></data>
+  <data name="Print.VatPurchase.VName" xml:space="preserve"><value>상호</value></data>
+  <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>매수</value></data>
+  <data name="Print.VatPurchase.Total" xml:space="preserve"><value>합계</value></data>
 </root>
