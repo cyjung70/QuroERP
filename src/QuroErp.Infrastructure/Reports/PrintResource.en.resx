@@ -228,4 +228,13 @@
   <data name="Print.ItemTransaction.DocType.IV" xml:space="preserve"><value>Sales Invoice</value></data>
   <data name="Print.ItemTransaction.DocType.CM" xml:space="preserve"><value>Credit Memo</value></data>
   <data name="Print.ItemTransaction.DocType.CT" xml:space="preserve"><value>Stock Count</value></data>
+  <data name="Print.VendorCenter.Title" xml:space="preserve"><value>Vendor Center</value></data>
+  <data name="Print.VendorCenter.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.VendorCenter.VName" xml:space="preserve"><value>Vendor Name</value></data>
+  <data name="Print.VendorCenter.ValidFlag" xml:space="preserve"><value>Active</value></data>
+  <data name="Print.VendorCenter.ValidFlag.Y" xml:space="preserve"><value>Used</value></data>
+  <data name="Print.VendorCenter.ValidFlag.N" xml:space="preserve"><value>Not</value></data>
+  <data name="Print.VendorCenter.ValidFlag.ALL" xml:space="preserve"><value>All</value></data>
+  <data name="Print.VendorCenter.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.VendorCenter.AmtDue" xml:space="preserve"><value>Amt Due</value></data>
 </root>

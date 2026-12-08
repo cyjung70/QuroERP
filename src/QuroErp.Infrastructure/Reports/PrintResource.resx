@@ -228,4 +228,13 @@
   <data name="Print.ItemTransaction.DocType.IV" xml:space="preserve"><value>매출 송장</value></data>
   <data name="Print.ItemTransaction.DocType.CM" xml:space="preserve"><value>Credit Memo</value></data>
   <data name="Print.ItemTransaction.DocType.CT" xml:space="preserve"><value>재고 실사</value></data>
+  <data name="Print.VendorCenter.Title" xml:space="preserve"><value>공급자 센터</value></data>
+  <data name="Print.VendorCenter.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.VendorCenter.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Print.VendorCenter.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Print.VendorCenter.ValidFlag.Y" xml:space="preserve"><value>사용</value></data>
+  <data name="Print.VendorCenter.ValidFlag.N" xml:space="preserve"><value>미사용</value></data>
+  <data name="Print.VendorCenter.ValidFlag.ALL" xml:space="preserve"><value>전체</value></data>
+  <data name="Print.VendorCenter.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.VendorCenter.AmtDue" xml:space="preserve"><value>미지급 잔액</value></data>
 </root>

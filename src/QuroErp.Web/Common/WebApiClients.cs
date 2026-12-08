@@ -78,6 +78,7 @@ public static class WebApiClients
         services.AddHttpClient<LotTraceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<InventoryStatementApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ItemTransactionApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<VendorCenterApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<OpenSalesOrderApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ArAgingApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ApStatusApiClient>(http => http.BaseAddress = apiBaseUrl);
