@@ -96,7 +96,7 @@
     },
     {
       "path": "docs/architecture/database-tables/MM.md",
-      "sha256": "4b3da6b35dd1034e2e21d85e3a8ee0f4f64fe902c644a6547a79f6a831b35605"
+      "sha256": "aa30b82c3e61a693f2fdb2b0fba3afbba9c691e9cce28e8fa1814e76c492e532"
     },
     {
       "path": "docs/architecture/database-tables/PP.md",
@@ -148,7 +148,7 @@
     },
     {
       "path": "docs/architecture/posting-events.md",
-      "sha256": "ecb5d2051a534f07998dedcd1cbebe69e02ecfd4bbb0f8546228cb4faebf7be3"
+      "sha256": "9d7ffffeba4cd361907c1b6a7a224406baf1fd8eba6fee9b8bf5e108c8fda641"
     },
     {
       "path": "docs/architecture/print-documents.md",
@@ -356,7 +356,7 @@
     },
     {
       "path": "docs/business-rules/SD/sales-order.md",
-      "sha256": "2a13961e252b14b31d33af665a3a5e768c720e7d50184e14606c1a19d27759b3"
+      "sha256": "0ab53457b449becfa59e29c5a5a1f8efbe45351df17c6c216d7e0fbbb3cf3cee"
     },
     {
       "path": "docs/business-rules/SD/sales-report.md",
@@ -512,7 +512,7 @@
     },
     {
       "path": "docs/specifications/MM/inventory-closing-cancel.md",
-      "sha256": "ccbf2eadeeb3902ebb7cb97331fc3714f700d395d6e704150077bb6ebe0857b0"
+      "sha256": "372415dafa9313721c700032e277df3ed93f2a1ee0c6bb1ed81ba695b1754f0a"
     },
     {
       "path": "docs/specifications/MM/inventory-closing.md",
@@ -600,7 +600,7 @@
     },
     {
       "path": "docs/specifications/MM/report-vat-purchase.md",
-      "sha256": "cea05020a8720f6d6d86220179803115fa7a548587bf41e13903568ef79e5eaf"
+      "sha256": "5531ef93fe58f3272c03a53ae96404ac2897c9238425f2c264780be87bcf467e"
     },
     {
       "path": "docs/specifications/MM/report-vendor-balance-detail.md",
@@ -860,7 +860,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-order-closing.md",
-      "sha256": "5e2693bea892953388f1ebec2a70c6808a4de723d7f115ad48811d1a6f7c54c1"
+      "sha256": "6e4c796264be1f1337955764a242a42221397f105015a46236e11867312e6eb1"
     },
     {
       "path": "docs/specifications/SD/sales-order-line-upload.md",
@@ -1708,7 +1708,7 @@
     },
     {
       "path": "harness/tasks/TASK-MM-043.json",
-      "sha256": "3780ef409743629041f4c7a7b10da5231bb846e699127a515c2ed610ad54debb"
+      "sha256": "f555a27045232364ebd4165c6f588502211debb4547cd3202fdc496b26b28990"
     },
     {
       "path": "harness/tasks/TASK-MM-044.json",
