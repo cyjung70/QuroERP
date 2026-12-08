@@ -31,12 +31,17 @@
   "dependsOn": [
     "TASK-CORE-003",
     "TASK-CORE-005",
-    "TASK-CORE-007"
+    "TASK-CORE-007",
+    "TASK-MM-015"
   ],
   "acceptance": [
     "명세 REST API 구현",
     "명세 테스트 시나리오 통과",
-    "관련 BR마다 테스트"
+    "관련 BR마다 테스트",
+    "월 마감 태스크(dependsOn)가 만든 취소 API를 다시 만들지 않는다. 명세와 대조해 빠진 것만 채운다",
+    "취소 메뉴 Full Access가 없으면 403, 월 마감 메뉴 권한만으로는 취소할 수 없다 (MM-BR-415)",
+    "마감한 달이 없거나 마지막 마감 달과 다르면 409 Common-E-004 (MM-BR-403)",
+    "남은 것이 없으면 테스트 통과만 확인하고 `status: done`으로 끝낸다"
   ],
   "estimateHours": 2,
   "status": "todo"

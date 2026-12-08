@@ -38,6 +38,21 @@ tester/
 - 값은 저장소에 쓰지 않는다. 로컬은 `tester/.env`(커밋 금지), CI는 비밀 변수로 준다.
 - 주소 예시는 본체 `launchSettings.json`의 로컬 개발 포트다 (API `QuroErp.Api`, 화면 `QuroErp.Web`). compose 환경은 compose 파일의 포트를 따른다.
 
+### compose 전용 환경변수
+
+저장소 루트 `docker-compose.test.yml`만 읽는 값이다 (Tester 코드는 읽지 않는다). 로컬은 `docker compose -f docker-compose.test.yml --env-file tester/.env ...`로 같은 `tester/.env`에서, CI는 Actions 비밀 변수로 준다. 비밀번호·키는 기본값이 없어 빠지면 compose가 멈춘다.
+
+| 이름 | 뜻 | 예 |
+| --- | --- | --- |
+| `QURO_TEST_DB_PASSWORD` | 테스트 PostgreSQL 소유자 계정 비밀번호 (마이그레이션·설치 명령·API 연결) | — |
+| `QURO_TEST_READONLY_PASSWORD` | Tester 읽기 전용 역할의 비밀번호 (`QURO_TEST_DB` 연결 문자열에 쓴다) | — |
+| `QURO_TEST_JWT_SIGNING_KEY` | 테스트 API의 JWT 서명 키 (`Jwt__SigningKey`). 테스트 환경 전용 값, CI는 실행마다 새로 만든다 | — |
+| `QURO_TEST_DB_PORT` | 테스트 DB의 호스트 포트 (`QURO_TEST_DB`가 접속) | `55432` (기본) |
+| `QURO_API_PORT` | API의 호스트 포트 (HTTP). compose 환경의 `QURO_API_URL`·`QURO_API_HTTP_URL`은 `http://localhost:5058` | `5058` (기본) |
+| `QURO_WEB_PORT` | Blazor 화면의 호스트 포트 (HTTP). compose 환경의 `QURO_WEB_URL`은 `http://localhost:5218` | `5218` (기본) |
+
+- compose는 위 값과 함께 `QURO_TEST_USER`, `QURO_TEST_INITIAL_PASSWORD`, `QURO_COUNTRY`(기본 `US`), `QURO_COMPANY_CODE`(기본 `QT1`), `QURO_AUTH_RATE_LIMIT`(기본 `60`)도 읽는다.
+
 ## 실행 환경
 
 | 환경 | 구성 | 실행 범위 |
