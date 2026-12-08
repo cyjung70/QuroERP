@@ -20,7 +20,8 @@
 
 | 동작 | 메서드 | 성공 |
 | --- | --- | --- |
-| 목록 조회 | `GET /resources?조건&page=&size=` | 200 + `{ items, total }` |
+| 목록 조회 | `GET /resources?조건&page=&size=` | 200 + `{ items, total }`. 상태 칩 필터가 있는 목록은 `statusCounts: [{ status, count }]`(Contracts `StatusCountDto`, 조회 조건 전체 결과의 상태별 건수)를 함께 준다 |
+| 목록 엑셀 | `GET /resources.xlsx?조건` (목록과 같은 조건, 페이지 없음) | 200 + XLSX 파일. 조회 조건의 모든 행 ([리포트](reports.md) 엑셀) |
 | 1건 조회 | `GET /resources/{id}` | 200 / 404 |
 | 이전·다음 (S 화면) | `GET /resources/{id}/previous`, `GET /resources/{id}/next` (순서는 명세) | 200 / 204(처음·끝) |
 | 신규 | `POST /resources` | 201 + `Location` |

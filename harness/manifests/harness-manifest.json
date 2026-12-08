@@ -68,7 +68,7 @@
     },
     {
       "path": "docs/architecture/api.md",
-      "sha256": "672d44065dc6c5208fcc02dbc0960258c997d283e16b8df3e8e758a0d57bc4bf"
+      "sha256": "d34d56b9b642c5add52d1d307cecdfc64bcf3a34c71fc9a77e655d47a8c749f2"
     },
     {
       "path": "docs/architecture/app-shell.md",
@@ -160,7 +160,7 @@
     },
     {
       "path": "docs/architecture/reports.md",
-      "sha256": "c6ba348e87fdb65a281ae71d7d2a3dc95d9d3f363626ae73061efca8a245a7d4"
+      "sha256": "2f7191d730e4c4fa76c52c190a1e6fd6b1a61ddd285a6bd16bf0a6c3800ab6f6"
     },
     {
       "path": "docs/architecture/screen-templates.md",
@@ -168,7 +168,7 @@
     },
     {
       "path": "docs/architecture/screens.md",
-      "sha256": "cb653361326d1c3c88cee061fa8df23e3cbbafed88044dec344b2bb8f9544a86"
+      "sha256": "1bf0bb2a96d729760add53e29ee3cdb462d5e482b01d6d45871521459fa1fca2"
     },
     {
       "path": "docs/architecture/security.md",
@@ -588,11 +588,11 @@
     },
     {
       "path": "docs/specifications/MM/report-item-list.md",
-      "sha256": "e3be33fe99673a3a5fd68e67c663ca4767ef6d6d52c30ae4bbf53190aa8de43e"
+      "sha256": "6e32cb624b266d0ac59a87ebaf75ba26c6b805bd201f6798fe0a4a65c693236e"
     },
     {
       "path": "docs/specifications/MM/report-item-transactions.md",
-      "sha256": "ef9c3e45e1f1e70b6dd4dfbd6171de1b3bca22ce30bb05b84e41871cfec1468d"
+      "sha256": "c1ee84c6c2e76b218ad3fa0581bfbecdc28f2160033be421fd0405f160bd2a11"
     },
     {
       "path": "docs/specifications/MM/report-ptp-item-list.md",
@@ -1684,7 +1684,7 @@
     },
     {
       "path": "harness/tasks/TASK-MM-037.json",
-      "sha256": "bd362713816c5de4bfd1e972896d7afc4bcd327d43b1a53ccf602ce6fb1ec5fa"
+      "sha256": "ef4e959044e0d8c234b1fa085ddf5ecaba57074564595275d3b8b8d31952a952"
     },
     {
       "path": "harness/tasks/TASK-MM-038.json",
