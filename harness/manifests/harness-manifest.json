@@ -240,7 +240,7 @@
     },
     {
       "path": "docs/business-rules/MM/inventory-report.md",
-      "sha256": "4354207baef8d4bdc98fb504e0079d729925f38d8956e172f0a997c5327bbaca"
+      "sha256": "603f955938329aba025ef3cb93ef370c82aef7840e85857e1f63aec5af8562f3"
     },
     {
       "path": "docs/business-rules/MM/inventory.md",
@@ -568,11 +568,11 @@
     },
     {
       "path": "docs/specifications/MM/report-inventory-aging-detail.md",
-      "sha256": "e4ab0abc923c00c094998a75496526578b3e98fdc894023b2e926b5ba5e09587"
+      "sha256": "40254b90808acca1bbffaf61d720359e0d7f0bd1b6d53438d3844eec1ba4615f"
     },
     {
       "path": "docs/specifications/MM/report-inventory-aging.md",
-      "sha256": "d95d9f7aef291c49891bba7b0e6e90296081304761ba1ab6140dbb9adf36898c"
+      "sha256": "3050646d31ddda903905fd2022a1144fefa45fbbd5ae6858d911cd8e514dca08"
     },
     {
       "path": "docs/specifications/MM/report-inventory-statement-detail.md",
