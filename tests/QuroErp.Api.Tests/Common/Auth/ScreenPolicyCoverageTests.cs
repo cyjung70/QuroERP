@@ -98,6 +98,8 @@ public class ScreenPolicyCoverageTests
             "ItemTransactionController.Get", "ItemTransactionController.Pdf",
             // TASK-MM-038
             "VendorCenterController.Get", "VendorCenterController.Pdf",
+            // TASK-MM-039: the vendor transaction report and its PDF
+            "VendorTransactionController.Get", "VendorTransactionController.Pdf",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
