@@ -1743,4 +1743,34 @@
   <data name="Mm.StockTransfer.SelectWarehousesFirst" xml:space="preserve"><value>Select the from and to warehouses first.</value></data>
   <data name="Mm.StockTransfer.StockShort" xml:space="preserve"><value>Item {0} is short by {1}. Fix the line without a Location and Lot or lower the qty.</value></data>
   <data name="Mm.StockTransfer.CheckThisCell" xml:space="preserve"><value>Check this cell.</value></data>
+  <data name="Menu.G2MM12" xml:space="preserve"><value>Stock Count</value></data>
+  <data name="Mm.StockCount.Title" xml:space="preserve"><value>Stock Count</value></data>
+  <data name="Mm.StockCount.CtNo" xml:space="preserve"><value>Count No.</value></data>
+  <data name="Mm.StockCount.CtDt" xml:space="preserve"><value>Count Date</value></data>
+  <data name="Mm.StockCount.WarehouseCode" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.StockCount.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Mm.StockCount.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.StockCount.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.StockCount.ValidFlag" xml:space="preserve"><value>Display</value></data>
+  <data name="Mm.StockCount.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Mm.StockCount.Seq" xml:space="preserve"><value>Line</value></data>
+  <data name="Mm.StockCount.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mm.StockCount.LocationCode" xml:space="preserve"><value>Location</value></data>
+  <data name="Mm.StockCount.LocationName" xml:space="preserve"><value>Location Name</value></data>
+  <data name="Mm.StockCount.LotNo" xml:space="preserve"><value>Lot</value></data>
+  <data name="Mm.StockCount.OldQty" xml:space="preserve"><value>Book Qty</value></data>
+  <data name="Mm.StockCount.OldAmt" xml:space="preserve"><value>Book Value</value></data>
+  <data name="Mm.StockCount.NewQty" xml:space="preserve"><value>Count Qty</value></data>
+  <data name="Mm.StockCount.NewAmt" xml:space="preserve"><value>Count Value</value></data>
+  <data name="Mm.StockCount.DifQty" xml:space="preserve"><value>Difference Qty</value></data>
+  <data name="Mm.StockCount.DifAmt" xml:space="preserve"><value>Difference Value</value></data>
+  <data name="Mm.StockCount.LineCount" xml:space="preserve"><value>Lines</value></data>
+  <data name="Mm.StockCount.CreateList" xml:space="preserve"><value>Create List</value></data>
+  <data name="Mm.StockCount.ReplaceLines" xml:space="preserve"><value>Replace the lines with a new count list?</value></data>
+  <data name="Mm.StockCount.NoItems" xml:space="preserve"><value>No items match the conditions.</value></data>
+  <data name="Mm.StockCount.SavedHint" xml:space="preserve"><value>A saved count changes its remarks only. To count again, delete it and make a new one.</value></data>
+  <data name="Mm.StockCount.FindItem" xml:space="preserve"><value>Find Item</value></data>
+  <data name="Mm.StockCount.FindLocation" xml:space="preserve"><value>Find Location</value></data>
+  <data name="Mm.StockCount.FindLot" xml:space="preserve"><value>Find Lot</value></data>
+  <data name="Mm.StockCount.Delete" xml:space="preserve"><value>Delete Count</value></data>
 </root>
