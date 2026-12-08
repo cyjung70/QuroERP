@@ -232,7 +232,7 @@
     },
     {
       "path": "docs/business-rules/MM/closing.md",
-      "sha256": "52a05223e8cc750e22b12a2e6139cfd1382f5af4626213e024d22d30024ba5b3"
+      "sha256": "c8cb1384a7903f4963d5ae5c4977f75c75009ae9c875779a46f679b8143026d4"
     },
     {
       "path": "docs/business-rules/MM/goods-receipt.md",
@@ -240,7 +240,7 @@
     },
     {
       "path": "docs/business-rules/MM/inventory-report.md",
-      "sha256": "603f955938329aba025ef3cb93ef370c82aef7840e85857e1f63aec5af8562f3"
+      "sha256": "e0a679f1f7087df0050a94a3d260681bfc1283788e70a69a39eaac533fda7751"
     },
     {
       "path": "docs/business-rules/MM/inventory.md",
@@ -516,7 +516,7 @@
     },
     {
       "path": "docs/specifications/MM/inventory-closing.md",
-      "sha256": "11847e883a7623c4238c702c3cb145a03f1e96d39ba0a6a351143766d03c754e"
+      "sha256": "2126291a7789c3a9eb9827737e90617278daf14e1dd50563b28efdc9677816f1"
     },
     {
       "path": "docs/specifications/MM/label-format.md",
@@ -1708,7 +1708,7 @@
     },
     {
       "path": "harness/tasks/TASK-MM-043.json",
-      "sha256": "f555a27045232364ebd4165c6f588502211debb4547cd3202fdc496b26b28990"
+      "sha256": "a078bb7dc0674954c9df13a1122a6716ae26e40396dd42547341f239cb36331b"
     },
     {
       "path": "harness/tasks/TASK-MM-044.json",
