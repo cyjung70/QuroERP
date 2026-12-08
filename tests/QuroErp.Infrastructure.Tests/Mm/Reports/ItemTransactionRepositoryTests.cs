@@ -232,8 +232,9 @@ public class ItemTransactionRepositoryTests(AuthSchemaFixture db)
                 VALUES (@Id, @Seq, @Item, @Qty, 1, @Amount, @Amount, @Main, {location}, {lot}, @NoTax, 't', 't')
                 """,
             _ => $"""
-                INSERT INTO mm_stock_count_line (stock_count_id, seq, item_id, dif_qty, dif_amt, location_id, lot_id, created_by, updated_by)
-                VALUES (@Id, @Seq, @Item, @Qty, @Amount, {location}, {lot}, 't', 't')
+                INSERT INTO mm_stock_count_line (stock_count_id, seq, item_id, new_qty, dif_qty, dif_amt, location_id, lot_id, created_by,
+                                                 updated_by)
+                VALUES (@Id, @Seq, @Item, @Qty, @Qty, @Amount, {location}, {lot}, 't', 't')
                 """,
         };
         var id = await tx.Connection!.QuerySingleAsync<long>(header, new
