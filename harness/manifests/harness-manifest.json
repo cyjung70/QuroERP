@@ -432,7 +432,7 @@
     },
     {
       "path": "docs/specifications/BC/exchange-rate.md",
-      "sha256": "33b9eee454a92ae9789f16c2cd1c3b19c860bba5f6397b084169c767e518043b"
+      "sha256": "2ccc130a595517476b79d9612378d3e7201c8778311e3c0647bdb408b25d0c44"
     },
     {
       "path": "docs/specifications/BC/item-barcode.md",
@@ -2156,7 +2156,7 @@
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-006.md",
-      "sha256": "72f84b0c453e8ce7e15836e2604a17aba930b7dc1e137462ef4e87c3df4b31ef"
+      "sha256": "814c72d81980d57ba8aed2d57c0c79c824bdeb76484fbaf63c3eb92720e0f940"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-007.md",
@@ -2328,11 +2328,11 @@
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-008.md",
-      "sha256": "343fc7e651921435366fd4b94c594561dfc56332be0e72d5db1889a67a0b0f57"
+      "sha256": "cc22e57222372a909b35ebbcd91ce564b4010f29d88518d2c77f7d1c845d3c54"
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-009.md",
-      "sha256": "119c32d6656bebb82d6a57057900bedfddd0f7debd6edb52912aed1cb425bd18"
+      "sha256": "16e232854e570c5f0af7b0b54b8152dbdb4f697b19ced7ea2836f0ecbc2af68e"
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-010.md",
