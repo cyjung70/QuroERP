@@ -148,6 +148,24 @@
   <data name="Print.ArAging.Aging" xml:space="preserve"><value>경과일</value></data>
   <data name="Print.ArAging.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Print.ArAging.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Print.ApStatus.Title" xml:space="preserve"><value>매입채무 현황</value></data>
+  <data name="Print.ApStatus.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.ApStatus.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Print.ApStatus.Days" xml:space="preserve"><value>구간 일수</value></data>
+  <data name="Print.ApStatus.Bucket" xml:space="preserve"><value>구간</value></data>
+  <data name="Print.ApStatus.InvoiceDt" xml:space="preserve"><value>송장 일자</value></data>
+  <data name="Print.ApStatus.InvoiceNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Print.ApStatus.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Print.ApStatus.RefNo" xml:space="preserve"><value>공급자 송장 번호</value></data>
+  <data name="Print.ApStatus.DueDt" xml:space="preserve"><value>지급 예정일</value></data>
+  <data name="Print.ApStatus.Aging" xml:space="preserve"><value>경과일</value></data>
+  <data name="Print.ApStatus.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.ApStatus.TotAmt" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.ApStatus.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Print.ApStatus.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Print.ApStatus.Over" xml:space="preserve"><value>{0}일 초과</value></data>
+  <data name="Print.ApStatus.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Print.ApStatus.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>납품서</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>출하일</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>수주 번호</value></data>
