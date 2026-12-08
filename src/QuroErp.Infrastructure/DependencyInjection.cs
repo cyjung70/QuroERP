@@ -163,6 +163,7 @@ public static class DependencyInjection
         services.AddSingleton<IVendorRepository, VendorRepository>();
         services.AddSingleton<ICustomerRepository, CustomerRepository>();
         services.AddSingleton<ISalesOrderRepository, SalesOrderRepository>();
+        services.AddSingleton<ISalesOrderClosingRepository, SalesOrderClosingRepository>();
         services.AddSingleton<ISalesOrderDocument, SalesOrderDocument>();
         services.AddSingleton<IAssemblyRepository, AssemblyRepository>();
         services.AddSingleton<IStockTransferRepository, StockTransferRepository>();

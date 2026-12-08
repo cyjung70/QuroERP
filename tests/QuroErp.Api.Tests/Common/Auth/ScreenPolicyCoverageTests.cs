@@ -105,6 +105,8 @@ public class ScreenPolicyCoverageTests
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
             // TASK-MM-042: the KR purchase VAT report guards its reads with its menu
             "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",
+            // TASK-SD-009: the closing list is for the users the closing menu is assigned to (SD-UC-005)
+            "SalesOrderClosingController.List",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
     }

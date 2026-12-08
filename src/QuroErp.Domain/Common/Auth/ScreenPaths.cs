@@ -38,6 +38,7 @@ public static class ScreenPaths
     public const string LotTrace = "/mm/lot-trace";
     public const string Customer = "/sd/customer";
     public const string SalesOrder = "/sd/sales-order";
+    public const string SalesOrderClosing = "/sd/sales-order-closing";
     public const string Shipment = "/sd/shipment";
     public const string SalesInvoice = "/sd/sales-invoice";
     public const string CreditMemo = "/sd/credit-memo";
@@ -65,6 +66,6 @@ public static class ScreenPaths
         Warehouse, Customer, SalesOrder, Shipment, SupplierInvoice, SalesInvoice, Location, Pallet, LabelFormat, LabelPrint,
         Assembly, LotTrace, StockTransfer, ApPayment, InventoryStatementReport, ArReceipt, CreditMemo, CreditMemoApply,
         CreditMemoApplyReceipt, OpenSalesOrderReport, ArAgingReport, ApStatusReport, StockCount, UnplannedReceipt,
-        ItemTransactionReport, VendorCenterReport, VendorTransactionReport, VatPurchaseReport, VendorReturn,
+        ItemTransactionReport, VendorCenterReport, VendorTransactionReport, VatPurchaseReport, VendorReturn, SalesOrderClosing,
     ];
 }
