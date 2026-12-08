@@ -36,7 +36,7 @@ public sealed class CompanyIsolationApiTests(CompanyIsolationApiFixture api, ITe
     public sealed record MainRows(
         long User, long Role, long BusinessPlace, long Item, long TaxArea, long Vendor, long PurchaseOrder, long GoodsReceipt,
         long SupplierInvoice, long Customer, long SalesOrder, long Shipment, long SalesInvoice, long Pallet, long StockTransfer, long Assembly,
-        long ApPayment, long ArReceipt, long CreditMemo);
+        long ApPayment, long ArReceipt, long CreditMemo, long StockCount);
 
     // Endpoints that exist today
     private static readonly Endpoint[] Endpoints =
@@ -65,6 +65,7 @@ public sealed class CompanyIsolationApiTests(CompanyIsolationApiFixture api, ITe
             Path: "/credit-applications", NotInPutBody: ["clsDt"]),
         new("pallets", "api/mm/pallets", r => r.Pallet, Put: false, Delete: false),
         new("stock transfers", "api/mm/stock-transfers", r => r.StockTransfer, Put: true, Delete: true),
+        new("stock counts", "api/mm/stock-counts", r => r.StockCount, Put: true, Delete: true),
         new("assemblies", "api/sd/assemblies", r => r.Assembly, Put: false, Delete: false),
     ];
 
@@ -326,6 +327,11 @@ public sealed class CompanyIsolationApiFixture : IAsyncLifetime, IDisposable
                  stl AS (INSERT INTO mm_stock_transfer_line (company_id, stock_transfer_id, seq, item_id, qty, prc, amt, lot_id,
                                                              from_location_id, to_location_id, created_by, updated_by)
                          SELECT co.id, st.id, 1, i.id, 1, 2, 2, lt.id, k.location_id, w2.location_id, 't', 't' FROM co, st, i, lt, k, w2),
+                 sc AS (INSERT INTO mm_stock_count (company_id, ct_no, ct_dt, warehouse_id, created_by, updated_by)
+                        SELECT co.id, 'ISO-API-CT', @Day, k.warehouse_id, 't', 't' FROM co, k RETURNING id),
+                 scl AS (INSERT INTO mm_stock_count_line (company_id, stock_count_id, seq, item_id, location_id, lot_id, old_qty, old_amt,
+                                                          new_qty, new_amt, dif_qty, dif_amt, prc, created_by, updated_by)
+                         SELECT co.id, sc.id, 1, i.id, k.location_id, lt.id, 1, 2, 1, 2, 0, 0, 2, 't', 't' FROM co, sc, i, lt, k),
                  a AS (INSERT INTO mm_assembly (company_id, assembly_no, assembly_kind, assembly_dt, set_item_id, qty, warehouse_id, location_id,
                                                 created_by, updated_by)
                        SELECT co.id, 'ISO-API-AS', 'ASSEMBLE', @Day, i.id, 1, k.warehouse_id, k.location_id, 't', 't' FROM co, i, k RETURNING id)
@@ -334,7 +340,8 @@ public sealed class CompanyIsolationApiFixture : IAsyncLifetime, IDisposable
                    (SELECT id FROM p) AS purchase_order, (SELECT id FROM g) AS goods_receipt, (SELECT id FROM si) AS supplier_invoice,
                    (SELECT id FROM c) AS customer, (SELECT id FROM o) AS sales_order, (SELECT id FROM s) AS shipment,
                    (SELECT id FROM d) AS sales_invoice, (SELECT id FROM pa) AS pallet, (SELECT id FROM st) AS stock_transfer,
-                   (SELECT id FROM a) AS assembly, (SELECT id FROM ap) AS ap_payment, (SELECT id FROM cr) AS ar_receipt, (SELECT id FROM cm) AS credit_memo
+                   (SELECT id FROM a) AS assembly, (SELECT id FROM ap) AS ap_payment, (SELECT id FROM cr) AS ar_receipt, (SELECT id FROM cm) AS credit_memo,
+                   (SELECT id FROM sc) AS stock_count
             """,
             new { Day });
 }
