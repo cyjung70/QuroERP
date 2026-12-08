@@ -13,7 +13,7 @@
 - API는 요청에 `X-Api-Key` 헤더가 있으면 API 키로, 없으면 내부 토큰(JWT Bearer)으로 인증한다.
 - API 키는 `sys_api_client`(`company_id`, `client_code`, `key_hash`, `role_id`, `revoked_at`)에 둔다. API 키는 회사 하나에 속하고 그 회사 데이터만 다룬다. 키는 발급 때 만든 긴 난수라서 솔트 없이 SHA-256(16진 소문자)으로 찾는다. `revoked_at`이 없거나 아직 오지 않았으면 쓸 수 있다. 틀리거나 폐기된 키는 401이다.
 - 로그인 처리 순서, 계정 잠금, 자동 로그인, 세션 만료, 비밀번호 정책, 인증 메시지(AUTH-001~010)는 [login.md](login.md)를 따른다.
-- 내부 토큰은 JWT다. 만료 시간은 설정 `Jwt:Lifetime`(기본 30분)이다. Web은 세션이 살아 있는 동안 만료 10분 전부터 `POST /api/auth/refresh`로 다시 받는다. refresh는 토큰 버전(JWT 클레임 `ver` = `sys_app_user.token_version`)을 검사하므로, 폐기된 토큰은 늦어도 30분 안에 쓸 수 없게 된다 (TASK-CORE-016, TASK-BC-003). 비밀번호 변경은 지금 세션에 새 토큰을 돌려준다 (BC-BR-058).
+- 내부 토큰은 JWT다. 만료 시간은 설정 `Jwt:Lifetime`(기본 30분)이다. Web은 세션이 살아 있는 동안 만료 10분 전부터 `POST /api/auth/refresh`로 다시 받는다. 화면의 "로그인 상태 유지" 연장 요청(Web `POST /bc/session/extend`, [login.md](login.md) "세션")도 다른 요청처럼 이 검사를 거치므로, 만료 시각이 가까우면 내부 토큰도 다시 받는다. 그래서 세션을 연장하는 동안 30분 내부 토큰 만료로 세션이 끊기지 않는다. refresh는 토큰 버전(JWT 클레임 `ver` = `sys_app_user.token_version`)을 검사하므로, 폐기된 토큰은 늦어도 30분 안에 쓸 수 없게 된다 (TASK-CORE-016, TASK-BC-003). 비밀번호 변경은 지금 세션에 새 토큰을 돌려준다 (BC-BR-058).
 - 내부 토큰 클레임: `sub`(`sys_app_user.id`), `company`(로그인한 회사 `bc_company.id`), `name`(사용자 ID), `role`(`sys_role.role_code`), `pwd_change`(비밀번호 변경을 강제할 때 `true`), `ver`(토큰 버전). API 키 호출자는 `company`(API 키의 회사), `name`(클라이언트 코드)과 `role`만 갖는다. 서명 알고리즘은 HS256만 받고, 시계 오차는 1분까지 허용한다.
 - 내부 토큰 설정 절은 `Jwt`다: `Jwt:SigningKey`(HS256, 32바이트 이상, 필수), `Jwt:Issuer`(기본 `QuroErp.Api`), `Jwt:Audience`(기본 `QuroErp.Web`), `Jwt:Lifetime`. 서명 키가 없거나 짧으면 API가 시작하지 않는다. 서명 키는 저장소 파일에 쓰지 않고 user-secrets나 환경변수 `Jwt__SigningKey`로 준다. API의 DB 연결 문자열도 같은 방법으로 준다 (`ConnectionStrings:QuroErp`, [DB 설계](database.md)).
 

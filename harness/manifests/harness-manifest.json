@@ -172,7 +172,7 @@
     },
     {
       "path": "docs/architecture/security.md",
-      "sha256": "d543d74eb0e61371016426acc5f5e9bd8607a7932685377baf8bfddd8f54f215"
+      "sha256": "22238ddaff3a6b9474749ba1f301f4e6fee8a631903f5bfe25d240c523891607"
     },
     {
       "path": "docs/architecture/subprojects.md",
@@ -504,7 +504,7 @@
     },
     {
       "path": "docs/specifications/MM/back-order-list.md",
-      "sha256": "2bb3ead06fa65767e46e027edd81e33f2c112c4c1f5d2405493c884bccab88f1"
+      "sha256": "08b48bd50ed62711b2c8ccdab8b4ce1ff75f985950eca2c941e10f7158ea2245"
     },
     {
       "path": "docs/specifications/MM/goods-receipt.md",
