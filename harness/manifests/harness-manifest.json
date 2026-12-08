@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/architecture/app-shell.md",
-      "sha256": "4570c3a5134f0fb87dfd3be4928e268b15b49eacea84ff7b57205b786ca3c4d0"
+      "sha256": "73f2693fe60800df227d41636a4fd34dee4fe8a8035c040a470c8fff36d6c130"
     },
     {
       "path": "docs/architecture/codes.md",
@@ -248,7 +248,7 @@
     },
     {
       "path": "docs/business-rules/MM/item.md",
-      "sha256": "e83ef1f0d98d8ad4d3d0d8d34850149a1961d4ed84ae991dfcaf0da8d5906a2a"
+      "sha256": "4d38e7049a66ef447d41f98e59c5ebc91191dc8c762b51cabe3e9e727b760461"
     },
     {
       "path": "docs/business-rules/MM/ledger.md",
@@ -320,7 +320,7 @@
     },
     {
       "path": "docs/business-rules/SD/cart.md",
-      "sha256": "bc13a452f050f2b5a5b47ae44a2b830d4aceefdcd324ffde29f0979064f6aa85"
+      "sha256": "5f23ccc25074154658359fb86c4a2053717253ae921b569e1f2a28ace037245a"
     },
     {
       "path": "docs/business-rules/SD/credit-apply.md",
@@ -368,7 +368,7 @@
     },
     {
       "path": "docs/business-rules/SD/set-item.md",
-      "sha256": "888d105d839f609b42d9111cce6d40daa5229c590f57e59a75f42b93361e6868"
+      "sha256": "46a4e70cb569ffbe13c774b515251154a4d20bfbe5a25d9e6258768d011b5fd7"
     },
     {
       "path": "docs/business-rules/SD/shipment.md",
@@ -396,11 +396,11 @@
     },
     {
       "path": "docs/specifications/BC/cart-detail.md",
-      "sha256": "0f9babe4f43f3c7989bf6538ed23422d362be1774a802d1573c8b9eaaa2e63f7"
+      "sha256": "451c902ef8f468ea9447dd3cef59c398745e669217bf791eabd8d429d11551bf"
     },
     {
       "path": "docs/specifications/BC/cart.md",
-      "sha256": "9a06050e5072dfb6ade108201869be85f51361cc4c3d854311eb1635fd5f863d"
+      "sha256": "8ae297243d1b5cc44bfd0c93b01d1b0b5adcc2cfdede69f7bacd43e4db7ba769"
     },
     {
       "path": "docs/specifications/BC/change-customer-name.md",
@@ -448,7 +448,7 @@
     },
     {
       "path": "docs/specifications/BC/item-upload.md",
-      "sha256": "70463affe6c3c75278cc1b2741ea7dfd180350899bb6be45e3caafe2150871ea"
+      "sha256": "89d23455492e6a5c094e7f928ac4ecef75b6189bbd3716414445813cc7eb30cc"
     },
     {
       "path": "docs/specifications/BC/item.md",
@@ -476,7 +476,7 @@
     },
     {
       "path": "docs/specifications/BC/set-item-download.md",
-      "sha256": "b956ef6696315e285ceb42027e5a6dd3963acbc1760bb3636152b8cf2ba90675"
+      "sha256": "42e7fd0337463b6d115454d14e82f6d8423a1e941b0843fd57616593f4c3282f"
     },
     {
       "path": "docs/specifications/BC/set-item.md",
