@@ -1701,4 +1701,42 @@
   <data name="Mm.PdaMove.NotLocationManaged" xml:space="preserve"><value>{0}은(는) Location 관리 품목이 아니어서 Location '*'만 씁니다.</value></data>
   <data name="Mm.PdaMove.NoStock" xml:space="preserve"><value>{1}에 Lot {0}의 재고가 없습니다.</value></data>
   <data name="Mm.PdaMove.SameLocation" xml:space="preserve"><value>{0}은(는) 보내는 곳과 같은 Location입니다.</value></data>
+  <data name="Mm.StockTransfer.Title" xml:space="preserve"><value>창고 간 재고 이동</value></data>
+  <data name="Mm.StockTransfer.TransferNo" xml:space="preserve"><value>이동 번호</value></data>
+  <data name="Mm.StockTransfer.TransferDt" xml:space="preserve"><value>이동일</value></data>
+  <data name="Mm.StockTransfer.FromWarehouseId" xml:space="preserve"><value>보내는 창고</value></data>
+  <data name="Mm.StockTransfer.ToWarehouseId" xml:space="preserve"><value>받는 창고</value></data>
+  <data name="Mm.StockTransfer.Remarks" xml:space="preserve"><value>비고</value></data>
+  <data name="Mm.StockTransfer.Seq" xml:space="preserve"><value>줄</value></data>
+  <data name="Mm.StockTransfer.ItemId" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.StockTransfer.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Mm.StockTransfer.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Mm.StockTransfer.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Mm.StockTransfer.FromOnhandQty" xml:space="preserve"><value>보내는 창고 현재고</value></data>
+  <data name="Mm.StockTransfer.FromLocationCode" xml:space="preserve"><value>보내는 Location</value></data>
+  <data name="Mm.StockTransfer.ToLocationCode" xml:space="preserve"><value>받는 Location</value></data>
+  <data name="Mm.StockTransfer.LotNo" xml:space="preserve"><value>Lot</value></data>
+  <data name="Mm.StockTransfer.PalletNo" xml:space="preserve"><value>Pallet</value></data>
+  <data name="Mm.StockTransfer.Prc" xml:space="preserve"><value>단가</value></data>
+  <data name="Mm.StockTransfer.Amt" xml:space="preserve"><value>금액</value></data>
+  <data name="Mm.StockTransfer.LineCount" xml:space="preserve"><value>줄 수</value></data>
+  <data name="Mm.StockTransfer.TotalQty" xml:space="preserve"><value>총 수량</value></data>
+  <data name="Mm.StockTransfer.Delete" xml:space="preserve"><value>이동 삭제</value></data>
+  <data name="Mm.StockTransfer.FindFrom" xml:space="preserve"><value>이동일 시작</value></data>
+  <data name="Mm.StockTransfer.FindTo" xml:space="preserve"><value>이동일 끝</value></data>
+  <data name="Mm.StockTransfer.FindWarehouse" xml:space="preserve"><value>창고 찾기</value></data>
+  <data name="Mm.StockTransfer.WarehouseCode" xml:space="preserve"><value>창고 코드</value></data>
+  <data name="Mm.StockTransfer.WarehouseName" xml:space="preserve"><value>창고명</value></data>
+  <data name="Mm.StockTransfer.FindItem" xml:space="preserve"><value>품목 찾기</value></data>
+  <data name="Mm.StockTransfer.FindLot" xml:space="preserve"><value>Lot 찾기</value></data>
+  <data name="Mm.StockTransfer.FindFromLocation" xml:space="preserve"><value>보내는 Location 찾기</value></data>
+  <data name="Mm.StockTransfer.FindToLocation" xml:space="preserve"><value>받는 Location 찾기</value></data>
+  <data name="Mm.StockTransfer.LocationName" xml:space="preserve"><value>Location 이름</value></data>
+  <data name="Mm.StockTransfer.LotOnhandQty" xml:space="preserve"><value>Lot 재고</value></data>
+  <data name="Mm.StockTransfer.LocationOnhandQty" xml:space="preserve"><value>Location 재고</value></data>
+  <data name="Mm.StockTransfer.MovType.TR" xml:space="preserve"><value>창고 이동</value></data>
+  <data name="Mm.StockTransfer.MovType.LT" xml:space="preserve"><value>Location 이동</value></data>
+  <data name="Mm.StockTransfer.SelectWarehousesFirst" xml:space="preserve"><value>보내는 창고와 받는 창고를 먼저 고르세요.</value></data>
+  <data name="Mm.StockTransfer.StockShort" xml:space="preserve"><value>품목 {0}의 재고가 {1} 모자랍니다. 빈 Location·Lot 줄을 고치거나 수량을 줄이세요.</value></data>
+  <data name="Mm.StockTransfer.CheckThisCell" xml:space="preserve"><value>이 칸을 확인하세요.</value></data>
 </root>
