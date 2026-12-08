@@ -292,7 +292,7 @@
     },
     {
       "path": "docs/business-rules/MM/unplanned-receipt.md",
-      "sha256": "ef8e5de4efe2d30de7307600c9b539e46fa8fb5037403bc704b0b2d0dd10576a"
+      "sha256": "62fbf7790c3e3141f93fef7907775b5494d73c919261669d0b38179a89af7e7c"
     },
     {
       "path": "docs/business-rules/MM/vendor-return.md",
@@ -380,7 +380,7 @@
     },
     {
       "path": "docs/INDEX.md",
-      "sha256": "8e68208e0c540cb37a458e34b211a6ffe260ece853925cb16573a720c26fa252"
+      "sha256": "61d5b2d2b1fb90959f9ceea232d876a8156c2134949fcfc2575920ec9c0d0f58"
     },
     {
       "path": "docs/specifications/BC/alternate-item-group.md",
@@ -592,7 +592,7 @@
     },
     {
       "path": "docs/specifications/MM/report-item-transactions.md",
-      "sha256": "b4a7df743ff20eadc1f52bb36066d764f9ff2d1db0468ceeafc90b4dba30df10"
+      "sha256": "ef9c3e45e1f1e70b6dd4dfbd6171de1b3bca22ce30bb05b84e41871cfec1468d"
     },
     {
       "path": "docs/specifications/MM/report-ptp-item-list.md",
@@ -612,7 +612,7 @@
     },
     {
       "path": "docs/specifications/MM/report-vendor-center.md",
-      "sha256": "e60843fc10d7937a8dbf5f963906b4df707b986b1d1ed73401412c957947ebf9"
+      "sha256": "54d24381dc30b01a136d4f4e05bbfe108d82db486e4028abe4ca24ead7abfa96"
     },
     {
       "path": "docs/specifications/MM/report-vendor-transactions.md",
@@ -636,11 +636,11 @@
     },
     {
       "path": "docs/specifications/MM/unplanned-receipt-line-upload.md",
-      "sha256": "89f16cc4d6dd4da4fe97367135fb95e596fe7b9b288438b90b4922cb15a71f93"
+      "sha256": "5ab363b7c2f4d19593c522999dba25a410861618291dd510cebca0ab3268274b"
     },
     {
       "path": "docs/specifications/MM/unplanned-receipt.md",
-      "sha256": "71101b149ae706ca62bcd72d57deb2dea49bb39eebfcb915458a2eb44f0fa406"
+      "sha256": "219f680ee85434f9089682e41619221be51a3bbaa1ef62ec8a761d56b8815c2c"
     },
     {
       "path": "docs/specifications/MM/vendor-return.md",
@@ -1688,11 +1688,11 @@
     },
     {
       "path": "harness/tasks/TASK-MM-038.json",
-      "sha256": "8bcf528e961569dc4eba64b25574f636e572e0a6fd04749f218cc1d1f2d03c63"
+      "sha256": "a852afc50a84eb2a35e58e758797b93173a1ac9fb2dd6c4be8be9fa1806f3409"
     },
     {
       "path": "harness/tasks/TASK-MM-039.json",
-      "sha256": "be2ddc71fed5da73c06ec8cbb5ed5d28f2b72aa6a09b1874f56f5ecbf478d5de"
+      "sha256": "5a3c882d27171e1799a8b6f7d844ffe722cdbfab7ccee7d5dccaa6c450235cb2"
     },
     {
       "path": "harness/tasks/TASK-MM-040.json",
@@ -2108,7 +2108,7 @@
     },
     {
       "path": "tester/docs/architecture.md",
-      "sha256": "bc05dce562233da77af5fde84900d182f8ec768e836718a11f2943f93bdaa0fb"
+      "sha256": "eb2607d06a8647da56732b651a3b16900e020c9ff62dd4a6e9ab969faea4b16a"
     },
     {
       "path": "tester/docs/INDEX.md",
