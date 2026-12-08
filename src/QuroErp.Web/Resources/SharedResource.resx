@@ -1612,6 +1612,23 @@
   <data name="Sd.ArAgingDetailReport.ArAmt" xml:space="preserve"><value>매출채권 금액</value></data>
   <data name="Sd.ArAgingDetailReport.ClosedAmt" xml:space="preserve"><value>반제 금액</value></data>
   <data name="Sd.ArAgingDetailReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Mm.ApAgingReport.Title" xml:space="preserve"><value>매입채무 연령 분석</value></data>
+  <data name="Mm.ApAgingReport.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Mm.ApAgingReport.Days" xml:space="preserve"><value>구간 일수</value></data>
+  <data name="Mm.ApAgingReport.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Mm.ApAgingReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Mm.ApAgingReport.ApAmt" xml:space="preserve"><value>매입채무 금액</value></data>
+  <data name="Mm.ApAgingReport.ClosedAmt" xml:space="preserve"><value>지급 금액</value></data>
+  <data name="Mm.ApAgingReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Mm.ApAgingReport.CurAmt" xml:space="preserve"><value>Current</value></data>
+  <data name="Mm.ApAgingReport.OneAmt" xml:space="preserve"><value>1–30</value></data>
+  <data name="Mm.ApAgingReport.TwoAmt" xml:space="preserve"><value>31–60</value></data>
+  <data name="Mm.ApAgingReport.ThreeAmt" xml:space="preserve"><value>61–90</value></data>
+  <data name="Mm.ApAgingReport.FourAmt" xml:space="preserve"><value>90일 초과</value></data>
+  <data name="Mm.ApAgingReport.Over" xml:space="preserve"><value>{0}일 초과</value></data>
+  <data name="Mm.ApAgingReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Mm.ApAgingReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Mm.ApAgingReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>바코드 라벨 출력</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>라벨 종류</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1644,6 +1661,7 @@
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
+  <data name="Menu.G4RP05" xml:space="preserve"><value>매입채무 연령 분석</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA 출고</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>입금 처리</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>

@@ -158,6 +158,43 @@ public partial class MigrationTests
         fresh.Rows(Menus).Should().Equal("G4RP01 /sd/report-open-sales-order Y", "G4RP02 /sd/report-ar-aging Y");
     }
 
+    // 0746 (TASK-MM-032): the AP aging report goes on G4RP05 under the reports group with Full Access for the admin role, once;
+    // a database that already has the path under another code keeps it
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_ApAgingMenu_IsAddedOnce_OrKeepsAnEarlierMenu()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var earlier = new ScratchSchema();
+        earlier.ApplySchemaScriptsBefore("9999");
+        earlier.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP09', 'AP Aging', 'P', '/mm/report-ap-aging', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+
+        foreach (var schema in new[] { earlier, fresh })
+        {
+            schema.ApplyScript("Seed", "0746_seed_sys_menu_ap_aging_report.sql");
+            schema.ApplyScript("Seed", "0746_seed_sys_menu_ap_aging_report.sql");
+        }
+
+        earlier.Rows(Menus).Should().Equal("G4RP09 /mm/report-ap-aging Y");
+        fresh.Rows(Menus).Should().Equal("G4RP05 /mm/report-ap-aging Y");
+    }
+
     // 0738 (TASK-SD-035): a database where earlier builds put AR Receipt on G3SD06 and PDA Issue on G3SD07 gets the codes
     // swapped, so each screen shows its own name; another database gets G3SD07 for AR Receipt; running it again changes nothing
     [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]

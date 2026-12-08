@@ -148,6 +148,19 @@
   <data name="Print.ArAging.Aging" xml:space="preserve"><value>Aging</value></data>
   <data name="Print.ArAging.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Print.ArAging.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Print.ApAging.Title" xml:space="preserve"><value>Accounts Payable Aging</value></data>
+  <data name="Print.ApAging.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.ApAging.CurDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Print.ApAging.Days" xml:space="preserve"><value>Bucket Days</value></data>
+  <data name="Print.ApAging.VName" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Print.ApAging.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.ApAging.ApAmt" xml:space="preserve"><value>AP Amount</value></data>
+  <data name="Print.ApAging.ClosedAmt" xml:space="preserve"><value>Closed Amount</value></data>
+  <data name="Print.ApAging.BalAmt" xml:space="preserve"><value>Balance Amount</value></data>
+  <data name="Print.ApAging.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Print.ApAging.Over" xml:space="preserve"><value>Over {0}</value></data>
+  <data name="Print.ApAging.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.ApAging.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>Delivery Note</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>Ship Date</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>Order No.</value></data>
