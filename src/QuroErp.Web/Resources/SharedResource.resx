@@ -944,6 +944,8 @@
   <data name="SD-E-002" xml:space="preserve"><value>{0}번 줄의 단가는 0일 수 없습니다.</value></data>
   <data name="SD-E-003" xml:space="preserve"><value>수주 {0}은(는) 입력(SO) 상태가 아니거나 출하·송장이 있어 바꾸거나 지울 수 없습니다.</value></data>
   <data name="SD-E-004" xml:space="preserve"><value>{0}번 줄의 품목이 품목 마스터에 없습니다.</value></data>
+  <data name="SD-E-013" xml:space="preserve"><value>마감 기간 {0} ~ {1}은(는) 마감할 수 없습니다. 시작일은 마지막 마감일 다음 날({2})이어야 하고 마감일은 시작일 이후여야 합니다.</value></data>
+  <data name="SD-E-014" xml:space="preserve"><value>마지막 마감({0})만 취소할 수 있습니다.</value></data>
   <data name="SD-E-017" xml:space="preserve"><value>줄 파일은 {0}바이트, {1}줄 이하여야 합니다.</value></data>
   <data name="SD-E-019" xml:space="preserve"><value>파일에 쓸 수 없는 줄이 {0}개 있어 아무 줄도 넣지 않았습니다.</value></data>
   <data name="SD-E-023" xml:space="preserve"><value>저장한 수주의 고객은 바꿀 수 없습니다. 수주를 지우고 새로 만드세요.</value></data>

@@ -944,6 +944,8 @@
   <data name="SD-E-002" xml:space="preserve"><value>The unit price on line {0} cannot be 0.</value></data>
   <data name="SD-E-003" xml:space="preserve"><value>Sales order {0} is not in entered (SO) status or has a shipment or invoice, so it cannot be changed or deleted.</value></data>
   <data name="SD-E-004" xml:space="preserve"><value>The item on line {0} is not in the item master.</value></data>
+  <data name="SD-E-013" xml:space="preserve"><value>The period {0} ~ {1} cannot be closed. It must start on the day after the last closing date ({2}) and end on or after its start.</value></data>
+  <data name="SD-E-014" xml:space="preserve"><value>Only the last closing ({0}) can be cancelled.</value></data>
   <data name="SD-E-017" xml:space="preserve"><value>The line file must be at most {0} bytes and {1} lines.</value></data>
   <data name="SD-E-019" xml:space="preserve"><value>The file has {0} rows that cannot be used, so no lines were added.</value></data>
   <data name="SD-E-023" xml:space="preserve"><value>The customer of a saved sales order cannot be changed. Delete the order and create a new one.</value></data>
