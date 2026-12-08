@@ -189,4 +189,13 @@
   <data name="Print.CreditMemo.Reason07" xml:space="preserve"><value>가격 불만족</value></data>
   <data name="Print.CreditMemo.Reason08" xml:space="preserve"><value>교환</value></data>
   <data name="Print.CreditMemo.Total" xml:space="preserve"><value>Credit 합계</value></data>
+  <data name="Print.VendorCenter.Title" xml:space="preserve"><value>공급자 센터</value></data>
+  <data name="Print.VendorCenter.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.VendorCenter.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Print.VendorCenter.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Print.VendorCenter.ValidFlag.Y" xml:space="preserve"><value>사용</value></data>
+  <data name="Print.VendorCenter.ValidFlag.N" xml:space="preserve"><value>미사용</value></data>
+  <data name="Print.VendorCenter.ValidFlag.ALL" xml:space="preserve"><value>전체</value></data>
+  <data name="Print.VendorCenter.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.VendorCenter.AmtDue" xml:space="preserve"><value>미지급 잔액</value></data>
 </root>

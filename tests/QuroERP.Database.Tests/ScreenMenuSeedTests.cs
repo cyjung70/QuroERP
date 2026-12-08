@@ -120,6 +120,43 @@ public partial class MigrationTests
         fresh.Rows(Menus).Should().Equal("G4RP01 /sd/report-open-sales-order Y", "G4RP03 /mm/report-inventory-statement Y");
     }
 
+    // 0748 (TASK-MM-038): the vendor center gets G4RP07 under Reports with Full Access for admin once; a database where the path
+    // already has a menu keeps it
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_VendorCenterMenu_IsAddedOnce_OrKeepsAnEarlierMenu()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var earlier = new ScratchSchema();
+        earlier.ApplySchemaScriptsBefore("9999");
+        earlier.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP09', 'Vendor Center', 'P', '/mm/report-vendor-center', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+
+        foreach (var schema in new[] { earlier, fresh })
+        {
+            schema.ApplyScript("Seed", "0748_seed_sys_menu_vendor_center_report.sql");
+            schema.ApplyScript("Seed", "0748_seed_sys_menu_vendor_center_report.sql");
+        }
+
+        earlier.Rows(Menus).Should().Equal("G4RP09 /mm/report-vendor-center Y");
+        fresh.Rows(Menus).Should().Equal("G4RP07 /mm/report-vendor-center Y");
+    }
+
     // 0743 (TASK-SD-041): a database where an earlier build seeded the report on G4RP02 keeps that menu and gives the admin role
     // Full Access once; another database gets G4RP02 next to the open sales order report's G4RP01
     [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
