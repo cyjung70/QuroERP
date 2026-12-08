@@ -1669,7 +1669,7 @@
   <data name="Menu.G2MM09" xml:space="preserve"><value>PDA Move</value></data>
   <data name="Menu.G2MM10" xml:space="preserve"><value>Stock Transfer</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>Pay Bills</value></data>
-  <data name="Menu.G2MM12" xml:space="preserve"><value>Unplanned Receipts</value></data>
+  <data name="Menu.G2MM13" xml:space="preserve"><value>Unplanned Receipts</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>AR Aging</value></data>
