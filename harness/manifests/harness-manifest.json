@@ -332,7 +332,7 @@
     },
     {
       "path": "docs/business-rules/SD/customer.md",
-      "sha256": "593807e6bc8e490a714964917323cee331c6831bc1cc5bae5719810850daac6c"
+      "sha256": "3b5369804c43a2d0ce1b7d216fd127135f9ae210d717330a7b3070be6195382c"
     },
     {
       "path": "docs/business-rules/SD/master-data.md",
@@ -404,7 +404,7 @@
     },
     {
       "path": "docs/specifications/BC/change-customer-name.md",
-      "sha256": "20d82a13b317dd4d46fcd0c353fa63fff9df004624021c5ffc2acf9b6f0c0807"
+      "sha256": "3111bed464e2d7a2acf593dbf133aee84c076ae62a5935baabc1091c3ffa17d9"
     },
     {
       "path": "docs/specifications/BC/change-password.md",
@@ -2336,7 +2336,7 @@
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-010.md",
-      "sha256": "feea1eaac3427e6252f4e5e8182a501bb7711b0a0c3ff2cf041c0626b581113c"
+      "sha256": "1436631ad67dd1dc4558a0a550d6158ad3af77ef36a051f45a50a1c5da95e4a7"
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-011.md",
