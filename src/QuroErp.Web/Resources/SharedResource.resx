@@ -1743,4 +1743,34 @@
   <data name="Mm.StockTransfer.SelectWarehousesFirst" xml:space="preserve"><value>보내는 창고와 받는 창고를 먼저 고르세요.</value></data>
   <data name="Mm.StockTransfer.StockShort" xml:space="preserve"><value>품목 {0}의 재고가 {1} 모자랍니다. 빈 Location·Lot 줄을 고치거나 수량을 줄이세요.</value></data>
   <data name="Mm.StockTransfer.CheckThisCell" xml:space="preserve"><value>이 칸을 확인하세요.</value></data>
+  <data name="Menu.G2MM12" xml:space="preserve"><value>재고 실사</value></data>
+  <data name="Mm.StockCount.Title" xml:space="preserve"><value>재고 실사</value></data>
+  <data name="Mm.StockCount.CtNo" xml:space="preserve"><value>실사 번호</value></data>
+  <data name="Mm.StockCount.CtDt" xml:space="preserve"><value>실사 일자</value></data>
+  <data name="Mm.StockCount.WarehouseCode" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.StockCount.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Mm.StockCount.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.StockCount.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Mm.StockCount.ValidFlag" xml:space="preserve"><value>표시</value></data>
+  <data name="Mm.StockCount.Remarks" xml:space="preserve"><value>비고</value></data>
+  <data name="Mm.StockCount.Seq" xml:space="preserve"><value>순번</value></data>
+  <data name="Mm.StockCount.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Mm.StockCount.LocationCode" xml:space="preserve"><value>Location</value></data>
+  <data name="Mm.StockCount.LocationName" xml:space="preserve"><value>Location 이름</value></data>
+  <data name="Mm.StockCount.LotNo" xml:space="preserve"><value>Lot</value></data>
+  <data name="Mm.StockCount.OldQty" xml:space="preserve"><value>장부 수량</value></data>
+  <data name="Mm.StockCount.OldAmt" xml:space="preserve"><value>장부 금액</value></data>
+  <data name="Mm.StockCount.NewQty" xml:space="preserve"><value>실사 수량</value></data>
+  <data name="Mm.StockCount.NewAmt" xml:space="preserve"><value>실사 금액</value></data>
+  <data name="Mm.StockCount.DifQty" xml:space="preserve"><value>차이 수량</value></data>
+  <data name="Mm.StockCount.DifAmt" xml:space="preserve"><value>차이 금액</value></data>
+  <data name="Mm.StockCount.LineCount" xml:space="preserve"><value>줄 수</value></data>
+  <data name="Mm.StockCount.CreateList" xml:space="preserve"><value>목록 만들기</value></data>
+  <data name="Mm.StockCount.ReplaceLines" xml:space="preserve"><value>지금 줄을 지우고 실사 목록을 새로 만들까요?</value></data>
+  <data name="Mm.StockCount.NoItems" xml:space="preserve"><value>조건에 맞는 품목이 없습니다.</value></data>
+  <data name="Mm.StockCount.SavedHint" xml:space="preserve"><value>저장한 실사는 비고만 바꿀 수 있습니다. 실사를 다시 하려면 삭제하고 새로 만드세요.</value></data>
+  <data name="Mm.StockCount.FindItem" xml:space="preserve"><value>품목 찾기</value></data>
+  <data name="Mm.StockCount.FindLocation" xml:space="preserve"><value>Location 찾기</value></data>
+  <data name="Mm.StockCount.FindLot" xml:space="preserve"><value>Lot 찾기</value></data>
+  <data name="Mm.StockCount.Delete" xml:space="preserve"><value>실사 삭제</value></data>
 </root>
