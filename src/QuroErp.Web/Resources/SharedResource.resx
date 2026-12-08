@@ -874,6 +874,8 @@
   <data name="MM-W-102" xml:space="preserve"><value>발주 {0}의 남은 수량({2})보다 많이 입고합니다(입고 {1}번 줄). 그래도 저장할까요?</value></data>
   <data name="MM-E-103" xml:space="preserve"><value>입고 {0}번 줄의 단가는 0일 수 없습니다.</value></data>
   <data name="MM-E-104" xml:space="preserve"><value>입고 {0}은(는) 공급자 송장으로 대사했거나 반품이 있어 수정·삭제할 수 없습니다.</value></data>
+  <data name="MM-E-209" xml:space="preserve"><value>줄 파일은 {0}바이트, {1}줄 이하여야 합니다.</value></data>
+  <data name="MM-E-210" xml:space="preserve"><value>줄 파일에 쓸 수 없는 줄이 {0}개 있어 아무 줄도 넣지 않았습니다.</value></data>
   <data name="MM-E-107" xml:space="preserve"><value>저장한 입고 {0}번 줄은 고칠 수 없습니다. 줄을 지우고 다시 넣으세요.</value></data>
   <data name="MM-E-115" xml:space="preserve"><value>입고 {0}번 줄의 품목이 없거나 재고품·서비스 품목이 아닙니다.</value></data>
   <data name="MM-E-116" xml:space="preserve"><value>저장한 입고의 공급자는 바꿀 수 없습니다. 입고를 지우고 새로 만드세요.</value></data>
@@ -1606,6 +1608,22 @@
   <data name="Sd.ArAgingReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Sd.ArAgingReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
   <data name="Sd.ArAgingReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Mm.VendorTransactionReport.Title" xml:space="preserve"><value>공급자 거래 내역</value></data>
+  <data name="Mm.VendorTransactionReport.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Mm.VendorTransactionReport.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Mm.VendorTransactionReport.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Mm.VendorTransactionReport.FindVendor" xml:space="preserve"><value>공급자 찾기</value></data>
+  <data name="Mm.VendorTransactionReport.TransDt" xml:space="preserve"><value>거래일</value></data>
+  <data name="Mm.VendorTransactionReport.TransNo" xml:space="preserve"><value>거래 번호</value></data>
+  <data name="Mm.VendorTransactionReport.TransType" xml:space="preserve"><value>거래 유형</value></data>
+  <data name="Mm.VendorTransactionReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Mm.VendorTransactionReport.Amount" xml:space="preserve"><value>금액</value></data>
+  <data name="Mm.VendorTransactionReport.Type.PO" xml:space="preserve"><value>발주</value></data>
+  <data name="Mm.VendorTransactionReport.Type.GR" xml:space="preserve"><value>입고</value></data>
+  <data name="Mm.VendorTransactionReport.Type.SI" xml:space="preserve"><value>공급자 송장</value></data>
+  <data name="Mm.VendorTransactionReport.Type.VR" xml:space="preserve"><value>공급자 반품</value></data>
+  <data name="Mm.VendorTransactionReport.Type.PY" xml:space="preserve"><value>지급</value></data>
+  <data name="Mm.VendorTransactionReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Sd.ArAgingDetailReport.Title" xml:space="preserve"><value>매출채권 연령 분석 상세</value></data>
   <data name="Sd.ArAgingDetailReport.Customer" xml:space="preserve"><value>고객 (열기)</value></data>
   <data name="Sd.ArAgingDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
@@ -1620,6 +1638,24 @@
   <data name="Sd.ArAgingDetailReport.ArAmt" xml:space="preserve"><value>매출채권 금액</value></data>
   <data name="Sd.ArAgingDetailReport.ClosedAmt" xml:space="preserve"><value>반제 금액</value></data>
   <data name="Sd.ArAgingDetailReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Mm.ApStatusReport.Title" xml:space="preserve"><value>매입채무 현황</value></data>
+  <data name="Mm.ApStatusReport.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Mm.ApStatusReport.Days" xml:space="preserve"><value>구간 일수</value></data>
+  <data name="Mm.ApStatusReport.Bucket" xml:space="preserve"><value>구간</value></data>
+  <data name="Mm.ApStatusReport.InvoiceDt" xml:space="preserve"><value>송장 일자</value></data>
+  <data name="Mm.ApStatusReport.InvoiceNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Mm.ApStatusReport.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Mm.ApStatusReport.RefNo" xml:space="preserve"><value>공급자 송장 번호</value></data>
+  <data name="Mm.ApStatusReport.DueDt" xml:space="preserve"><value>지급 예정일</value></data>
+  <data name="Mm.ApStatusReport.Aging" xml:space="preserve"><value>경과일</value></data>
+  <data name="Mm.ApStatusReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Mm.ApStatusReport.TotAmt" xml:space="preserve"><value>합계</value></data>
+  <data name="Mm.ApStatusReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Mm.ApStatusReport.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Mm.ApStatusReport.Over" xml:space="preserve"><value>{0}일 초과</value></data>
+  <data name="Mm.ApStatusReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Mm.ApStatusReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Mm.ApStatusReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>바코드 라벨 출력</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>라벨 종류</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1649,9 +1685,12 @@
   <data name="Menu.G2MM09" xml:space="preserve"><value>PDA 이동</value></data>
   <data name="Menu.G2MM10" xml:space="preserve"><value>재고 이동</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>지급 처리</value></data>
+  <data name="Menu.G2MM13" xml:space="preserve"><value>예외 입고</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
+  <data name="Menu.G4RP06" xml:space="preserve"><value>매입채무 현황</value></data>
+  <data name="Menu.G4RP04" xml:space="preserve"><value>공급자 거래 내역</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA 출고</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>입금 처리</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
@@ -1773,6 +1812,38 @@
   <data name="Mm.StockCount.FindLocation" xml:space="preserve"><value>Location 찾기</value></data>
   <data name="Mm.StockCount.FindLot" xml:space="preserve"><value>Lot 찾기</value></data>
   <data name="Mm.StockCount.Delete" xml:space="preserve"><value>실사 삭제</value></data>
+  <data name="Mm.ItemTransactionReport.Title" xml:space="preserve"><value>품목 거래 내역</value></data>
+  <data name="Mm.ItemTransactionReport.ItemCd" xml:space="preserve"><value>품목</value></data>
+  <data name="Mm.ItemTransactionReport.ItemName" xml:space="preserve"><value>품명</value></data>
+  <data name="Mm.ItemTransactionReport.FindItem" xml:space="preserve"><value>품목 찾기</value></data>
+  <data name="Mm.ItemTransactionReport.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Mm.ItemTransactionReport.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Mm.ItemTransactionReport.DocDt" xml:space="preserve"><value>일자</value></data>
+  <data name="Mm.ItemTransactionReport.DocNo" xml:space="preserve"><value>번호</value></data>
+  <data name="Mm.ItemTransactionReport.DocType" xml:space="preserve"><value>유형</value></data>
+  <data name="Mm.ItemTransactionReport.PartnerName" xml:space="preserve"><value>거래처</value></data>
+  <data name="Mm.ItemTransactionReport.WarehouseCode" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.ItemTransactionReport.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Mm.ItemTransactionReport.Amount" xml:space="preserve"><value>금액</value></data>
+  <data name="Mm.ItemTransactionReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Mm.ItemTransactionReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.PO" xml:space="preserve"><value>발주</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.GR" xml:space="preserve"><value>입고</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.UR" xml:space="preserve"><value>예외 입고</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.TR" xml:space="preserve"><value>창고 이동</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.SO" xml:space="preserve"><value>수주</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.SH" xml:space="preserve"><value>출하</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.IV" xml:space="preserve"><value>매출 송장</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.CT" xml:space="preserve"><value>재고 실사</value></data>
+  <data name="Menu.G4RP10" xml:space="preserve"><value>품목 거래 내역</value></data>
+  <data name="Mm.VendorCenterReport.Title" xml:space="preserve"><value>공급자 센터</value></data>
+  <data name="Mm.VendorCenterReport.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Mm.VendorCenterReport.CvalidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Mm.VendorCenterReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Mm.VendorCenterReport.AmtDue" xml:space="preserve"><value>미지급 잔액</value></data>
+  <data name="Mm.VendorCenterReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Menu.G4RP07" xml:space="preserve"><value>공급자 센터</value></data>
   <data name="Mm.VatPurchaseReport.Title" xml:space="preserve"><value>매입 부가세 집계</value></data>
   <data name="Mm.VatPurchaseReport.FromDt" xml:space="preserve"><value>시작일</value></data>
   <data name="Mm.VatPurchaseReport.ToDt" xml:space="preserve"><value>종료일</value></data>

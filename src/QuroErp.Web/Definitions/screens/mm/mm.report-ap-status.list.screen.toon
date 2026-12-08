@@ -1,0 +1,36 @@
+# MM-UC-022 AP status (TASK-MM-033), screen type M. Read only: one row per supplier invoice or Debit Memo with a balance on the
+# as-of date, by currency, age past the due date and vendor, with its aging bucket for the bucket days N (MM-BR-971, MM-BR-972,
+# MM-BR-974); then a total row per currency and the total in the base currency (MM-BR-981). A Debit Memo's amounts are negative.
+# Print gives the same rows as PDF.
+screen:
+  id: mm.report-ap-status.list
+  module: MM
+  title: Mm.ApStatusReport.Title
+  version: 1
+  api: /api/mm/reports/ap-status
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[10]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      bucketName,Mm.ApStatusReport.Bucket,text,90,false,false,"","",false,false
+      invoiceDt,Mm.ApStatusReport.InvoiceDt,date,100,false,false,"","",false,false
+      invoiceNo,Mm.ApStatusReport.InvoiceNo,text,120,false,false,"","",false,false
+      vName,Mm.ApStatusReport.VName,text,200,false,false,"","",false,false
+      refNo,Mm.ApStatusReport.RefNo,text,130,false,false,"","",false,false
+      dueDt,Mm.ApStatusReport.DueDt,date,100,false,false,"","",false,false
+      aging,Mm.ApStatusReport.Aging,number,80,false,false,N0,"",false,false
+      currencyCode,Mm.ApStatusReport.CurrencyCode,text,70,false,false,"","",false,false
+      totAmt,Mm.ApStatusReport.TotAmt,number,120,false,false,N2,"",false,false
+      balAmt,Mm.ApStatusReport.BalAmt,number,120,false,false,N2,"",false,false
