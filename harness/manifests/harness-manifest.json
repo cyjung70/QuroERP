@@ -228,7 +228,7 @@
     },
     {
       "path": "docs/business-rules/MM/ap-report.md",
-      "sha256": "85d51490e7971feb7643111974f864df27d1f6a64c9700d1d3469ffba213eaf2"
+      "sha256": "5223a40c7154b060bc094d678c12ef83ff340c081b1f560b5e67f65c6d2e8c30"
     },
     {
       "path": "docs/business-rules/MM/closing.md",
@@ -564,7 +564,7 @@
     },
     {
       "path": "docs/specifications/MM/report-ap-status.md",
-      "sha256": "974beee7d3f07f193cb2b45ee8074d48135001e18ed83cd343b17625e160ab30"
+      "sha256": "8550f66584f85ee470842000ef2e1bf43e5d0aa3469ecbe81fa59f45b991e0a4"
     },
     {
       "path": "docs/specifications/MM/report-inventory-aging-detail.md",
