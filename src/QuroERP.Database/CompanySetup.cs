@@ -58,13 +58,20 @@ public static partial class CompanySetup
         RETURNING id
         """;
 
-    // Tables with the company key (TASK-CORE-087). While company_id may be NULL (until TASK-CORE-102), rows written before the first
-    // company existed (Seed and Demo of a new installation) have none; the first company takes them over
+    // Tables with the company key (TASK-CORE-087). Rows written before the first company existed (Seed and Demo of a new
+    // installation) have none; the first company takes them over, and then company_id becomes NOT NULL (TASK-CORE-104)
     private const string CompanyKeyTables = """
-        SELECT table_name FROM information_schema.columns
-        WHERE table_schema = current_schema() AND column_name = 'company_id'
-        ORDER BY table_name
+        SELECT c.table_name FROM information_schema.columns c
+        JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+        WHERE c.table_schema = current_schema() AND c.column_name = 'company_id'
+        ORDER BY c.table_name
         """;
+
+    // Seed 0745 (TASK-CORE-104): company_id NOT NULL once the first company owns every row. A database before it keeps the
+    // transition default, and company_id stays NULL-able there
+    private const string HasEnforceCompanyKey = "SELECT to_regproc('sys_enforce_company_key') IS NOT NULL";
+
+    private const string EnforceCompanyKey = "SELECT sys_enforce_company_key()";
 
     private const string UpdateCompany = """
         UPDATE bc_company
@@ -193,7 +200,8 @@ public static partial class CompanySetup
     public static bool IsKnownTimeZone(string timeZone) =>
         TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out var zone) && zone.HasIanaId;
 
-    /// <summary>Gives every row without a company to the company just created (the first one).</summary>
+    /// <summary>Gives every row without a company to the company just created (the first one). After the transition default is
+    /// gone (Seed 0745), company_id becomes NOT NULL, so a later INSERT without a company fails (database.md "회사 키").</summary>
     private static async Task AdoptRowsWithoutCompanyAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
     {
         var tables = new List<string>();
@@ -210,6 +218,10 @@ public static partial class CompanySetup
             // Table names come from the catalog, not from input
             await ExecuteAsync(connection, transaction,
                 $"UPDATE {table} SET company_id = (SELECT min(id) FROM bc_company) WHERE company_id IS NULL", cancellationToken);
+        }
+        if (await ScalarAsync(connection, transaction, HasEnforceCompanyKey, cancellationToken) is true)
+        {
+            await ExecuteAsync(connection, transaction, EnforceCompanyKey, cancellationToken);
         }
     }
 
