@@ -1,0 +1,17 @@
+# Lots of a stock transfer line (TASK-MM-028): the Lots of the line's item in the sending warehouse with a balance above zero at
+# the end of the transfer date (MM-BR-355, MM-BR-362), per Location and only the line's sending Location when it has one. The
+# stock transfer screen answers it from the lot API for the current line.
+lookup:
+  id: mmTrLot
+  title: Mm.StockTransfer.FindLot
+  version: 1
+  api: /api/mm/lots
+  key: lotNo
+  text: lotNo
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[3]{id,label,type,width,fmt}:
+  lotNo,Mm.StockTransfer.LotNo,text,140,""
+  locationCode,Mm.StockTransfer.FromLocationCode,text,110,""
+  onHandQty,Mm.StockTransfer.LotOnhandQty,number,110,""

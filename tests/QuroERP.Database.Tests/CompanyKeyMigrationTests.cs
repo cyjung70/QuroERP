@@ -124,21 +124,29 @@ public sealed class CompanyKeyMigrationTests : IDisposable
     [DatabaseFact, Trait("Id", "CORE-087-IT-04")]
     public void DatabaseWithDemoData_GetsTheDemoDataBack_WithTheCompany_AndRunsNothingTheSecondTime()
     {
-        // A database as it was before: Schema up to 0423, every Seed, a company and the demo scripts up to 0921
-        Deploy(DatabaseMigrator.JournalTable, name => IsBefore(name, "Schema", Script) || name.StartsWith(DatabaseMigrator.ResourcePrefix("Seed"), StringComparison.Ordinal));
+        // A database as it was before: Schema up to 0423, the Seed of that time (before the company scripts of TASK-CORE-104), a
+        // company and the demo scripts up to 0921
+        Deploy(DatabaseMigrator.JournalTable, name => IsBefore(name, "Schema", Script) || IsBefore(name, "Seed", "0744"));
         Execute(_connectionString, """
             INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
             VALUES ('MAIN', 'Quro', 'US', 'USD', 'en', 'America/New_York', 't', 't')
             """);
         Deploy(DatabaseMigrator.DemoJournalTable, name => IsBefore(name, "Demo", "0922_demo_company_key.sql"));
 
+        // The migration of that time, which still had the transition default: Schema, the Seed before TASK-CORE-104, and the Demo
+        // folder twice, as the migrator runs it. 0922 makes 0901-0921 pending again, and they put the demo data back
+        Deploy(DatabaseMigrator.JournalTable, name => IsBefore(name, "Schema", "9999") || IsBefore(name, "Seed", "0744"), before0425: false);
+        var demo = Deploy(DatabaseMigrator.DemoJournalTable, name => IsBefore(name, "Demo", "9999"), before0425: false);
+        Deploy(DatabaseMigrator.DemoJournalTable, name => IsBefore(name, "Demo", "9999"), before0425: false);
+        // Then the migration with TASK-CORE-104 (the transition default goes) runs on top
         var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
         var rerun = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
-        result.Scripts.Select(s => s.Name).Should().Contain(n => n.EndsWith("0901_demo_bc_vendor.sql", StringComparison.Ordinal));
+        demo.Scripts.Select(s => s.Name).Should().Contain(n => n.EndsWith("0922_demo_company_key.sql", StringComparison.Ordinal));
         rerun.Scripts.Should().BeEmpty();
         using var connection = Open();
+        Scalar(connection, "SELECT count(*) FROM schemaversions WHERE scriptname LIKE '%.0745_drop_company_id_default.sql'").Should().Be(1);
         Scalar(connection, "SELECT count(*) FROM bc_vendor WHERE v_name = 'MAPLE LEAF SUPPLY' AND company_id = (SELECT id FROM bc_company)").Should().Be(1);
         Scalar(connection, "SELECT count(*) FROM bc_item WHERE item_cd LIKE 'DEMO-%' AND company_id IS NULL").Should().Be(0);
         Scalar(connection, "SELECT count(*) FROM bc_item WHERE item_cd LIKE 'DEMO-%'").Should().BeGreaterThan(0);
@@ -205,14 +213,16 @@ public sealed class CompanyKeyMigrationTests : IDisposable
     /// <summary>
     /// Applies the scripts as an earlier database applied them: before 0425 (TASK-CORE-089) the Demo scripts wrote with
     /// ON CONFLICT on the one-column keys, so the company_id that the approved exception added is taken out again.
+    /// With <paramref name="before0425"/> false the scripts run as they are.
     /// </summary>
-    private void Deploy(string journal, Func<string, bool> filter)
+    private DatabaseUpgradeResult Deploy(string journal, Func<string, bool> filter, bool before0425 = true)
     {
         var assembly = typeof(DatabaseMigrator).Assembly;
         var scripts = assembly.GetManifestResourceNames().Where(filter).Order(StringComparer.Ordinal).Select(name =>
         {
             using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
-            return new SqlScript(name, reader.ReadToEnd().Replace("ON CONFLICT (company_id, ", "ON CONFLICT (", StringComparison.Ordinal));
+            var sql = reader.ReadToEnd();
+            return new SqlScript(name, before0425 ? sql.Replace("ON CONFLICT (company_id, ", "ON CONFLICT (", StringComparison.Ordinal) : sql);
         });
         var result = DeployChanges.To
             .PostgresqlDatabase(_connectionString)
@@ -223,6 +233,7 @@ public sealed class CompanyKeyMigrationTests : IDisposable
             .Build()
             .PerformUpgrade();
         result.Successful.Should().BeTrue(result.Error?.Message);
+        return result;
     }
 
     private NpgsqlConnection Open()

@@ -39,7 +39,24 @@ public sealed class AuthSchemaFixture : IDisposable
 
         // Like an installation after its company setup: the first company owns the seed rows (TASK-CORE-091). A test that needs
         // a database without a company removes the companies in its own transaction (TestDatabase.RemoveCompaniesSql)
-        _ = Company.CompanyId;
+        var companyId = Company.CompanyId;
+
+        // Test data only: the migrated schema has no company_id default (TASK-CORE-104), so the rows the tests write with their
+        // own SQL get the first company here. Infrastructure SQL names its company in every INSERT (CORE-088-IT-05), and the
+        // Database tests check that an INSERT without a company fails on an installed database
+        Execute($"""
+            DO $$
+            DECLARE t text;
+            BEGIN
+                FOR t IN SELECT c.table_name FROM information_schema.columns c
+                         JOIN information_schema.tables b ON b.table_schema = c.table_schema AND b.table_name = c.table_name
+                         WHERE c.table_schema = '{Schema}' AND c.column_name = 'company_id' AND b.table_type = 'BASE TABLE'
+                LOOP
+                    EXECUTE format('ALTER TABLE %I.%I ALTER COLUMN company_id SET DEFAULT {companyId}', '{Schema}', t);
+                END LOOP;
+            END
+            $$;
+            """);
     }
 
     public string Schema { get; } = "";
