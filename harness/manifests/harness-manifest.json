@@ -320,7 +320,7 @@
     },
     {
       "path": "docs/business-rules/SD/cart.md",
-      "sha256": "5f23ccc25074154658359fb86c4a2053717253ae921b569e1f2a28ace037245a"
+      "sha256": "bbbeeff8a86a1e5ea4821fe8cded0ccd57c81373c5cd976f1a5b265f2ae17d03"
     },
     {
       "path": "docs/business-rules/SD/credit-apply.md",
@@ -388,7 +388,7 @@
     },
     {
       "path": "docs/specifications/BC/alternate-item-list.md",
-      "sha256": "39951c339f57fc180a1ec0dbf6a432d6430ae3ab28092d4ae910578410b9b22e"
+      "sha256": "c5a81a49b62f6f1e643e146bb46755e167583b7de3fa3a073aeadf5becca5ff2"
     },
     {
       "path": "docs/specifications/BC/alternate-item.md",
