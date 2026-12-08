@@ -21,6 +21,7 @@ using QuroErp.Web.Mm.Lots;
 using QuroErp.Web.Mm.Reports;
 using QuroErp.Web.Sd.Reports;
 using QuroErp.Web.Mm.Pallets;
+using QuroErp.Web.Mm.StockCounts;
 using QuroErp.Web.Mm.StockTransfers;
 using QuroErp.Web.Mm.SupplierInvoices;
 using QuroErp.Web.Mm.PurchaseOrders;
@@ -84,6 +85,7 @@ public static class WebApiClients
         services.AddHttpClient<LotApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<PurchaseOrderApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<GoodsReceiptApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<StockCountApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<StockTransferApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<LotApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SupplierInvoiceApiClient>(http => http.BaseAddress = apiBaseUrl);
