@@ -1701,4 +1701,42 @@
   <data name="Mm.PdaMove.NotLocationManaged" xml:space="preserve"><value>{0} is not Location-managed and uses only Location '*'.</value></data>
   <data name="Mm.PdaMove.NoStock" xml:space="preserve"><value>There is no stock of Lot {0} at {1}.</value></data>
   <data name="Mm.PdaMove.SameLocation" xml:space="preserve"><value>{0} is the sending Location.</value></data>
+  <data name="Mm.StockTransfer.Title" xml:space="preserve"><value>Stock Transfer</value></data>
+  <data name="Mm.StockTransfer.TransferNo" xml:space="preserve"><value>Transfer No.</value></data>
+  <data name="Mm.StockTransfer.TransferDt" xml:space="preserve"><value>Transfer Date</value></data>
+  <data name="Mm.StockTransfer.FromWarehouseId" xml:space="preserve"><value>From Warehouse</value></data>
+  <data name="Mm.StockTransfer.ToWarehouseId" xml:space="preserve"><value>To Warehouse</value></data>
+  <data name="Mm.StockTransfer.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Mm.StockTransfer.Seq" xml:space="preserve"><value>Line</value></data>
+  <data name="Mm.StockTransfer.ItemId" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.StockTransfer.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.StockTransfer.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mm.StockTransfer.Qty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Mm.StockTransfer.FromOnhandQty" xml:space="preserve"><value>From Warehouse On Hand</value></data>
+  <data name="Mm.StockTransfer.FromLocationCode" xml:space="preserve"><value>From Location</value></data>
+  <data name="Mm.StockTransfer.ToLocationCode" xml:space="preserve"><value>To Location</value></data>
+  <data name="Mm.StockTransfer.LotNo" xml:space="preserve"><value>Lot</value></data>
+  <data name="Mm.StockTransfer.PalletNo" xml:space="preserve"><value>Pallet</value></data>
+  <data name="Mm.StockTransfer.Prc" xml:space="preserve"><value>Unit Cost</value></data>
+  <data name="Mm.StockTransfer.Amt" xml:space="preserve"><value>Amount</value></data>
+  <data name="Mm.StockTransfer.LineCount" xml:space="preserve"><value>Lines</value></data>
+  <data name="Mm.StockTransfer.TotalQty" xml:space="preserve"><value>Total Qty</value></data>
+  <data name="Mm.StockTransfer.Delete" xml:space="preserve"><value>Delete Transfer</value></data>
+  <data name="Mm.StockTransfer.FindFrom" xml:space="preserve"><value>Transfer Date From</value></data>
+  <data name="Mm.StockTransfer.FindTo" xml:space="preserve"><value>Transfer Date To</value></data>
+  <data name="Mm.StockTransfer.FindWarehouse" xml:space="preserve"><value>Find Warehouse</value></data>
+  <data name="Mm.StockTransfer.WarehouseCode" xml:space="preserve"><value>Warehouse Code</value></data>
+  <data name="Mm.StockTransfer.WarehouseName" xml:space="preserve"><value>Warehouse Name</value></data>
+  <data name="Mm.StockTransfer.FindItem" xml:space="preserve"><value>Find Item</value></data>
+  <data name="Mm.StockTransfer.FindLot" xml:space="preserve"><value>Find Lot</value></data>
+  <data name="Mm.StockTransfer.FindFromLocation" xml:space="preserve"><value>Find From Location</value></data>
+  <data name="Mm.StockTransfer.FindToLocation" xml:space="preserve"><value>Find To Location</value></data>
+  <data name="Mm.StockTransfer.LocationName" xml:space="preserve"><value>Location Name</value></data>
+  <data name="Mm.StockTransfer.LotOnhandQty" xml:space="preserve"><value>Lot On Hand</value></data>
+  <data name="Mm.StockTransfer.LocationOnhandQty" xml:space="preserve"><value>Location On Hand</value></data>
+  <data name="Mm.StockTransfer.MovType.TR" xml:space="preserve"><value>Warehouse Transfer</value></data>
+  <data name="Mm.StockTransfer.MovType.LT" xml:space="preserve"><value>Location Transfer</value></data>
+  <data name="Mm.StockTransfer.SelectWarehousesFirst" xml:space="preserve"><value>Select the from and to warehouses first.</value></data>
+  <data name="Mm.StockTransfer.StockShort" xml:space="preserve"><value>Item {0} is short by {1}. Fix the line without a Location and Lot or lower the qty.</value></data>
+  <data name="Mm.StockTransfer.CheckThisCell" xml:space="preserve"><value>Check this cell.</value></data>
 </root>

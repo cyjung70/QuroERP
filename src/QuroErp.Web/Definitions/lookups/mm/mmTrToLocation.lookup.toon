@@ -1,0 +1,16 @@
+# Receiving Locations of a stock transfer line (TASK-MM-028, MM-BR-713): the Locations in use of the receiving warehouse, '*'
+# first. Only a Location-managed item takes another Location than '*'. The stock transfer screen answers it from the Location
+# options API.
+lookup:
+  id: mmTrToLocation
+  title: Mm.StockTransfer.FindToLocation
+  version: 1
+  api: /api/mm/locations/options
+  key: locationCode
+  text: locationName
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[2]{id,label,type,width,fmt}:
+  locationCode,Mm.StockTransfer.ToLocationCode,text,110,""
+  locationName,Mm.StockTransfer.LocationName,text,200,""
