@@ -28,7 +28,7 @@
     },
     {
       "path": ".agents/skills/quro-unit-test/SKILL.md",
-      "sha256": "81c5b1c57c2d5bf8bf72c8745b59e4156f7ca944d9825a2b0ad92f4192922991"
+      "sha256": "0ac80b2e8ced0b4805b910e43dbffb2d9df217e402d22a4a0e3d5dcfcd2f7c98"
     },
     {
       "path": ".claude/skills/quro-api/SKILL.md",
@@ -56,7 +56,7 @@
     },
     {
       "path": ".claude/skills/quro-unit-test/SKILL.md",
-      "sha256": "81c5b1c57c2d5bf8bf72c8745b59e4156f7ca944d9825a2b0ad92f4192922991"
+      "sha256": "0ac80b2e8ced0b4805b910e43dbffb2d9df217e402d22a4a0e3d5dcfcd2f7c98"
     },
     {
       "path": "AGENTS.md",
@@ -68,7 +68,7 @@
     },
     {
       "path": "docs/architecture/api.md",
-      "sha256": "3d38f188a49b27d7d5a5f9489cae1c04f41fa5074a4c700d2e6252a5556e3773"
+      "sha256": "672d44065dc6c5208fcc02dbc0960258c997d283e16b8df3e8e758a0d57bc4bf"
     },
     {
       "path": "docs/architecture/app-shell.md",
@@ -84,7 +84,7 @@
     },
     {
       "path": "docs/architecture/database-tables/BC.md",
-      "sha256": "815c09583530251497529e050366806ecf5af118535faeef5d8ae04fc3270f3f"
+      "sha256": "5477c32c5d0d67763cb3ab25f3f12ece02a20acebc22c5bb4c2e22cef3937baf"
     },
     {
       "path": "docs/architecture/database-tables/CO.md",
@@ -128,7 +128,7 @@
     },
     {
       "path": "docs/architecture/inventory.md",
-      "sha256": "45537ba53a0b6004c0f7c081e1722a1de6947f06f9ae555c4d38bb541259dcfd"
+      "sha256": "c13c8b9c17bef84c3f0fb310d92e1e8843721c184eb3a86ea9a85d13b56d33a8"
     },
     {
       "path": "docs/architecture/layers.md",
@@ -192,7 +192,7 @@
     },
     {
       "path": "docs/business-rules/BC/localization.md",
-      "sha256": "d74e2c06888b6b9620ed52bf970582708e58a31107963d8d3940493007f3f850"
+      "sha256": "982d11de51cce8f8297d69ef0806382d2c92ea505a7bdf14351c5fc99bbcc0ac"
     },
     {
       "path": "docs/business-rules/BC/menu-role.md",
@@ -252,7 +252,7 @@
     },
     {
       "path": "docs/business-rules/MM/ledger.md",
-      "sha256": "aa3e46ad2284a8ae5211798b54242b32276bf40a19e3425a58ad40e2084411f7"
+      "sha256": "4a8f3d97b777ad58d94b4375662a66edc511afd26df090fcec97f1bcd8755a56"
     },
     {
       "path": "docs/business-rules/MM/lot.md",
@@ -424,7 +424,7 @@
     },
     {
       "path": "docs/specifications/BC/company.md",
-      "sha256": "43a18a71c2947587abe5305d4ff098c79aa573f23e26a3921a482ad36949e67c"
+      "sha256": "aa7d4d6d3553ab249d6698c078872233cbcc6264138c372c5a6b635384592151"
     },
     {
       "path": "docs/specifications/BC/currency.md",
@@ -456,7 +456,7 @@
     },
     {
       "path": "docs/specifications/BC/localization-setting.md",
-      "sha256": "4c016dabbcfc47a95e575ced1577053084105cebe47a09c830a7553fd715c059"
+      "sha256": "f5c019581572c54b98199e6cd8a7c721649a1453053d8984aa893f21625efbc6"
     },
     {
       "path": "docs/specifications/BC/login.md",
@@ -488,7 +488,7 @@
     },
     {
       "path": "docs/specifications/BC/tax-code.md",
-      "sha256": "3d07d74ddc9c47e5b91b6bb3f26de67c4356a8e7636bb4f2385c80511b53d9c9"
+      "sha256": "873b97d6d0334d7daead1671bace0f58da6fa678fc9a74d79059d032db74dd52"
     },
     {
       "path": "docs/specifications/BC/user-profile.md",
@@ -624,11 +624,11 @@
     },
     {
       "path": "docs/specifications/MM/stock-reconciliation.md",
-      "sha256": "565aadad748b7f419cc23deeebb9535a0145988cb6ffefcbfdb2e346d46bff26"
+      "sha256": "5945fec532da00016b55428b4e826789b4835de96ff55d2164ae5c040bee3e7c"
     },
     {
       "path": "docs/specifications/MM/stock-transfer.md",
-      "sha256": "479c71776d58298a5a85a3150106c3e41e4f36cf3c1c4e1740dbf6ca65b4946f"
+      "sha256": "7c4615e038eb396ebaee99dfae58cba5e233dd32b7f53c24f83cd30b525d19b4"
     },
     {
       "path": "docs/specifications/MM/supplier-invoice.md",
