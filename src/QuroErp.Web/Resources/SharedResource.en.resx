@@ -1697,4 +1697,29 @@
   <data name="Mm.PdaMove.NotLocationManaged" xml:space="preserve"><value>{0} is not Location-managed and uses only Location '*'.</value></data>
   <data name="Mm.PdaMove.NoStock" xml:space="preserve"><value>There is no stock of Lot {0} at {1}.</value></data>
   <data name="Mm.PdaMove.SameLocation" xml:space="preserve"><value>{0} is the sending Location.</value></data>
+  <data name="Mm.ItemTransactionReport.Title" xml:space="preserve"><value>Item Transactions</value></data>
+  <data name="Mm.ItemTransactionReport.ItemCd" xml:space="preserve"><value>Item</value></data>
+  <data name="Mm.ItemTransactionReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.ItemTransactionReport.FindItem" xml:space="preserve"><value>Find Item</value></data>
+  <data name="Mm.ItemTransactionReport.FromDt" xml:space="preserve"><value>From</value></data>
+  <data name="Mm.ItemTransactionReport.ToDt" xml:space="preserve"><value>To</value></data>
+  <data name="Mm.ItemTransactionReport.DocDt" xml:space="preserve"><value>Trans Date</value></data>
+  <data name="Mm.ItemTransactionReport.DocNo" xml:space="preserve"><value>Trans No</value></data>
+  <data name="Mm.ItemTransactionReport.DocType" xml:space="preserve"><value>Trans Type</value></data>
+  <data name="Mm.ItemTransactionReport.PartnerName" xml:space="preserve"><value>Business Partner</value></data>
+  <data name="Mm.ItemTransactionReport.WarehouseCode" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.ItemTransactionReport.Qty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Mm.ItemTransactionReport.Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Mm.ItemTransactionReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Mm.ItemTransactionReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.PO" xml:space="preserve"><value>Purchase Order</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.GR" xml:space="preserve"><value>Goods Receipt</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.UR" xml:space="preserve"><value>Unplanned Receipt</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.TR" xml:space="preserve"><value>Stock Transfer</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.SO" xml:space="preserve"><value>Sales Order</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.SH" xml:space="preserve"><value>Shipment</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.IV" xml:space="preserve"><value>Sales Invoice</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Mm.ItemTransactionReport.DocType.CT" xml:space="preserve"><value>Stock Count</value></data>
+  <data name="Menu.G4RP10" xml:space="preserve"><value>Item Transactions</value></data>
 </root>

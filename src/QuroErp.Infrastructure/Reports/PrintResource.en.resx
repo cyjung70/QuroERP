@@ -189,4 +189,25 @@
   <data name="Print.CreditMemo.Reason07" xml:space="preserve"><value>Unsatisfactory Price</value></data>
   <data name="Print.CreditMemo.Reason08" xml:space="preserve"><value>Exchange</value></data>
   <data name="Print.CreditMemo.Total" xml:space="preserve"><value>Credit Total</value></data>
+  <data name="Print.ItemTransaction.Title" xml:space="preserve"><value>Item Transactions</value></data>
+  <data name="Print.ItemTransaction.None" xml:space="preserve"><value>No transactions found.</value></data>
+  <data name="Print.ItemTransaction.Item" xml:space="preserve"><value>Item</value></data>
+  <data name="Print.ItemTransaction.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Print.ItemTransaction.DocDt" xml:space="preserve"><value>Trans Date</value></data>
+  <data name="Print.ItemTransaction.DocNo" xml:space="preserve"><value>Trans No</value></data>
+  <data name="Print.ItemTransaction.DocType" xml:space="preserve"><value>Trans Type</value></data>
+  <data name="Print.ItemTransaction.Partner" xml:space="preserve"><value>Business Partner</value></data>
+  <data name="Print.ItemTransaction.Warehouse" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Print.ItemTransaction.Qty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Print.ItemTransaction.Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Print.ItemTransaction.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.ItemTransaction.DocType.PO" xml:space="preserve"><value>Purchase Order</value></data>
+  <data name="Print.ItemTransaction.DocType.GR" xml:space="preserve"><value>Goods Receipt</value></data>
+  <data name="Print.ItemTransaction.DocType.UR" xml:space="preserve"><value>Unplanned Receipt</value></data>
+  <data name="Print.ItemTransaction.DocType.TR" xml:space="preserve"><value>Stock Transfer</value></data>
+  <data name="Print.ItemTransaction.DocType.SO" xml:space="preserve"><value>Sales Order</value></data>
+  <data name="Print.ItemTransaction.DocType.SH" xml:space="preserve"><value>Shipment</value></data>
+  <data name="Print.ItemTransaction.DocType.IV" xml:space="preserve"><value>Sales Invoice</value></data>
+  <data name="Print.ItemTransaction.DocType.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.ItemTransaction.DocType.CT" xml:space="preserve"><value>Stock Count</value></data>
 </root>
