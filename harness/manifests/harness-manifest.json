@@ -1000,7 +1000,7 @@
     },
     {
       "path": "harness/tasks/TASK-BC-028.json",
-      "sha256": "dccc7b90735e8760e32588fd93e43ec9d2b65b4de986ff10be453dddacea063d"
+      "sha256": "d20fa6dd939a6561c55041cc0339bb3d294a201918e3a75484adc77d9e051870"
     },
     {
       "path": "harness/tasks/TASK-BC-029.json",
@@ -1008,7 +1008,7 @@
     },
     {
       "path": "harness/tasks/TASK-BC-030.json",
-      "sha256": "ce71967bb3bf8ca21bff13f93fa58f4d6ccf7bb623cf2ba514fdcc66ea8fb59c"
+      "sha256": "a19d263f82502d5e15374d5a8a96e765dd2dcf386b84094a60d43f2444d16270"
     },
     {
       "path": "harness/tasks/TASK-BC-031.json",
