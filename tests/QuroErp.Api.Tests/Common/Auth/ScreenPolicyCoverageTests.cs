@@ -73,6 +73,8 @@ public class ScreenPolicyCoverageTests
             "GoodsReceiptController.Search", "GoodsReceiptController.Get", "GoodsReceiptController.OpenPoLines",
             "GoodsReceiptController.PalletLabels",
             "SupplierInvoiceController.Search", "SupplierInvoiceController.Get", "SupplierInvoiceController.OpenReceiptLines",
+            // TASK-MM-049: vendor returns are read on their own screen (BC-BR-214)
+            "VendorReturnController.Search", "VendorReturnController.Get", "VendorReturnController.ReturnableLines",
             "ApPaymentController.Search", "ApPaymentController.Get", "ApPaymentController.OpenInvoices",
             "ArReceiptController.Search", "ArReceiptController.Get", "ArReceiptController.OpenInvoices",
             // TASK-SD-039: the window's path picks the invoice or the receipt apply screen; the history is the receipt screen's
