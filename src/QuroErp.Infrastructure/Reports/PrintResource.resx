@@ -148,6 +148,39 @@
   <data name="Print.ArAging.Aging" xml:space="preserve"><value>경과일</value></data>
   <data name="Print.ArAging.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Print.ArAging.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Print.ApStatus.Title" xml:space="preserve"><value>매입채무 현황</value></data>
+  <data name="Print.ApStatus.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.ApStatus.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Print.ApStatus.Days" xml:space="preserve"><value>구간 일수</value></data>
+  <data name="Print.ApStatus.Bucket" xml:space="preserve"><value>구간</value></data>
+  <data name="Print.ApStatus.InvoiceDt" xml:space="preserve"><value>송장 일자</value></data>
+  <data name="Print.ApStatus.InvoiceNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Print.ApStatus.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Print.ApStatus.RefNo" xml:space="preserve"><value>공급자 송장 번호</value></data>
+  <data name="Print.ApStatus.DueDt" xml:space="preserve"><value>지급 예정일</value></data>
+  <data name="Print.ApStatus.Aging" xml:space="preserve"><value>경과일</value></data>
+  <data name="Print.ApStatus.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.ApStatus.TotAmt" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.ApStatus.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Print.ApStatus.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Print.ApStatus.Over" xml:space="preserve"><value>{0}일 초과</value></data>
+  <data name="Print.ApStatus.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Print.ApStatus.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Print.VendorTransaction.Title" xml:space="preserve"><value>공급자 거래 내역</value></data>
+  <data name="Print.VendorTransaction.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.VendorTransaction.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Print.VendorTransaction.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Print.VendorTransaction.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Print.VendorTransaction.TransDt" xml:space="preserve"><value>거래일</value></data>
+  <data name="Print.VendorTransaction.TransNo" xml:space="preserve"><value>거래 번호</value></data>
+  <data name="Print.VendorTransaction.TransType" xml:space="preserve"><value>거래 유형</value></data>
+  <data name="Print.VendorTransaction.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.VendorTransaction.Amount" xml:space="preserve"><value>금액</value></data>
+  <data name="Print.VendorTransaction.Type.PO" xml:space="preserve"><value>발주</value></data>
+  <data name="Print.VendorTransaction.Type.GR" xml:space="preserve"><value>입고</value></data>
+  <data name="Print.VendorTransaction.Type.SI" xml:space="preserve"><value>공급자 송장</value></data>
+  <data name="Print.VendorTransaction.Type.VR" xml:space="preserve"><value>공급자 반품</value></data>
+  <data name="Print.VendorTransaction.Type.PY" xml:space="preserve"><value>지급</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>납품서</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>출하일</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>수주 번호</value></data>
@@ -189,4 +222,54 @@
   <data name="Print.CreditMemo.Reason07" xml:space="preserve"><value>가격 불만족</value></data>
   <data name="Print.CreditMemo.Reason08" xml:space="preserve"><value>교환</value></data>
   <data name="Print.CreditMemo.Total" xml:space="preserve"><value>Credit 합계</value></data>
+  <data name="Print.ItemTransaction.Title" xml:space="preserve"><value>품목 거래 내역</value></data>
+  <data name="Print.ItemTransaction.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.ItemTransaction.Item" xml:space="preserve"><value>품목</value></data>
+  <data name="Print.ItemTransaction.Period" xml:space="preserve"><value>기간</value></data>
+  <data name="Print.ItemTransaction.DocDt" xml:space="preserve"><value>일자</value></data>
+  <data name="Print.ItemTransaction.DocNo" xml:space="preserve"><value>번호</value></data>
+  <data name="Print.ItemTransaction.DocType" xml:space="preserve"><value>유형</value></data>
+  <data name="Print.ItemTransaction.Partner" xml:space="preserve"><value>거래처</value></data>
+  <data name="Print.ItemTransaction.Warehouse" xml:space="preserve"><value>창고</value></data>
+  <data name="Print.ItemTransaction.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Print.ItemTransaction.Amount" xml:space="preserve"><value>금액</value></data>
+  <data name="Print.ItemTransaction.Currency" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.ItemTransaction.DocType.PO" xml:space="preserve"><value>발주</value></data>
+  <data name="Print.ItemTransaction.DocType.GR" xml:space="preserve"><value>입고</value></data>
+  <data name="Print.ItemTransaction.DocType.UR" xml:space="preserve"><value>예외 입고</value></data>
+  <data name="Print.ItemTransaction.DocType.TR" xml:space="preserve"><value>창고 이동</value></data>
+  <data name="Print.ItemTransaction.DocType.SO" xml:space="preserve"><value>수주</value></data>
+  <data name="Print.ItemTransaction.DocType.SH" xml:space="preserve"><value>출하</value></data>
+  <data name="Print.ItemTransaction.DocType.IV" xml:space="preserve"><value>매출 송장</value></data>
+  <data name="Print.ItemTransaction.DocType.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.ItemTransaction.DocType.CT" xml:space="preserve"><value>재고 실사</value></data>
+  <data name="Print.VendorCenter.Title" xml:space="preserve"><value>공급자 센터</value></data>
+  <data name="Print.VendorCenter.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.VendorCenter.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Print.VendorCenter.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Print.VendorCenter.ValidFlag.Y" xml:space="preserve"><value>사용</value></data>
+  <data name="Print.VendorCenter.ValidFlag.N" xml:space="preserve"><value>미사용</value></data>
+  <data name="Print.VendorCenter.ValidFlag.ALL" xml:space="preserve"><value>전체</value></data>
+  <data name="Print.VendorCenter.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.VendorCenter.AmtDue" xml:space="preserve"><value>미지급 잔액</value></data>
+  <data name="Print.VatPurchase.Title" xml:space="preserve"><value>매입 부가세 집계</value></data>
+  <data name="Print.VatPurchase.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.VatPurchase.Period" xml:space="preserve"><value>기간</value></data>
+  <data name="Print.VatPurchase.Vendor" xml:space="preserve"><value>공급자</value></data>
+  <data name="Print.VatPurchase.Currency" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.VatPurchase.Kinds" xml:space="preserve"><value>과세 구분별 집계</value></data>
+  <data name="Print.VatPurchase.Vendors" xml:space="preserve"><value>거래처별 매입 세금계산서 합계</value></data>
+  <data name="Print.VatPurchase.BusinessPlace" xml:space="preserve"><value>사업장</value></data>
+  <data name="Print.VatPurchase.BusinessRegNo" xml:space="preserve"><value>사업자등록번호</value></data>
+  <data name="Print.VatPurchase.TaxKind" xml:space="preserve"><value>과세 구분</value></data>
+  <data name="Print.VatPurchase.Kind.Standard" xml:space="preserve"><value>과세</value></data>
+  <data name="Print.VatPurchase.Kind.Zero" xml:space="preserve"><value>영세율</value></data>
+  <data name="Print.VatPurchase.Kind.Exempt" xml:space="preserve"><value>면세</value></data>
+  <data name="Print.VatPurchase.SupplyAmt" xml:space="preserve"><value>공급가액</value></data>
+  <data name="Print.VatPurchase.TaxAmt" xml:space="preserve"><value>세액</value></data>
+  <data name="Print.VatPurchase.DeductibleTaxAmt" xml:space="preserve"><value>공제 세액</value></data>
+  <data name="Print.VatPurchase.NonDeductibleTaxAmt" xml:space="preserve"><value>불공제 세액</value></data>
+  <data name="Print.VatPurchase.VName" xml:space="preserve"><value>상호</value></data>
+  <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>매수</value></data>
+  <data name="Print.VatPurchase.Total" xml:space="preserve"><value>합계</value></data>
 </root>

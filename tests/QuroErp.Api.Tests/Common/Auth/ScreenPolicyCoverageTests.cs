@@ -73,6 +73,8 @@ public class ScreenPolicyCoverageTests
             "GoodsReceiptController.Search", "GoodsReceiptController.Get", "GoodsReceiptController.OpenPoLines",
             "GoodsReceiptController.PalletLabels",
             "SupplierInvoiceController.Search", "SupplierInvoiceController.Get", "SupplierInvoiceController.OpenReceiptLines",
+            // TASK-MM-049: vendor returns are read on their own screen (BC-BR-214)
+            "VendorReturnController.Search", "VendorReturnController.Get", "VendorReturnController.ReturnableLines",
             "ApPaymentController.Search", "ApPaymentController.Get", "ApPaymentController.OpenInvoices",
             "ArReceiptController.Search", "ArReceiptController.Get", "ArReceiptController.OpenInvoices",
             // TASK-SD-039: the window's path picks the invoice or the receipt apply screen; the history is the receipt screen's
@@ -92,7 +94,17 @@ public class ScreenPolicyCoverageTests
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
+            // TASK-MM-033: the AP status report guards its reads with its menu
+            "ApStatusController.GetLines", "ApStatusController.LinesPdf",
+            // TASK-MM-037: the item transaction report guards its reads with its menu
+            "ItemTransactionController.Get", "ItemTransactionController.Pdf",
+            // TASK-MM-038
+            "VendorCenterController.Get", "VendorCenterController.Pdf",
+            // TASK-MM-039: the vendor transaction report and its PDF
+            "VendorTransactionController.Get", "VendorTransactionController.Pdf",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
+            // TASK-MM-042: the KR purchase VAT report guards its reads with its menu
+            "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",
             // TASK-SD-009: the closing list is for the users the closing menu is assigned to (SD-UC-005)
             "SalesOrderClosingController.List",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)

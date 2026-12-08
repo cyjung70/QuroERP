@@ -148,6 +148,39 @@
   <data name="Print.ArAging.Aging" xml:space="preserve"><value>Aging</value></data>
   <data name="Print.ArAging.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Print.ArAging.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Print.ApStatus.Title" xml:space="preserve"><value>Accounts Payable Status</value></data>
+  <data name="Print.ApStatus.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.ApStatus.CurDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Print.ApStatus.Days" xml:space="preserve"><value>Bucket Days</value></data>
+  <data name="Print.ApStatus.Bucket" xml:space="preserve"><value>Type</value></data>
+  <data name="Print.ApStatus.InvoiceDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Print.ApStatus.InvoiceNo" xml:space="preserve"><value>Invoice No.</value></data>
+  <data name="Print.ApStatus.VName" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Print.ApStatus.RefNo" xml:space="preserve"><value>Vendor Invoice No.</value></data>
+  <data name="Print.ApStatus.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Print.ApStatus.Aging" xml:space="preserve"><value>Aging</value></data>
+  <data name="Print.ApStatus.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.ApStatus.TotAmt" xml:space="preserve"><value>Total Amount</value></data>
+  <data name="Print.ApStatus.BalAmt" xml:space="preserve"><value>Open Balance</value></data>
+  <data name="Print.ApStatus.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Print.ApStatus.Over" xml:space="preserve"><value>Over {0}</value></data>
+  <data name="Print.ApStatus.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.ApStatus.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Print.VendorTransaction.Title" xml:space="preserve"><value>Vendor Transactions</value></data>
+  <data name="Print.VendorTransaction.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.VendorTransaction.VName" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Print.VendorTransaction.FromDt" xml:space="preserve"><value>From</value></data>
+  <data name="Print.VendorTransaction.ToDt" xml:space="preserve"><value>To</value></data>
+  <data name="Print.VendorTransaction.TransDt" xml:space="preserve"><value>Trans Date</value></data>
+  <data name="Print.VendorTransaction.TransNo" xml:space="preserve"><value>Trans No</value></data>
+  <data name="Print.VendorTransaction.TransType" xml:space="preserve"><value>Trans Type</value></data>
+  <data name="Print.VendorTransaction.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.VendorTransaction.Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Print.VendorTransaction.Type.PO" xml:space="preserve"><value>Purchase Order</value></data>
+  <data name="Print.VendorTransaction.Type.GR" xml:space="preserve"><value>Goods Receipt</value></data>
+  <data name="Print.VendorTransaction.Type.SI" xml:space="preserve"><value>Supplier Invoice</value></data>
+  <data name="Print.VendorTransaction.Type.VR" xml:space="preserve"><value>Vendor Return</value></data>
+  <data name="Print.VendorTransaction.Type.PY" xml:space="preserve"><value>Payment</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>Delivery Note</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>Ship Date</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>Order No.</value></data>
@@ -189,4 +222,54 @@
   <data name="Print.CreditMemo.Reason07" xml:space="preserve"><value>Unsatisfactory Price</value></data>
   <data name="Print.CreditMemo.Reason08" xml:space="preserve"><value>Exchange</value></data>
   <data name="Print.CreditMemo.Total" xml:space="preserve"><value>Credit Total</value></data>
+  <data name="Print.ItemTransaction.Title" xml:space="preserve"><value>Item Transactions</value></data>
+  <data name="Print.ItemTransaction.None" xml:space="preserve"><value>No transactions found.</value></data>
+  <data name="Print.ItemTransaction.Item" xml:space="preserve"><value>Item</value></data>
+  <data name="Print.ItemTransaction.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Print.ItemTransaction.DocDt" xml:space="preserve"><value>Trans Date</value></data>
+  <data name="Print.ItemTransaction.DocNo" xml:space="preserve"><value>Trans No</value></data>
+  <data name="Print.ItemTransaction.DocType" xml:space="preserve"><value>Trans Type</value></data>
+  <data name="Print.ItemTransaction.Partner" xml:space="preserve"><value>Business Partner</value></data>
+  <data name="Print.ItemTransaction.Warehouse" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Print.ItemTransaction.Qty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Print.ItemTransaction.Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Print.ItemTransaction.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.ItemTransaction.DocType.PO" xml:space="preserve"><value>Purchase Order</value></data>
+  <data name="Print.ItemTransaction.DocType.GR" xml:space="preserve"><value>Goods Receipt</value></data>
+  <data name="Print.ItemTransaction.DocType.UR" xml:space="preserve"><value>Unplanned Receipt</value></data>
+  <data name="Print.ItemTransaction.DocType.TR" xml:space="preserve"><value>Stock Transfer</value></data>
+  <data name="Print.ItemTransaction.DocType.SO" xml:space="preserve"><value>Sales Order</value></data>
+  <data name="Print.ItemTransaction.DocType.SH" xml:space="preserve"><value>Shipment</value></data>
+  <data name="Print.ItemTransaction.DocType.IV" xml:space="preserve"><value>Sales Invoice</value></data>
+  <data name="Print.ItemTransaction.DocType.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.ItemTransaction.DocType.CT" xml:space="preserve"><value>Stock Count</value></data>
+  <data name="Print.VendorCenter.Title" xml:space="preserve"><value>Vendor Center</value></data>
+  <data name="Print.VendorCenter.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.VendorCenter.VName" xml:space="preserve"><value>Vendor Name</value></data>
+  <data name="Print.VendorCenter.ValidFlag" xml:space="preserve"><value>Active</value></data>
+  <data name="Print.VendorCenter.ValidFlag.Y" xml:space="preserve"><value>Used</value></data>
+  <data name="Print.VendorCenter.ValidFlag.N" xml:space="preserve"><value>Not</value></data>
+  <data name="Print.VendorCenter.ValidFlag.ALL" xml:space="preserve"><value>All</value></data>
+  <data name="Print.VendorCenter.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.VendorCenter.AmtDue" xml:space="preserve"><value>Amt Due</value></data>
+  <data name="Print.VatPurchase.Title" xml:space="preserve"><value>Purchase VAT Summary</value></data>
+  <data name="Print.VatPurchase.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.VatPurchase.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Print.VatPurchase.Vendor" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Print.VatPurchase.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.VatPurchase.Kinds" xml:space="preserve"><value>By Tax Type</value></data>
+  <data name="Print.VatPurchase.Vendors" xml:space="preserve"><value>Purchase Tax Invoices by Vendor</value></data>
+  <data name="Print.VatPurchase.BusinessPlace" xml:space="preserve"><value>Business Place</value></data>
+  <data name="Print.VatPurchase.BusinessRegNo" xml:space="preserve"><value>Business Reg. No.</value></data>
+  <data name="Print.VatPurchase.TaxKind" xml:space="preserve"><value>Tax Type</value></data>
+  <data name="Print.VatPurchase.Kind.Standard" xml:space="preserve"><value>Taxable</value></data>
+  <data name="Print.VatPurchase.Kind.Zero" xml:space="preserve"><value>Zero Rate</value></data>
+  <data name="Print.VatPurchase.Kind.Exempt" xml:space="preserve"><value>Exempt</value></data>
+  <data name="Print.VatPurchase.SupplyAmt" xml:space="preserve"><value>Supply Amount</value></data>
+  <data name="Print.VatPurchase.TaxAmt" xml:space="preserve"><value>Tax</value></data>
+  <data name="Print.VatPurchase.DeductibleTaxAmt" xml:space="preserve"><value>Deductible Tax</value></data>
+  <data name="Print.VatPurchase.NonDeductibleTaxAmt" xml:space="preserve"><value>Non-deductible Tax</value></data>
+  <data name="Print.VatPurchase.VName" xml:space="preserve"><value>Vendor Name</value></data>
+  <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>Count</value></data>
+  <data name="Print.VatPurchase.Total" xml:space="preserve"><value>Total</value></data>
 </root>
