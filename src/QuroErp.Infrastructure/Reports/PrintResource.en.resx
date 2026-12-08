@@ -252,4 +252,24 @@
   <data name="Print.VendorCenter.ValidFlag.ALL" xml:space="preserve"><value>All</value></data>
   <data name="Print.VendorCenter.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
   <data name="Print.VendorCenter.AmtDue" xml:space="preserve"><value>Amt Due</value></data>
+  <data name="Print.VatPurchase.Title" xml:space="preserve"><value>Purchase VAT Summary</value></data>
+  <data name="Print.VatPurchase.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.VatPurchase.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Print.VatPurchase.Vendor" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Print.VatPurchase.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.VatPurchase.Kinds" xml:space="preserve"><value>By Tax Type</value></data>
+  <data name="Print.VatPurchase.Vendors" xml:space="preserve"><value>Purchase Tax Invoices by Vendor</value></data>
+  <data name="Print.VatPurchase.BusinessPlace" xml:space="preserve"><value>Business Place</value></data>
+  <data name="Print.VatPurchase.BusinessRegNo" xml:space="preserve"><value>Business Reg. No.</value></data>
+  <data name="Print.VatPurchase.TaxKind" xml:space="preserve"><value>Tax Type</value></data>
+  <data name="Print.VatPurchase.Kind.Standard" xml:space="preserve"><value>Taxable</value></data>
+  <data name="Print.VatPurchase.Kind.Zero" xml:space="preserve"><value>Zero Rate</value></data>
+  <data name="Print.VatPurchase.Kind.Exempt" xml:space="preserve"><value>Exempt</value></data>
+  <data name="Print.VatPurchase.SupplyAmt" xml:space="preserve"><value>Supply Amount</value></data>
+  <data name="Print.VatPurchase.TaxAmt" xml:space="preserve"><value>Tax</value></data>
+  <data name="Print.VatPurchase.DeductibleTaxAmt" xml:space="preserve"><value>Deductible Tax</value></data>
+  <data name="Print.VatPurchase.NonDeductibleTaxAmt" xml:space="preserve"><value>Non-deductible Tax</value></data>
+  <data name="Print.VatPurchase.VName" xml:space="preserve"><value>Vendor Name</value></data>
+  <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>Count</value></data>
+  <data name="Print.VatPurchase.Total" xml:space="preserve"><value>Total</value></data>
 </root>

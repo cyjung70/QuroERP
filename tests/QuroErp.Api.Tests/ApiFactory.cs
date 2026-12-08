@@ -267,6 +267,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IArAgingRepository>(new InMemoryArAgingRepository());
             services.AddSingleton<IApStatusRepository>(new InMemoryApStatusRepository());
             services.AddSingleton<IVendorTransactionRepository>(new InMemoryVendorTransactionRepository());
+            services.AddSingleton<IVatPurchaseRepository>(new InMemoryVatPurchaseRepository());
             services.AddSingleton<IPalletRepository>(Pallets);
             services.AddSingleton<ILabelFormatRepository>(new InMemoryLabelFormatRepository());
             services.AddSingleton<ILabelPdfRenderer>(new FakeLabelPdfRenderer());

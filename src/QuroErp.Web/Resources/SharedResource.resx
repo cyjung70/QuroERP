@@ -1844,4 +1844,26 @@
   <data name="Mm.VendorCenterReport.AmtDue" xml:space="preserve"><value>미지급 잔액</value></data>
   <data name="Mm.VendorCenterReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Menu.G4RP07" xml:space="preserve"><value>공급자 센터</value></data>
+  <data name="Mm.VatPurchaseReport.Title" xml:space="preserve"><value>매입 부가세 집계</value></data>
+  <data name="Mm.VatPurchaseReport.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Mm.VatPurchaseReport.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Mm.VatPurchaseReport.VendorId" xml:space="preserve"><value>공급자</value></data>
+  <data name="Mm.VatPurchaseReport.FindVendor" xml:space="preserve"><value>공급자 찾기</value></data>
+  <data name="Mm.VatPurchaseReport.ByVendor" xml:space="preserve"><value>거래처별 보기</value></data>
+  <data name="Mm.VatPurchaseReport.Csv" xml:space="preserve"><value>CSV</value></data>
+  <data name="Mm.VatPurchaseReport.BusinessPlace" xml:space="preserve"><value>사업장</value></data>
+  <data name="Mm.VatPurchaseReport.BusinessRegNo" xml:space="preserve"><value>사업자등록번호</value></data>
+  <data name="Mm.VatPurchaseReport.TaxKind" xml:space="preserve"><value>과세 구분</value></data>
+  <data name="Mm.VatPurchaseReport.Kind.Standard" xml:space="preserve"><value>과세</value></data>
+  <data name="Mm.VatPurchaseReport.Kind.Zero" xml:space="preserve"><value>영세율</value></data>
+  <data name="Mm.VatPurchaseReport.Kind.Exempt" xml:space="preserve"><value>면세</value></data>
+  <data name="Mm.VatPurchaseReport.SupplyAmt" xml:space="preserve"><value>공급가액</value></data>
+  <data name="Mm.VatPurchaseReport.TaxAmt" xml:space="preserve"><value>세액</value></data>
+  <data name="Mm.VatPurchaseReport.DeductibleTaxAmt" xml:space="preserve"><value>공제 세액</value></data>
+  <data name="Mm.VatPurchaseReport.NonDeductibleTaxAmt" xml:space="preserve"><value>불공제 세액</value></data>
+  <data name="Mm.VatPurchaseReport.VName" xml:space="preserve"><value>상호</value></data>
+  <data name="Mm.VatPurchaseReport.InvoiceCount" xml:space="preserve"><value>매수</value></data>
+  <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Menu.G4RP11" xml:space="preserve"><value>매입 부가세 집계</value></data>
 </root>

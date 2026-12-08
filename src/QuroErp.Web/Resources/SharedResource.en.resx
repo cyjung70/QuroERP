@@ -1844,4 +1844,26 @@
   <data name="Mm.VendorCenterReport.AmtDue" xml:space="preserve"><value>Amt Due</value></data>
   <data name="Mm.VendorCenterReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Menu.G4RP07" xml:space="preserve"><value>Vendor Center</value></data>
+  <data name="Mm.VatPurchaseReport.Title" xml:space="preserve"><value>Purchase VAT Summary</value></data>
+  <data name="Mm.VatPurchaseReport.FromDt" xml:space="preserve"><value>From Date</value></data>
+  <data name="Mm.VatPurchaseReport.ToDt" xml:space="preserve"><value>To Date</value></data>
+  <data name="Mm.VatPurchaseReport.VendorId" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Mm.VatPurchaseReport.FindVendor" xml:space="preserve"><value>Find Vendor</value></data>
+  <data name="Mm.VatPurchaseReport.ByVendor" xml:space="preserve"><value>By Vendor</value></data>
+  <data name="Mm.VatPurchaseReport.Csv" xml:space="preserve"><value>CSV</value></data>
+  <data name="Mm.VatPurchaseReport.BusinessPlace" xml:space="preserve"><value>Business Place</value></data>
+  <data name="Mm.VatPurchaseReport.BusinessRegNo" xml:space="preserve"><value>Business Reg. No.</value></data>
+  <data name="Mm.VatPurchaseReport.TaxKind" xml:space="preserve"><value>Tax Type</value></data>
+  <data name="Mm.VatPurchaseReport.Kind.Standard" xml:space="preserve"><value>Taxable</value></data>
+  <data name="Mm.VatPurchaseReport.Kind.Zero" xml:space="preserve"><value>Zero Rate</value></data>
+  <data name="Mm.VatPurchaseReport.Kind.Exempt" xml:space="preserve"><value>Exempt</value></data>
+  <data name="Mm.VatPurchaseReport.SupplyAmt" xml:space="preserve"><value>Supply Amount</value></data>
+  <data name="Mm.VatPurchaseReport.TaxAmt" xml:space="preserve"><value>Tax</value></data>
+  <data name="Mm.VatPurchaseReport.DeductibleTaxAmt" xml:space="preserve"><value>Deductible Tax</value></data>
+  <data name="Mm.VatPurchaseReport.NonDeductibleTaxAmt" xml:space="preserve"><value>Non-deductible Tax</value></data>
+  <data name="Mm.VatPurchaseReport.VName" xml:space="preserve"><value>Vendor Name</value></data>
+  <data name="Mm.VatPurchaseReport.InvoiceCount" xml:space="preserve"><value>Count</value></data>
+  <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Menu.G4RP11" xml:space="preserve"><value>Purchase VAT Summary</value></data>
 </root>

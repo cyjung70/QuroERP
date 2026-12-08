@@ -180,6 +180,7 @@ public static class DependencyInjection
         services.AddSingleton<IArAgingRepository, ArAgingRepository>();
         services.AddSingleton<IApStatusRepository, ApStatusRepository>();
         services.AddSingleton<IVendorTransactionRepository, VendorTransactionRepository>();
+        services.AddSingleton<IVatPurchaseRepository, VatPurchaseRepository>();
         services.AddSingleton<ILabelPrintRepository, LabelPrintRepository>();
         services.AddSingleton<ILabelFormatRepository, LabelFormatRepository>();
         services.AddSingleton<ILabelTargetRepository, LabelTargetRepository>();
@@ -210,6 +211,7 @@ public static class DependencyInjection
         services.AddSingleton<IArAgingDocument, ArAgingDocument>();
         services.AddSingleton<IApStatusDocument, ApStatusDocument>();
         services.AddSingleton<IVendorTransactionDocument, VendorTransactionDocument>();
+        services.AddSingleton<IVatPurchaseDocument, VatPurchaseDocument>();
         services.AddSingleton<ILabelPdfRenderer, LabelPdfRenderer>();
         services.AddSingleton<IPrintTemplateResolver>(_ => new PrintTemplateResolver());
         services.AddHealthChecks()
