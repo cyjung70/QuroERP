@@ -1,0 +1,16 @@
+# Sending Locations of a stock transfer line (TASK-MM-028): the Locations of the line's item in the sending warehouse with a
+# balance above zero at the end of the transfer date, with the qty there (MM-BR-713, MM-BR-716). The stock transfer screen
+# answers it from the lot API for the current line.
+lookup:
+  id: mmTrFromLocation
+  title: Mm.StockTransfer.FindFromLocation
+  version: 1
+  api: /api/mm/lots
+  key: locationCode
+  text: locationCode
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[2]{id,label,type,width,fmt}:
+  locationCode,Mm.StockTransfer.FromLocationCode,text,120,""
+  onHandQty,Mm.StockTransfer.LocationOnhandQty,number,110,""
