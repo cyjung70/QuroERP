@@ -1620,6 +1620,24 @@
   <data name="Sd.ArAgingDetailReport.ArAmt" xml:space="preserve"><value>AR Amount</value></data>
   <data name="Sd.ArAgingDetailReport.ClosedAmt" xml:space="preserve"><value>Closed Amount</value></data>
   <data name="Sd.ArAgingDetailReport.BalAmt" xml:space="preserve"><value>Balance Amount</value></data>
+  <data name="Mm.ApStatusReport.Title" xml:space="preserve"><value>AP Status</value></data>
+  <data name="Mm.ApStatusReport.CurDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Mm.ApStatusReport.Days" xml:space="preserve"><value>Bucket Days</value></data>
+  <data name="Mm.ApStatusReport.Bucket" xml:space="preserve"><value>Type</value></data>
+  <data name="Mm.ApStatusReport.InvoiceDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Mm.ApStatusReport.InvoiceNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Mm.ApStatusReport.VName" xml:space="preserve"><value>Vendor Name</value></data>
+  <data name="Mm.ApStatusReport.RefNo" xml:space="preserve"><value>Vendor Invoice No</value></data>
+  <data name="Mm.ApStatusReport.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Mm.ApStatusReport.Aging" xml:space="preserve"><value>Aging</value></data>
+  <data name="Mm.ApStatusReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Mm.ApStatusReport.TotAmt" xml:space="preserve"><value>Total Amount</value></data>
+  <data name="Mm.ApStatusReport.BalAmt" xml:space="preserve"><value>Open Balance</value></data>
+  <data name="Mm.ApStatusReport.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Mm.ApStatusReport.Over" xml:space="preserve"><value>Over {0}</value></data>
+  <data name="Mm.ApStatusReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Mm.ApStatusReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Mm.ApStatusReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>Barcode Label Printing</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>Label Type</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1652,6 +1670,7 @@
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>AR Aging</value></data>
+  <data name="Menu.G4RP06" xml:space="preserve"><value>AP Status</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>AR Receipt</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
