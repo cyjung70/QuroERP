@@ -1,0 +1,31 @@
+# MM-UC-029 KR purchase VAT summary, vendor view (TASK-MM-042), screen type M. Read only: per business place and vendor the tax
+# invoices (taxable and zero rate) with the registration number, name, number of documents, supply amount and tax in the base
+# currency (MM-BR-982), then a total row. A Debit Memo counts negative. The CSV gives the same rows.
+screen:
+  id: mm.report-vat-purchase-vendor.list
+  module: MM
+  title: Mm.VatPurchaseReport.Title
+  version: 1
+  api: /api/mm/reports/vat-purchase
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: vendors
+    rowKey: key
+    columns[6]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      businessPlaceName,Mm.VatPurchaseReport.BusinessPlace,text,160,false,false,"","",false,false
+      businessRegNo,Mm.VatPurchaseReport.BusinessRegNo,text,120,false,false,"","",false,false
+      vName,Mm.VatPurchaseReport.VName,text,220,false,false,"","",false,false
+      invoiceCount,Mm.VatPurchaseReport.InvoiceCount,number,80,false,false,N0,"",false,false
+      supplyAmt,Mm.VatPurchaseReport.SupplyAmt,number,140,false,false,N0,"",false,false
+      taxAmt,Mm.VatPurchaseReport.TaxAmt,number,130,false,false,N0,"",false,false
