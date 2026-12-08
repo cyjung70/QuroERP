@@ -57,6 +57,9 @@ public sealed record DocumentNumberFormat(string Prefix, int Digits, bool Restar
     /// <summary>SD-BR-514: Set assemblies and disassemblies, AS + yymm of the assembly date + 6 digits.</summary>
     public static readonly DocumentNumberFormat Assembly = new("AS", 6, RestartsMonthly: true);
 
+    /// <summary>MM-BR-416: cost adjustments, CA + yymm of the closing target month + 4 digits.</summary>
+    public static readonly DocumentNumberFormat CostAdjustment = new("CA", 4, RestartsMonthly: true);
+
     /// <summary>The sys_document_number.period of a document dated documentDt: yymm, or "" for continuous numbers.</summary>
     public string Period(DateOnly documentDt) =>
         RestartsMonthly ? documentDt.ToString("yyMM", CultureInfo.InvariantCulture) : "";

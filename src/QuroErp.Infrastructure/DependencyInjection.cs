@@ -137,6 +137,7 @@ public static class DependencyInjection
         services.AddSingleton<IExchangeRateRepository, ExchangeRateRepository>();
         services.AddSingleton<ITaxCodeRepository, TaxCodeRepository>();
         services.AddSingleton<IInventorySettingRepository, InventorySettingRepository>();
+        services.AddSingleton<IInventoryClosingRepository, InventoryClosingRepository>();
         services.AddSingleton<IItemRepository, ItemRepository>();
         services.AddSingleton<IAlternateItemRepository, AlternateItemRepository>();
         services.AddSingleton<IAlternateItemGroupRepository, AlternateItemGroupRepository>();
