@@ -874,6 +874,8 @@
   <data name="MM-W-102" xml:space="preserve"><value>This receives more than the remaining quantity ({2}) of purchase order {0} (receipt line {1}). Save anyway?</value></data>
   <data name="MM-E-103" xml:space="preserve"><value>Line {0}: unit price cannot be 0.</value></data>
   <data name="MM-E-104" xml:space="preserve"><value>Goods receipt {0} cannot be changed or deleted because a supplier invoice matched it or it has a vendor return.</value></data>
+  <data name="MM-E-209" xml:space="preserve"><value>A line file must be at most {0} bytes and {1} lines.</value></data>
+  <data name="MM-E-210" xml:space="preserve"><value>The line file has {0} rows that cannot be used, so no line was added.</value></data>
   <data name="MM-E-107" xml:space="preserve"><value>Saved receipt line {0} cannot be changed. Delete the line and add it again.</value></data>
   <data name="MM-E-115" xml:space="preserve"><value>Line {0}: the item is missing or is not an inventory or service item.</value></data>
   <data name="MM-E-116" xml:space="preserve"><value>The vendor of a saved receipt cannot be changed. Delete the receipt and create a new one.</value></data>
@@ -1667,6 +1669,7 @@
   <data name="Menu.G2MM09" xml:space="preserve"><value>PDA Move</value></data>
   <data name="Menu.G2MM10" xml:space="preserve"><value>Stock Transfer</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>Pay Bills</value></data>
+  <data name="Menu.G2MM13" xml:space="preserve"><value>Unplanned Receipts</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>AR Aging</value></data>

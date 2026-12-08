@@ -88,6 +88,8 @@ using QuroErp.Application.Mm.StockCounts;
 using QuroErp.Application.Mm.StockTransfers;
 using QuroErp.Infrastructure.Mm.StockCounts;
 using QuroErp.Infrastructure.Mm.StockTransfers;
+using QuroErp.Application.Mm.UnplannedReceipts;
+using QuroErp.Infrastructure.Mm.UnplannedReceipts;
 using QuroErp.Infrastructure.Sd.CreditMemos;
 using QuroErp.Infrastructure.Sd.SalesInvoices;
 using QuroErp.Infrastructure.Sd.Assemblies;
@@ -161,6 +163,7 @@ public static class DependencyInjection
         services.AddSingleton<ISalesOrderDocument, SalesOrderDocument>();
         services.AddSingleton<IAssemblyRepository, AssemblyRepository>();
         services.AddSingleton<IStockTransferRepository, StockTransferRepository>();
+        services.AddSingleton<IUnplannedReceiptLineUploadRepository, UnplannedReceiptLineUploadRepository>();
         services.AddSingleton<IStockCountRepository, StockCountRepository>();
         services.AddSingleton<IShipmentRepository, ShipmentRepository>();
         services.AddSingleton<IShipmentDocument, ShipmentDocument>();
