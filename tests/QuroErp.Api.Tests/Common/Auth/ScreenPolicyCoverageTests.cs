@@ -94,6 +94,8 @@ public class ScreenPolicyCoverageTests
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             // TASK-MM-033: the AP status report guards its reads with its menu
             "ApStatusController.GetLines", "ApStatusController.LinesPdf",
+            // TASK-MM-037: the item transaction report guards its reads with its menu
+            "ItemTransactionController.Get", "ItemTransactionController.Pdf",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");

@@ -207,4 +207,25 @@
   <data name="Print.CreditMemo.Reason07" xml:space="preserve"><value>가격 불만족</value></data>
   <data name="Print.CreditMemo.Reason08" xml:space="preserve"><value>교환</value></data>
   <data name="Print.CreditMemo.Total" xml:space="preserve"><value>Credit 합계</value></data>
+  <data name="Print.ItemTransaction.Title" xml:space="preserve"><value>품목 거래 내역</value></data>
+  <data name="Print.ItemTransaction.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.ItemTransaction.Item" xml:space="preserve"><value>품목</value></data>
+  <data name="Print.ItemTransaction.Period" xml:space="preserve"><value>기간</value></data>
+  <data name="Print.ItemTransaction.DocDt" xml:space="preserve"><value>일자</value></data>
+  <data name="Print.ItemTransaction.DocNo" xml:space="preserve"><value>번호</value></data>
+  <data name="Print.ItemTransaction.DocType" xml:space="preserve"><value>유형</value></data>
+  <data name="Print.ItemTransaction.Partner" xml:space="preserve"><value>거래처</value></data>
+  <data name="Print.ItemTransaction.Warehouse" xml:space="preserve"><value>창고</value></data>
+  <data name="Print.ItemTransaction.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Print.ItemTransaction.Amount" xml:space="preserve"><value>금액</value></data>
+  <data name="Print.ItemTransaction.Currency" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.ItemTransaction.DocType.PO" xml:space="preserve"><value>발주</value></data>
+  <data name="Print.ItemTransaction.DocType.GR" xml:space="preserve"><value>입고</value></data>
+  <data name="Print.ItemTransaction.DocType.UR" xml:space="preserve"><value>예외 입고</value></data>
+  <data name="Print.ItemTransaction.DocType.TR" xml:space="preserve"><value>창고 이동</value></data>
+  <data name="Print.ItemTransaction.DocType.SO" xml:space="preserve"><value>수주</value></data>
+  <data name="Print.ItemTransaction.DocType.SH" xml:space="preserve"><value>출하</value></data>
+  <data name="Print.ItemTransaction.DocType.IV" xml:space="preserve"><value>매출 송장</value></data>
+  <data name="Print.ItemTransaction.DocType.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.ItemTransaction.DocType.CT" xml:space="preserve"><value>재고 실사</value></data>
 </root>

@@ -1,0 +1,34 @@
+# MM-UC-025 item transactions (TASK-MM-037), screen type M. Read only: an item's purchase orders, receipts, unplanned receipts,
+# stock transfers, sales orders, shipments, invoices, Credit Memos and stock counts in a period, newest first, one row per document
+# (a transfer: one row per warehouse) with the quantity in stock direction (MM-BR-819). The page sets the number formats from the
+# localization settings. The Open button opens the document screen. Print gives the same rows as PDF.
+screen:
+  id: mm.report-item-transactions.list
+  module: MM
+  title: Mm.ItemTransactionReport.Title
+  version: 1
+  api: /api/mm/reports/item-transactions
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[8]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      docDt,Mm.ItemTransactionReport.DocDt,date,100,false,false,"","",false,false
+      docNo,Mm.ItemTransactionReport.DocNo,text,130,false,false,"","",false,false
+      docTypeText,Mm.ItemTransactionReport.DocType,text,130,false,false,"","",false,false
+      partnerName,Mm.ItemTransactionReport.PartnerName,text,200,false,false,"","",false,false
+      warehouseCode,Mm.ItemTransactionReport.WarehouseCode,text,100,false,false,"","",false,false
+      qty,Mm.ItemTransactionReport.Qty,number,110,false,false,N2,"",false,false
+      amount,Mm.ItemTransactionReport.Amount,number,130,false,false,N2,"",false,false
+      currencyCode,Mm.ItemTransactionReport.CurrencyCode,text,70,false,false,"","",false,false
