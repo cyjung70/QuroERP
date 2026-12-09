@@ -272,4 +272,38 @@
   <data name="Print.VatPurchase.VName" xml:space="preserve"><value>상호</value></data>
   <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>매수</value></data>
   <data name="Print.VatPurchase.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.PeriodSales.Title" xml:space="preserve"><value>기간별 매출</value></data>
+  <data name="Print.PeriodSales.Yyyy" xml:space="preserve"><value>연도</value></data>
+  <data name="Print.PeriodSales.Currency" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.PeriodSales.View" xml:space="preserve"><value>행 기준</value></data>
+  <data name="Print.PeriodSales.View.Class" xml:space="preserve"><value>품목군</value></data>
+  <data name="Print.PeriodSales.View.CustomerRegionClass" xml:space="preserve"><value>고객 × 지역 × 품목군</value></data>
+  <data name="Print.PeriodSales.View.RegionClass" xml:space="preserve"><value>지역 × 품목군</value></data>
+  <data name="Print.PeriodSales.View.ClassRegion" xml:space="preserve"><value>품목군 × 지역</value></data>
+  <data name="Print.PeriodSales.View.Customer" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.PeriodSales.View.Region" xml:space="preserve"><value>지역</value></data>
+  <data name="Print.PeriodSales.View.Rep" xml:space="preserve"><value>담당자</value></data>
+  <data name="Print.PeriodSales.Customer" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.PeriodSales.Country" xml:space="preserve"><value>국가</value></data>
+  <data name="Print.PeriodSales.State" xml:space="preserve"><value>주</value></data>
+  <data name="Print.PeriodSales.Class" xml:space="preserve"><value>품목군</value></data>
+  <data name="Print.PeriodSales.Rep" xml:space="preserve"><value>담당자</value></data>
+  <data name="Print.PeriodSales.NoRep" xml:space="preserve"><value>담당자 없음</value></data>
+  <data name="Print.PeriodSales.SalesAmt" xml:space="preserve"><value>매출</value></data>
+  <data name="Print.PeriodSales.CreditAmt" xml:space="preserve"><value>Credit</value></data>
+  <data name="Print.PeriodSales.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.PeriodSales.NetAmt" xml:space="preserve"><value>순매출</value></data>
+  <data name="Print.PeriodSales.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.PeriodSales.Month1" xml:space="preserve"><value>1월</value></data>
+  <data name="Print.PeriodSales.Month2" xml:space="preserve"><value>2월</value></data>
+  <data name="Print.PeriodSales.Month3" xml:space="preserve"><value>3월</value></data>
+  <data name="Print.PeriodSales.Month4" xml:space="preserve"><value>4월</value></data>
+  <data name="Print.PeriodSales.Month5" xml:space="preserve"><value>5월</value></data>
+  <data name="Print.PeriodSales.Month6" xml:space="preserve"><value>6월</value></data>
+  <data name="Print.PeriodSales.Month7" xml:space="preserve"><value>7월</value></data>
+  <data name="Print.PeriodSales.Month8" xml:space="preserve"><value>8월</value></data>
+  <data name="Print.PeriodSales.Month9" xml:space="preserve"><value>9월</value></data>
+  <data name="Print.PeriodSales.Month10" xml:space="preserve"><value>10월</value></data>
+  <data name="Print.PeriodSales.Month11" xml:space="preserve"><value>11월</value></data>
+  <data name="Print.PeriodSales.Month12" xml:space="preserve"><value>12월</value></data>
 </root>

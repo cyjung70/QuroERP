@@ -1882,4 +1882,49 @@
   <data name="Sd.SalesOrderClosing.ConfirmCancelClosing" xml:space="preserve"><value>Cancel the last closing? Its sales orders open again by their shipped qty.</value></data>
   <data name="Sd.SalesOrderClosing.Closed" xml:space="preserve"><value>{0} sales orders closed.</value></data>
   <data name="Sd.SalesOrderClosing.Cancelled" xml:space="preserve"><value>The last closing was cancelled.</value></data>
+  <data name="Sd.PeriodSalesByClassReport.Title" xml:space="preserve"><value>Period Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.Yyyy" xml:space="preserve"><value>Year</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View" xml:space="preserve"><value>Rows By</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Class" xml:space="preserve"><value>Class</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.CustomerRegionClass" xml:space="preserve"><value>Customer × Region × Class</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.RegionClass" xml:space="preserve"><value>Region × Class</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.ClassRegion" xml:space="preserve"><value>Class × Region</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Region" xml:space="preserve"><value>Region</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Rep" xml:space="preserve"><value>Rep</value></data>
+  <data name="Sd.PeriodSalesByClassReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.PeriodSalesByClassReport.Country" xml:space="preserve"><value>Country</value></data>
+  <data name="Sd.PeriodSalesByClassReport.State" xml:space="preserve"><value>State</value></data>
+  <data name="Sd.PeriodSalesByClassReport.ItemClass" xml:space="preserve"><value>Class</value></data>
+  <data name="Sd.PeriodSalesByClassReport.RepName" xml:space="preserve"><value>Rep. Name</value></data>
+  <data name="Sd.PeriodSalesByClassReport.NoRep" xml:space="preserve"><value>No Rep</value></data>
+  <data name="Sd.PeriodSalesByClassReport.SalesAmt" xml:space="preserve"><value>Total Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.CreditAmt" xml:space="preserve"><value>Total Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.NetAmt" xml:space="preserve"><value>Total Actual</value></data>
+  <data name="Sd.PeriodSalesByClassReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M01SalesAmt" xml:space="preserve"><value>Jan Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M01CreditAmt" xml:space="preserve"><value>Jan Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M02SalesAmt" xml:space="preserve"><value>Feb Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M02CreditAmt" xml:space="preserve"><value>Feb Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M03SalesAmt" xml:space="preserve"><value>Mar Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M03CreditAmt" xml:space="preserve"><value>Mar Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M04SalesAmt" xml:space="preserve"><value>Apr Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M04CreditAmt" xml:space="preserve"><value>Apr Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M05SalesAmt" xml:space="preserve"><value>May Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M05CreditAmt" xml:space="preserve"><value>May Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M06SalesAmt" xml:space="preserve"><value>Jun Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M06CreditAmt" xml:space="preserve"><value>Jun Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M07SalesAmt" xml:space="preserve"><value>Jul Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M07CreditAmt" xml:space="preserve"><value>Jul Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M08SalesAmt" xml:space="preserve"><value>Aug Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M08CreditAmt" xml:space="preserve"><value>Aug Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M09SalesAmt" xml:space="preserve"><value>Sep Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M09CreditAmt" xml:space="preserve"><value>Sep Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M10SalesAmt" xml:space="preserve"><value>Oct Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M10CreditAmt" xml:space="preserve"><value>Oct Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M11SalesAmt" xml:space="preserve"><value>Nov Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M11CreditAmt" xml:space="preserve"><value>Nov Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M12SalesAmt" xml:space="preserve"><value>Dec Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M12CreditAmt" xml:space="preserve"><value>Dec Credit</value></data>
+  <data name="Menu.G4RP16" xml:space="preserve"><value>Period Sales</value></data>
 </root>
