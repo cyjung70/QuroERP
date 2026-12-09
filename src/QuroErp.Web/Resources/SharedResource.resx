@@ -1692,6 +1692,7 @@
   <data name="Menu.G2MM10" xml:space="preserve"><value>재고 이동</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>지급 처리</value></data>
   <data name="Menu.G2MM13" xml:space="preserve"><value>예외 입고</value></data>
+  <data name="Menu.G2MM14" xml:space="preserve"><value>공급자 반품</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
@@ -1788,6 +1789,45 @@
   <data name="Mm.StockTransfer.SelectWarehousesFirst" xml:space="preserve"><value>보내는 창고와 받는 창고를 먼저 고르세요.</value></data>
   <data name="Mm.StockTransfer.StockShort" xml:space="preserve"><value>품목 {0}의 재고가 {1} 모자랍니다. 빈 Location·Lot 줄을 고치거나 수량을 줄이세요.</value></data>
   <data name="Mm.StockTransfer.CheckThisCell" xml:space="preserve"><value>이 칸을 확인하세요.</value></data>
+  <data name="Mm.VendorReturn.Title" xml:space="preserve"><value>공급자 반품</value></data>
+  <data name="Mm.VendorReturn.ReturnNo" xml:space="preserve"><value>반품 번호</value></data>
+  <data name="Mm.VendorReturn.GoodsReceiptId" xml:space="preserve"><value>원 입고</value></data>
+  <data name="Mm.VendorReturn.VendorId" xml:space="preserve"><value>공급자</value></data>
+  <data name="Mm.VendorReturn.ReturnDt" xml:space="preserve"><value>반품일</value></data>
+  <data name="Mm.VendorReturn.WarehouseId" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.VendorReturn.LineWarehouseId" xml:space="preserve"><value>출고 창고</value></data>
+  <data name="Mm.VendorReturn.WarehouseName" xml:space="preserve"><value>창고명</value></data>
+  <data name="Mm.VendorReturn.DebitMemoNo" xml:space="preserve"><value>Debit Memo</value></data>
+  <data name="Mm.VendorReturn.DebitMemoBalAmt" xml:space="preserve"><value>Debit Memo 잔액</value></data>
+  <data name="Mm.VendorReturn.VoidDt" xml:space="preserve"><value>Void 일자</value></data>
+  <data name="Mm.VendorReturn.Remarks" xml:space="preserve"><value>비고</value></data>
+  <data name="Mm.VendorReturn.Seq" xml:space="preserve"><value>순번</value></data>
+  <data name="Mm.VendorReturn.GrSeq" xml:space="preserve"><value>입고 줄</value></data>
+  <data name="Mm.VendorReturn.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.VendorReturn.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Mm.VendorReturn.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Mm.VendorReturn.LotNo" xml:space="preserve"><value>로트</value></data>
+  <data name="Mm.VendorReturn.GrQty" xml:space="preserve"><value>입고 수량</value></data>
+  <data name="Mm.VendorReturn.ReturnableQty" xml:space="preserve"><value>반품 가능 수량</value></data>
+  <data name="Mm.VendorReturn.UninvoicedQty" xml:space="preserve"><value>미대사 수량</value></data>
+  <data name="Mm.VendorReturn.ReturnQty" xml:space="preserve"><value>반품 수량</value></data>
+  <data name="Mm.VendorReturn.DebitQty" xml:space="preserve"><value>Debit 수량</value></data>
+  <data name="Mm.VendorReturn.CostPrc" xml:space="preserve"><value>입고 원가</value></data>
+  <data name="Mm.VendorReturn.Amt" xml:space="preserve"><value>반품 금액</value></data>
+  <data name="Mm.VendorReturn.LineCount" xml:space="preserve"><value>반품 줄 수</value></data>
+  <data name="Mm.VendorReturn.FindFrom" xml:space="preserve"><value>반품일부터</value></data>
+  <data name="Mm.VendorReturn.FindTo" xml:space="preserve"><value>반품일까지</value></data>
+  <data name="Mm.VendorReturn.Status" xml:space="preserve"><value>상태</value></data>
+  <data name="Mm.VendorReturn.Status.OP" xml:space="preserve"><value>저장</value></data>
+  <data name="Mm.VendorReturn.Status.VO" xml:space="preserve"><value>Void</value></data>
+  <data name="Mm.VendorReturn.Void" xml:space="preserve"><value>Void</value></data>
+  <data name="Mm.VendorReturn.ConfirmVoid" xml:space="preserve"><value>이 반품을 Void할까요? 출고를 되돌리고 자동 Debit Memo도 Void합니다.</value></data>
+  <data name="Mm.VendorReturn.FindReceipt" xml:space="preserve"><value>입고 찾기</value></data>
+  <data name="Mm.VendorReturn.FindWarehouse" xml:space="preserve"><value>창고 찾기</value></data>
+  <data name="Mm.VendorReturn.GrDt" xml:space="preserve"><value>입고일</value></data>
+  <data name="Mm.VendorReturn.SelectReceiptFirst" xml:space="preserve"><value>원 입고를 먼저 고르세요</value></data>
+  <data name="Mm.VendorReturn.EnterReturnQty" xml:space="preserve"><value>반품할 줄에 반품 수량을 넣으세요 (0인 줄은 반품하지 않습니다)</value></data>
+  <data name="Mm.VendorReturn.NothingToReturn" xml:space="preserve"><value>입고 {0}에는 반품할 수 있는 재고 품목 줄이 없습니다.</value></data>
   <data name="Menu.G2MM12" xml:space="preserve"><value>재고 실사</value></data>
   <data name="Mm.StockCount.Title" xml:space="preserve"><value>재고 실사</value></data>
   <data name="Mm.StockCount.CtNo" xml:space="preserve"><value>실사 번호</value></data>
