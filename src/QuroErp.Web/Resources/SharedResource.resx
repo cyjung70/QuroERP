@@ -1673,6 +1673,26 @@
   <data name="Mm.VendorTransactionReport.Type.VR" xml:space="preserve"><value>공급자 반품</value></data>
   <data name="Mm.VendorTransactionReport.Type.PY" xml:space="preserve"><value>지급</value></data>
   <data name="Mm.VendorTransactionReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.CustomerTransactionReport.Title" xml:space="preserve"><value>고객 거래 내역</value></data>
+  <data name="Sd.CustomerTransactionReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.CustomerTransactionReport.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Sd.CustomerTransactionReport.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Sd.CustomerTransactionReport.FindCustomer" xml:space="preserve"><value>고객 찾기</value></data>
+  <data name="Sd.CustomerTransactionReport.TransDt" xml:space="preserve"><value>거래일</value></data>
+  <data name="Sd.CustomerTransactionReport.TransNo" xml:space="preserve"><value>거래 번호</value></data>
+  <data name="Sd.CustomerTransactionReport.TransType" xml:space="preserve"><value>거래 유형</value></data>
+  <data name="Sd.CustomerTransactionReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.CustomerTransactionReport.SoAmt" xml:space="preserve"><value>수주</value></data>
+  <data name="Sd.CustomerTransactionReport.InvoiceAmt" xml:space="preserve"><value>송장</value></data>
+  <data name="Sd.CustomerTransactionReport.PaymentAmt" xml:space="preserve"><value>입금</value></data>
+  <data name="Sd.CustomerTransactionReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Sd.CustomerTransactionReport.ApplyCreditAmt" xml:space="preserve"><value>적용 Credit</value></data>
+  <data name="Sd.CustomerTransactionReport.DcAmt" xml:space="preserve"><value>할인</value></data>
+  <data name="Sd.CustomerTransactionReport.Type.SO" xml:space="preserve"><value>수주</value></data>
+  <data name="Sd.CustomerTransactionReport.Type.IV" xml:space="preserve"><value>송장</value></data>
+  <data name="Sd.CustomerTransactionReport.Type.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.CustomerTransactionReport.Type.CR" xml:space="preserve"><value>입금</value></data>
+  <data name="Sd.CustomerTransactionReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Sd.ArAgingDetailReport.Title" xml:space="preserve"><value>매출채권 연령 분석 상세</value></data>
   <data name="Sd.ArAgingDetailReport.Customer" xml:space="preserve"><value>고객 (열기)</value></data>
   <data name="Sd.ArAgingDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
@@ -1772,6 +1792,7 @@
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
   <data name="Menu.G4RP06" xml:space="preserve"><value>매입채무 현황</value></data>
   <data name="Menu.G4RP04" xml:space="preserve"><value>공급자 거래 내역</value></data>
+  <data name="Menu.G4RP26" xml:space="preserve"><value>고객 거래 내역</value></data>
   <data name="Menu.G4RP20" xml:space="preserve"><value>고객 입금 목록</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA 출고</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>입금 처리</value></data>

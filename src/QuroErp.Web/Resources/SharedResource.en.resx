@@ -1673,6 +1673,26 @@
   <data name="Mm.VendorTransactionReport.Type.VR" xml:space="preserve"><value>Vendor Return</value></data>
   <data name="Mm.VendorTransactionReport.Type.PY" xml:space="preserve"><value>Payment</value></data>
   <data name="Mm.VendorTransactionReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.CustomerTransactionReport.Title" xml:space="preserve"><value>Customer Transactions</value></data>
+  <data name="Sd.CustomerTransactionReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.CustomerTransactionReport.FromDt" xml:space="preserve"><value>From</value></data>
+  <data name="Sd.CustomerTransactionReport.ToDt" xml:space="preserve"><value>To</value></data>
+  <data name="Sd.CustomerTransactionReport.FindCustomer" xml:space="preserve"><value>Find Customer</value></data>
+  <data name="Sd.CustomerTransactionReport.TransDt" xml:space="preserve"><value>Trans Date</value></data>
+  <data name="Sd.CustomerTransactionReport.TransNo" xml:space="preserve"><value>Trans No</value></data>
+  <data name="Sd.CustomerTransactionReport.TransType" xml:space="preserve"><value>Trans Type</value></data>
+  <data name="Sd.CustomerTransactionReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.CustomerTransactionReport.SoAmt" xml:space="preserve"><value>Sales Order</value></data>
+  <data name="Sd.CustomerTransactionReport.InvoiceAmt" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Sd.CustomerTransactionReport.PaymentAmt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Sd.CustomerTransactionReport.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Sd.CustomerTransactionReport.ApplyCreditAmt" xml:space="preserve"><value>Apply Credit</value></data>
+  <data name="Sd.CustomerTransactionReport.DcAmt" xml:space="preserve"><value>Discount</value></data>
+  <data name="Sd.CustomerTransactionReport.Type.SO" xml:space="preserve"><value>Sales Order</value></data>
+  <data name="Sd.CustomerTransactionReport.Type.IV" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Sd.CustomerTransactionReport.Type.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.CustomerTransactionReport.Type.CR" xml:space="preserve"><value>Payment</value></data>
+  <data name="Sd.CustomerTransactionReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Sd.ArAgingDetailReport.Title" xml:space="preserve"><value>AR Aging Detail</value></data>
   <data name="Sd.ArAgingDetailReport.Customer" xml:space="preserve"><value>Customer (Opened)</value></data>
   <data name="Sd.ArAgingDetailReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
@@ -1772,6 +1792,7 @@
   <data name="Menu.G4RP02" xml:space="preserve"><value>AR Aging</value></data>
   <data name="Menu.G4RP06" xml:space="preserve"><value>AP Status</value></data>
   <data name="Menu.G4RP04" xml:space="preserve"><value>Vendor Transactions</value></data>
+  <data name="Menu.G4RP26" xml:space="preserve"><value>Customer Transactions</value></data>
   <data name="Menu.G4RP20" xml:space="preserve"><value>Customer Payments</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>AR Receipt</value></data>

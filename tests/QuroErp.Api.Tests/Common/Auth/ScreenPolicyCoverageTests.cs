@@ -114,6 +114,8 @@ public class ScreenPolicyCoverageTests
             "VendorCenterController.Get", "VendorCenterController.Pdf",
             // TASK-MM-039: the vendor transaction report and its PDF
             "VendorTransactionController.Get", "VendorTransactionController.Pdf",
+            // TASK-SD-049: the customer transaction report and its PDF
+            "CustomerTransactionController.Get", "CustomerTransactionController.Pdf",
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
             // TASK-MM-042: the KR purchase VAT report guards its reads with its menu
             "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",

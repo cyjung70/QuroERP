@@ -149,6 +149,8 @@ public static class DependencyInjection
         services.AddScoped<LostSalesOrderPrintService>();
         services.AddScoped<ArAgingService>();
         services.AddScoped<ArAgingPrintService>();
+        services.AddScoped<CustomerTransactionService>();
+        services.AddScoped<CustomerTransactionPrintService>();
         services.AddScoped<CustomerStatementService>();
         services.AddScoped<CustomerStatementPrintService>();
         services.AddScoped<CustomerBalanceService>();
