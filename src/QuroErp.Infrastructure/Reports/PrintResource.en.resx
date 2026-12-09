@@ -272,4 +272,44 @@
   <data name="Print.VatPurchase.VName" xml:space="preserve"><value>Vendor Name</value></data>
   <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>Count</value></data>
   <data name="Print.VatPurchase.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.CustomerStatement.Title" xml:space="preserve"><value>Customer Statement</value></data>
+  <data name="Print.CustomerStatement.Title.Detail" xml:space="preserve"><value>Customer Statement Detail</value></data>
+  <data name="Print.CustomerStatement.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.CustomerStatement.FromDt" xml:space="preserve"><value>From</value></data>
+  <data name="Print.CustomerStatement.ToDt" xml:space="preserve"><value>To</value></data>
+  <data name="Print.CustomerStatement.CName" xml:space="preserve"><value>Customer Name</value></data>
+  <data name="Print.CustomerStatement.Rows" xml:space="preserve"><value>Max Customers</value></data>
+  <data name="Print.CustomerStatement.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.CustomerStatement.Customers" xml:space="preserve"><value>Customers (Detail)</value></data>
+  <data name="Print.CustomerStatement.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Print.CustomerStatement.AmtDue" xml:space="preserve"><value>Amt Due</value></data>
+  <data name="Print.CustomerStatement.LineDt" xml:space="preserve"><value>Date</value></data>
+  <data name="Print.CustomerStatement.LineType" xml:space="preserve"><value>Type</value></data>
+  <data name="Print.CustomerStatement.TypeNo" xml:space="preserve"><value>Type No</value></data>
+  <data name="Print.CustomerStatement.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Print.CustomerStatement.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Print.CustomerStatement.InvAmt" xml:space="preserve"><value>Invoice Amt</value></data>
+  <data name="Print.CustomerStatement.RcptAmt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Print.CustomerStatement.DcAmt" xml:space="preserve"><value>Discount</value></data>
+  <data name="Print.CustomerStatement.CreditAmt" xml:space="preserve"><value>Applied Credit</value></data>
+  <data name="Print.CustomerStatement.PayAmt" xml:space="preserve"><value>Invoice Pay</value></data>
+  <data name="Print.CustomerStatement.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Print.CustomerStatement.PayMethod" xml:space="preserve"><value>Pay Method</value></data>
+  <data name="Print.CustomerStatement.RefNo" xml:space="preserve"><value>Reference</value></data>
+  <data name="Print.CustomerStatement.Opening" xml:space="preserve"><value>Opening balance</value></data>
+  <data name="Print.CustomerStatement.Closing" xml:space="preserve"><value>Closing balance</value></data>
+  <data name="Print.CustomerStatement.OpeningAmt" xml:space="preserve"><value>Opening</value></data>
+  <data name="Print.CustomerStatement.ClosingAmt" xml:space="preserve"><value>Closing</value></data>
+  <data name="Print.CustomerStatement.CurAmt" xml:space="preserve"><value>Current</value></data>
+  <data name="Print.CustomerStatement.OneAmt" xml:space="preserve"><value>1–30</value></data>
+  <data name="Print.CustomerStatement.TwoAmt" xml:space="preserve"><value>31–60</value></data>
+  <data name="Print.CustomerStatement.ThreeAmt" xml:space="preserve"><value>61–90</value></data>
+  <data name="Print.CustomerStatement.FourAmt" xml:space="preserve"><value>Over 90</value></data>
+  <data name="Print.CustomerStatement.Type.Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Print.CustomerStatement.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.CustomerStatement.Type.Receipt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Print.CustomerStatement.Type.CreditApplied" xml:space="preserve"><value>Credit applied</value></data>
+  <data name="Print.CustomerStatement.Type.CreditUsed" xml:space="preserve"><value>Credit used</value></data>
+  <data name="Print.CustomerStatement.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.CustomerStatement.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
 </root>
