@@ -13,6 +13,12 @@ public static class SalesOrderRoutes
     public const string LineFile = "line-file";
 
     /// <summary>
+    /// POST {Base}/barcode-uploads with a multipart "file" and <see cref="SalesOrderBarcodeUploadQuery"/>: lines of a barcode file
+    /// (SD-UC-045, SD-BR-022). Same result as <see cref="LineFile"/> with kind BARCODE.
+    /// </summary>
+    public const string BarcodeUploads = "barcode-uploads";
+
+    /// <summary>
     /// POST {Base}/line-uploads with a multipart "file" and <see cref="SalesOrderLineUploadQuery"/>: line candidates of an
     /// "item code,qty" file with their price and amount (SD-UC-044, SD-BR-017~021).
     /// </summary>
@@ -188,6 +194,9 @@ public sealed record SalesOrderDiscountRateDto(string DcCd, decimal DcRate);
 
 /// <summary>Customer and ship-to of the order the file adds to, and the file kind (<see cref="SalesOrderLineFileKind"/>).</summary>
 public sealed record SalesOrderLineFileQuery(long CustomerId, string Kind, string? ShipState, DateOnly? SoDt);
+
+/// <summary>Customer and ship-to of the order a barcode file adds to (SD-UC-045).</summary>
+public sealed record SalesOrderBarcodeUploadQuery(long CustomerId, string? ShipState, DateOnly? SoDt);
 
 /// <summary>A file row that cannot be used: line number, the row as read and the reason (FORMAT, QTY, NOT_FOUND, NOT_IN_USE).</summary>
 public sealed record SalesOrderLineFileErrorDto(int LineNo, string Value, string Reason);

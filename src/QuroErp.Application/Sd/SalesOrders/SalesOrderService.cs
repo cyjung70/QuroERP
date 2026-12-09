@@ -162,6 +162,18 @@ public sealed class SalesOrderService(
     }
 
     /// <summary>
+    /// Reads a barcode file (SD-UC-045, SD-BR-022): "barcode,qty" per line, the barcode is the item's upc_code (unique, MM-BR-817).
+    /// The other rules are those of the line file (SD-BR-017~021).
+    /// </summary>
+    /// <exception cref="DomainException">SD-E-017 for a file over 1 MB or 1,000 lines.</exception>
+    /// <exception cref="NotFoundException">Common-E-006 for an unknown customer.</exception>
+    public Task<SalesOrderLineFileResult> ReadBarcodeFileAsync(
+        SalesOrderBarcodeUploadQuery query, string text, long byteLength, CancellationToken cancellationToken) =>
+        ReadLineFileAsync(
+            new SalesOrderLineFileQuery(query.CustomerId, SalesOrderLineFileKind.Barcode, query.ShipState, query.SoDt), text, byteLength,
+            cancellationToken);
+
+    /// <summary>
     /// Reads a line or barcode file (SD-BR-017~022). All rows become lines with the file quantity and the customer's price, or
     /// none when any row is wrong. Nothing is saved.
     /// </summary>

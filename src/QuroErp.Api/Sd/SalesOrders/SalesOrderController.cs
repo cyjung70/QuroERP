@@ -73,9 +73,22 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
         [FromQuery] SalesOrderLineFileQuery query, [FromForm(Name = SalesOrderRoutes.LineFileFormField)] IFormFile file,
         CancellationToken cancellationToken)
     {
-        using var reader = new StreamReader(file.OpenReadStream(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        var text = await reader.ReadToEndAsync(cancellationToken);
+        var text = await ReadTextAsync(file, cancellationToken);
         return await service.ReadLineFileAsync(query, text, file.Length, cancellationToken);
+    }
+
+    /// <summary>
+    /// Lines of a UTF-8 barcode file, one "barcode,qty" per line (SD-UC-045, SD-BR-022), or the error rows (SD-BR-019). Nothing is
+    /// saved. 404 Common-E-006 for an unknown customer; 422 SD-E-017 for a file over 1 MB or 1,000 lines.
+    /// </summary>
+    [HttpPost(SalesOrderRoutes.BarcodeUploads), Authorize(Policy = Screen)]
+    [RequestSizeLimit(2 * SalesOrderLineFile.MaxBytes + 64 * 1024)]
+    public async Task<SalesOrderLineFileResult> BarcodeUpload(
+        [FromQuery] SalesOrderBarcodeUploadQuery query, [FromForm(Name = SalesOrderRoutes.LineFileFormField)] IFormFile file,
+        CancellationToken cancellationToken)
+    {
+        var text = await ReadTextAsync(file, cancellationToken);
+        return await service.ReadBarcodeFileAsync(query, text, file.Length, cancellationToken);
     }
 
     /// <summary>
@@ -89,8 +102,7 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
         [FromQuery] SalesOrderLineUploadQuery query, [FromForm(Name = SalesOrderRoutes.LineFileFormField)] IFormFile file,
         CancellationToken cancellationToken)
     {
-        using var reader = new StreamReader(file.OpenReadStream(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        var text = await reader.ReadToEndAsync(cancellationToken);
+        var text = await ReadTextAsync(file, cancellationToken);
         return await service.UploadLinesAsync(query, text, file.Length, cancellationToken);
     }
 
@@ -110,4 +122,10 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
         Download(await print.SetComponentListPdfAsync(id, CultureInfo.CurrentUICulture, cancellationToken));
 
     private FileContentResult Download(PrintFile file) => File(file.Content, file.ContentType, file.FileName);
+
+    private static async Task<string> ReadTextAsync(IFormFile file, CancellationToken cancellationToken)
+    {
+        using var reader = new StreamReader(file.OpenReadStream(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        return await reader.ReadToEndAsync(cancellationToken);
+    }
 }
