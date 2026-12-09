@@ -1882,4 +1882,28 @@
   <data name="Sd.SalesOrderClosing.ConfirmCancelClosing" xml:space="preserve"><value>Cancel the last closing? Its sales orders open again by their shipped qty.</value></data>
   <data name="Sd.SalesOrderClosing.Closed" xml:space="preserve"><value>{0} sales orders closed.</value></data>
   <data name="Sd.SalesOrderClosing.Cancelled" xml:space="preserve"><value>The last closing was cancelled.</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Title" xml:space="preserve"><value>Monthly Average Sales</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.CurDt" xml:space="preserve"><value>Report Date</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ThisYearQty" xml:space="preserve"><value>This Year Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ThisYearAmt" xml:space="preserve"><value>This Year Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.AvgQty" xml:space="preserve"><value>Monthly Avg Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.AvgAmt" xml:space="preserve"><value>Monthly Avg Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty14" xml:space="preserve"><value>2W Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt14" xml:space="preserve"><value>2W Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty30" xml:space="preserve"><value>1M Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt30" xml:space="preserve"><value>1M Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty60" xml:space="preserve"><value>2M Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt60" xml:space="preserve"><value>2M Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty90" xml:space="preserve"><value>3M Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt90" xml:space="preserve"><value>3M Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty365" xml:space="preserve"><value>1Y Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt365" xml:space="preserve"><value>1Y Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.NoItemClass" xml:space="preserve"><value>This row has no item class, so it has no detail.</value></data>
+  <data name="Sd.MonthlyAverageSalesDetailReport.Title" xml:space="preserve"><value>Monthly Average Sales Detail</value></data>
+  <data name="Menu.G4RP17" xml:space="preserve"><value>Monthly Average Sales</value></data>
 </root>

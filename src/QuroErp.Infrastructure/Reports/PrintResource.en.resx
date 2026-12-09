@@ -272,4 +272,26 @@
   <data name="Print.VatPurchase.VName" xml:space="preserve"><value>Vendor Name</value></data>
   <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>Count</value></data>
   <data name="Print.VatPurchase.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.MonthlyAverageSales.Title" xml:space="preserve"><value>Monthly Average Sales</value></data>
+  <data name="Print.MonthlyAverageSales.Title.Detail" xml:space="preserve"><value>Monthly Average Sales Detail</value></data>
+  <data name="Print.MonthlyAverageSales.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.MonthlyAverageSales.CurDt" xml:space="preserve"><value>Report Date</value></data>
+  <data name="Print.MonthlyAverageSales.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Print.MonthlyAverageSales.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Print.MonthlyAverageSales.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.MonthlyAverageSales.ThisYearQty" xml:space="preserve"><value>This Year Qty</value></data>
+  <data name="Print.MonthlyAverageSales.ThisYearAmt" xml:space="preserve"><value>This Year Amount</value></data>
+  <data name="Print.MonthlyAverageSales.AvgQty" xml:space="preserve"><value>Monthly Avg Qty</value></data>
+  <data name="Print.MonthlyAverageSales.AvgAmt" xml:space="preserve"><value>Monthly Avg Amount</value></data>
+  <data name="Print.MonthlyAverageSales.Qty14" xml:space="preserve"><value>2W Qty</value></data>
+  <data name="Print.MonthlyAverageSales.Amt14" xml:space="preserve"><value>2W Amount</value></data>
+  <data name="Print.MonthlyAverageSales.Qty30" xml:space="preserve"><value>1M Qty</value></data>
+  <data name="Print.MonthlyAverageSales.Amt30" xml:space="preserve"><value>1M Amount</value></data>
+  <data name="Print.MonthlyAverageSales.Qty60" xml:space="preserve"><value>2M Qty</value></data>
+  <data name="Print.MonthlyAverageSales.Amt60" xml:space="preserve"><value>2M Amount</value></data>
+  <data name="Print.MonthlyAverageSales.Qty90" xml:space="preserve"><value>3M Qty</value></data>
+  <data name="Print.MonthlyAverageSales.Amt90" xml:space="preserve"><value>3M Amount</value></data>
+  <data name="Print.MonthlyAverageSales.Qty365" xml:space="preserve"><value>1Y Qty</value></data>
+  <data name="Print.MonthlyAverageSales.Amt365" xml:space="preserve"><value>1Y Amount</value></data>
+  <data name="Print.MonthlyAverageSales.Total" xml:space="preserve"><value>Total</value></data>
 </root>

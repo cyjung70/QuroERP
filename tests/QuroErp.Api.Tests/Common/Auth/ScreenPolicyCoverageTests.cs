@@ -107,6 +107,9 @@ public class ScreenPolicyCoverageTests
             "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",
             // TASK-SD-009: the closing list is for the users the closing menu is assigned to (SD-UC-005)
             "SalesOrderClosingController.List",
+            // TASK-SD-028: the monthly average sales detail is a view of the monthly average sales screen
+            "MonthlyAverageSalesController.GetSummary", "MonthlyAverageSalesController.SummaryPdf", "MonthlyAverageSalesController.SummaryXlsx",
+            "MonthlyAverageSalesController.GetDetail", "MonthlyAverageSalesController.DetailPdf", "MonthlyAverageSalesController.DetailXlsx",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
     }
