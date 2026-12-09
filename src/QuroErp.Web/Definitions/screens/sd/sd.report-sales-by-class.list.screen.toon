@@ -1,0 +1,53 @@
+# SD-UC-022 sales by class (TASK-SD-027, merged into SD-016): the item class view of the sales analysis screen. Read only: one
+# row per item class with the year's sales, credit (positive) and net sales, then the sales and credit of each month (SD-BR-965,
+# SD-BR-966).
+screen:
+  id: sd.report-sales-by-class.list
+  module: SD
+  title: Sd.SalesByCustomerReport.Title
+  version: 1
+  api: /api/sd/reports/sales-by-class
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[28]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Sd.SalesByCustomerReport.ItemClass,text,120,false,false,"","",false,false
+      totalSales,Sd.SalesByCustomerReport.TotalSales,number,120,false,false,N2,"",true,false
+      totalCredit,Sd.SalesByCustomerReport.TotalCredit,number,120,false,false,N2,"",true,false
+      totalActual,Sd.SalesByCustomerReport.TotalActual,number,120,false,false,N2,"",true,false
+      month1Sales,Sd.SalesByCustomerReport.Month1Sales,number,110,false,false,N2,"",true,false
+      month1Credit,Sd.SalesByCustomerReport.Month1Credit,number,110,false,false,N2,"",true,false
+      month2Sales,Sd.SalesByCustomerReport.Month2Sales,number,110,false,false,N2,"",true,false
+      month2Credit,Sd.SalesByCustomerReport.Month2Credit,number,110,false,false,N2,"",true,false
+      month3Sales,Sd.SalesByCustomerReport.Month3Sales,number,110,false,false,N2,"",true,false
+      month3Credit,Sd.SalesByCustomerReport.Month3Credit,number,110,false,false,N2,"",true,false
+      month4Sales,Sd.SalesByCustomerReport.Month4Sales,number,110,false,false,N2,"",true,false
+      month4Credit,Sd.SalesByCustomerReport.Month4Credit,number,110,false,false,N2,"",true,false
+      month5Sales,Sd.SalesByCustomerReport.Month5Sales,number,110,false,false,N2,"",true,false
+      month5Credit,Sd.SalesByCustomerReport.Month5Credit,number,110,false,false,N2,"",true,false
+      month6Sales,Sd.SalesByCustomerReport.Month6Sales,number,110,false,false,N2,"",true,false
+      month6Credit,Sd.SalesByCustomerReport.Month6Credit,number,110,false,false,N2,"",true,false
+      month7Sales,Sd.SalesByCustomerReport.Month7Sales,number,110,false,false,N2,"",true,false
+      month7Credit,Sd.SalesByCustomerReport.Month7Credit,number,110,false,false,N2,"",true,false
+      month8Sales,Sd.SalesByCustomerReport.Month8Sales,number,110,false,false,N2,"",true,false
+      month8Credit,Sd.SalesByCustomerReport.Month8Credit,number,110,false,false,N2,"",true,false
+      month9Sales,Sd.SalesByCustomerReport.Month9Sales,number,110,false,false,N2,"",true,false
+      month9Credit,Sd.SalesByCustomerReport.Month9Credit,number,110,false,false,N2,"",true,false
+      month10Sales,Sd.SalesByCustomerReport.Month10Sales,number,110,false,false,N2,"",true,false
+      month10Credit,Sd.SalesByCustomerReport.Month10Credit,number,110,false,false,N2,"",true,false
+      month11Sales,Sd.SalesByCustomerReport.Month11Sales,number,110,false,false,N2,"",true,false
+      month11Credit,Sd.SalesByCustomerReport.Month11Credit,number,110,false,false,N2,"",true,false
+      month12Sales,Sd.SalesByCustomerReport.Month12Sales,number,110,false,false,N2,"",true,false
+      month12Credit,Sd.SalesByCustomerReport.Month12Credit,number,110,false,false,N2,"",true,false

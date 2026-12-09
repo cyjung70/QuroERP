@@ -126,6 +126,44 @@
   <data name="Print.OpenSalesOrder.SoPrc" xml:space="preserve"><value>단가</value></data>
   <data name="Print.OpenSalesOrder.CurrencyCode" xml:space="preserve"><value>통화</value></data>
   <data name="Print.OpenSalesOrder.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.CreditMemoReason.Title" xml:space="preserve"><value>Credit Memo 사유 현황</value></data>
+  <data name="Print.CreditMemoReason.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.CreditMemoReason.Period" xml:space="preserve"><value>Credit Memo 일자</value></data>
+  <data name="Print.CreditMemoReason.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.CreditMemoReason.CmReason01" xml:space="preserve"><value>파손</value></data>
+  <data name="Print.CreditMemoReason.CmReason02" xml:space="preserve"><value>가격 조정</value></data>
+  <data name="Print.CreditMemoReason.CmReason03" xml:space="preserve"><value>불량 상품</value></data>
+  <data name="Print.CreditMemoReason.CmReason04" xml:space="preserve"><value>주문 착오</value></data>
+  <data name="Print.CreditMemoReason.CmReason05" xml:space="preserve"><value>출하 착오</value></data>
+  <data name="Print.CreditMemoReason.CmReason06" xml:space="preserve"><value>디자인 불만</value></data>
+  <data name="Print.CreditMemoReason.CmReason07" xml:space="preserve"><value>가격 불만</value></data>
+  <data name="Print.CreditMemoReason.CmReason08" xml:space="preserve"><value>교환</value></data>
+  <data name="Print.CreditMemoReason.CmAmt" xml:space="preserve"><value>금액</value></data>
+  <data name="Print.CreditMemoReason.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.LostSalesOrder.Title" xml:space="preserve"><value>실주 현황</value></data>
+  <data name="Print.LostSalesOrder.Title.Detail" xml:space="preserve"><value>실주 현황 상세</value></data>
+  <data name="Print.LostSalesOrder.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.LostSalesOrder.Period" xml:space="preserve"><value>수주일</value></data>
+  <data name="Print.LostSalesOrder.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Print.LostSalesOrder.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Print.LostSalesOrder.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Print.LostSalesOrder.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Print.LostSalesOrder.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Print.LostSalesOrder.SoNo" xml:space="preserve"><value>수주 번호</value></data>
+  <data name="Print.LostSalesOrder.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.LostSalesOrder.SoDt" xml:space="preserve"><value>수주일</value></data>
+  <data name="Print.LostSalesOrder.DueDt" xml:space="preserve"><value>납기일</value></data>
+  <data name="Print.LostSalesOrder.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Print.LostSalesOrder.SoQty" xml:space="preserve"><value>수주 수량</value></data>
+  <data name="Print.LostSalesOrder.SoAmt" xml:space="preserve"><value>수주 금액</value></data>
+  <data name="Print.LostSalesOrder.SalesQty" xml:space="preserve"><value>출하 수량</value></data>
+  <data name="Print.LostSalesOrder.SalesAmt" xml:space="preserve"><value>출하 금액</value></data>
+  <data name="Print.LostSalesOrder.ShippedQty" xml:space="preserve"><value>출하 수량</value></data>
+  <data name="Print.LostSalesOrder.LostQty" xml:space="preserve"><value>실주 수량</value></data>
+  <data name="Print.LostSalesOrder.LostAmt" xml:space="preserve"><value>실주 금액</value></data>
+  <data name="Print.LostSalesOrder.SoPrc" xml:space="preserve"><value>단가</value></data>
+  <data name="Print.LostSalesOrder.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.LostSalesOrder.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Print.ArAging.Title" xml:space="preserve"><value>매출채권 연령 분석</value></data>
   <data name="Print.ArAging.Title.Detail" xml:space="preserve"><value>매출채권 연령 분석 상세</value></data>
   <data name="Print.ArAging.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
@@ -306,4 +344,74 @@
   <data name="Print.PeriodSales.Month10" xml:space="preserve"><value>10월</value></data>
   <data name="Print.PeriodSales.Month11" xml:space="preserve"><value>11월</value></data>
   <data name="Print.PeriodSales.Month12" xml:space="preserve"><value>12월</value></data>
+  <data name="Print.SalesAnalysis.Title.Customer" xml:space="preserve"><value>고객별 매출</value></data>
+  <data name="Print.SalesAnalysis.Title.CustomerDetail" xml:space="preserve"><value>고객별 매출 상세</value></data>
+  <data name="Print.SalesAnalysis.Title.Item" xml:space="preserve"><value>품목별 매출</value></data>
+  <data name="Print.SalesAnalysis.Title.Item2" xml:space="preserve"><value>품목별 매출 2</value></data>
+  <data name="Print.SalesAnalysis.Title.ItemCustomer" xml:space="preserve"><value>품목·고객별 매출</value></data>
+  <data name="Print.SalesAnalysis.Title.ItemDetail" xml:space="preserve"><value>품목별 매출 상세</value></data>
+  <data name="Print.SalesAnalysis.Title.Rep" xml:space="preserve"><value>담당자별 매출</value></data>
+  <data name="Print.SalesAnalysis.Title.RepDetail" xml:space="preserve"><value>담당자별 매출 상세</value></data>
+  <data name="Print.SalesAnalysis.Title.Class" xml:space="preserve"><value>품목군별 매출</value></data>
+  <data name="Print.SalesAnalysis.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.SalesAnalysis.Period" xml:space="preserve"><value>문서일</value></data>
+  <data name="Print.SalesAnalysis.Year" xml:space="preserve"><value>연도</value></data>
+  <data name="Print.SalesAnalysis.Customers" xml:space="preserve"><value>고객 (상세)</value></data>
+  <data name="Print.SalesAnalysis.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Print.SalesAnalysis.InactiveMark" xml:space="preserve"><value>*</value></data>
+  <data name="Print.SalesAnalysis.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.SalesAnalysis.Amount" xml:space="preserve"><value>금액</value></data>
+  <data name="Print.SalesAnalysis.Type" xml:space="preserve"><value>유형</value></data>
+  <data name="Print.SalesAnalysis.Rep" xml:space="preserve"><value>담당자</value></data>
+  <data name="Print.SalesAnalysis.DnDt" xml:space="preserve"><value>송장일</value></data>
+  <data name="Print.SalesAnalysis.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Print.SalesAnalysis.RunningAmt" xml:space="preserve"><value>누계</value></data>
+  <data name="Print.SalesAnalysis.SoQty" xml:space="preserve"><value>수주 수량</value></data>
+  <data name="Print.SalesAnalysis.SoAmt" xml:space="preserve"><value>수주 금액</value></data>
+  <data name="Print.SalesAnalysis.SalesQty" xml:space="preserve"><value>매출 수량</value></data>
+  <data name="Print.SalesAnalysis.SalesAmt" xml:space="preserve"><value>매출 금액</value></data>
+  <data name="Print.SalesAnalysis.DiffQty" xml:space="preserve"><value>차이 수량</value></data>
+  <data name="Print.SalesAnalysis.DiffAmt" xml:space="preserve"><value>차이 금액</value></data>
+  <data name="Print.SalesAnalysis.Inactive" xml:space="preserve"><value>미사용</value></data>
+  <data name="Print.SalesAnalysis.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Print.SalesAnalysis.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Print.SalesAnalysis.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Print.SalesAnalysis.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Print.SalesAnalysis.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Print.SalesAnalysis.Price" xml:space="preserve"><value>단가</value></data>
+  <data name="Print.SalesAnalysis.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.SalesAnalysis.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.SalesAnalysis.TotalSales" xml:space="preserve"><value>매출 합계</value></data>
+  <data name="Print.SalesAnalysis.TotalCredit" xml:space="preserve"><value>Credit 합계</value></data>
+  <data name="Print.SalesAnalysis.TotalActual" xml:space="preserve"><value>순매출</value></data>
+  <data name="Print.SalesAnalysis.Type.IV" xml:space="preserve"><value>송장</value></data>
+  <data name="Print.SalesAnalysis.Type.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.SalesAnalysis.NoRep" xml:space="preserve"><value>담당자 없음</value></data>
+  <data name="Print.SalesAnalysis.NoClass" xml:space="preserve"><value>품목군 없음</value></data>
+  <data name="Print.SalesAnalysis.Subtotal" xml:space="preserve"><value>소계</value></data>
+  <data name="Print.SalesAnalysis.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Print.SalesAnalysis.Month1.Sales" xml:space="preserve"><value>1월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month1.Credit" xml:space="preserve"><value>1월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month2.Sales" xml:space="preserve"><value>2월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month2.Credit" xml:space="preserve"><value>2월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month3.Sales" xml:space="preserve"><value>3월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month3.Credit" xml:space="preserve"><value>3월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month4.Sales" xml:space="preserve"><value>4월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month4.Credit" xml:space="preserve"><value>4월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month5.Sales" xml:space="preserve"><value>5월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month5.Credit" xml:space="preserve"><value>5월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month6.Sales" xml:space="preserve"><value>6월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month6.Credit" xml:space="preserve"><value>6월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month7.Sales" xml:space="preserve"><value>7월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month7.Credit" xml:space="preserve"><value>7월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month8.Sales" xml:space="preserve"><value>8월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month8.Credit" xml:space="preserve"><value>8월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month9.Sales" xml:space="preserve"><value>9월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month9.Credit" xml:space="preserve"><value>9월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month10.Sales" xml:space="preserve"><value>10월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month10.Credit" xml:space="preserve"><value>10월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month11.Sales" xml:space="preserve"><value>11월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month11.Credit" xml:space="preserve"><value>11월 Credit</value></data>
+  <data name="Print.SalesAnalysis.Month12.Sales" xml:space="preserve"><value>12월 매출</value></data>
+  <data name="Print.SalesAnalysis.Month12.Credit" xml:space="preserve"><value>12월 Credit</value></data>
 </root>

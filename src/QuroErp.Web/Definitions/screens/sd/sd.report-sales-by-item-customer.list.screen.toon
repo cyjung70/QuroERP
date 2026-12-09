@@ -1,0 +1,32 @@
+# SD-UC-015 sales by item and customer (TASK-SD-020, merged into SD-016): the item and customer view of the sales analysis
+# screen. Read only: one row per sales line by item class, item, document date and number (SD-BR-958).
+screen:
+  id: sd.report-sales-by-item-customer.list
+  module: SD
+  title: Sd.SalesByCustomerReport.Title
+  version: 1
+  api: /api/sd/reports/sales-by-item-customer
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[8]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Sd.SalesByCustomerReport.ItemClass,text,110,false,false,"","",false,false
+      itemCd,Sd.SalesByCustomerReport.ItemCd,text,130,false,false,"","",false,false
+      itemName,Sd.SalesByCustomerReport.ItemName,text,180,false,false,"","",false,false
+      qty,Sd.SalesByCustomerReport.Qty,number,100,false,false,N2,"",true,false
+      amount,Sd.SalesByCustomerReport.Amount,number,130,false,false,N2,"",true,false
+      cName,Sd.SalesByCustomerReport.CName,text,180,false,false,"","",false,false
+      dnDt,Sd.SalesByCustomerReport.DnDt,date,100,false,false,"","",false,false
+      dnNo,Sd.SalesByCustomerReport.DnNo,text,110,false,false,"","",false,false

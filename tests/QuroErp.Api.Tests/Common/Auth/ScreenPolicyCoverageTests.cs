@@ -92,6 +92,14 @@ public class ScreenPolicyCoverageTests
             // TASK-SD-011: the detail is a view of the open sales order screen, so it uses that screen's menu
             "OpenSalesOrderController.GetSummary", "OpenSalesOrderController.SummaryPdf", "OpenSalesOrderController.SummaryXlsx",
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
+            // TASK-SD-016: every view of the sales analysis uses that screen's menu
+            "SalesAnalysisController.Customer", "SalesAnalysisController.CustomerDetail", "SalesAnalysisController.Item",
+            "SalesAnalysisController.Item2", "SalesAnalysisController.ItemCustomer", "SalesAnalysisController.ItemDetail",
+            "SalesAnalysisController.Rep", "SalesAnalysisController.RepDetail", "SalesAnalysisController.Class",
+            "SalesAnalysisController.PrintPdf", "SalesAnalysisController.PrintXlsx",
+            // TASK-SD-013: the detail is a view of the lost sales order screen, so it uses that screen's menu
+            "LostSalesOrderController.GetSummary", "LostSalesOrderController.SummaryPdf", "LostSalesOrderController.SummaryXlsx",
+            "LostSalesOrderController.GetDetail", "LostSalesOrderController.DetailPdf", "LostSalesOrderController.DetailXlsx",
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             // TASK-MM-033: the AP status report guards its reads with its menu
@@ -115,6 +123,8 @@ public class ScreenPolicyCoverageTests
             "PeriodSalesController.GetByCustomer", "PeriodSalesController.ByCustomerPdf",
             "PeriodSalesController.GetByRegion", "PeriodSalesController.ByRegionPdf",
             "PeriodSalesController.GetByRep", "PeriodSalesController.ByRepPdf",
+            // TASK-SD-015: the Credit Memo reason report guards its reads with its menu
+            "CreditMemoReasonController.GetSummary", "CreditMemoReasonController.SummaryPdf", "CreditMemoReasonController.SummaryXlsx",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
     }
