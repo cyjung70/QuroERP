@@ -1,0 +1,80 @@
+@* Monthly average sales report (SD-UC-023) and its detail (SD-UC-024): the conditions, then the rows exactly as the screen shows
+   them and a total row. Amounts are supply amounts in the base currency. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T(MonthlyAverageSalesText.Title(Print))" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.Rows.Count == 0)
+    {
+        <p>@T("Print.MonthlyAverageSales.None")</p>
+    }
+    else
+    {
+        var textKeys = MonthlyAverageSalesText.TextKeys(Print);
+        <table class="lines compact">
+            <thead>
+                <tr>
+                    @foreach (var key in textKeys)
+                    {
+                        <th>@T(key)</th>
+                    }
+                    @foreach (var key in MonthlyAverageSalesText.ValueKeys)
+                    {
+                        <th class="num">@T(key)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Rows)
+                {
+                    <tr>
+                        @foreach (var text in MonthlyAverageSalesText.Texts(Print, r))
+                        {
+                            <td>@text</td>
+                        }
+                        @{ var values = MonthlyAverageSalesText.Values(r); }
+                        @for (var i = 0; i < values.Count; i++)
+                        {
+                            <td class="num">@Number(values[i], i)</td>
+                        }
+                    </tr>
+                }
+                <tr class="total">
+                    <th colspan="@textKeys.Count">@T("Print.MonthlyAverageSales.Total")</th>
+                    @{ var totals = MonthlyAverageSalesText.Totals(Print.Rows); }
+                    @for (var i = 0; i < totals.Count; i++)
+                    {
+                        <th class="num">@Number(totals[i], i)</th>
+                    }
+                </tr>
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        table.compact { font-size: 7pt; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public MonthlyAverageSalesPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Number(decimal value, int column) =>
+        value.ToString("N" + MonthlyAverageSalesText.DecimalsOf(Print, column), Culture);
+}

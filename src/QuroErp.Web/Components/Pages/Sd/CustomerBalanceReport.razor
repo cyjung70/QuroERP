@@ -1,0 +1,250 @@
+@page "/sd/report-customer-balance"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject CustomerBalanceApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-035 customer balance with the SD-UC-036 detail, screen type M, read only. The customer name (start), the as-of date (default
+   today), the max customers (default 200) and the currency (all or one) give one row per currency and customer with its as-of
+   balance not 0 (SD-BR-801, SD-BR-805), then a total per currency and in the base currency (SD-BR-821). "Show detail" shows the
+   documents of the picked customers (every shown customer when none is picked) with each customer's running balance; the Open
+   button shows one customer's, of a currency total that currency's customers, of the base total every shown customer. Pick only
+   chooses rows, nothing is saved. Print gives the same rows as PDF. *@
+
+<PageTitle>@L["Sd.CustomerBalanceReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-customer-balance-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @if (_detail)
+    {
+        @* The grid is made again for each set of customers opened, so it reads their rows *@
+        <QuroMultiGrid @key="@("detail-" + _openCount)" TRow="CustomerBalanceDetailRow" Title="@L["Sd.CustomerBalanceDetailReport.Title"]"
+                       TestId="report-customer-balance" Path="@L["Menu.G4RP"]" Definition="sd.report-customer-balance-detail.list"
+                       Adjust="Adjust" Load="LoadDetailAsync" LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch"
+                       OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+    else
+    {
+        @* Pick is a choice for the detail, open to every user of the screen: CanWrite stays on and nothing is saved *@
+        <QuroMultiGrid @ref="_grid" @key="@("summary-" + _openCount)" TRow="CustomerBalanceRow" Title="@L["Sd.CustomerBalanceReport.Title"]"
+                       TestId="report-customer-balance" Path="@L["Menu.G4RP"]" Definition="sd.report-customer-balance.list"
+                       Adjust="Adjust" Load="LoadSummaryAsync" LoadOnStart="_loadOnShow" EditWithoutSave CanWrite="true"
+                       IsRowLocked="r => r.Kind != CustomerBalanceRowKind.Row" OnReset="ResetSearch" OnPrint="PrintAsync" OnOpen="Open">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-customer-balance-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const int DefaultRows = 200;
+
+    private DateOnly? _toDt = DateOnly.FromDateTime(DateTime.Today);
+    private string? _cName;
+    private decimal? _rows = DefaultRows;
+    private string? _currencyCode;
+    private bool _detail;
+    private bool _loadOnShow;
+    private int _openCount;
+    private int _amountDecimals = 2;
+    private IReadOnlyList<CodeItemDto> _currencies = [];
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+    private QuroMultiGrid<CustomerBalanceRow>? _grid;
+
+    // The customers the detail shows (ids and names), null for every customer of the conditions
+    private (long[] Ids, string Names)? _customers;
+
+    // The conditions and view the shown rows were read with: Print sends the same ones
+    private (CustomerBalanceQuery Query, bool Detail)? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _currencies = [.. localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, c.CurrencyCode))];
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The conditions of both views; the picked customers show read only in the detail (spec "화면 필드")
+    private RenderFragment Conditions => @<text>
+        <QuroText Label="@L["Sd.CustomerBalanceReport.CName"]" @bind-Value="_cName" TextCase="TextCase.Upper"
+                  TestId="report-customer-balance-search-c-name" />
+        <QuroDate Label="@L["Sd.CustomerBalanceReport.ToDt"]" @bind-Value="_toDt" Required TestId="report-customer-balance-search-to-dt" />
+        <QuroNumber Label="@L["Sd.CustomerBalanceReport.Rows"]" @bind-Value="_rows" Decimals="0" TestId="report-customer-balance-search-rows" />
+        <QuroSelect Label="@L["Sd.CustomerBalanceReport.CurrencyCode"]" @bind-Value="_currencyCode" Options="_currencies"
+                    TestId="report-customer-balance-search-currency-code" />
+        <QuroCheckbox Label="@L["Sd.CustomerBalanceReport.ShowDetail"]" Value="_detail" ValueChanged="SetDetail"
+                      TestId="report-customer-balance-search-detail" />
+        @if (_detail && _customers is { } customers)
+        {
+            <QuroText Label="@L["Sd.CustomerBalanceDetailReport.Customers"]" Value="@customers.Names" LockMode="LockMode.Always"
+                      TestId="report-customer-balance-search-customers" />
+        }
+    </text>;
+
+    private GridDef Adjust(GridDef grid) => CustomerBalanceGrid.Adjust(grid, _amountDecimals);
+
+    // "Show detail": the picked customers of the shown rows, every shown customer when none is picked, every customer of the
+    // conditions before a search (SD-UC-035 step 3); off: back to the customers
+    private void SetDetail(bool detail)
+    {
+        _customers = detail ? CustomersOf(ShownRows.Where(r => r.Kind == CustomerBalanceRowKind.Row)) : null;
+        Show(detail);
+    }
+
+    // The Open button: a customer row shows that customer's documents of its currency, a currency total that currency's customers,
+    // the base total every shown customer
+    private void Open(CustomerBalanceRow row)
+    {
+        var customers = ShownRows.Where(r => r.Kind == CustomerBalanceRowKind.Row).ToList();
+        _customers = row.Kind switch
+        {
+            CustomerBalanceRowKind.Row => CustomersOf([row]),
+            CustomerBalanceRowKind.CurrencyTotal => CustomersOf(customers.Where(r => r.CurrencyCode == row.CurrencyCode)),
+            _ => CustomersOf(customers),
+        };
+        if (row.Kind != CustomerBalanceRowKind.BaseTotal)
+        {
+            _currencyCode = row.CurrencyCode;
+        }
+        Show(true);
+    }
+
+    private IEnumerable<CustomerBalanceRow> ShownRows => _searched is { Detail: false } && _grid is not null ? _grid.Items : [];
+
+    // The picked customers among the rows, or all of them when none is picked; null without rows (every customer of the conditions)
+    private static (long[] Ids, string Names)? CustomersOf(IEnumerable<CustomerBalanceRow> rows)
+    {
+        var list = rows.ToList();
+        if (list.Count == 0)
+        {
+            return null;
+        }
+        var ids = CustomerBalanceRow.CustomersOf(list);
+        var names = list.Where(r => ids.Contains(r.CustomerId)).Select(r => r.CName).Distinct().ToList();
+        return (ids, string.Join(", ", names));
+    }
+
+    private void Show(bool detail)
+    {
+        _detail = detail;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+        _openCount++;
+    }
+
+    private async Task<IReadOnlyList<CustomerBalanceRow>> LoadSummaryAsync()
+    {
+        var query = Query(customerIds: null);
+        var report = await Api.SummaryAsync(query, CancellationToken.None);
+        _searched = (query, false);
+        return CustomerBalanceRow.From(report, TotalOf, BaseTotal);
+    }
+
+    private async Task<IReadOnlyList<CustomerBalanceDetailRow>> LoadDetailAsync()
+    {
+        var query = Query(_customers?.Ids);
+        var report = await Api.DetailAsync(query, CancellationToken.None);
+        _searched = (query, true);
+        return CustomerBalanceDetailRow.From(report, TypeName, TotalOf, BaseTotal);
+    }
+
+    private string TypeName(string type) =>
+        L[type == "CM" ? "Sd.CustomerBalanceDetailReport.Type.CreditMemo" : "Sd.CustomerBalanceDetailReport.Type.Invoice"];
+
+    private string TotalOf(string currencyCode) => L["Sd.CustomerBalanceReport.CurrencyTotal", currencyCode];
+
+    private string BaseTotal(string currencyCode) => L["Sd.CustomerBalanceReport.BaseTotal", currencyCode];
+
+    // The as-of date is required; the max customers is a whole number from 1, otherwise the API's 200
+    private CustomerBalanceQuery Query(long[]? customerIds)
+    {
+        _searched = null;
+        _printError = null;
+        if (_toDt is null)
+        {
+            throw new ApiProblemException(new ApiProblem(400, RequiredCode, [L["Sd.CustomerBalanceReport.ToDt"]]));
+        }
+        return new CustomerBalanceQuery
+        {
+            ToDt = _toDt,
+            CName = string.IsNullOrWhiteSpace(_cName) ? null : _cName.Trim().ToUpperInvariant(),
+            Rows = _rows is { } rows && rows >= 1 ? (int)decimal.Truncate(rows) : null,
+            CurrencyCode = string.IsNullOrWhiteSpace(_currencyCode) ? null : _currencyCode,
+            CustomerIds = customerIds,
+        };
+    }
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.CustomerBalanceReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched.Query, searched.Detail, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _toDt = DateOnly.FromDateTime(DateTime.Today);
+        _cName = null;
+        _rows = DefaultRows;
+        _currencyCode = null;
+        _customers = null;
+        _searched = null;
+        _printError = null;
+    }
+}
