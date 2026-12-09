@@ -1896,4 +1896,14 @@
   <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>Purchase VAT Summary</value></data>
+  <data name="Menu.G3SD11" xml:space="preserve"><value>Sales Order Closing</value></data>
+  <data name="Sd.SalesOrderClosing.Title" xml:space="preserve"><value>Sales Order Closing</value></data>
+  <data name="Sd.SalesOrderClosing.LastFromDt" xml:space="preserve"><value>Last Closing Start</value></data>
+  <data name="Sd.SalesOrderClosing.LastCloseDt" xml:space="preserve"><value>Last Closing Date</value></data>
+  <data name="Sd.SalesOrderClosing.StartDt" xml:space="preserve"><value>Start Date</value></data>
+  <data name="Sd.SalesOrderClosing.EndDt" xml:space="preserve"><value>Closing Date</value></data>
+  <data name="Sd.SalesOrderClosing.CancelClosing" xml:space="preserve"><value>Cancel Closing</value></data>
+  <data name="Sd.SalesOrderClosing.ConfirmCancelClosing" xml:space="preserve"><value>Cancel the last closing? Its sales orders open again by their shipped qty.</value></data>
+  <data name="Sd.SalesOrderClosing.Closed" xml:space="preserve"><value>{0} sales orders closed.</value></data>
+  <data name="Sd.SalesOrderClosing.Cancelled" xml:space="preserve"><value>The last closing was cancelled.</value></data>
 </root>
