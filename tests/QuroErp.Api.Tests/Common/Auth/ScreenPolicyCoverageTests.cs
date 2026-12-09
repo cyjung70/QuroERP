@@ -119,6 +119,9 @@ public class ScreenPolicyCoverageTests
             "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",
             // TASK-SD-009: the closing list is for the users the closing menu is assigned to (SD-UC-005)
             "SalesOrderClosingController.List",
+            // TASK-SD-047: the statements are a view of the customer statement screen
+            "CustomerStatementController.GetSummary", "CustomerStatementController.SummaryPdf",
+            "CustomerStatementController.GetDetail", "CustomerStatementController.DetailPdf",
             // TASK-SD-044: the customer balance detail is a view of the customer balance screen
             "CustomerBalanceController.GetSummary", "CustomerBalanceController.SummaryPdf", "CustomerBalanceController.GetDetail",
             "CustomerBalanceController.DetailPdf",

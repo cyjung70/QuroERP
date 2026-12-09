@@ -89,6 +89,7 @@ public static class WebApiClients
         services.AddHttpClient<CreditMemoReasonApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<LostSalesOrderApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ArAgingApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<CustomerStatementApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerBalanceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ArStatusApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<PeriodSalesApiClient>(http => http.BaseAddress = apiBaseUrl);

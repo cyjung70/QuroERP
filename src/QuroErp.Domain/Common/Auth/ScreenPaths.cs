@@ -53,6 +53,7 @@ public static class ScreenPaths
     public const string InventoryStatementReport = "/mm/report-inventory-statement";
     public const string OpenSalesOrderReport = "/sd/report-open-sales-order";
     public const string ArAgingReport = "/sd/report-ar-aging";
+    public const string CustomerStatementReport = "/sd/report-customer-statement";
     public const string CustomerBalanceReport = "/sd/report-customer-balance";
     public const string ArStatusReport = "/sd/report-ar-status";
     public const string PeriodSalesReport = "/sd/report-period-sales-by-class";
@@ -77,6 +78,7 @@ public static class ScreenPaths
         CreditMemoApplyReceipt, OpenSalesOrderReport, ArAgingReport, ApStatusReport, StockCount, UnplannedReceipt,
         ItemTransactionReport, VendorCenterReport, VendorTransactionReport, VatPurchaseReport, VendorReturn, SalesOrderClosing, ItemCatalog,
         ItemTransactionReport, VendorCenterReport, VendorTransactionReport, VatPurchaseReport, VendorReturn, SalesOrderClosing,
+        CustomerStatementReport,
         CustomerPaymentReport,
         CustomerBalanceReport,
         ArStatusReport,
