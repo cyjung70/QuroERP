@@ -220,6 +220,19 @@
   <data name="Print.MonthlyReport.Item.Inventory" xml:space="preserve"><value>재고 금액</value></data>
   <data name="Print.MonthlyReport.Item.ArBalance" xml:space="preserve"><value>매출채권 잔액</value></data>
   <data name="Print.MonthlyReport.Item.Receipt" xml:space="preserve"><value>입금</value></data>
+  <data name="Print.DailyReport.Title" xml:space="preserve"><value>일일 리포트</value></data>
+  <data name="Print.DailyReport.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.DailyReport.CurDt" xml:space="preserve"><value>일자</value></data>
+  <data name="Print.DailyReport.Sales" xml:space="preserve"><value>고객별 매출</value></data>
+  <data name="Print.DailyReport.Receipts" xml:space="preserve"><value>입금</value></data>
+  <data name="Print.DailyReport.Customer" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.DailyReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.DailyReport.InvoiceAmt" xml:space="preserve"><value>송장</value></data>
+  <data name="Print.DailyReport.CreditMemoAmt" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.DailyReport.SalesAmt" xml:space="preserve"><value>매출</value></data>
+  <data name="Print.DailyReport.TransNo" xml:space="preserve"><value>입금 번호</value></data>
+  <data name="Print.DailyReport.Amount" xml:space="preserve"><value>금액</value></data>
+  <data name="Print.DailyReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Print.ArStatus.Title" xml:space="preserve"><value>매출채권 현황</value></data>
   <data name="Print.ArStatus.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
   <data name="Print.ArStatus.CurDt" xml:space="preserve"><value>기준일</value></data>

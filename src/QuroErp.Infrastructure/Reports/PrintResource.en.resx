@@ -220,6 +220,19 @@
   <data name="Print.MonthlyReport.Item.Inventory" xml:space="preserve"><value>Inventory</value></data>
   <data name="Print.MonthlyReport.Item.ArBalance" xml:space="preserve"><value>AR Balance</value></data>
   <data name="Print.MonthlyReport.Item.Receipt" xml:space="preserve"><value>Receipts</value></data>
+  <data name="Print.DailyReport.Title" xml:space="preserve"><value>Daily Report</value></data>
+  <data name="Print.DailyReport.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.DailyReport.CurDt" xml:space="preserve"><value>Date</value></data>
+  <data name="Print.DailyReport.Sales" xml:space="preserve"><value>Sales by Customer</value></data>
+  <data name="Print.DailyReport.Receipts" xml:space="preserve"><value>Receipts</value></data>
+  <data name="Print.DailyReport.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.DailyReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.DailyReport.InvoiceAmt" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Print.DailyReport.CreditMemoAmt" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.DailyReport.SalesAmt" xml:space="preserve"><value>Sales</value></data>
+  <data name="Print.DailyReport.TransNo" xml:space="preserve"><value>Receipt No</value></data>
+  <data name="Print.DailyReport.Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Print.DailyReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Print.ArStatus.Title" xml:space="preserve"><value>Accounts Receivable Status</value></data>
   <data name="Print.ArStatus.None" xml:space="preserve"><value>No rows found.</value></data>
   <data name="Print.ArStatus.CurDt" xml:space="preserve"><value>As of</value></data>

@@ -55,6 +55,7 @@ public static class ScreenPaths
     public const string ArAgingReport = "/sd/report-ar-aging";
     public const string OpenBalanceReport = "/sd/report-open-balance";
     public const string MonthlyReport = "/sd/report-monthly";
+    public const string DailyReport = "/sd/report-daily";
     public const string CustomerTransactionReport = "/sd/report-customer-transactions";
     public const string CustomerStatementReport = "/sd/report-customer-statement";
     public const string CustomerBalanceReport = "/sd/report-customer-balance";
@@ -83,6 +84,7 @@ public static class ScreenPaths
         ItemTransactionReport, VendorCenterReport, VendorTransactionReport, VatPurchaseReport, VendorReturn, SalesOrderClosing,
         OpenBalanceReport,
         MonthlyReport,
+        DailyReport,
         CustomerTransactionReport,
         CustomerStatementReport,
         CustomerPaymentReport,

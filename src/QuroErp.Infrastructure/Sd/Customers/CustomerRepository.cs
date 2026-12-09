@@ -33,6 +33,8 @@ internal sealed class CustomerRepository : ICustomerRepository
 
     private const string SelectNameExists = "SELECT EXISTS (SELECT 1 FROM bc_customer WHERE company_id = @CompanyId AND c_name = @CName)";
 
+    private const string SelectExistingNames = "SELECT c_name FROM bc_customer WHERE company_id = @CompanyId AND c_name = ANY(@CNames)";
+
     private const string SelectNamesByBusinessRegNo = """
         SELECT c_name FROM bc_customer
         WHERE company_id = @CompanyId AND business_reg_no = @BusinessRegNo AND (@ExceptId::bigint IS NULL OR id <> @ExceptId)
@@ -148,6 +150,13 @@ internal sealed class CustomerRepository : ICustomerRepository
     public Task<bool> NameExistsAsync(string cName, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
             CompanySql.Command(SelectNameExists, companyId, new { CName = cName }, transaction, cancellationToken));
+
+    public async Task<IReadOnlyList<string>> FindExistingNamesAsync(
+        IReadOnlyCollection<string> cNames, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        cNames.Count == 0
+            ? []
+            : (await transaction.Connection!.QueryAsync<string>(CompanySql.Command(
+                SelectExistingNames, companyId, new { CNames = cNames.ToArray() }, transaction, cancellationToken))).ToList();
 
     public async Task<IReadOnlyList<string>> FindNamesByBusinessRegNoAsync(
         string businessRegNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
