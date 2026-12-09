@@ -1,0 +1,33 @@
+# SD-UC-037 customer payment list (TASK-SD-046), screen type M. Read only: one row per AR receipt dated in the period, of a
+# customer whose name starts with the condition, by customer and receipt number, with the payment method and the reference number
+# in their own columns and the receipt total (SD-BR-806); then a total row per currency. Print gives the same rows as PDF.
+screen:
+  id: sd.report-customer-payment.list
+  module: SD
+  title: Sd.CustomerPaymentReport.Title
+  version: 1
+  api: /api/sd/reports/customer-payment
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[8]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      cName,Sd.CustomerPaymentReport.CName,text,200,false,false,"","",false,false
+      clsArNo,Sd.CustomerPaymentReport.ClsArNo,text,120,false,false,"","",false,false
+      clsDt,Sd.CustomerPaymentReport.ClsDt,date,100,false,false,"","",false,false
+      payMethod,Sd.CustomerPaymentReport.PayMethod,text,110,false,false,"","",false,false
+      refNo,Sd.CustomerPaymentReport.RefNo,text,130,false,false,"","",false,false
+      remarks,Sd.CustomerPaymentReport.Remarks,text,200,false,false,"","",false,false
+      currencyCode,Sd.CustomerPaymentReport.CurrencyCode,text,70,false,false,"","",false,false
+      totalAmt,Sd.CustomerPaymentReport.TotalAmt,number,120,false,false,N2,"",false,false
