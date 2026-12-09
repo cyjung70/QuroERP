@@ -96,6 +96,7 @@ public static class DependencyInjection
         services.AddScoped<PalletService>();
         services.AddScoped<VendorService>();
         services.AddScoped<CustomerService>();
+        services.AddScoped<CustomerUploadService>();
         services.AddScoped<SalesOrderService>();
         services.AddScoped<SalesOrderClosingService>();
         services.AddScoped<ItemCatalogService>();
