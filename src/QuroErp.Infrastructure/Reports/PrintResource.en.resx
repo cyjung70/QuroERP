@@ -310,6 +310,40 @@
   <data name="Print.VatPurchase.VName" xml:space="preserve"><value>Vendor Name</value></data>
   <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>Count</value></data>
   <data name="Print.VatPurchase.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.PeriodSales.Title" xml:space="preserve"><value>Period Sales</value></data>
+  <data name="Print.PeriodSales.Yyyy" xml:space="preserve"><value>Year</value></data>
+  <data name="Print.PeriodSales.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.PeriodSales.View" xml:space="preserve"><value>Rows By</value></data>
+  <data name="Print.PeriodSales.View.Class" xml:space="preserve"><value>Class</value></data>
+  <data name="Print.PeriodSales.View.CustomerRegionClass" xml:space="preserve"><value>Customer × Region × Class</value></data>
+  <data name="Print.PeriodSales.View.RegionClass" xml:space="preserve"><value>Region × Class</value></data>
+  <data name="Print.PeriodSales.View.ClassRegion" xml:space="preserve"><value>Class × Region</value></data>
+  <data name="Print.PeriodSales.View.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.PeriodSales.View.Region" xml:space="preserve"><value>Region</value></data>
+  <data name="Print.PeriodSales.View.Rep" xml:space="preserve"><value>Rep</value></data>
+  <data name="Print.PeriodSales.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.PeriodSales.Country" xml:space="preserve"><value>Country</value></data>
+  <data name="Print.PeriodSales.State" xml:space="preserve"><value>State</value></data>
+  <data name="Print.PeriodSales.Class" xml:space="preserve"><value>Class</value></data>
+  <data name="Print.PeriodSales.Rep" xml:space="preserve"><value>Rep. Name</value></data>
+  <data name="Print.PeriodSales.NoRep" xml:space="preserve"><value>No Rep</value></data>
+  <data name="Print.PeriodSales.SalesAmt" xml:space="preserve"><value>Sales</value></data>
+  <data name="Print.PeriodSales.CreditAmt" xml:space="preserve"><value>Credit</value></data>
+  <data name="Print.PeriodSales.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.PeriodSales.NetAmt" xml:space="preserve"><value>Total Actual</value></data>
+  <data name="Print.PeriodSales.None" xml:space="preserve"><value>No results.</value></data>
+  <data name="Print.PeriodSales.Month1" xml:space="preserve"><value>Jan</value></data>
+  <data name="Print.PeriodSales.Month2" xml:space="preserve"><value>Feb</value></data>
+  <data name="Print.PeriodSales.Month3" xml:space="preserve"><value>Mar</value></data>
+  <data name="Print.PeriodSales.Month4" xml:space="preserve"><value>Apr</value></data>
+  <data name="Print.PeriodSales.Month5" xml:space="preserve"><value>May</value></data>
+  <data name="Print.PeriodSales.Month6" xml:space="preserve"><value>Jun</value></data>
+  <data name="Print.PeriodSales.Month7" xml:space="preserve"><value>Jul</value></data>
+  <data name="Print.PeriodSales.Month8" xml:space="preserve"><value>Aug</value></data>
+  <data name="Print.PeriodSales.Month9" xml:space="preserve"><value>Sep</value></data>
+  <data name="Print.PeriodSales.Month10" xml:space="preserve"><value>Oct</value></data>
+  <data name="Print.PeriodSales.Month11" xml:space="preserve"><value>Nov</value></data>
+  <data name="Print.PeriodSales.Month12" xml:space="preserve"><value>Dec</value></data>
   <data name="Print.SalesAnalysis.Title.Customer" xml:space="preserve"><value>Sales by Customer</value></data>
   <data name="Print.SalesAnalysis.Title.CustomerDetail" xml:space="preserve"><value>Sales by Customer Detail</value></data>
   <data name="Print.SalesAnalysis.Title.Item" xml:space="preserve"><value>Sales by Item</value></data>

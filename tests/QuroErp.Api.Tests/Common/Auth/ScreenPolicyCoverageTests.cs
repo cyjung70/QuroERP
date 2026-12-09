@@ -115,6 +115,14 @@ public class ScreenPolicyCoverageTests
             "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",
             // TASK-SD-009: the closing list is for the users the closing menu is assigned to (SD-UC-005)
             "SalesOrderClosingController.List",
+            // TASK-SD-024: every row basis is a view of the period sales screen, so all use that screen's menu
+            "PeriodSalesController.GetByClass", "PeriodSalesController.ByClassPdf",
+            "PeriodSalesController.GetByCustomerRegionClass", "PeriodSalesController.ByCustomerRegionClassPdf",
+            "PeriodSalesController.GetByRegionClass", "PeriodSalesController.ByRegionClassPdf",
+            "PeriodSalesController.GetByClassRegion", "PeriodSalesController.ByClassRegionPdf",
+            "PeriodSalesController.GetByCustomer", "PeriodSalesController.ByCustomerPdf",
+            "PeriodSalesController.GetByRegion", "PeriodSalesController.ByRegionPdf",
+            "PeriodSalesController.GetByRep", "PeriodSalesController.ByRepPdf",
             // TASK-SD-015: the Credit Memo reason report guards its reads with its menu
             "CreditMemoReasonController.GetSummary", "CreditMemoReasonController.SummaryPdf", "CreditMemoReasonController.SummaryXlsx",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
