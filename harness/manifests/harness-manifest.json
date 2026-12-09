@@ -332,7 +332,7 @@
     },
     {
       "path": "docs/business-rules/SD/customer.md",
-      "sha256": "3b5369804c43a2d0ce1b7d216fd127135f9ae210d717330a7b3070be6195382c"
+      "sha256": "2c0fde1b3c4dfdc02842365f0f88af73ce638eb3b9fcb71b6c55617f581d9b4b"
     },
     {
       "path": "docs/business-rules/SD/master-data.md",
@@ -856,7 +856,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-order-barcode-upload.md",
-      "sha256": "cac5cd66aed49cf0b8ffc274b616dda3d6b8caa50b39ebcc3bf7cc37d97d38c3"
+      "sha256": "9f0b57238a1b694fd7d4f58d5b13ff53987e0fa97f8d3834340a1fb650a96e9d"
     },
     {
       "path": "docs/specifications/SD/sales-order-closing.md",
