@@ -1674,6 +1674,19 @@
   <data name="Sd.OpenBalanceReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Sd.OpenBalanceReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
   <data name="Sd.OpenBalanceReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.DailyReport.Title" xml:space="preserve"><value>Daily Report</value></data>
+  <data name="Sd.DailyReport.CurDt" xml:space="preserve"><value>Date</value></data>
+  <data name="Sd.DailyReport.TransType" xml:space="preserve"><value>Type</value></data>
+  <data name="Sd.DailyReport.Type.IV" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Sd.DailyReport.Type.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.DailyReport.Type.GR" xml:space="preserve"><value>Goods Receipt</value></data>
+  <data name="Sd.DailyReport.Type.PY" xml:space="preserve"><value>Payment</value></data>
+  <data name="Sd.DailyReport.Type.CR" xml:space="preserve"><value>Receipt</value></data>
+  <data name="Sd.DailyReport.TransNo" xml:space="preserve"><value>Transaction No</value></data>
+  <data name="Sd.DailyReport.PartnerName" xml:space="preserve"><value>Business Partner</value></data>
+  <data name="Sd.DailyReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.DailyReport.Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Sd.DailyReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Mm.VendorTransactionReport.Title" xml:space="preserve"><value>Vendor Transactions</value></data>
   <data name="Mm.VendorTransactionReport.VName" xml:space="preserve"><value>Vendor</value></data>
   <data name="Mm.VendorTransactionReport.FromDt" xml:space="preserve"><value>From</value></data>
@@ -2050,6 +2063,7 @@
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>Purchase VAT Summary</value></data>
   <data name="Menu.G4RP19" xml:space="preserve"><value>Open Balance</value></data>
+  <data name="Menu.G4RP29" xml:space="preserve"><value>Daily Report</value></data>
   <data name="Menu.G4RP27" xml:space="preserve"><value>AR Status</value></data>
   <data name="Menu.G4RP13" xml:space="preserve"><value>Credit Memo Reasons</value></data>
   <data name="Menu.G3SD11" xml:space="preserve"><value>Sales Order Closing</value></data>
