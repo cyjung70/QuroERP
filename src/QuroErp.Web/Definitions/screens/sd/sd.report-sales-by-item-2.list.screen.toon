@@ -1,0 +1,32 @@
+# SD-UC-014 sales by item 2 (TASK-SD-019, merged into SD-016): the item 2 view of the sales analysis screen. Read only: one row
+# per item of the item class with the not-in-use mark, the current stock and the net sales (SD-BR-957). The page adds an Open
+# button that shows the item's sales lines (sd.report-sales-by-item-detail.list).
+screen:
+  id: sd.report-sales-by-item-2.list
+  module: SD
+  title: Sd.SalesByCustomerReport.Title
+  version: 1
+  api: /api/sd/reports/sales-by-item-2
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[7]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Sd.SalesByCustomerReport.ItemClass,text,110,false,false,"","",false,false
+      inactive,Sd.SalesByCustomerReport.Inactive,text,70,false,false,"","",false,false
+      itemCd,Sd.SalesByCustomerReport.ItemCd,text,130,false,false,"","",false,false
+      itemName,Sd.SalesByCustomerReport.ItemName,text,200,false,false,"","",false,false
+      onhandQty,Sd.SalesByCustomerReport.OnhandQty,number,110,false,false,N2,"",false,false
+      salesQty,Sd.SalesByCustomerReport.SalesQty,number,110,false,false,N2,"",true,false
+      salesAmt,Sd.SalesByCustomerReport.SalesAmt,number,130,false,false,N2,"",true,false

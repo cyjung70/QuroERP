@@ -131,14 +131,18 @@ internal sealed class ItemRepository : IItemRepository
         """;
 
     // MM-BR-820, SD-BR-607: own image first, then the item group's plating R or empty, then by item code; legacy Clear left empty images.
-    // The group is looked up in the item's company only (TASK-CORE-095)
+    // The group is looked up in the item's company only (TASK-CORE-095). A code that is no item is read as an item group code, so
+    // the item catalog card of a group without a plating R item still gets the group image (SD-BR-607, TASK-SD-033)
     private const string SelectImage = """
+        WITH k AS (
+            SELECT coalesce((SELECT coalesce(item_group_cd, item_cd) FROM bc_item WHERE company_id = @CompanyId AND item_cd = @ItemCd),
+                            @ItemCd) AS group_cd
+        )
         SELECT g.img
-        FROM bc_item i
-        JOIN bc_item g ON g.company_id = @CompanyId
-                      AND (g.id = i.id OR coalesce(g.item_group_cd, g.item_cd) = coalesce(i.item_group_cd, i.item_cd))
-        WHERE i.company_id = @CompanyId AND i.item_cd = @ItemCd AND octet_length(g.img) > 0
-        ORDER BY g.id = i.id DESC, coalesce(g.plating, '') IN ('', 'R') DESC, g.item_cd
+        FROM bc_item g, k
+        WHERE g.company_id = @CompanyId AND octet_length(g.img) > 0
+          AND (g.item_cd = @ItemCd OR coalesce(g.item_group_cd, g.item_cd) = k.group_cd)
+        ORDER BY g.item_cd = @ItemCd DESC, coalesce(g.plating, '') IN ('', 'R') DESC, g.item_cd
         LIMIT 1
         """;
 

@@ -1,0 +1,35 @@
+# SD-UC-010 Credit Memo reasons (TASK-SD-015), screen type M. Read only: one row per customer with the number of Credit Memos for
+# each of the eight reasons (SD-BR-208) and their supply amount, positive, in the base currency (SD-BR-964, SD-BR-981). The page
+# sets the amount format from the localization settings. Print gives the same rows as PDF; Excel writes the grid's rows (SD-BR-969).
+screen:
+  id: sd.report-credit-memo-reason.list
+  module: SD
+  title: Sd.CreditMemoReasonReport.Title
+  version: 1
+  api: /api/sd/reports/credit-memo-reason
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[10]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      cName,Sd.CreditMemoReasonReport.CName,text,220,false,false,"","",false,false
+      cmReason01,Sd.CreditMemoReasonReport.CmReason01,number,90,false,false,N0,"",true,false
+      cmReason02,Sd.CreditMemoReasonReport.CmReason02,number,90,false,false,N0,"",true,false
+      cmReason03,Sd.CreditMemoReasonReport.CmReason03,number,90,false,false,N0,"",true,false
+      cmReason04,Sd.CreditMemoReasonReport.CmReason04,number,90,false,false,N0,"",true,false
+      cmReason05,Sd.CreditMemoReasonReport.CmReason05,number,90,false,false,N0,"",true,false
+      cmReason06,Sd.CreditMemoReasonReport.CmReason06,number,90,false,false,N0,"",true,false
+      cmReason07,Sd.CreditMemoReasonReport.CmReason07,number,90,false,false,N0,"",true,false
+      cmReason08,Sd.CreditMemoReasonReport.CmReason08,number,90,false,false,N0,"",true,false
+      cmAmt,Sd.CreditMemoReasonReport.CmAmt,number,140,false,false,N2,"",true,false
