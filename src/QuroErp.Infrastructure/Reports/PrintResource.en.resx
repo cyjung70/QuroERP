@@ -202,6 +202,24 @@
   <data name="Print.OpenBalance.BalAmt" xml:space="preserve"><value>Balance</value></data>
   <data name="Print.OpenBalance.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Print.OpenBalance.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Print.MonthlyReport.Title" xml:space="preserve"><value>Monthly Report</value></data>
+  <data name="Print.MonthlyReport.CurDt" xml:space="preserve"><value>As-of Date</value></data>
+  <data name="Print.MonthlyReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.MonthlyReport.Item" xml:space="preserve"><value>Category</value></data>
+  <data name="Print.MonthlyReport.ThisYear" xml:space="preserve"><value>This Year</value></data>
+  <data name="Print.MonthlyReport.M2Month" xml:space="preserve"><value>M-2 Month</value></data>
+  <data name="Print.MonthlyReport.PrevMonth" xml:space="preserve"><value>Prev Month</value></data>
+  <data name="Print.MonthlyReport.ThisMonth" xml:space="preserve"><value>This Month</value></data>
+  <data name="Print.MonthlyReport.Item.Sales" xml:space="preserve"><value>Sales</value></data>
+  <data name="Print.MonthlyReport.Item.Invoice" xml:space="preserve"><value>Invoices</value></data>
+  <data name="Print.MonthlyReport.Item.CreditMemo" xml:space="preserve"><value>Credit Memos</value></data>
+  <data name="Print.MonthlyReport.Item.AppliedCredit" xml:space="preserve"><value>Applied Credit</value></data>
+  <data name="Print.MonthlyReport.Item.GoodsReceipt" xml:space="preserve"><value>Goods Receipts</value></data>
+  <data name="Print.MonthlyReport.Item.ApBalance" xml:space="preserve"><value>AP Balance</value></data>
+  <data name="Print.MonthlyReport.Item.Payment" xml:space="preserve"><value>Payments</value></data>
+  <data name="Print.MonthlyReport.Item.Inventory" xml:space="preserve"><value>Inventory</value></data>
+  <data name="Print.MonthlyReport.Item.ArBalance" xml:space="preserve"><value>AR Balance</value></data>
+  <data name="Print.MonthlyReport.Item.Receipt" xml:space="preserve"><value>Receipts</value></data>
   <data name="Print.ArStatus.Title" xml:space="preserve"><value>Accounts Receivable Status</value></data>
   <data name="Print.ArStatus.None" xml:space="preserve"><value>No rows found.</value></data>
   <data name="Print.ArStatus.CurDt" xml:space="preserve"><value>As of</value></data>

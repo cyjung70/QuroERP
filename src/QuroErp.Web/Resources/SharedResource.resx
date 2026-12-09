@@ -1674,6 +1674,25 @@
   <data name="Sd.OpenBalanceReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Sd.OpenBalanceReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
   <data name="Sd.OpenBalanceReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.MonthlyReport.Title" xml:space="preserve"><value>월간 리포트</value></data>
+  <data name="Sd.MonthlyReport.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Sd.MonthlyReport.Category" xml:space="preserve"><value>항목</value></data>
+  <data name="Sd.MonthlyReport.BaseCurrency" xml:space="preserve"><value>금액 통화: {0}</value></data>
+  <data name="Sd.MonthlyReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.MonthlyReport.ThisYear" xml:space="preserve"><value>연초 누계</value></data>
+  <data name="Sd.MonthlyReport.M2Month" xml:space="preserve"><value>전전월</value></data>
+  <data name="Sd.MonthlyReport.PrevMonth" xml:space="preserve"><value>전월</value></data>
+  <data name="Sd.MonthlyReport.ThisMonth" xml:space="preserve"><value>당월</value></data>
+  <data name="Sd.MonthlyReport.Item.Sales" xml:space="preserve"><value>매출</value></data>
+  <data name="Sd.MonthlyReport.Item.Invoice" xml:space="preserve"><value>송장</value></data>
+  <data name="Sd.MonthlyReport.Item.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.MonthlyReport.Item.AppliedCredit" xml:space="preserve"><value>적용 Credit</value></data>
+  <data name="Sd.MonthlyReport.Item.GoodsReceipt" xml:space="preserve"><value>입고 금액</value></data>
+  <data name="Sd.MonthlyReport.Item.ApBalance" xml:space="preserve"><value>매입채무 잔액</value></data>
+  <data name="Sd.MonthlyReport.Item.Payment" xml:space="preserve"><value>지급</value></data>
+  <data name="Sd.MonthlyReport.Item.Inventory" xml:space="preserve"><value>재고 금액</value></data>
+  <data name="Sd.MonthlyReport.Item.ArBalance" xml:space="preserve"><value>매출채권 잔액</value></data>
+  <data name="Sd.MonthlyReport.Item.Receipt" xml:space="preserve"><value>입금</value></data>
   <data name="Mm.VendorTransactionReport.Title" xml:space="preserve"><value>공급자 거래 내역</value></data>
   <data name="Mm.VendorTransactionReport.VName" xml:space="preserve"><value>공급자</value></data>
   <data name="Mm.VendorTransactionReport.FromDt" xml:space="preserve"><value>시작일</value></data>
@@ -2050,6 +2069,7 @@
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>매입 부가세 집계</value></data>
   <data name="Menu.G4RP19" xml:space="preserve"><value>미결 잔액</value></data>
+  <data name="Menu.G4RP30" xml:space="preserve"><value>월간 리포트</value></data>
   <data name="Menu.G4RP27" xml:space="preserve"><value>매출채권 현황</value></data>
   <data name="Menu.G4RP13" xml:space="preserve"><value>Credit Memo 사유 현황</value></data>
   <data name="Menu.G3SD11" xml:space="preserve"><value>수주 마감</value></data>
