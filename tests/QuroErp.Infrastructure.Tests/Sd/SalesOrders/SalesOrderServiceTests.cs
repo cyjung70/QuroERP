@@ -311,6 +311,54 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
         (await Service.SearchAsync(new(null, m.Customer, null, null, null), None)).Should().BeEmpty();
     }
 
+    [DatabaseFact, Trait("Id", "SD-UC-045-T01"), Trait("Id", "SD-UC-045-T04"), Trait("Id", "SD-UT-020"), Trait("Id", "SD-UT-022"),
+     Trait("Rule", "SD-BR-020"), Trait("Rule", "SD-BR-022"), Trait("Rule", "MM-BR-817")]
+    public async Task BarcodeUpload_FindsTheItemOfEachBarcode_InFileOrder_WithTheCustomerPrice()
+    {
+        var m = await MastersAsync();
+        await ExecuteAsync("UPDATE bc_item SET upc_code = 'U' || @Key WHERE id = @Item; UPDATE bc_item SET upc_code = 'V' || @Key WHERE id = @Service",
+            new { m.Key, m.Item, m.Service });
+
+        var result = await BarcodesAsync(m, $"V{m.Key},4\r\nU{m.Key},2.5\r\nU{m.Key},1\r\n");
+
+        result.Errors.Should().BeEmpty();
+        result.Lines.Select(l => (l.ItemId, l.SoQty)).Should().Equal((m.Service, 4m), (m.Item, 2.5m), (m.Item, 1m));
+        // SD-BR-020: the customer's price level price (95), not the item standard price (100)
+        result.Lines[1].Should().Match<SalesOrderLineDefaultsDto>(l => l.SoPrc == 95m && l.StdPrc == 100m);
+        // The barcode is the exact upc_code; the item code is not a barcode
+        (await BarcodesAsync(m, $"u{m.Key},1\n")).Errors.Select(e => e.Reason).Should().Equal("NOT_FOUND");
+        (await BarcodesAsync(m, $"{m.ItemCd},1\n")).Errors.Select(e => e.Reason).Should().Equal("NOT_FOUND");
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UC-045-T02"), Trait("Id", "SD-UC-045-T03"), Trait("Id", "SD-UT-018"), Trait("Id", "SD-UT-019"),
+     Trait("Id", "SD-UT-021"), Trait("Rule", "SD-BR-018"), Trait("Rule", "SD-BR-019"), Trait("Rule", "SD-BR-021")]
+    public async Task BarcodeUpload_AnyWrongRow_AddsNoLine_SkipsDotRows_AndSavesNothing()
+    {
+        var m = await MastersAsync();
+        await ExecuteAsync("UPDATE bc_item SET upc_code = 'U' || @Key WHERE id = @Item; UPDATE bc_item SET upc_code = 'V' || @Key, valid_flag = 'N' WHERE id = @Service",
+            new { m.Key, m.Item, m.Service });
+
+        var skipped = await BarcodesAsync(m, $"U{m.Key},.\nU{m.Key},3\n");
+        var bad = await BarcodesAsync(m, $"U{m.Key},1\nNOPE{m.Key},1\nV{m.Key},1\nU{m.Key},0\nU{m.Key},x\nU{m.Key},.\n");
+
+        skipped.Lines.Select(l => (l.ItemId, l.SoQty)).Should().Equal((m.Item, 3m));
+        bad.Lines.Should().BeEmpty();
+        bad.Errors.Select(e => (e.LineNo, e.Value, e.Reason)).Should().Equal(
+            (2, $"NOPE{m.Key}", "NOT_FOUND"), (3, $"V{m.Key}", "NOT_IN_USE"), (4, $"U{m.Key},0", "QTY"), (5, $"U{m.Key},x", "QTY"));
+        (await Service.SearchAsync(new(null, m.Customer, null, null, null), None)).Should().BeEmpty();
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-021"), Trait("Rule", "SD-BR-021")]
+    public async Task BarcodeUpload_ForAnUnknownCustomer_IsNotFound()
+    {
+        var act = () => Service.ReadBarcodeFileAsync(new(long.MaxValue, null, SoDt), "U1,1", 4, None);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    private Task<SalesOrderLineFileResult> BarcodesAsync(Masters m, string text) =>
+        Service.ReadBarcodeFileAsync(new(m.Customer, null, SoDt), text, Encoding.UTF8.GetByteCount(text), None);
+
     private Task<SalesOrderLineFileResult> ReadAsync(Masters m, string kind, string text) =>
         Service.ReadLineFileAsync(new(m.Customer, kind, null, SoDt), text, Encoding.UTF8.GetByteCount(text), None);
 
