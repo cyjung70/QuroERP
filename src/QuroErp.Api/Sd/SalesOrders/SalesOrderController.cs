@@ -78,6 +78,22 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
         return await service.ReadLineFileAsync(query, text, file.Length, cancellationToken);
     }
 
+    /// <summary>
+    /// Line upload (SD-UC-044): line candidates of a UTF-8 "item code,qty" file with the customer's price and amount
+    /// (SD-BR-017~021, SD-BR-401), or the error rows. Nothing is saved. 422 Common-E-005 without customerId, SD-E-017 for a file
+    /// over 1 MB or 1,000 lines; 404 Common-E-006 for an unknown customer.
+    /// </summary>
+    [HttpPost(SalesOrderRoutes.LineUploads), Authorize(Policy = Screen)]
+    [RequestSizeLimit(2 * SalesOrderLineFile.MaxBytes + 64 * 1024)]
+    public async Task<SalesOrderLineUploadResult> LineUpload(
+        [FromQuery] SalesOrderLineUploadQuery query, [FromForm(Name = SalesOrderRoutes.LineFileFormField)] IFormFile file,
+        CancellationToken cancellationToken)
+    {
+        using var reader = new StreamReader(file.OpenReadStream(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        var text = await reader.ReadToEndAsync(cancellationToken);
+        return await service.UploadLinesAsync(query, text, file.Length, cancellationToken);
+    }
+
     /// <summary>The sales order form as PDF in the request language. 404 Common-E-006.</summary>
     [HttpGet("{id:long}/" + SalesOrderRoutes.PrintSalesOrder), Authorize(Policy = Screen)]
     public async Task<IActionResult> PrintSalesOrder(long id, CancellationToken cancellationToken) =>
