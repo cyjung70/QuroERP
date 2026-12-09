@@ -1,0 +1,33 @@
+# SD-UC-008 lost sales orders (TASK-SD-013), screen type M. Read only: one row per item class with the closed orders' order,
+# shipped and lost qty and amounts, amounts in the base currency (SD-BR-962, SD-BR-981). The page sets the number formats from the
+# localization settings and adds an Open button that shows the item class's detail (SD-UC-009,
+# sd.report-lost-sales-order-detail.list). Print gives the same rows as PDF.
+screen:
+  id: sd.report-lost-sales-order.list
+  module: SD
+  title: Sd.LostSalesOrderReport.Title
+  version: 1
+  api: /api/sd/reports/lost-sales-order
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[7]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Sd.LostSalesOrderReport.ItemClass,text,140,false,false,"","",false,false
+      soQty,Sd.LostSalesOrderReport.SoQty,number,110,false,false,N2,"",true,false
+      soAmt,Sd.LostSalesOrderReport.SoAmt,number,130,false,false,N2,"",true,false
+      salesQty,Sd.LostSalesOrderReport.SalesQty,number,110,false,false,N2,"",true,false
+      salesAmt,Sd.LostSalesOrderReport.SalesAmt,number,130,false,false,N2,"",true,false
+      lostQty,Sd.LostSalesOrderReport.LostQty,number,110,false,false,N2,"",true,false
+      lostAmt,Sd.LostSalesOrderReport.LostAmt,number,130,false,false,N2,"",true,false

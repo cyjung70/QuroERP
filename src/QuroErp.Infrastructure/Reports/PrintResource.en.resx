@@ -126,6 +126,44 @@
   <data name="Print.OpenSalesOrder.SoPrc" xml:space="preserve"><value>Unit Price</value></data>
   <data name="Print.OpenSalesOrder.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
   <data name="Print.OpenSalesOrder.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.CreditMemoReason.Title" xml:space="preserve"><value>Credit Memo Reasons</value></data>
+  <data name="Print.CreditMemoReason.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.CreditMemoReason.Period" xml:space="preserve"><value>Credit Memo Date</value></data>
+  <data name="Print.CreditMemoReason.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.CreditMemoReason.CmReason01" xml:space="preserve"><value>Broken</value></data>
+  <data name="Print.CreditMemoReason.CmReason02" xml:space="preserve"><value>Price Adjustment</value></data>
+  <data name="Print.CreditMemoReason.CmReason03" xml:space="preserve"><value>Defective Merchandise</value></data>
+  <data name="Print.CreditMemoReason.CmReason04" xml:space="preserve"><value>Wrong Order</value></data>
+  <data name="Print.CreditMemoReason.CmReason05" xml:space="preserve"><value>Wrong Shipment</value></data>
+  <data name="Print.CreditMemoReason.CmReason06" xml:space="preserve"><value>Unsatisfactory Design</value></data>
+  <data name="Print.CreditMemoReason.CmReason07" xml:space="preserve"><value>Unsatisfactory Price</value></data>
+  <data name="Print.CreditMemoReason.CmReason08" xml:space="preserve"><value>Exchange</value></data>
+  <data name="Print.CreditMemoReason.CmAmt" xml:space="preserve"><value>Amount</value></data>
+  <data name="Print.CreditMemoReason.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.LostSalesOrder.Title" xml:space="preserve"><value>Lost Sales Orders</value></data>
+  <data name="Print.LostSalesOrder.Title.Detail" xml:space="preserve"><value>Lost Sales Order Detail</value></data>
+  <data name="Print.LostSalesOrder.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.LostSalesOrder.Period" xml:space="preserve"><value>SO Date</value></data>
+  <data name="Print.LostSalesOrder.ItemType" xml:space="preserve"><value>Item Type</value></data>
+  <data name="Print.LostSalesOrder.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Print.LostSalesOrder.ValidFlag" xml:space="preserve"><value>Use</value></data>
+  <data name="Print.LostSalesOrder.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Print.LostSalesOrder.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.LostSalesOrder.SoNo" xml:space="preserve"><value>SO No</value></data>
+  <data name="Print.LostSalesOrder.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.LostSalesOrder.SoDt" xml:space="preserve"><value>SO Date</value></data>
+  <data name="Print.LostSalesOrder.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Print.LostSalesOrder.OnhandQty" xml:space="preserve"><value>On Hand Qty</value></data>
+  <data name="Print.LostSalesOrder.SoQty" xml:space="preserve"><value>SO Qty</value></data>
+  <data name="Print.LostSalesOrder.SoAmt" xml:space="preserve"><value>SO Amount</value></data>
+  <data name="Print.LostSalesOrder.SalesQty" xml:space="preserve"><value>Shipped Qty</value></data>
+  <data name="Print.LostSalesOrder.SalesAmt" xml:space="preserve"><value>Shipped Amount</value></data>
+  <data name="Print.LostSalesOrder.ShippedQty" xml:space="preserve"><value>Shipped Qty</value></data>
+  <data name="Print.LostSalesOrder.LostQty" xml:space="preserve"><value>Lost Qty</value></data>
+  <data name="Print.LostSalesOrder.LostAmt" xml:space="preserve"><value>Lost Amount</value></data>
+  <data name="Print.LostSalesOrder.SoPrc" xml:space="preserve"><value>Unit Price</value></data>
+  <data name="Print.LostSalesOrder.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.LostSalesOrder.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Print.ArAging.Title" xml:space="preserve"><value>Accounts Receivable Aging</value></data>
   <data name="Print.ArAging.Title.Detail" xml:space="preserve"><value>Accounts Receivable Aging Detail</value></data>
   <data name="Print.ArAging.None" xml:space="preserve"><value>No rows found.</value></data>
