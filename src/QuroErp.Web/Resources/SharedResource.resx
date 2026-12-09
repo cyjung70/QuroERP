@@ -2009,6 +2009,33 @@
   <data name="Sd.SalesOrderClosing.ConfirmCancelClosing" xml:space="preserve"><value>마지막 마감을 취소할까요? 그 기간의 수주가 출하 수량에 따라 다시 열립니다.</value></data>
   <data name="Sd.SalesOrderClosing.Closed" xml:space="preserve"><value>수주 {0}건을 마감했습니다.</value></data>
   <data name="Sd.SalesOrderClosing.Cancelled" xml:space="preserve"><value>마지막 마감을 취소했습니다.</value></data>
+  <data name="Sd.CustomerBalanceReport.Title" xml:space="preserve"><value>고객 잔액</value></data>
+  <data name="Sd.CustomerBalanceReport.ToDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Sd.CustomerBalanceReport.CName" xml:space="preserve"><value>고객 이름</value></data>
+  <data name="Sd.CustomerBalanceReport.Rows" xml:space="preserve"><value>최대 고객 수</value></data>
+  <data name="Sd.CustomerBalanceReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.CustomerBalanceReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>
+  <data name="Sd.CustomerBalanceReport.Selected" xml:space="preserve"><value>선택</value></data>
+  <data name="Sd.CustomerBalanceReport.BalAmt" xml:space="preserve"><value>미수 금액</value></data>
+  <data name="Sd.CustomerBalanceReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Sd.CustomerBalanceReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Sd.CustomerBalanceReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.Title" xml:space="preserve"><value>고객 잔액 상세</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.Customers" xml:space="preserve"><value>고객 (선택)</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.Type" xml:space="preserve"><value>유형</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.Type.Invoice" xml:space="preserve"><value>송장</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.DnDt" xml:space="preserve"><value>송장일</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.TotAmt" xml:space="preserve"><value>합계 금액</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.BalAmt" xml:space="preserve"><value>미수 금액</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.RcptAmt" xml:space="preserve"><value>입금</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.DcAmt" xml:space="preserve"><value>할인</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.CreditAmt" xml:space="preserve"><value>적용 Credit</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.CumAmt" xml:space="preserve"><value>누계 잔액</value></data>
+  <data name="Menu.G4RP28" xml:space="preserve"><value>고객 잔액</value></data>
   <data name="Sd.MonthlyAverageSalesReport.Title" xml:space="preserve"><value>월 평균 매출</value></data>
   <data name="Sd.MonthlyAverageSalesReport.CurDt" xml:space="preserve"><value>기준일</value></data>
   <data name="Sd.MonthlyAverageSalesReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>

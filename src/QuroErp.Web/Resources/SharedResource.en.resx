@@ -2009,6 +2009,33 @@
   <data name="Sd.SalesOrderClosing.ConfirmCancelClosing" xml:space="preserve"><value>Cancel the last closing? Its sales orders open again by their shipped qty.</value></data>
   <data name="Sd.SalesOrderClosing.Closed" xml:space="preserve"><value>{0} sales orders closed.</value></data>
   <data name="Sd.SalesOrderClosing.Cancelled" xml:space="preserve"><value>The last closing was cancelled.</value></data>
+  <data name="Sd.CustomerBalanceReport.Title" xml:space="preserve"><value>Customer Balance</value></data>
+  <data name="Sd.CustomerBalanceReport.ToDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Sd.CustomerBalanceReport.CName" xml:space="preserve"><value>Customer Name</value></data>
+  <data name="Sd.CustomerBalanceReport.Rows" xml:space="preserve"><value>Max Customers</value></data>
+  <data name="Sd.CustomerBalanceReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.CustomerBalanceReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
+  <data name="Sd.CustomerBalanceReport.Selected" xml:space="preserve"><value>Pick</value></data>
+  <data name="Sd.CustomerBalanceReport.BalAmt" xml:space="preserve"><value>Amt Due</value></data>
+  <data name="Sd.CustomerBalanceReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Sd.CustomerBalanceReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Sd.CustomerBalanceReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.Title" xml:space="preserve"><value>Customer Balance Detail</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.Customers" xml:space="preserve"><value>Customers (Picked)</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.Type.Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.TotAmt" xml:space="preserve"><value>Total Amt</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.BalAmt" xml:space="preserve"><value>Amt Due</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.RcptAmt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.DcAmt" xml:space="preserve"><value>Discount</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.CreditAmt" xml:space="preserve"><value>Applied Credit</value></data>
+  <data name="Sd.CustomerBalanceDetailReport.CumAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Menu.G4RP28" xml:space="preserve"><value>Customer Balance</value></data>
   <data name="Sd.MonthlyAverageSalesReport.Title" xml:space="preserve"><value>Monthly Average Sales</value></data>
   <data name="Sd.MonthlyAverageSalesReport.CurDt" xml:space="preserve"><value>Report Date</value></data>
   <data name="Sd.MonthlyAverageSalesReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
