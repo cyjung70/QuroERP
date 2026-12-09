@@ -1596,6 +1596,49 @@
   <data name="Sd.OpenSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>Unit Price</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.RemainAmt" xml:space="preserve"><value>Remaining Amount</value></data>
+  <data name="Sd.CreditMemoReasonReport.Title" xml:space="preserve"><value>Credit Memo Reasons</value></data>
+  <data name="Sd.CreditMemoReasonReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.CreditMemoReasonReport.FromDt" xml:space="preserve"><value>CM Date From</value></data>
+  <data name="Sd.CreditMemoReasonReport.ToDt" xml:space="preserve"><value>CM Date To</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason01" xml:space="preserve"><value>Broken</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason02" xml:space="preserve"><value>Price Adjustment</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason03" xml:space="preserve"><value>Defective Merchandise</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason04" xml:space="preserve"><value>Wrong Order</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason05" xml:space="preserve"><value>Wrong Shipment</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason06" xml:space="preserve"><value>Unsatisfactory Design</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason07" xml:space="preserve"><value>Unsatisfactory Price</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason08" xml:space="preserve"><value>Exchange</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmAmt" xml:space="preserve"><value>Amount</value></data>
+  <data name="Sd.CreditMemoReasonReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.LostSalesOrderReport.Title" xml:space="preserve"><value>Lost Sales Orders</value></data>
+  <data name="Sd.LostSalesOrderReport.ItemType" xml:space="preserve"><value>Item Type</value></data>
+  <data name="Sd.LostSalesOrderReport.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Sd.LostSalesOrderReport.ValidFlag" xml:space="preserve"><value>Use</value></data>
+  <data name="Sd.LostSalesOrderReport.FromDt" xml:space="preserve"><value>SO Date From</value></data>
+  <data name="Sd.LostSalesOrderReport.ToDt" xml:space="preserve"><value>SO Date To</value></data>
+  <data name="Sd.LostSalesOrderReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
+  <data name="Sd.LostSalesOrderReport.SoQty" xml:space="preserve"><value>SO Qty</value></data>
+  <data name="Sd.LostSalesOrderReport.SoAmt" xml:space="preserve"><value>SO Amount</value></data>
+  <data name="Sd.LostSalesOrderReport.SalesQty" xml:space="preserve"><value>Shipped Qty</value></data>
+  <data name="Sd.LostSalesOrderReport.SalesAmt" xml:space="preserve"><value>Shipped Amount</value></data>
+  <data name="Sd.LostSalesOrderReport.LostQty" xml:space="preserve"><value>Lost Qty</value></data>
+  <data name="Sd.LostSalesOrderReport.LostAmt" xml:space="preserve"><value>Lost Amount</value></data>
+  <data name="Sd.LostSalesOrderReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.Title" xml:space="preserve"><value>Lost Sales Order Detail</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoNo" xml:space="preserve"><value>SO No</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoDt" xml:space="preserve"><value>SO Date</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.OnhandQty" xml:space="preserve"><value>On Hand Qty</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoQty" xml:space="preserve"><value>SO Qty</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ShippedQty" xml:space="preserve"><value>Shipped Qty</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.LostQty" xml:space="preserve"><value>Lost Qty</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>Unit Price</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.LostAmt" xml:space="preserve"><value>Lost Amount</value></data>
   <data name="Sd.ArAgingReport.Title" xml:space="preserve"><value>AR Aging</value></data>
   <data name="Sd.ArAgingReport.CurDt" xml:space="preserve"><value>As of</value></data>
   <data name="Sd.ArAgingReport.Days" xml:space="preserve"><value>Bucket Days</value></data>
@@ -1692,8 +1735,10 @@
   <data name="Menu.G2MM10" xml:space="preserve"><value>Stock Transfer</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>Pay Bills</value></data>
   <data name="Menu.G2MM13" xml:space="preserve"><value>Unplanned Receipts</value></data>
+  <data name="Menu.G2MM14" xml:space="preserve"><value>Vendor Return</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
+  <data name="Menu.G4RP12" xml:space="preserve"><value>Lost Sales Orders</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>AR Aging</value></data>
   <data name="Menu.G4RP06" xml:space="preserve"><value>AP Status</value></data>
   <data name="Menu.G4RP04" xml:space="preserve"><value>Vendor Transactions</value></data>
@@ -1788,6 +1833,45 @@
   <data name="Mm.StockTransfer.SelectWarehousesFirst" xml:space="preserve"><value>Select the from and to warehouses first.</value></data>
   <data name="Mm.StockTransfer.StockShort" xml:space="preserve"><value>Item {0} is short by {1}. Fix the line without a Location and Lot or lower the qty.</value></data>
   <data name="Mm.StockTransfer.CheckThisCell" xml:space="preserve"><value>Check this cell.</value></data>
+  <data name="Mm.VendorReturn.Title" xml:space="preserve"><value>Vendor Return</value></data>
+  <data name="Mm.VendorReturn.ReturnNo" xml:space="preserve"><value>Return No.</value></data>
+  <data name="Mm.VendorReturn.GoodsReceiptId" xml:space="preserve"><value>Goods Receipt</value></data>
+  <data name="Mm.VendorReturn.VendorId" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Mm.VendorReturn.ReturnDt" xml:space="preserve"><value>Return Date</value></data>
+  <data name="Mm.VendorReturn.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.VendorReturn.LineWarehouseId" xml:space="preserve"><value>Issue Warehouse</value></data>
+  <data name="Mm.VendorReturn.WarehouseName" xml:space="preserve"><value>Warehouse Name</value></data>
+  <data name="Mm.VendorReturn.DebitMemoNo" xml:space="preserve"><value>Debit Memo</value></data>
+  <data name="Mm.VendorReturn.DebitMemoBalAmt" xml:space="preserve"><value>Debit Memo Balance</value></data>
+  <data name="Mm.VendorReturn.VoidDt" xml:space="preserve"><value>Void Date</value></data>
+  <data name="Mm.VendorReturn.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Mm.VendorReturn.Seq" xml:space="preserve"><value>No.</value></data>
+  <data name="Mm.VendorReturn.GrSeq" xml:space="preserve"><value>Receipt Line</value></data>
+  <data name="Mm.VendorReturn.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.VendorReturn.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.VendorReturn.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mm.VendorReturn.LotNo" xml:space="preserve"><value>Lot</value></data>
+  <data name="Mm.VendorReturn.GrQty" xml:space="preserve"><value>Received Qty</value></data>
+  <data name="Mm.VendorReturn.ReturnableQty" xml:space="preserve"><value>Returnable Qty</value></data>
+  <data name="Mm.VendorReturn.UninvoicedQty" xml:space="preserve"><value>Uninvoiced Qty</value></data>
+  <data name="Mm.VendorReturn.ReturnQty" xml:space="preserve"><value>Return Qty</value></data>
+  <data name="Mm.VendorReturn.DebitQty" xml:space="preserve"><value>Debit Qty</value></data>
+  <data name="Mm.VendorReturn.CostPrc" xml:space="preserve"><value>Receipt Cost</value></data>
+  <data name="Mm.VendorReturn.Amt" xml:space="preserve"><value>Return Amount</value></data>
+  <data name="Mm.VendorReturn.LineCount" xml:space="preserve"><value>Return Lines</value></data>
+  <data name="Mm.VendorReturn.FindFrom" xml:space="preserve"><value>Return Date From</value></data>
+  <data name="Mm.VendorReturn.FindTo" xml:space="preserve"><value>Return Date To</value></data>
+  <data name="Mm.VendorReturn.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Mm.VendorReturn.Status.OP" xml:space="preserve"><value>Saved</value></data>
+  <data name="Mm.VendorReturn.Status.VO" xml:space="preserve"><value>Void</value></data>
+  <data name="Mm.VendorReturn.Void" xml:space="preserve"><value>Void</value></data>
+  <data name="Mm.VendorReturn.ConfirmVoid" xml:space="preserve"><value>Void this return? The issue is reversed and the automatic Debit Memo is voided too.</value></data>
+  <data name="Mm.VendorReturn.FindReceipt" xml:space="preserve"><value>Find Goods Receipt</value></data>
+  <data name="Mm.VendorReturn.FindWarehouse" xml:space="preserve"><value>Find Warehouse</value></data>
+  <data name="Mm.VendorReturn.GrDt" xml:space="preserve"><value>Receipt Date</value></data>
+  <data name="Mm.VendorReturn.SelectReceiptFirst" xml:space="preserve"><value>Select the goods receipt first</value></data>
+  <data name="Mm.VendorReturn.EnterReturnQty" xml:space="preserve"><value>Enter the return qty on the lines to return (a line at 0 is not returned)</value></data>
+  <data name="Mm.VendorReturn.NothingToReturn" xml:space="preserve"><value>Goods receipt {0} has no inventory item line left to return.</value></data>
   <data name="Menu.G2MM12" xml:space="preserve"><value>Stock Count</value></data>
   <data name="Mm.StockCount.Title" xml:space="preserve"><value>Stock Count</value></data>
   <data name="Mm.StockCount.CtNo" xml:space="preserve"><value>Count No.</value></data>
@@ -1818,6 +1902,30 @@
   <data name="Mm.StockCount.FindLocation" xml:space="preserve"><value>Find Location</value></data>
   <data name="Mm.StockCount.FindLot" xml:space="preserve"><value>Find Lot</value></data>
   <data name="Mm.StockCount.Delete" xml:space="preserve"><value>Delete Count</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Title" xml:space="preserve"><value>Upload Unplanned Receipt Lines</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseCode" xml:space="preserve"><value>Warehouse Code</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseName" xml:space="preserve"><value>Warehouse Name</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.File" xml:space="preserve"><value>Line File (CSV)</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Hint" xml:space="preserve"><value>One line per item: item code,qty,amount. No header, at most {0} bytes and {1} lines. Save only reads the file; it does not save the unplanned receipt.</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Lines" xml:space="preserve"><value>Lines Read</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Errors" xml:space="preserve"><value>Rows That Cannot Be Used</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.LineNo" xml:space="preserve"><value>Line No.</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemType" xml:space="preserve"><value>Item Type</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.UrQty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.UrAmt" xml:space="preserve"><value>Amount</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.LinesRead" xml:space="preserve"><value>{0} lines were read from the file. Save the unplanned receipt to keep them.</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.FORMAT" xml:space="preserve"><value>The row does not have the three columns item code,qty,amount</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.QTY" xml:space="preserve"><value>The qty is not a number greater than 0</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.AMOUNT" xml:space="preserve"><value>The amount is not a number of 0 or more</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_FOUND" xml:space="preserve"><value>The item does not exist</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_IN_USE" xml:space="preserve"><value>The item is not in use</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_STOCK" xml:space="preserve"><value>The item is not an inventory item</value></data>
   <data name="Mm.ItemTransactionReport.Title" xml:space="preserve"><value>Item Transactions</value></data>
   <data name="Mm.ItemTransactionReport.ItemCd" xml:space="preserve"><value>Item</value></data>
   <data name="Mm.ItemTransactionReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
@@ -1872,6 +1980,7 @@
   <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>Purchase VAT Summary</value></data>
+  <data name="Menu.G4RP13" xml:space="preserve"><value>Credit Memo Reasons</value></data>
   <data name="Menu.G3SD11" xml:space="preserve"><value>Sales Order Closing</value></data>
   <data name="Sd.SalesOrderClosing.Title" xml:space="preserve"><value>Sales Order Closing</value></data>
   <data name="Sd.SalesOrderClosing.LastFromDt" xml:space="preserve"><value>Last Closing Start</value></data>
@@ -1882,4 +1991,145 @@
   <data name="Sd.SalesOrderClosing.ConfirmCancelClosing" xml:space="preserve"><value>Cancel the last closing? Its sales orders open again by their shipped qty.</value></data>
   <data name="Sd.SalesOrderClosing.Closed" xml:space="preserve"><value>{0} sales orders closed.</value></data>
   <data name="Sd.SalesOrderClosing.Cancelled" xml:space="preserve"><value>The last closing was cancelled.</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Title" xml:space="preserve"><value>Monthly Average Sales</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.CurDt" xml:space="preserve"><value>Report Date</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ThisYearQty" xml:space="preserve"><value>This Year Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ThisYearAmt" xml:space="preserve"><value>This Year Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.AvgQty" xml:space="preserve"><value>Monthly Avg Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.AvgAmt" xml:space="preserve"><value>Monthly Avg Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty14" xml:space="preserve"><value>2W Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt14" xml:space="preserve"><value>2W Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty30" xml:space="preserve"><value>1M Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt30" xml:space="preserve"><value>1M Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty60" xml:space="preserve"><value>2M Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt60" xml:space="preserve"><value>2M Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty90" xml:space="preserve"><value>3M Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt90" xml:space="preserve"><value>3M Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty365" xml:space="preserve"><value>1Y Qty</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt365" xml:space="preserve"><value>1Y Amount</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.NoItemClass" xml:space="preserve"><value>This row has no item class, so it has no detail.</value></data>
+  <data name="Sd.MonthlyAverageSalesDetailReport.Title" xml:space="preserve"><value>Monthly Average Sales Detail</value></data>
+  <data name="Menu.G4RP17" xml:space="preserve"><value>Monthly Average Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.Title" xml:space="preserve"><value>Period Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.Yyyy" xml:space="preserve"><value>Year</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View" xml:space="preserve"><value>Rows By</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Class" xml:space="preserve"><value>Class</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.CustomerRegionClass" xml:space="preserve"><value>Customer × Region × Class</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.RegionClass" xml:space="preserve"><value>Region × Class</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.ClassRegion" xml:space="preserve"><value>Class × Region</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Region" xml:space="preserve"><value>Region</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Rep" xml:space="preserve"><value>Rep</value></data>
+  <data name="Sd.PeriodSalesByClassReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.PeriodSalesByClassReport.Country" xml:space="preserve"><value>Country</value></data>
+  <data name="Sd.PeriodSalesByClassReport.State" xml:space="preserve"><value>State</value></data>
+  <data name="Sd.PeriodSalesByClassReport.ItemClass" xml:space="preserve"><value>Class</value></data>
+  <data name="Sd.PeriodSalesByClassReport.RepName" xml:space="preserve"><value>Rep. Name</value></data>
+  <data name="Sd.PeriodSalesByClassReport.NoRep" xml:space="preserve"><value>No Rep</value></data>
+  <data name="Sd.PeriodSalesByClassReport.SalesAmt" xml:space="preserve"><value>Total Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.CreditAmt" xml:space="preserve"><value>Total Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.NetAmt" xml:space="preserve"><value>Total Actual</value></data>
+  <data name="Sd.PeriodSalesByClassReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M01SalesAmt" xml:space="preserve"><value>Jan Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M01CreditAmt" xml:space="preserve"><value>Jan Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M02SalesAmt" xml:space="preserve"><value>Feb Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M02CreditAmt" xml:space="preserve"><value>Feb Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M03SalesAmt" xml:space="preserve"><value>Mar Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M03CreditAmt" xml:space="preserve"><value>Mar Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M04SalesAmt" xml:space="preserve"><value>Apr Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M04CreditAmt" xml:space="preserve"><value>Apr Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M05SalesAmt" xml:space="preserve"><value>May Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M05CreditAmt" xml:space="preserve"><value>May Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M06SalesAmt" xml:space="preserve"><value>Jun Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M06CreditAmt" xml:space="preserve"><value>Jun Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M07SalesAmt" xml:space="preserve"><value>Jul Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M07CreditAmt" xml:space="preserve"><value>Jul Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M08SalesAmt" xml:space="preserve"><value>Aug Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M08CreditAmt" xml:space="preserve"><value>Aug Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M09SalesAmt" xml:space="preserve"><value>Sep Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M09CreditAmt" xml:space="preserve"><value>Sep Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M10SalesAmt" xml:space="preserve"><value>Oct Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M10CreditAmt" xml:space="preserve"><value>Oct Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M11SalesAmt" xml:space="preserve"><value>Nov Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M11CreditAmt" xml:space="preserve"><value>Nov Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M12SalesAmt" xml:space="preserve"><value>Dec Sales</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M12CreditAmt" xml:space="preserve"><value>Dec Credit</value></data>
+  <data name="Menu.G4RP16" xml:space="preserve"><value>Period Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Title" xml:space="preserve"><value>Sales Analysis</value></data>
+  <data name="Sd.SalesByCustomerReport.View" xml:space="preserve"><value>Group By</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Item" xml:space="preserve"><value>Item</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Item2" xml:space="preserve"><value>Item 2</value></data>
+  <data name="Sd.SalesByCustomerReport.View.ItemCustomer" xml:space="preserve"><value>Item × Customer</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Rep" xml:space="preserve"><value>Sales Rep</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Class" xml:space="preserve"><value>Class</value></data>
+  <data name="Sd.SalesByCustomerReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
+  <data name="Sd.SalesByCustomerReport.FromDt" xml:space="preserve"><value>From</value></data>
+  <data name="Sd.SalesByCustomerReport.ToDt" xml:space="preserve"><value>To</value></data>
+  <data name="Sd.SalesByCustomerReport.Year" xml:space="preserve"><value>Year</value></data>
+  <data name="Sd.SalesByCustomerReport.CvalidFlag" xml:space="preserve"><value>Use Flag</value></data>
+  <data name="Sd.SalesByCustomerReport.OpenedCustomer" xml:space="preserve"><value>Customer (Opened)</value></data>
+  <data name="Sd.SalesByCustomerReport.OpenedItem" xml:space="preserve"><value>Item (Opened)</value></data>
+  <data name="Sd.SalesByCustomerReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.SalesByCustomerReport.InactiveMark" xml:space="preserve"><value>*</value></data>
+  <data name="Sd.SalesByCustomerReport.Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Sd.SalesByCustomerReport.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Sd.SalesByCustomerReport.Rep" xml:space="preserve"><value>Sales Rep</value></data>
+  <data name="Sd.SalesByCustomerReport.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Sd.SalesByCustomerReport.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Sd.SalesByCustomerReport.RunningAmt" xml:space="preserve"><value>Running Total</value></data>
+  <data name="Sd.SalesByCustomerReport.SoQty" xml:space="preserve"><value>SO Qty</value></data>
+  <data name="Sd.SalesByCustomerReport.SoAmt" xml:space="preserve"><value>SO Amount</value></data>
+  <data name="Sd.SalesByCustomerReport.SalesQty" xml:space="preserve"><value>Sales Qty</value></data>
+  <data name="Sd.SalesByCustomerReport.SalesAmt" xml:space="preserve"><value>Sales Amount</value></data>
+  <data name="Sd.SalesByCustomerReport.DiffQty" xml:space="preserve"><value>Diff Qty</value></data>
+  <data name="Sd.SalesByCustomerReport.DiffAmt" xml:space="preserve"><value>Diff Amount</value></data>
+  <data name="Sd.SalesByCustomerReport.Inactive" xml:space="preserve"><value>Not Used</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemClass" xml:space="preserve"><value>Class</value></data>
+  <data name="Sd.SalesByCustomerReport.OnhandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Sd.SalesByCustomerReport.Qty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Sd.SalesByCustomerReport.Price" xml:space="preserve"><value>Sales Price</value></data>
+  <data name="Sd.SalesByCustomerReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.SalesByCustomerReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.SalesByCustomerReport.TotalSales" xml:space="preserve"><value>Total Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.TotalCredit" xml:space="preserve"><value>Total Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.TotalActual" xml:space="preserve"><value>Total Actual</value></data>
+  <data name="Sd.SalesByCustomerReport.TypeIV" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Sd.SalesByCustomerReport.TypeCM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.SalesByCustomerReport.NoRep" xml:space="preserve"><value>No Sales Rep</value></data>
+  <data name="Sd.SalesByCustomerReport.NoClass" xml:space="preserve"><value>No Class</value></data>
+  <data name="Sd.SalesByCustomerReport.Subtotal" xml:space="preserve"><value>Subtotal</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemType" xml:space="preserve"><value>Item Type</value></data>
+  <data name="Sd.SalesByCustomerReport.Month1Sales" xml:space="preserve"><value>Jan Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month1Credit" xml:space="preserve"><value>Jan Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month2Sales" xml:space="preserve"><value>Feb Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month2Credit" xml:space="preserve"><value>Feb Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month3Sales" xml:space="preserve"><value>Mar Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month3Credit" xml:space="preserve"><value>Mar Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month4Sales" xml:space="preserve"><value>Apr Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month4Credit" xml:space="preserve"><value>Apr Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month5Sales" xml:space="preserve"><value>May Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month5Credit" xml:space="preserve"><value>May Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month6Sales" xml:space="preserve"><value>Jun Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month6Credit" xml:space="preserve"><value>Jun Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month7Sales" xml:space="preserve"><value>Jul Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month7Credit" xml:space="preserve"><value>Jul Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month8Sales" xml:space="preserve"><value>Aug Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month8Credit" xml:space="preserve"><value>Aug Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month9Sales" xml:space="preserve"><value>Sep Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month9Credit" xml:space="preserve"><value>Sep Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month10Sales" xml:space="preserve"><value>Oct Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month10Credit" xml:space="preserve"><value>Oct Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month11Sales" xml:space="preserve"><value>Nov Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month11Credit" xml:space="preserve"><value>Nov Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month12Sales" xml:space="preserve"><value>Dec Sales</value></data>
+  <data name="Sd.SalesByCustomerReport.Month12Credit" xml:space="preserve"><value>Dec Credit</value></data>
+  <data name="Menu.G4RP14" xml:space="preserve"><value>Sales Analysis</value></data>
 </root>

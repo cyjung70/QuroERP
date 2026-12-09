@@ -53,11 +53,16 @@ public static class ScreenPaths
     public const string InventoryStatementReport = "/mm/report-inventory-statement";
     public const string OpenSalesOrderReport = "/sd/report-open-sales-order";
     public const string ArAgingReport = "/sd/report-ar-aging";
+    public const string PeriodSalesReport = "/sd/report-period-sales-by-class";
+    public const string LostSalesOrderReport = "/sd/report-lost-sales-order";
     public const string ApStatusReport = "/mm/report-ap-status";
     public const string ItemTransactionReport = "/mm/report-item-transactions";
     public const string VendorCenterReport = "/mm/report-vendor-center";
     public const string VendorTransactionReport = "/mm/report-vendor-transactions";
     public const string VatPurchaseReport = "/mm/report-vat-purchase";
+    public const string MonthlyAverageSalesReport = "/sd/report-monthly-average-sales";
+    public const string SalesAnalysisReport = "/sd/report-sales-by-customer";
+    public const string CreditMemoReasonReport = "/sd/report-credit-memo-reason";
 
     /// <summary>Every path above. A test checks the seed gives the admin role Full Access to each.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -68,5 +73,11 @@ public static class ScreenPaths
         Assembly, LotTrace, StockTransfer, ApPayment, InventoryStatementReport, ArReceipt, CreditMemo, CreditMemoApply,
         CreditMemoApplyReceipt, OpenSalesOrderReport, ArAgingReport, ApStatusReport, StockCount, UnplannedReceipt,
         ItemTransactionReport, VendorCenterReport, VendorTransactionReport, VatPurchaseReport, VendorReturn, SalesOrderClosing, ItemCatalog,
+        ItemTransactionReport, VendorCenterReport, VendorTransactionReport, VatPurchaseReport, VendorReturn, SalesOrderClosing,
+        MonthlyAverageSalesReport,
+        PeriodSalesReport,
+        SalesAnalysisReport,
+        CreditMemoReasonReport,
+        LostSalesOrderReport,
     ];
 }
