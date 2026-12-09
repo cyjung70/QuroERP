@@ -96,6 +96,7 @@ public static class DependencyInjection
         services.AddScoped<PalletService>();
         services.AddScoped<VendorService>();
         services.AddScoped<CustomerService>();
+        services.AddScoped<CustomerUploadService>();
         services.AddScoped<SalesOrderService>();
         services.AddScoped<SalesOrderClosingService>();
         services.AddScoped<ItemCatalogService>();
@@ -153,6 +154,12 @@ public static class DependencyInjection
         services.AddScoped<OpenBalancePrintService>();
         services.AddScoped<CustomerListService>();
         services.AddScoped<CustomerListPrintService>();
+        services.AddScoped<CustomerCenterService>();
+        services.AddScoped<CustomerCenterPrintService>();
+        services.AddScoped<MonthlyReportService>();
+        services.AddScoped<MonthlyReportPrintService>();
+        services.AddScoped<DailyReportService>();
+        services.AddScoped<DailyReportPrintService>();
         services.AddScoped<CustomerTransactionService>();
         services.AddScoped<CustomerTransactionPrintService>();
         services.AddScoped<CustomerStatementService>();

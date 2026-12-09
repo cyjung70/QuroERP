@@ -13,6 +13,7 @@ using QuroErp.Web.Bc.UserProfiles;
 using QuroErp.Web.Bc.Users;
 using QuroErp.Web.Components.Screens;
 using QuroErp.Web.Mm.ApPayments;
+using QuroErp.Web.Sd.Catalog;
 using QuroErp.Web.Mm.GoodsReceipts;
 using QuroErp.Web.Mm.Inventory;
 using QuroErp.Web.Mm.Labels;
@@ -91,6 +92,10 @@ public static class WebApiClients
         services.AddHttpClient<ArAgingApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<OpenBalanceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerListApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<CustomerCenterApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<MonthlyReportApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<DailyReportApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<ItemCatalogApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerTransactionApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerStatementApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerBalanceApiClient>(http => http.BaseAddress = apiBaseUrl);

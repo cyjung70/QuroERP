@@ -54,6 +54,8 @@ public static class ScreenPaths
     public const string OpenSalesOrderReport = "/sd/report-open-sales-order";
     public const string ArAgingReport = "/sd/report-ar-aging";
     public const string OpenBalanceReport = "/sd/report-open-balance";
+    public const string MonthlyReport = "/sd/report-monthly";
+    public const string DailyReport = "/sd/report-daily";
     public const string CustomerTransactionReport = "/sd/report-customer-transactions";
     public const string CustomerStatementReport = "/sd/report-customer-statement";
     public const string CustomerBalanceReport = "/sd/report-customer-balance";
@@ -70,6 +72,7 @@ public static class ScreenPaths
     public const string SalesAnalysisReport = "/sd/report-sales-by-customer";
     public const string CreditMemoReasonReport = "/sd/report-credit-memo-reason";
     public const string CustomerListReport = "/sd/report-customer-list";
+    public const string CustomerCenterReport = "/sd/report-customer-center";
 
     /// <summary>Every path above. A test checks the seed gives the admin role Full Access to each.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -82,6 +85,8 @@ public static class ScreenPaths
         ItemTransactionReport, VendorCenterReport, VendorTransactionReport, VatPurchaseReport, VendorReturn, SalesOrderClosing, ItemCatalog,
         ItemTransactionReport, VendorCenterReport, VendorTransactionReport, VatPurchaseReport, VendorReturn, SalesOrderClosing,
         OpenBalanceReport,
+        MonthlyReport,
+        DailyReport,
         CustomerTransactionReport,
         CustomerStatementReport,
         CustomerPaymentReport,
@@ -93,5 +98,6 @@ public static class ScreenPaths
         CreditMemoReasonReport,
         LostSalesOrderReport,
         CustomerListReport,
+        CustomerCenterReport,
     ];
 }
