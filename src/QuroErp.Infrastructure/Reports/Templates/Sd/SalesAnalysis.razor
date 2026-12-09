@@ -1,0 +1,73 @@
+@* Sales analysis (SD-UC-011 to SD-UC-018, SD-UC-022): the conditions, then the view's rows exactly as the screen shows them, the
+   subtotal rows of the view and a total row. Amounts are in the base currency; a detail price is in its document's currency.
+   Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T(Print.TitleKey)" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.Rows.Count == 0)
+    {
+        <p>@T("Print.SalesAnalysis.None")</p>
+    }
+    else
+    {
+        <table class="@(Print.Columns.Count > 10 ? "lines wide" : "lines")">
+            <thead>
+                <tr>
+                    @foreach (var column in Print.Columns)
+                    {
+                        <th class="@(column.Number ? "num" : null)">@T(column.LabelKey)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Print.Rows)
+                {
+                    <tr class="@(row.Subtotal ? "subtotal" : null)">
+                        @for (var i = 0; i < Print.Columns.Count; i++)
+                        {
+                            <td class="@(Print.Columns[i].Number ? "num" : null)">@Cell(row, i)</td>
+                        }
+                    </tr>
+                }
+                @if (Print.Total is { } total)
+                {
+                    <tr class="total">
+                        @for (var i = 0; i < Print.Columns.Count; i++)
+                        {
+                            <th class="@(Print.Columns[i].Number ? "num" : null)">@Cell(total, i)</th>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        table.wide { font-size: 6.5pt; }
+        table.wide th, table.wide td { padding: 2px 2px; }
+        tr.subtotal td { font-weight: 700; border-bottom: 1px solid #333; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public SalesAnalysisPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string? Cell(SalesAnalysisRow row, int index) =>
+        index < row.Cells.Count ? SalesAnalysisCells.Text(row.Cells[index], Culture) : null;
+}

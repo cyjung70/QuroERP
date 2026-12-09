@@ -1,0 +1,30 @@
+# SD-UC-012 sales by customer detail (TASK-SD-017, merged into SD-016): the detail of the customer view. Read only: one row per
+# document of the opened customer by document date and number, with the customer's running total (SD-BR-953).
+screen:
+  id: sd.report-sales-by-customer-detail.list
+  module: SD
+  title: Sd.SalesByCustomerReport.Title
+  version: 1
+  api: /api/sd/reports/sales-by-customer-detail
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[6]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      cName,Sd.SalesByCustomerReport.CName,text,200,false,false,"","",false,false
+      dnDt,Sd.SalesByCustomerReport.DnDt,date,100,false,false,"","",false,false
+      dnNo,Sd.SalesByCustomerReport.DnNo,text,110,false,false,"","",false,false
+      type,Sd.SalesByCustomerReport.Type,text,110,false,false,"","",false,false
+      amount,Sd.SalesByCustomerReport.Amount,number,130,false,false,N2,"",true,false
+      runningAmt,Sd.SalesByCustomerReport.RunningAmt,number,130,false,false,N2,"",false,false
