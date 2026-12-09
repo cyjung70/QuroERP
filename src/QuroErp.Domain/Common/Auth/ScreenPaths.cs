@@ -59,6 +59,7 @@ public static class ScreenPaths
     public const string VendorCenterReport = "/mm/report-vendor-center";
     public const string VendorTransactionReport = "/mm/report-vendor-transactions";
     public const string VatPurchaseReport = "/mm/report-vat-purchase";
+    public const string MonthlyAverageSalesReport = "/sd/report-monthly-average-sales";
     public const string SalesAnalysisReport = "/sd/report-sales-by-customer";
     public const string CreditMemoReasonReport = "/sd/report-credit-memo-reason";
 
@@ -71,6 +72,7 @@ public static class ScreenPaths
         Assembly, LotTrace, StockTransfer, ApPayment, InventoryStatementReport, ArReceipt, CreditMemo, CreditMemoApply,
         CreditMemoApplyReceipt, OpenSalesOrderReport, ArAgingReport, ApStatusReport, StockCount, UnplannedReceipt,
         ItemTransactionReport, VendorCenterReport, VendorTransactionReport, VatPurchaseReport, VendorReturn, SalesOrderClosing,
+        MonthlyAverageSalesReport,
         PeriodSalesReport,
         SalesAnalysisReport,
         CreditMemoReasonReport,

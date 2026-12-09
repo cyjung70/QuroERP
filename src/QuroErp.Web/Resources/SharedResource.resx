@@ -1991,6 +1991,30 @@
   <data name="Sd.SalesOrderClosing.ConfirmCancelClosing" xml:space="preserve"><value>마지막 마감을 취소할까요? 그 기간의 수주가 출하 수량에 따라 다시 열립니다.</value></data>
   <data name="Sd.SalesOrderClosing.Closed" xml:space="preserve"><value>수주 {0}건을 마감했습니다.</value></data>
   <data name="Sd.SalesOrderClosing.Cancelled" xml:space="preserve"><value>마지막 마감을 취소했습니다.</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Title" xml:space="preserve"><value>월 평균 매출</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ThisYearQty" xml:space="preserve"><value>올해 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ThisYearAmt" xml:space="preserve"><value>올해 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.AvgQty" xml:space="preserve"><value>월 평균 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.AvgAmt" xml:space="preserve"><value>월 평균 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty14" xml:space="preserve"><value>2주 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt14" xml:space="preserve"><value>2주 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty30" xml:space="preserve"><value>1개월 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt30" xml:space="preserve"><value>1개월 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty60" xml:space="preserve"><value>2개월 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt60" xml:space="preserve"><value>2개월 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty90" xml:space="preserve"><value>3개월 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt90" xml:space="preserve"><value>3개월 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty365" xml:space="preserve"><value>1년 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt365" xml:space="preserve"><value>1년 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.NoItemClass" xml:space="preserve"><value>품목군이 없는 행은 상세를 볼 수 없습니다.</value></data>
+  <data name="Sd.MonthlyAverageSalesDetailReport.Title" xml:space="preserve"><value>월 평균 매출 상세</value></data>
+  <data name="Menu.G4RP17" xml:space="preserve"><value>월 평균 매출</value></data>
   <data name="Sd.PeriodSalesByClassReport.Title" xml:space="preserve"><value>기간별 매출</value></data>
   <data name="Sd.PeriodSalesByClassReport.Yyyy" xml:space="preserve"><value>연도</value></data>
   <data name="Sd.PeriodSalesByClassReport.View" xml:space="preserve"><value>행 기준</value></data>
