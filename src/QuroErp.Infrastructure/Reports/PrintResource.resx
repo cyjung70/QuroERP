@@ -126,6 +126,20 @@
   <data name="Print.OpenSalesOrder.SoPrc" xml:space="preserve"><value>단가</value></data>
   <data name="Print.OpenSalesOrder.CurrencyCode" xml:space="preserve"><value>통화</value></data>
   <data name="Print.OpenSalesOrder.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.CreditMemoReason.Title" xml:space="preserve"><value>Credit Memo 사유 현황</value></data>
+  <data name="Print.CreditMemoReason.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.CreditMemoReason.Period" xml:space="preserve"><value>Credit Memo 일자</value></data>
+  <data name="Print.CreditMemoReason.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.CreditMemoReason.CmReason01" xml:space="preserve"><value>파손</value></data>
+  <data name="Print.CreditMemoReason.CmReason02" xml:space="preserve"><value>가격 조정</value></data>
+  <data name="Print.CreditMemoReason.CmReason03" xml:space="preserve"><value>불량 상품</value></data>
+  <data name="Print.CreditMemoReason.CmReason04" xml:space="preserve"><value>주문 착오</value></data>
+  <data name="Print.CreditMemoReason.CmReason05" xml:space="preserve"><value>출하 착오</value></data>
+  <data name="Print.CreditMemoReason.CmReason06" xml:space="preserve"><value>디자인 불만</value></data>
+  <data name="Print.CreditMemoReason.CmReason07" xml:space="preserve"><value>가격 불만</value></data>
+  <data name="Print.CreditMemoReason.CmReason08" xml:space="preserve"><value>교환</value></data>
+  <data name="Print.CreditMemoReason.CmAmt" xml:space="preserve"><value>금액</value></data>
+  <data name="Print.CreditMemoReason.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Print.ArAging.Title" xml:space="preserve"><value>매출채권 연령 분석</value></data>
   <data name="Print.ArAging.Title.Detail" xml:space="preserve"><value>매출채권 연령 분석 상세</value></data>
   <data name="Print.ArAging.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
