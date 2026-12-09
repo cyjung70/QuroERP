@@ -1991,4 +1991,76 @@
   <data name="Sd.SalesOrderClosing.ConfirmCancelClosing" xml:space="preserve"><value>마지막 마감을 취소할까요? 그 기간의 수주가 출하 수량에 따라 다시 열립니다.</value></data>
   <data name="Sd.SalesOrderClosing.Closed" xml:space="preserve"><value>수주 {0}건을 마감했습니다.</value></data>
   <data name="Sd.SalesOrderClosing.Cancelled" xml:space="preserve"><value>마지막 마감을 취소했습니다.</value></data>
+  <data name="Sd.SalesByCustomerReport.Title" xml:space="preserve"><value>매출 분석</value></data>
+  <data name="Sd.SalesByCustomerReport.View" xml:space="preserve"><value>집계 기준</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Customer" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Item" xml:space="preserve"><value>품목</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Item2" xml:space="preserve"><value>품목 2</value></data>
+  <data name="Sd.SalesByCustomerReport.View.ItemCustomer" xml:space="preserve"><value>품목·고객</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Rep" xml:space="preserve"><value>담당자</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Class" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.SalesByCustomerReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>
+  <data name="Sd.SalesByCustomerReport.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Sd.SalesByCustomerReport.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Sd.SalesByCustomerReport.Year" xml:space="preserve"><value>연도</value></data>
+  <data name="Sd.SalesByCustomerReport.CvalidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Sd.SalesByCustomerReport.OpenedCustomer" xml:space="preserve"><value>고객 (선택)</value></data>
+  <data name="Sd.SalesByCustomerReport.OpenedItem" xml:space="preserve"><value>품목 (선택)</value></data>
+  <data name="Sd.SalesByCustomerReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.SalesByCustomerReport.InactiveMark" xml:space="preserve"><value>*</value></data>
+  <data name="Sd.SalesByCustomerReport.Amount" xml:space="preserve"><value>금액</value></data>
+  <data name="Sd.SalesByCustomerReport.Type" xml:space="preserve"><value>유형</value></data>
+  <data name="Sd.SalesByCustomerReport.Rep" xml:space="preserve"><value>담당자</value></data>
+  <data name="Sd.SalesByCustomerReport.DnDt" xml:space="preserve"><value>송장일</value></data>
+  <data name="Sd.SalesByCustomerReport.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Sd.SalesByCustomerReport.RunningAmt" xml:space="preserve"><value>누계</value></data>
+  <data name="Sd.SalesByCustomerReport.SoQty" xml:space="preserve"><value>수주 수량</value></data>
+  <data name="Sd.SalesByCustomerReport.SoAmt" xml:space="preserve"><value>수주 금액</value></data>
+  <data name="Sd.SalesByCustomerReport.SalesQty" xml:space="preserve"><value>매출 수량</value></data>
+  <data name="Sd.SalesByCustomerReport.SalesAmt" xml:space="preserve"><value>매출 금액</value></data>
+  <data name="Sd.SalesByCustomerReport.DiffQty" xml:space="preserve"><value>차이 수량</value></data>
+  <data name="Sd.SalesByCustomerReport.DiffAmt" xml:space="preserve"><value>차이 금액</value></data>
+  <data name="Sd.SalesByCustomerReport.Inactive" xml:space="preserve"><value>미사용</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.SalesByCustomerReport.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Sd.SalesByCustomerReport.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Sd.SalesByCustomerReport.Price" xml:space="preserve"><value>단가</value></data>
+  <data name="Sd.SalesByCustomerReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.SalesByCustomerReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.SalesByCustomerReport.TotalSales" xml:space="preserve"><value>매출 합계</value></data>
+  <data name="Sd.SalesByCustomerReport.TotalCredit" xml:space="preserve"><value>Credit 합계</value></data>
+  <data name="Sd.SalesByCustomerReport.TotalActual" xml:space="preserve"><value>순매출</value></data>
+  <data name="Sd.SalesByCustomerReport.TypeIV" xml:space="preserve"><value>송장</value></data>
+  <data name="Sd.SalesByCustomerReport.TypeCM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.SalesByCustomerReport.NoRep" xml:space="preserve"><value>담당자 없음</value></data>
+  <data name="Sd.SalesByCustomerReport.NoClass" xml:space="preserve"><value>품목군 없음</value></data>
+  <data name="Sd.SalesByCustomerReport.Subtotal" xml:space="preserve"><value>소계</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Sd.SalesByCustomerReport.Month1Sales" xml:space="preserve"><value>1월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month1Credit" xml:space="preserve"><value>1월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month2Sales" xml:space="preserve"><value>2월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month2Credit" xml:space="preserve"><value>2월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month3Sales" xml:space="preserve"><value>3월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month3Credit" xml:space="preserve"><value>3월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month4Sales" xml:space="preserve"><value>4월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month4Credit" xml:space="preserve"><value>4월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month5Sales" xml:space="preserve"><value>5월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month5Credit" xml:space="preserve"><value>5월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month6Sales" xml:space="preserve"><value>6월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month6Credit" xml:space="preserve"><value>6월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month7Sales" xml:space="preserve"><value>7월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month7Credit" xml:space="preserve"><value>7월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month8Sales" xml:space="preserve"><value>8월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month8Credit" xml:space="preserve"><value>8월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month9Sales" xml:space="preserve"><value>9월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month9Credit" xml:space="preserve"><value>9월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month10Sales" xml:space="preserve"><value>10월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month10Credit" xml:space="preserve"><value>10월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month11Sales" xml:space="preserve"><value>11월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month11Credit" xml:space="preserve"><value>11월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month12Sales" xml:space="preserve"><value>12월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month12Credit" xml:space="preserve"><value>12월 Credit</value></data>
+  <data name="Menu.G4RP14" xml:space="preserve"><value>매출 분석</value></data>
 </root>

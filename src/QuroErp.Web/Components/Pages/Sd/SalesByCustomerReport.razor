@@ -1,0 +1,357 @@
+@page "/sd/report-sales-by-customer"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject SalesAnalysisApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* Sales analysis (SD-UC-011 with SD-UC-012 to SD-UC-018 and SD-UC-022), screen type M, read only. "Group by" picks the legacy
+   report: customer (SD-BR-952, detail SD-BR-953), item (SD-BR-956), item 2 (SD-BR-957), item × customer (SD-BR-958), sales rep
+   (SD-BR-954, detail SD-BR-955) or class (SD-BR-965). "Show detail" shows the grouping's detail: an Open button on a customer row
+   shows that customer's documents, on an item class row the class in item 2, on an item row the item's sales lines (SD-BR-959).
+   Amounts are supply amounts in the base currency (SD-BR-981). Print gives the same rows as PDF; Excel writes the grid's rows
+   (SD-BR-969). *@
+
+<PageTitle>@L["Sd.SalesByCustomerReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-sales-by-customer-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @* The grid is made again for each view and opened row, so it shows the view's columns and reads its rows *@
+    <QuroMultiGrid @key="@GridKey" TRow="SalesAnalysisRow" Title="@L["Sd.SalesByCustomerReport.Title"]" TestId="report-sales-by-customer"
+                   Path="@L["Menu.G4RP"]" Definition="@Definition" Adjust="AdjustGrid" Load="LoadAsync" LoadOnStart="_loadOnShow"
+                   CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync" OnOpen="OpenCallback">
+        <SearchContent>
+            <QuroSelect Label="@L["Sd.SalesByCustomerReport.View"]" Value="@_group.ToString()" ValueChanged="SetGroup" Options="Groups" Required
+                        TestId="report-sales-by-customer-search-view" />
+            @if (HasDetail)
+            {
+                <QuroCheckbox Label="@L["Sd.SalesByCustomerReport.ShowDetail"]" Value="_detail" ValueChanged="SetDetail"
+                              TestId="report-sales-by-customer-search-detail" />
+            }
+            @if (_group == SalesAnalysisGroup.Class)
+            {
+                <QuroSelect Label="@L["Sd.SalesByCustomerReport.Year"]" @bind-Value="_year" Options="Years" Required
+                            TestId="report-sales-by-customer-search-year" />
+            }
+            else
+            {
+                <QuroDate Label="@L["Sd.SalesByCustomerReport.FromDt"]" @bind-Value="_fromDt" Required TestId="report-sales-by-customer-search-from-dt" />
+                <QuroDate Label="@L["Sd.SalesByCustomerReport.ToDt"]" @bind-Value="_toDt" Required TestId="report-sales-by-customer-search-to-dt" />
+            }
+            @if (_group == SalesAnalysisGroup.Customer && !_detail)
+            {
+                <QuroText Label="@L["Sd.SalesByCustomerReport.CName"]" @bind-Value="_cName" TextCase="TextCase.Upper"
+                          TestId="report-sales-by-customer-search-c-name" />
+            }
+            @if (ItemConditions)
+            {
+                <QuroCodeSelect Major="ITEM_TYPE" Label="@L["Sd.SalesByCustomerReport.ItemType"]" @bind-Value="_itemType"
+                                TestId="report-sales-by-customer-search-item-type" />
+                <QuroCodeSelect Major="ITEM_CLASS" Label="@L["Sd.SalesByCustomerReport.ItemClass"]" @bind-Value="_itemClass"
+                                Required="@(_group == SalesAnalysisGroup.Item2)" TestId="report-sales-by-customer-search-item-class" />
+                @if (_group == SalesAnalysisGroup.Item2)
+                {
+                    <QuroText Label="@L["Sd.SalesByCustomerReport.ItemCd"]" @bind-Value="_itemCd" TextCase="TextCase.Upper"
+                              TestId="report-sales-by-customer-search-item-cd" />
+                }
+                <QuroCodeSelect Major="DISPLAY_OPTIONS" Label="@L["Sd.SalesByCustomerReport.CvalidFlag"]" @bind-Value="_validFlag" Radio
+                                TestId="report-sales-by-customer-search-valid-flag" />
+            }
+            @if (_detail && _group == SalesAnalysisGroup.Customer && _customer is { } customer)
+            {
+                <QuroText Label="@L["Sd.SalesByCustomerReport.OpenedCustomer"]" Value="@customer.Name" LockMode="LockMode.Always"
+                          TestId="report-sales-by-customer-search-customer" />
+            }
+            @if (_detail && _group is SalesAnalysisGroup.Item or SalesAnalysisGroup.Item2 && _item is { } item)
+            {
+                <QuroText Label="@L["Sd.SalesByCustomerReport.OpenedItem"]" Value="@item.Code" LockMode="LockMode.Always"
+                          TestId="report-sales-by-customer-search-item" />
+            }
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-sales-by-customer-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const string P = "Sd.SalesByCustomerReport.";
+
+    private SalesAnalysisGroup _group = SalesAnalysisGroup.Customer;
+    private bool _detail;
+    private DateOnly? _fromDt;
+    private DateOnly? _toDt;
+    private string? _year = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
+    private string? _cName;
+    private string? _itemType;
+    private string? _itemClass;
+    private string? _validFlag = "Y";
+    private string? _itemCd;
+    private (long Id, string Name)? _customer;
+    private (long Id, string Code)? _item;
+    private bool _loadOnShow;
+    private SalesOrderDecimals? _decimals;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The route and conditions the shown rows were read with: Print sends the same ones
+    private (string Route, SalesAnalysisQuery Query)? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        SetDefaultPeriod();
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _decimals = SalesOrderDecimals.Of(localization, null);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private IReadOnlyList<CodeItemDto> Groups =>
+    [
+        .. Enum.GetValues<SalesAnalysisGroup>().Select(g => new CodeItemDto(g.ToString(), L[P + "View." + g])),
+    ];
+
+    // SD-BR-965: this year and the 9 before, the latest first
+    private static IReadOnlyList<CodeItemDto> Years =>
+    [
+        .. Enumerable.Range(0, 10).Select(i => (DateTime.Today.Year - i).ToString(CultureInfo.InvariantCulture)).Select(y => new CodeItemDto(y, y)),
+    ];
+
+    // The legacy item × customer and class reports had no detail
+    private bool HasDetail => _group is not (SalesAnalysisGroup.ItemCustomer or SalesAnalysisGroup.Class);
+
+    private bool ItemConditions => !_detail && _group is SalesAnalysisGroup.Item or SalesAnalysisGroup.Item2 or SalesAnalysisGroup.ItemCustomer;
+
+    // The view shown: its route (and definition sd.report-<route name>.list)
+    private string Route => (_group, _detail) switch
+    {
+        (SalesAnalysisGroup.Customer, false) => SalesAnalysisRoutes.Customer,
+        (SalesAnalysisGroup.Customer, true) => SalesAnalysisRoutes.CustomerDetail,
+        (SalesAnalysisGroup.Item, false) => SalesAnalysisRoutes.Item,
+        (SalesAnalysisGroup.Item2, false) => SalesAnalysisRoutes.Item2,
+        (SalesAnalysisGroup.Item or SalesAnalysisGroup.Item2, true) => SalesAnalysisRoutes.ItemDetail,
+        (SalesAnalysisGroup.ItemCustomer, _) => SalesAnalysisRoutes.ItemCustomer,
+        (SalesAnalysisGroup.Rep, false) => SalesAnalysisRoutes.Rep,
+        (SalesAnalysisGroup.Rep, true) => SalesAnalysisRoutes.RepDetail,
+        _ => SalesAnalysisRoutes.Class,
+    };
+
+    private string Definition => "sd.report-" + Route[(Route.LastIndexOf('/') + 1)..] + ".list";
+
+    private string GridKey => $"{Route}-{_customer?.Id}-{_item?.Id}";
+
+    // A customer row opens its documents, an item class row the class in item 2, an item row its sales lines
+    private EventCallback<SalesAnalysisRow> OpenCallback =>
+        !_detail && _group is SalesAnalysisGroup.Customer or SalesAnalysisGroup.Item or SalesAnalysisGroup.Item2
+            ? EventCallback.Factory.Create<SalesAnalysisRow>(this, OpenRow)
+            : default;
+
+    // Quantities show the SD qty decimals, prices the SD unit price decimals, amounts the base currency's (BC-BR-421 to BC-BR-423)
+    private GridDef AdjustGrid(GridDef grid) => _decimals is { } decimals ? SalesAnalysisGrid.Adjust(grid, decimals) : grid;
+
+    private void SetGroup(string? value)
+    {
+        if (!Enum.TryParse<SalesAnalysisGroup>(value, out var group) || group == _group)
+        {
+            return;
+        }
+        _group = group;
+        _detail = false;
+        _customer = null;
+        _item = null;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = false;
+        SetDefaultPeriod();
+    }
+
+    // "Show detail" alone: the sales rep detail reads every sales rep; the customer and item details need an opened row
+    private void SetDetail(bool detail)
+    {
+        _detail = detail;
+        _customer = null;
+        _item = null;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+        SetDefaultPeriod();
+    }
+
+    private void OpenRow(SalesAnalysisRow row)
+    {
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+        switch (_group)
+        {
+            case SalesAnalysisGroup.Customer when row.CustomerId is { } customerId:
+                _customer = (customerId, row.CName ?? string.Empty);
+                _detail = true;
+                break;
+            // SD-BR-956: an item class opens item 2 with the same conditions
+            case SalesAnalysisGroup.Item when !_detail && row.SoQty is not null:
+                _group = SalesAnalysisGroup.Item2;
+                _itemClass = row.ItemClass == L[P + "NoClass"] ? null : row.ItemClass;
+                _itemCd = null;
+                break;
+            case SalesAnalysisGroup.Item2 when row.ItemId is { } itemId:
+                _item = (itemId, row.ItemCd ?? string.Empty);
+                _detail = true;
+                break;
+        }
+    }
+
+    // The default period of the view: today for the customer and sales rep summaries, 7 days for the item views, 120 for the details
+    private void SetDefaultPeriod()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var days = _detail ? 120 : _group switch
+        {
+            SalesAnalysisGroup.Customer or SalesAnalysisGroup.Rep => 0,
+            _ => 7,
+        };
+        _fromDt = today.AddDays(-days);
+        _toDt = today;
+    }
+
+    private async Task<IReadOnlyList<SalesAnalysisRow>> LoadAsync()
+    {
+        var route = Route;
+        var query = Query();
+        var ct = CancellationToken.None;
+        string Type(string code) => L[P + "Type" + code];
+        IReadOnlyList<SalesAnalysisRow> rows = route switch
+        {
+            SalesAnalysisRoutes.Customer => [.. (await Api.RowsAsync<SalesByCustomerRowDto>(route, query, ct)).Select((r, i) => SalesAnalysisRow.From(r, i, Type))],
+            SalesAnalysisRoutes.CustomerDetail =>
+                [.. (await Api.RowsAsync<SalesByCustomerDetailRowDto>(route, query, ct)).Select((r, i) => SalesAnalysisRow.From(r, i, Type))],
+            SalesAnalysisRoutes.Item => [.. (await Api.RowsAsync<SalesByItemRowDto>(route, query, ct)).Select((r, i) => SalesAnalysisRow.From(r, i, L[P + "NoClass"]))],
+            SalesAnalysisRoutes.Item2 => [.. (await Api.RowsAsync<SalesByItem2RowDto>(route, query, ct)).Select((r, i) => SalesAnalysisRow.From(r, i, L[P + "InactiveMark"]))],
+            SalesAnalysisRoutes.ItemCustomer => [.. (await Api.RowsAsync<SalesByItemCustomerRowDto>(route, query, ct)).Select(SalesAnalysisRow.From)],
+            SalesAnalysisRoutes.ItemDetail => [.. (await Api.RowsAsync<SalesByItemDetailRowDto>(route, query, ct)).Select(SalesAnalysisRow.From)],
+            SalesAnalysisRoutes.Rep => [.. (await Api.RowsAsync<SalesByRepRowDto>(route, query, ct)).Select((r, i) => SalesAnalysisRow.From(r, i, L[P + "NoRep"]))],
+            SalesAnalysisRoutes.RepDetail => [.. (await Api.RowsAsync<SalesByRepDetailRowDto>(route, query, ct))
+                .Select((r, i) => SalesAnalysisRow.From(r, i, L[P + "NoRep"], L[P + "Subtotal"]))],
+            _ => [.. (await Api.RowsAsync<SalesByClassRowDto>(route, query, ct)).Select((r, i) => SalesAnalysisRow.From(r, i, L[P + "NoClass"]))],
+        };
+        _searched = (route, query);
+        return rows;
+    }
+
+    // The conditions of the view shown; the dates (or the year) are required, as are the item class of item 2 and the opened row
+    // of the customer and item details (SD-BR-953, SD-BR-957, SD-BR-959)
+    private SalesAnalysisQuery Query()
+    {
+        _searched = null;
+        _printError = null;
+        if (_group == SalesAnalysisGroup.Class)
+        {
+            return new SalesAnalysisQuery { Year = int.TryParse(_year, CultureInfo.InvariantCulture, out var year) ? year : throw Required("Year") };
+        }
+        if (_fromDt is null)
+        {
+            throw Required("FromDt");
+        }
+        if (_toDt is null)
+        {
+            throw Required("ToDt");
+        }
+        var query = new SalesAnalysisQuery { FromDt = _fromDt, ToDt = _toDt };
+        return (_group, _detail) switch
+        {
+            (SalesAnalysisGroup.Customer, false) => new SalesAnalysisQuery { FromDt = _fromDt, ToDt = _toDt, CName = Upper(_cName) },
+            (SalesAnalysisGroup.Customer, true) => _customer is { } customer
+                ? new SalesAnalysisQuery { FromDt = _fromDt, ToDt = _toDt, CustomerIds = [customer.Id] }
+                : throw Required("OpenedCustomer"),
+            (SalesAnalysisGroup.Item or SalesAnalysisGroup.Item2, true) => _item is { } item
+                ? new SalesAnalysisQuery { FromDt = _fromDt, ToDt = _toDt, ItemId = item.Id }
+                : throw Required("OpenedItem"),
+            (SalesAnalysisGroup.Item2, false) when string.IsNullOrWhiteSpace(_itemClass) => throw Required("ItemClass"),
+            (SalesAnalysisGroup.Item or SalesAnalysisGroup.Item2 or SalesAnalysisGroup.ItemCustomer, false) => new SalesAnalysisQuery
+            {
+                FromDt = _fromDt,
+                ToDt = _toDt,
+                ItemType = Blank(_itemType),
+                ItemClass = Blank(_itemClass),
+                ValidFlag = Blank(_validFlag),
+                ItemCd = _group == SalesAnalysisGroup.Item2 ? Upper(_itemCd) : null,
+            },
+            _ => query,
+        };
+    }
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string? Upper(string? value) => Blank(value)?.ToUpperInvariant();
+
+    private ApiProblemException Required(string field) => new(new ApiProblem(400, RequiredCode, [L[P + field]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L[P + "SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.FileAsync(searched.Route, searched.Query, pdf: true, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        SetDefaultPeriod();
+        _year = DateTime.Today.Year.ToString(CultureInfo.InvariantCulture);
+        _cName = null;
+        _itemType = null;
+        _itemClass = null;
+        _validFlag = "Y";
+        _itemCd = null;
+        _customer = null;
+        _item = null;
+        _searched = null;
+        _printError = null;
+    }
+}

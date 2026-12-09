@@ -92,6 +92,11 @@ public class ScreenPolicyCoverageTests
             // TASK-SD-011: the detail is a view of the open sales order screen, so it uses that screen's menu
             "OpenSalesOrderController.GetSummary", "OpenSalesOrderController.SummaryPdf", "OpenSalesOrderController.SummaryXlsx",
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
+            // TASK-SD-016: every view of the sales analysis uses that screen's menu
+            "SalesAnalysisController.Customer", "SalesAnalysisController.CustomerDetail", "SalesAnalysisController.Item",
+            "SalesAnalysisController.Item2", "SalesAnalysisController.ItemCustomer", "SalesAnalysisController.ItemDetail",
+            "SalesAnalysisController.Rep", "SalesAnalysisController.RepDetail", "SalesAnalysisController.Class",
+            "SalesAnalysisController.PrintPdf", "SalesAnalysisController.PrintXlsx",
             // TASK-SD-013: the detail is a view of the lost sales order screen, so it uses that screen's menu
             "LostSalesOrderController.GetSummary", "LostSalesOrderController.SummaryPdf", "LostSalesOrderController.SummaryXlsx",
             "LostSalesOrderController.GetDetail", "LostSalesOrderController.DetailPdf", "LostSalesOrderController.DetailXlsx",
