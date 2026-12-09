@@ -272,4 +272,25 @@
   <data name="Print.VatPurchase.VName" xml:space="preserve"><value>상호</value></data>
   <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>매수</value></data>
   <data name="Print.VatPurchase.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.CustomerBalance.Title" xml:space="preserve"><value>고객 잔액</value></data>
+  <data name="Print.CustomerBalance.Title.Detail" xml:space="preserve"><value>고객 잔액 상세</value></data>
+  <data name="Print.CustomerBalance.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.CustomerBalance.ToDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Print.CustomerBalance.CName" xml:space="preserve"><value>고객 이름</value></data>
+  <data name="Print.CustomerBalance.Rows" xml:space="preserve"><value>최대 고객 수</value></data>
+  <data name="Print.CustomerBalance.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.CustomerBalance.Customers" xml:space="preserve"><value>고객 (상세)</value></data>
+  <data name="Print.CustomerBalance.Type" xml:space="preserve"><value>유형</value></data>
+  <data name="Print.CustomerBalance.Type.Invoice" xml:space="preserve"><value>송장</value></data>
+  <data name="Print.CustomerBalance.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.CustomerBalance.DnDt" xml:space="preserve"><value>송장일</value></data>
+  <data name="Print.CustomerBalance.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Print.CustomerBalance.TotAmt" xml:space="preserve"><value>합계 금액</value></data>
+  <data name="Print.CustomerBalance.BalAmt" xml:space="preserve"><value>미수 금액</value></data>
+  <data name="Print.CustomerBalance.RcptAmt" xml:space="preserve"><value>입금</value></data>
+  <data name="Print.CustomerBalance.DcAmt" xml:space="preserve"><value>할인</value></data>
+  <data name="Print.CustomerBalance.CreditAmt" xml:space="preserve"><value>적용 Credit</value></data>
+  <data name="Print.CustomerBalance.CumAmt" xml:space="preserve"><value>누계 잔액</value></data>
+  <data name="Print.CustomerBalance.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Print.CustomerBalance.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
 </root>

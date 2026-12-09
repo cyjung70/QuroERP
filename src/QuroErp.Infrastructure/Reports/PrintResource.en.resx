@@ -272,4 +272,25 @@
   <data name="Print.VatPurchase.VName" xml:space="preserve"><value>Vendor Name</value></data>
   <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>Count</value></data>
   <data name="Print.VatPurchase.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.CustomerBalance.Title" xml:space="preserve"><value>Customer Balance</value></data>
+  <data name="Print.CustomerBalance.Title.Detail" xml:space="preserve"><value>Customer Balance Detail</value></data>
+  <data name="Print.CustomerBalance.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.CustomerBalance.ToDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Print.CustomerBalance.CName" xml:space="preserve"><value>Customer Name</value></data>
+  <data name="Print.CustomerBalance.Rows" xml:space="preserve"><value>Max Customers</value></data>
+  <data name="Print.CustomerBalance.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.CustomerBalance.Customers" xml:space="preserve"><value>Customers (Detail)</value></data>
+  <data name="Print.CustomerBalance.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Print.CustomerBalance.Type.Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Print.CustomerBalance.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.CustomerBalance.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Print.CustomerBalance.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Print.CustomerBalance.TotAmt" xml:space="preserve"><value>Total Amt</value></data>
+  <data name="Print.CustomerBalance.BalAmt" xml:space="preserve"><value>Amt Due</value></data>
+  <data name="Print.CustomerBalance.RcptAmt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Print.CustomerBalance.DcAmt" xml:space="preserve"><value>Discount</value></data>
+  <data name="Print.CustomerBalance.CreditAmt" xml:space="preserve"><value>Applied Credit</value></data>
+  <data name="Print.CustomerBalance.CumAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Print.CustomerBalance.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.CustomerBalance.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
 </root>
