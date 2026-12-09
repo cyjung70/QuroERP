@@ -1858,6 +1858,30 @@
   <data name="Mm.StockCount.FindLocation" xml:space="preserve"><value>Location 찾기</value></data>
   <data name="Mm.StockCount.FindLot" xml:space="preserve"><value>Lot 찾기</value></data>
   <data name="Mm.StockCount.Delete" xml:space="preserve"><value>실사 삭제</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Title" xml:space="preserve"><value>예외 입고 줄 파일 올리기</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseId" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseCode" xml:space="preserve"><value>창고 코드</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseName" xml:space="preserve"><value>창고 이름</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.File" xml:space="preserve"><value>줄 파일 (CSV)</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Hint" xml:space="preserve"><value>한 줄에 품목 코드,수량,금액. 머리글 없이 {0}바이트, {1}줄 이하. 저장하면 파일을 읽기만 하고 예외 입고는 저장하지 않습니다.</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Lines" xml:space="preserve"><value>읽은 줄</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Errors" xml:space="preserve"><value>쓸 수 없는 줄</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.LineNo" xml:space="preserve"><value>줄 번호</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Value" xml:space="preserve"><value>값</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason" xml:space="preserve"><value>사유</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.UrQty" xml:space="preserve"><value>수량</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.UrAmt" xml:space="preserve"><value>금액</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.LinesRead" xml:space="preserve"><value>파일에서 {0}줄을 읽었습니다. 예외 입고를 저장해야 반영됩니다.</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.FORMAT" xml:space="preserve"><value>열이 품목 코드,수량,금액 3개가 아닙니다</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.QTY" xml:space="preserve"><value>수량이 0보다 큰 숫자가 아닙니다</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.AMOUNT" xml:space="preserve"><value>금액이 0 이상의 숫자가 아닙니다</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_FOUND" xml:space="preserve"><value>품목이 없습니다</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_IN_USE" xml:space="preserve"><value>사용하지 않는 품목입니다</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_STOCK" xml:space="preserve"><value>재고 관리 품목이 아닙니다</value></data>
   <data name="Mm.ItemTransactionReport.Title" xml:space="preserve"><value>품목 거래 내역</value></data>
   <data name="Mm.ItemTransactionReport.ItemCd" xml:space="preserve"><value>품목</value></data>
   <data name="Mm.ItemTransactionReport.ItemName" xml:space="preserve"><value>품명</value></data>
@@ -1912,4 +1936,14 @@
   <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>매입 부가세 집계</value></data>
+  <data name="Menu.G3SD11" xml:space="preserve"><value>수주 마감</value></data>
+  <data name="Sd.SalesOrderClosing.Title" xml:space="preserve"><value>수주 마감</value></data>
+  <data name="Sd.SalesOrderClosing.LastFromDt" xml:space="preserve"><value>마지막 마감 시작일</value></data>
+  <data name="Sd.SalesOrderClosing.LastCloseDt" xml:space="preserve"><value>마지막 마감일</value></data>
+  <data name="Sd.SalesOrderClosing.StartDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Sd.SalesOrderClosing.EndDt" xml:space="preserve"><value>마감일</value></data>
+  <data name="Sd.SalesOrderClosing.CancelClosing" xml:space="preserve"><value>마감 취소</value></data>
+  <data name="Sd.SalesOrderClosing.ConfirmCancelClosing" xml:space="preserve"><value>마지막 마감을 취소할까요? 그 기간의 수주가 출하 수량에 따라 다시 열립니다.</value></data>
+  <data name="Sd.SalesOrderClosing.Closed" xml:space="preserve"><value>수주 {0}건을 마감했습니다.</value></data>
+  <data name="Sd.SalesOrderClosing.Cancelled" xml:space="preserve"><value>마지막 마감을 취소했습니다.</value></data>
 </root>
