@@ -1,0 +1,15 @@
+# Issuing warehouses of a vendor return line (TASK-MM-050): general warehouses in use, no consignment warehouse (MM-BR-703,
+# MM-BR-710). The vendor return screen answers it from the warehouse options API.
+lookup:
+  id: mmVrWarehouse
+  title: Mm.VendorReturn.FindWarehouse
+  version: 1
+  api: /api/mm/warehouses/options
+  key: warehouseCode
+  text: warehouseName
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[2]{id,label,type,width,fmt}:
+  warehouseCode,Mm.VendorReturn.LineWarehouseId,text,110,""
+  warehouseName,Mm.VendorReturn.WarehouseName,text,200,""

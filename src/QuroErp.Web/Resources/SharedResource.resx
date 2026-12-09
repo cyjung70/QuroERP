@@ -1596,6 +1596,49 @@
   <data name="Sd.OpenSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>단가</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.RemainAmt" xml:space="preserve"><value>남은 금액</value></data>
+  <data name="Sd.CreditMemoReasonReport.Title" xml:space="preserve"><value>Credit Memo 사유 현황</value></data>
+  <data name="Sd.CreditMemoReasonReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.CreditMemoReasonReport.FromDt" xml:space="preserve"><value>Credit Memo 일자 시작</value></data>
+  <data name="Sd.CreditMemoReasonReport.ToDt" xml:space="preserve"><value>Credit Memo 일자 끝</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason01" xml:space="preserve"><value>파손</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason02" xml:space="preserve"><value>가격 조정</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason03" xml:space="preserve"><value>불량 상품</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason04" xml:space="preserve"><value>주문 착오</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason05" xml:space="preserve"><value>출하 착오</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason06" xml:space="preserve"><value>디자인 불만</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason07" xml:space="preserve"><value>가격 불만</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason08" xml:space="preserve"><value>교환</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmAmt" xml:space="preserve"><value>금액</value></data>
+  <data name="Sd.CreditMemoReasonReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.LostSalesOrderReport.Title" xml:space="preserve"><value>실주 현황</value></data>
+  <data name="Sd.LostSalesOrderReport.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Sd.LostSalesOrderReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.LostSalesOrderReport.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Sd.LostSalesOrderReport.FromDt" xml:space="preserve"><value>수주일 시작</value></data>
+  <data name="Sd.LostSalesOrderReport.ToDt" xml:space="preserve"><value>수주일 끝</value></data>
+  <data name="Sd.LostSalesOrderReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>
+  <data name="Sd.LostSalesOrderReport.SoQty" xml:space="preserve"><value>수주 수량</value></data>
+  <data name="Sd.LostSalesOrderReport.SoAmt" xml:space="preserve"><value>수주 금액</value></data>
+  <data name="Sd.LostSalesOrderReport.SalesQty" xml:space="preserve"><value>출하 수량</value></data>
+  <data name="Sd.LostSalesOrderReport.SalesAmt" xml:space="preserve"><value>출하 금액</value></data>
+  <data name="Sd.LostSalesOrderReport.LostQty" xml:space="preserve"><value>실주 수량</value></data>
+  <data name="Sd.LostSalesOrderReport.LostAmt" xml:space="preserve"><value>실주 금액</value></data>
+  <data name="Sd.LostSalesOrderReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.Title" xml:space="preserve"><value>실주 현황 상세</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoNo" xml:space="preserve"><value>수주 번호</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoDt" xml:space="preserve"><value>수주일</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.DueDt" xml:space="preserve"><value>납기일</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoQty" xml:space="preserve"><value>수주 수량</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ShippedQty" xml:space="preserve"><value>출하 수량</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.LostQty" xml:space="preserve"><value>실주 수량</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>단가</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.LostAmt" xml:space="preserve"><value>실주 금액</value></data>
   <data name="Sd.ArAgingReport.Title" xml:space="preserve"><value>매출채권 연령 분석</value></data>
   <data name="Sd.ArAgingReport.CurDt" xml:space="preserve"><value>기준일</value></data>
   <data name="Sd.ArAgingReport.Days" xml:space="preserve"><value>구간 일수</value></data>
@@ -1709,8 +1752,10 @@
   <data name="Menu.G2MM10" xml:space="preserve"><value>재고 이동</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>지급 처리</value></data>
   <data name="Menu.G2MM13" xml:space="preserve"><value>예외 입고</value></data>
+  <data name="Menu.G2MM14" xml:space="preserve"><value>공급자 반품</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
+  <data name="Menu.G4RP12" xml:space="preserve"><value>실주 현황</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
   <data name="Menu.G4RP06" xml:space="preserve"><value>매입채무 현황</value></data>
   <data name="Menu.G4RP04" xml:space="preserve"><value>공급자 거래 내역</value></data>
@@ -1805,6 +1850,45 @@
   <data name="Mm.StockTransfer.SelectWarehousesFirst" xml:space="preserve"><value>보내는 창고와 받는 창고를 먼저 고르세요.</value></data>
   <data name="Mm.StockTransfer.StockShort" xml:space="preserve"><value>품목 {0}의 재고가 {1} 모자랍니다. 빈 Location·Lot 줄을 고치거나 수량을 줄이세요.</value></data>
   <data name="Mm.StockTransfer.CheckThisCell" xml:space="preserve"><value>이 칸을 확인하세요.</value></data>
+  <data name="Mm.VendorReturn.Title" xml:space="preserve"><value>공급자 반품</value></data>
+  <data name="Mm.VendorReturn.ReturnNo" xml:space="preserve"><value>반품 번호</value></data>
+  <data name="Mm.VendorReturn.GoodsReceiptId" xml:space="preserve"><value>원 입고</value></data>
+  <data name="Mm.VendorReturn.VendorId" xml:space="preserve"><value>공급자</value></data>
+  <data name="Mm.VendorReturn.ReturnDt" xml:space="preserve"><value>반품일</value></data>
+  <data name="Mm.VendorReturn.WarehouseId" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.VendorReturn.LineWarehouseId" xml:space="preserve"><value>출고 창고</value></data>
+  <data name="Mm.VendorReturn.WarehouseName" xml:space="preserve"><value>창고명</value></data>
+  <data name="Mm.VendorReturn.DebitMemoNo" xml:space="preserve"><value>Debit Memo</value></data>
+  <data name="Mm.VendorReturn.DebitMemoBalAmt" xml:space="preserve"><value>Debit Memo 잔액</value></data>
+  <data name="Mm.VendorReturn.VoidDt" xml:space="preserve"><value>Void 일자</value></data>
+  <data name="Mm.VendorReturn.Remarks" xml:space="preserve"><value>비고</value></data>
+  <data name="Mm.VendorReturn.Seq" xml:space="preserve"><value>순번</value></data>
+  <data name="Mm.VendorReturn.GrSeq" xml:space="preserve"><value>입고 줄</value></data>
+  <data name="Mm.VendorReturn.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.VendorReturn.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Mm.VendorReturn.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Mm.VendorReturn.LotNo" xml:space="preserve"><value>로트</value></data>
+  <data name="Mm.VendorReturn.GrQty" xml:space="preserve"><value>입고 수량</value></data>
+  <data name="Mm.VendorReturn.ReturnableQty" xml:space="preserve"><value>반품 가능 수량</value></data>
+  <data name="Mm.VendorReturn.UninvoicedQty" xml:space="preserve"><value>미대사 수량</value></data>
+  <data name="Mm.VendorReturn.ReturnQty" xml:space="preserve"><value>반품 수량</value></data>
+  <data name="Mm.VendorReturn.DebitQty" xml:space="preserve"><value>Debit 수량</value></data>
+  <data name="Mm.VendorReturn.CostPrc" xml:space="preserve"><value>입고 원가</value></data>
+  <data name="Mm.VendorReturn.Amt" xml:space="preserve"><value>반품 금액</value></data>
+  <data name="Mm.VendorReturn.LineCount" xml:space="preserve"><value>반품 줄 수</value></data>
+  <data name="Mm.VendorReturn.FindFrom" xml:space="preserve"><value>반품일부터</value></data>
+  <data name="Mm.VendorReturn.FindTo" xml:space="preserve"><value>반품일까지</value></data>
+  <data name="Mm.VendorReturn.Status" xml:space="preserve"><value>상태</value></data>
+  <data name="Mm.VendorReturn.Status.OP" xml:space="preserve"><value>저장</value></data>
+  <data name="Mm.VendorReturn.Status.VO" xml:space="preserve"><value>Void</value></data>
+  <data name="Mm.VendorReturn.Void" xml:space="preserve"><value>Void</value></data>
+  <data name="Mm.VendorReturn.ConfirmVoid" xml:space="preserve"><value>이 반품을 Void할까요? 출고를 되돌리고 자동 Debit Memo도 Void합니다.</value></data>
+  <data name="Mm.VendorReturn.FindReceipt" xml:space="preserve"><value>입고 찾기</value></data>
+  <data name="Mm.VendorReturn.FindWarehouse" xml:space="preserve"><value>창고 찾기</value></data>
+  <data name="Mm.VendorReturn.GrDt" xml:space="preserve"><value>입고일</value></data>
+  <data name="Mm.VendorReturn.SelectReceiptFirst" xml:space="preserve"><value>원 입고를 먼저 고르세요</value></data>
+  <data name="Mm.VendorReturn.EnterReturnQty" xml:space="preserve"><value>반품할 줄에 반품 수량을 넣으세요 (0인 줄은 반품하지 않습니다)</value></data>
+  <data name="Mm.VendorReturn.NothingToReturn" xml:space="preserve"><value>입고 {0}에는 반품할 수 있는 재고 품목 줄이 없습니다.</value></data>
   <data name="Menu.G2MM12" xml:space="preserve"><value>재고 실사</value></data>
   <data name="Mm.StockCount.Title" xml:space="preserve"><value>재고 실사</value></data>
   <data name="Mm.StockCount.CtNo" xml:space="preserve"><value>실사 번호</value></data>
@@ -1835,6 +1919,30 @@
   <data name="Mm.StockCount.FindLocation" xml:space="preserve"><value>Location 찾기</value></data>
   <data name="Mm.StockCount.FindLot" xml:space="preserve"><value>Lot 찾기</value></data>
   <data name="Mm.StockCount.Delete" xml:space="preserve"><value>실사 삭제</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Title" xml:space="preserve"><value>예외 입고 줄 파일 올리기</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseId" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseCode" xml:space="preserve"><value>창고 코드</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseName" xml:space="preserve"><value>창고 이름</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.File" xml:space="preserve"><value>줄 파일 (CSV)</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Hint" xml:space="preserve"><value>한 줄에 품목 코드,수량,금액. 머리글 없이 {0}바이트, {1}줄 이하. 저장하면 파일을 읽기만 하고 예외 입고는 저장하지 않습니다.</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Lines" xml:space="preserve"><value>읽은 줄</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Errors" xml:space="preserve"><value>쓸 수 없는 줄</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.LineNo" xml:space="preserve"><value>줄 번호</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Value" xml:space="preserve"><value>값</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason" xml:space="preserve"><value>사유</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.UrQty" xml:space="preserve"><value>수량</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.UrAmt" xml:space="preserve"><value>금액</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.LinesRead" xml:space="preserve"><value>파일에서 {0}줄을 읽었습니다. 예외 입고를 저장해야 반영됩니다.</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.FORMAT" xml:space="preserve"><value>열이 품목 코드,수량,금액 3개가 아닙니다</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.QTY" xml:space="preserve"><value>수량이 0보다 큰 숫자가 아닙니다</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.AMOUNT" xml:space="preserve"><value>금액이 0 이상의 숫자가 아닙니다</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_FOUND" xml:space="preserve"><value>품목이 없습니다</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_IN_USE" xml:space="preserve"><value>사용하지 않는 품목입니다</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_STOCK" xml:space="preserve"><value>재고 관리 품목이 아닙니다</value></data>
   <data name="Mm.ItemTransactionReport.Title" xml:space="preserve"><value>품목 거래 내역</value></data>
   <data name="Mm.ItemTransactionReport.ItemCd" xml:space="preserve"><value>품목</value></data>
   <data name="Mm.ItemTransactionReport.ItemName" xml:space="preserve"><value>품명</value></data>
@@ -1889,7 +1997,8 @@
   <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>매입 부가세 집계</value></data>
-  <data name="Menu.G4RP17" xml:space="preserve"><value>매출채권 현황</value></data>
+  <data name="Menu.G4RP27" xml:space="preserve"><value>매출채권 현황</value></data>
+  <data name="Menu.G4RP13" xml:space="preserve"><value>Credit Memo 사유 현황</value></data>
   <data name="Menu.G3SD11" xml:space="preserve"><value>수주 마감</value></data>
   <data name="Sd.SalesOrderClosing.Title" xml:space="preserve"><value>수주 마감</value></data>
   <data name="Sd.SalesOrderClosing.LastFromDt" xml:space="preserve"><value>마지막 마감 시작일</value></data>
@@ -1900,4 +2009,145 @@
   <data name="Sd.SalesOrderClosing.ConfirmCancelClosing" xml:space="preserve"><value>마지막 마감을 취소할까요? 그 기간의 수주가 출하 수량에 따라 다시 열립니다.</value></data>
   <data name="Sd.SalesOrderClosing.Closed" xml:space="preserve"><value>수주 {0}건을 마감했습니다.</value></data>
   <data name="Sd.SalesOrderClosing.Cancelled" xml:space="preserve"><value>마지막 마감을 취소했습니다.</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Title" xml:space="preserve"><value>월 평균 매출</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ThisYearQty" xml:space="preserve"><value>올해 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.ThisYearAmt" xml:space="preserve"><value>올해 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.AvgQty" xml:space="preserve"><value>월 평균 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.AvgAmt" xml:space="preserve"><value>월 평균 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty14" xml:space="preserve"><value>2주 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt14" xml:space="preserve"><value>2주 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty30" xml:space="preserve"><value>1개월 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt30" xml:space="preserve"><value>1개월 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty60" xml:space="preserve"><value>2개월 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt60" xml:space="preserve"><value>2개월 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty90" xml:space="preserve"><value>3개월 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt90" xml:space="preserve"><value>3개월 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Qty365" xml:space="preserve"><value>1년 수량</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.Amt365" xml:space="preserve"><value>1년 금액</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.MonthlyAverageSalesReport.NoItemClass" xml:space="preserve"><value>품목군이 없는 행은 상세를 볼 수 없습니다.</value></data>
+  <data name="Sd.MonthlyAverageSalesDetailReport.Title" xml:space="preserve"><value>월 평균 매출 상세</value></data>
+  <data name="Menu.G4RP17" xml:space="preserve"><value>월 평균 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.Title" xml:space="preserve"><value>기간별 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.Yyyy" xml:space="preserve"><value>연도</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View" xml:space="preserve"><value>행 기준</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Class" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.CustomerRegionClass" xml:space="preserve"><value>고객 × 지역 × 품목군</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.RegionClass" xml:space="preserve"><value>지역 × 품목군</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.ClassRegion" xml:space="preserve"><value>품목군 × 지역</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Customer" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Region" xml:space="preserve"><value>지역</value></data>
+  <data name="Sd.PeriodSalesByClassReport.View.Rep" xml:space="preserve"><value>담당자</value></data>
+  <data name="Sd.PeriodSalesByClassReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.PeriodSalesByClassReport.Country" xml:space="preserve"><value>국가</value></data>
+  <data name="Sd.PeriodSalesByClassReport.State" xml:space="preserve"><value>주</value></data>
+  <data name="Sd.PeriodSalesByClassReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.PeriodSalesByClassReport.RepName" xml:space="preserve"><value>담당자</value></data>
+  <data name="Sd.PeriodSalesByClassReport.NoRep" xml:space="preserve"><value>담당자 없음</value></data>
+  <data name="Sd.PeriodSalesByClassReport.SalesAmt" xml:space="preserve"><value>총 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.CreditAmt" xml:space="preserve"><value>총 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.NetAmt" xml:space="preserve"><value>순매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M01SalesAmt" xml:space="preserve"><value>1월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M01CreditAmt" xml:space="preserve"><value>1월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M02SalesAmt" xml:space="preserve"><value>2월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M02CreditAmt" xml:space="preserve"><value>2월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M03SalesAmt" xml:space="preserve"><value>3월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M03CreditAmt" xml:space="preserve"><value>3월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M04SalesAmt" xml:space="preserve"><value>4월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M04CreditAmt" xml:space="preserve"><value>4월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M05SalesAmt" xml:space="preserve"><value>5월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M05CreditAmt" xml:space="preserve"><value>5월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M06SalesAmt" xml:space="preserve"><value>6월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M06CreditAmt" xml:space="preserve"><value>6월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M07SalesAmt" xml:space="preserve"><value>7월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M07CreditAmt" xml:space="preserve"><value>7월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M08SalesAmt" xml:space="preserve"><value>8월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M08CreditAmt" xml:space="preserve"><value>8월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M09SalesAmt" xml:space="preserve"><value>9월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M09CreditAmt" xml:space="preserve"><value>9월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M10SalesAmt" xml:space="preserve"><value>10월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M10CreditAmt" xml:space="preserve"><value>10월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M11SalesAmt" xml:space="preserve"><value>11월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M11CreditAmt" xml:space="preserve"><value>11월 Credit</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M12SalesAmt" xml:space="preserve"><value>12월 매출</value></data>
+  <data name="Sd.PeriodSalesByClassReport.M12CreditAmt" xml:space="preserve"><value>12월 Credit</value></data>
+  <data name="Menu.G4RP16" xml:space="preserve"><value>기간별 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Title" xml:space="preserve"><value>매출 분석</value></data>
+  <data name="Sd.SalesByCustomerReport.View" xml:space="preserve"><value>집계 기준</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Customer" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Item" xml:space="preserve"><value>품목</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Item2" xml:space="preserve"><value>품목 2</value></data>
+  <data name="Sd.SalesByCustomerReport.View.ItemCustomer" xml:space="preserve"><value>품목·고객</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Rep" xml:space="preserve"><value>담당자</value></data>
+  <data name="Sd.SalesByCustomerReport.View.Class" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.SalesByCustomerReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>
+  <data name="Sd.SalesByCustomerReport.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Sd.SalesByCustomerReport.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Sd.SalesByCustomerReport.Year" xml:space="preserve"><value>연도</value></data>
+  <data name="Sd.SalesByCustomerReport.CvalidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Sd.SalesByCustomerReport.OpenedCustomer" xml:space="preserve"><value>고객 (선택)</value></data>
+  <data name="Sd.SalesByCustomerReport.OpenedItem" xml:space="preserve"><value>품목 (선택)</value></data>
+  <data name="Sd.SalesByCustomerReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.SalesByCustomerReport.InactiveMark" xml:space="preserve"><value>*</value></data>
+  <data name="Sd.SalesByCustomerReport.Amount" xml:space="preserve"><value>금액</value></data>
+  <data name="Sd.SalesByCustomerReport.Type" xml:space="preserve"><value>유형</value></data>
+  <data name="Sd.SalesByCustomerReport.Rep" xml:space="preserve"><value>담당자</value></data>
+  <data name="Sd.SalesByCustomerReport.DnDt" xml:space="preserve"><value>송장일</value></data>
+  <data name="Sd.SalesByCustomerReport.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Sd.SalesByCustomerReport.RunningAmt" xml:space="preserve"><value>누계</value></data>
+  <data name="Sd.SalesByCustomerReport.SoQty" xml:space="preserve"><value>수주 수량</value></data>
+  <data name="Sd.SalesByCustomerReport.SoAmt" xml:space="preserve"><value>수주 금액</value></data>
+  <data name="Sd.SalesByCustomerReport.SalesQty" xml:space="preserve"><value>매출 수량</value></data>
+  <data name="Sd.SalesByCustomerReport.SalesAmt" xml:space="preserve"><value>매출 금액</value></data>
+  <data name="Sd.SalesByCustomerReport.DiffQty" xml:space="preserve"><value>차이 수량</value></data>
+  <data name="Sd.SalesByCustomerReport.DiffAmt" xml:space="preserve"><value>차이 금액</value></data>
+  <data name="Sd.SalesByCustomerReport.Inactive" xml:space="preserve"><value>미사용</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.SalesByCustomerReport.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Sd.SalesByCustomerReport.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Sd.SalesByCustomerReport.Price" xml:space="preserve"><value>단가</value></data>
+  <data name="Sd.SalesByCustomerReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.SalesByCustomerReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.SalesByCustomerReport.TotalSales" xml:space="preserve"><value>매출 합계</value></data>
+  <data name="Sd.SalesByCustomerReport.TotalCredit" xml:space="preserve"><value>Credit 합계</value></data>
+  <data name="Sd.SalesByCustomerReport.TotalActual" xml:space="preserve"><value>순매출</value></data>
+  <data name="Sd.SalesByCustomerReport.TypeIV" xml:space="preserve"><value>송장</value></data>
+  <data name="Sd.SalesByCustomerReport.TypeCM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.SalesByCustomerReport.NoRep" xml:space="preserve"><value>담당자 없음</value></data>
+  <data name="Sd.SalesByCustomerReport.NoClass" xml:space="preserve"><value>품목군 없음</value></data>
+  <data name="Sd.SalesByCustomerReport.Subtotal" xml:space="preserve"><value>소계</value></data>
+  <data name="Sd.SalesByCustomerReport.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Sd.SalesByCustomerReport.Month1Sales" xml:space="preserve"><value>1월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month1Credit" xml:space="preserve"><value>1월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month2Sales" xml:space="preserve"><value>2월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month2Credit" xml:space="preserve"><value>2월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month3Sales" xml:space="preserve"><value>3월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month3Credit" xml:space="preserve"><value>3월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month4Sales" xml:space="preserve"><value>4월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month4Credit" xml:space="preserve"><value>4월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month5Sales" xml:space="preserve"><value>5월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month5Credit" xml:space="preserve"><value>5월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month6Sales" xml:space="preserve"><value>6월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month6Credit" xml:space="preserve"><value>6월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month7Sales" xml:space="preserve"><value>7월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month7Credit" xml:space="preserve"><value>7월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month8Sales" xml:space="preserve"><value>8월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month8Credit" xml:space="preserve"><value>8월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month9Sales" xml:space="preserve"><value>9월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month9Credit" xml:space="preserve"><value>9월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month10Sales" xml:space="preserve"><value>10월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month10Credit" xml:space="preserve"><value>10월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month11Sales" xml:space="preserve"><value>11월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month11Credit" xml:space="preserve"><value>11월 Credit</value></data>
+  <data name="Sd.SalesByCustomerReport.Month12Sales" xml:space="preserve"><value>12월 매출</value></data>
+  <data name="Sd.SalesByCustomerReport.Month12Credit" xml:space="preserve"><value>12월 Credit</value></data>
+  <data name="Menu.G4RP14" xml:space="preserve"><value>매출 분석</value></data>
 </root>
