@@ -139,8 +139,16 @@ public static class DependencyInjection
         services.AddScoped<OpenSalesOrderPrintService>();
         services.AddScoped<MonthlyAverageSalesService>();
         services.AddScoped<MonthlyAverageSalesPrintService>();
+        services.AddScoped<SalesAnalysisService>();
+        services.AddScoped<SalesAnalysisPrintService>();
+        services.AddScoped<CreditMemoReasonService>();
+        services.AddScoped<CreditMemoReasonPrintService>();
+        services.AddScoped<LostSalesOrderService>();
+        services.AddScoped<LostSalesOrderPrintService>();
         services.AddScoped<ArAgingService>();
         services.AddScoped<ArAgingPrintService>();
+        services.AddScoped<PeriodSalesService>();
+        services.AddScoped<PeriodSalesPrintService>();
         services.AddScoped<ApStatusService>();
         services.AddScoped<ApStatusPrintService>();
         services.AddScoped<VendorTransactionService>();

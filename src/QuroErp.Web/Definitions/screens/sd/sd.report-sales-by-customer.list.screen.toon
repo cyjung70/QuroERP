@@ -1,0 +1,29 @@
+# SD-UC-011 sales by customer (TASK-SD-016), the customer view of the sales analysis screen. Read only: one row per customer and
+# document type with the net supply amount in the base currency and the customer's sales rep, by customer name (SD-BR-952,
+# SD-BR-981). The page adds an Open button that shows the customer's documents (sd.report-sales-by-customer-detail.list).
+screen:
+  id: sd.report-sales-by-customer.list
+  module: SD
+  title: Sd.SalesByCustomerReport.Title
+  version: 1
+  api: /api/sd/reports/sales-by-customer
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[4]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      cName,Sd.SalesByCustomerReport.CName,text,240,false,false,"","",false,false
+      amount,Sd.SalesByCustomerReport.Amount,number,140,false,false,N2,"",true,false
+      type,Sd.SalesByCustomerReport.Type,text,110,false,false,"","",false,false
+      rep,Sd.SalesByCustomerReport.Rep,text,120,false,false,"","",false,false
