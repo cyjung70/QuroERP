@@ -94,6 +94,8 @@ public class ScreenPolicyCoverageTests
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
+            // TASK-SD-050
+            "OpenBalanceController.Get", "OpenBalanceController.Pdf",
             // TASK-MM-033: the AP status report guards its reads with its menu
             "ApStatusController.GetLines", "ApStatusController.LinesPdf",
             // TASK-MM-037: the item transaction report guards its reads with its menu

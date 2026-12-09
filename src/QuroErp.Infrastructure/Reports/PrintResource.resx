@@ -148,6 +148,22 @@
   <data name="Print.ArAging.Aging" xml:space="preserve"><value>경과일</value></data>
   <data name="Print.ArAging.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Print.ArAging.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Print.OpenBalance.Title" xml:space="preserve"><value>미결 잔액</value></data>
+  <data name="Print.OpenBalance.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.OpenBalance.Customer" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.OpenBalance.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.OpenBalance.Type" xml:space="preserve"><value>유형</value></data>
+  <data name="Print.OpenBalance.Type.Invoice" xml:space="preserve"><value>송장</value></data>
+  <data name="Print.OpenBalance.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.OpenBalance.DnDt" xml:space="preserve"><value>송장일</value></data>
+  <data name="Print.OpenBalance.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Print.OpenBalance.TotAmt" xml:space="preserve"><value>송장 금액</value></data>
+  <data name="Print.OpenBalance.PayAmt" xml:space="preserve"><value>입금</value></data>
+  <data name="Print.OpenBalance.DcAmt" xml:space="preserve"><value>할인</value></data>
+  <data name="Print.OpenBalance.CreditAmt" xml:space="preserve"><value>적용 Credit</value></data>
+  <data name="Print.OpenBalance.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Print.OpenBalance.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Print.OpenBalance.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
   <data name="Print.ApStatus.Title" xml:space="preserve"><value>매입채무 현황</value></data>
   <data name="Print.ApStatus.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
   <data name="Print.ApStatus.CurDt" xml:space="preserve"><value>기준일</value></data>

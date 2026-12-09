@@ -1614,6 +1614,23 @@
   <data name="Sd.ArAgingReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Sd.ArAgingReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
   <data name="Sd.ArAgingReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.OpenBalanceReport.Title" xml:space="preserve"><value>미결 잔액</value></data>
+  <data name="Sd.OpenBalanceReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.OpenBalanceReport.FindCustomer" xml:space="preserve"><value>고객 찾기</value></data>
+  <data name="Sd.OpenBalanceReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.OpenBalanceReport.Type" xml:space="preserve"><value>유형</value></data>
+  <data name="Sd.OpenBalanceReport.Type.Invoice" xml:space="preserve"><value>송장</value></data>
+  <data name="Sd.OpenBalanceReport.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.OpenBalanceReport.DnDt" xml:space="preserve"><value>송장일</value></data>
+  <data name="Sd.OpenBalanceReport.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Sd.OpenBalanceReport.TotAmt" xml:space="preserve"><value>송장 금액</value></data>
+  <data name="Sd.OpenBalanceReport.PayAmt" xml:space="preserve"><value>입금</value></data>
+  <data name="Sd.OpenBalanceReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Sd.OpenBalanceReport.DcAmt" xml:space="preserve"><value>할인</value></data>
+  <data name="Sd.OpenBalanceReport.CreditAmt" xml:space="preserve"><value>적용 Credit</value></data>
+  <data name="Sd.OpenBalanceReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Sd.OpenBalanceReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Sd.OpenBalanceReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Mm.VendorTransactionReport.Title" xml:space="preserve"><value>공급자 거래 내역</value></data>
   <data name="Mm.VendorTransactionReport.VName" xml:space="preserve"><value>공급자</value></data>
   <data name="Mm.VendorTransactionReport.FromDt" xml:space="preserve"><value>시작일</value></data>
@@ -1872,6 +1889,7 @@
   <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>매입 부가세 집계</value></data>
+  <data name="Menu.G4RP19" xml:space="preserve"><value>미결 잔액</value></data>
   <data name="Menu.G3SD11" xml:space="preserve"><value>수주 마감</value></data>
   <data name="Sd.SalesOrderClosing.Title" xml:space="preserve"><value>수주 마감</value></data>
   <data name="Sd.SalesOrderClosing.LastFromDt" xml:space="preserve"><value>마지막 마감 시작일</value></data>

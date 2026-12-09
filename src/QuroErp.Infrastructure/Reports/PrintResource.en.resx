@@ -148,6 +148,22 @@
   <data name="Print.ArAging.Aging" xml:space="preserve"><value>Aging</value></data>
   <data name="Print.ArAging.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Print.ArAging.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Print.OpenBalance.Title" xml:space="preserve"><value>Open Balance</value></data>
+  <data name="Print.OpenBalance.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.OpenBalance.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.OpenBalance.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.OpenBalance.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Print.OpenBalance.Type.Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Print.OpenBalance.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.OpenBalance.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Print.OpenBalance.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Print.OpenBalance.TotAmt" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Print.OpenBalance.PayAmt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Print.OpenBalance.DcAmt" xml:space="preserve"><value>Discount</value></data>
+  <data name="Print.OpenBalance.CreditAmt" xml:space="preserve"><value>Apply Credit</value></data>
+  <data name="Print.OpenBalance.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Print.OpenBalance.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.OpenBalance.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
   <data name="Print.ApStatus.Title" xml:space="preserve"><value>Accounts Payable Status</value></data>
   <data name="Print.ApStatus.None" xml:space="preserve"><value>No rows found.</value></data>
   <data name="Print.ApStatus.CurDt" xml:space="preserve"><value>As of</value></data>

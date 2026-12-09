@@ -1614,6 +1614,23 @@
   <data name="Sd.ArAgingReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Sd.ArAgingReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
   <data name="Sd.ArAgingReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.OpenBalanceReport.Title" xml:space="preserve"><value>Open Balance</value></data>
+  <data name="Sd.OpenBalanceReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.OpenBalanceReport.FindCustomer" xml:space="preserve"><value>Find Customer</value></data>
+  <data name="Sd.OpenBalanceReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.OpenBalanceReport.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Sd.OpenBalanceReport.Type.Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Sd.OpenBalanceReport.Type.CreditMemo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.OpenBalanceReport.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Sd.OpenBalanceReport.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Sd.OpenBalanceReport.TotAmt" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Sd.OpenBalanceReport.PayAmt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Sd.OpenBalanceReport.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Sd.OpenBalanceReport.DcAmt" xml:space="preserve"><value>Discount</value></data>
+  <data name="Sd.OpenBalanceReport.CreditAmt" xml:space="preserve"><value>Apply Credit</value></data>
+  <data name="Sd.OpenBalanceReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Sd.OpenBalanceReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Sd.OpenBalanceReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Mm.VendorTransactionReport.Title" xml:space="preserve"><value>Vendor Transactions</value></data>
   <data name="Mm.VendorTransactionReport.VName" xml:space="preserve"><value>Vendor</value></data>
   <data name="Mm.VendorTransactionReport.FromDt" xml:space="preserve"><value>From</value></data>
@@ -1872,6 +1889,7 @@
   <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>Purchase VAT Summary</value></data>
+  <data name="Menu.G4RP19" xml:space="preserve"><value>Open Balance</value></data>
   <data name="Menu.G3SD11" xml:space="preserve"><value>Sales Order Closing</value></data>
   <data name="Sd.SalesOrderClosing.Title" xml:space="preserve"><value>Sales Order Closing</value></data>
   <data name="Sd.SalesOrderClosing.LastFromDt" xml:space="preserve"><value>Last Closing Start</value></data>
