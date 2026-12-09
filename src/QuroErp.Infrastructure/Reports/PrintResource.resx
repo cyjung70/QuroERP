@@ -186,6 +186,23 @@
   <data name="Print.ArAging.Aging" xml:space="preserve"><value>경과일</value></data>
   <data name="Print.ArAging.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Print.ArAging.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Print.ArStatus.Title" xml:space="preserve"><value>매출채권 현황</value></data>
+  <data name="Print.ArStatus.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.ArStatus.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Print.ArStatus.Days" xml:space="preserve"><value>구간 일수</value></data>
+  <data name="Print.ArStatus.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.ArStatus.Bucket" xml:space="preserve"><value>구간</value></data>
+  <data name="Print.ArStatus.DnDt" xml:space="preserve"><value>송장일</value></data>
+  <data name="Print.ArStatus.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Print.ArStatus.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.ArStatus.DueDt" xml:space="preserve"><value>만기일</value></data>
+  <data name="Print.ArStatus.Aging" xml:space="preserve"><value>경과일</value></data>
+  <data name="Print.ArStatus.TotAmt" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.ArStatus.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Print.ArStatus.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Print.ArStatus.Over" xml:space="preserve"><value>{0}일 초과</value></data>
+  <data name="Print.ArStatus.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Print.ArStatus.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
   <data name="Print.ApStatus.Title" xml:space="preserve"><value>매입채무 현황</value></data>
   <data name="Print.ApStatus.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
   <data name="Print.ApStatus.CurDt" xml:space="preserve"><value>기준일</value></data>

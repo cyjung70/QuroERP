@@ -225,6 +225,7 @@ public static class DependencyInjection
         services.AddSingleton<ICreditMemoReasonDocument, CreditMemoReasonDocument>();
         services.AddSingleton<ILostSalesOrderDocument, LostSalesOrderDocument>();
         services.AddSingleton<IArAgingDocument, ArAgingDocument>();
+        services.AddSingleton<IArStatusDocument, ArStatusDocument>();
         services.AddSingleton<IPeriodSalesDocument, PeriodSalesDocument>();
         services.AddSingleton<IApStatusDocument, ApStatusDocument>();
         services.AddSingleton<IVendorTransactionDocument, VendorTransactionDocument>();
