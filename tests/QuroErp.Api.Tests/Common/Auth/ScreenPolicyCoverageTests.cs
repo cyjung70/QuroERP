@@ -107,6 +107,8 @@ public class ScreenPolicyCoverageTests
             "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",
             // TASK-SD-009: the closing list is for the users the closing menu is assigned to (SD-UC-005)
             "SalesOrderClosingController.List",
+            // TASK-SD-033: the item catalog is for the users the catalog menu is assigned to (SD-UC-028)
+            "ItemCatalogController.Get",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
     }
