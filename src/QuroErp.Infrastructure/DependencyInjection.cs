@@ -79,8 +79,10 @@ using QuroErp.Infrastructure.Mm.VendorReturns;
 using QuroErp.Infrastructure.Mm.Vendors;
 using QuroErp.Infrastructure.Sd.Customers;
 using QuroErp.Infrastructure.Mm.Warehouses;
+using QuroErp.Application.Sd.Catalog;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Infrastructure.Reports.Sd;
+using QuroErp.Infrastructure.Sd.Catalog;
 using QuroErp.Infrastructure.Sd.SalesOrders;
 using QuroErp.Application.Sd.CreditMemos;
 using QuroErp.Application.Sd.SalesInvoices;
@@ -164,6 +166,7 @@ public static class DependencyInjection
         services.AddSingleton<ICustomerRepository, CustomerRepository>();
         services.AddSingleton<ISalesOrderRepository, SalesOrderRepository>();
         services.AddSingleton<ISalesOrderClosingRepository, SalesOrderClosingRepository>();
+        services.AddSingleton<IItemCatalogRepository, ItemCatalogRepository>();
         services.AddSingleton<ISalesOrderDocument, SalesOrderDocument>();
         services.AddSingleton<IAssemblyRepository, AssemblyRepository>();
         services.AddSingleton<IStockTransferRepository, StockTransferRepository>();
