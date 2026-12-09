@@ -92,6 +92,9 @@ public class ScreenPolicyCoverageTests
             // TASK-SD-011: the detail is a view of the open sales order screen, so it uses that screen's menu
             "OpenSalesOrderController.GetSummary", "OpenSalesOrderController.SummaryPdf", "OpenSalesOrderController.SummaryXlsx",
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
+            // TASK-SD-013: the detail is a view of the lost sales order screen, so it uses that screen's menu
+            "LostSalesOrderController.GetSummary", "LostSalesOrderController.SummaryPdf", "LostSalesOrderController.SummaryXlsx",
+            "LostSalesOrderController.GetDetail", "LostSalesOrderController.DetailPdf", "LostSalesOrderController.DetailXlsx",
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             // TASK-MM-033: the AP status report guards its reads with its menu

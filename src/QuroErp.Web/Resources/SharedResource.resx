@@ -1596,6 +1596,35 @@
   <data name="Sd.OpenSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>단가</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.RemainAmt" xml:space="preserve"><value>남은 금액</value></data>
+  <data name="Sd.LostSalesOrderReport.Title" xml:space="preserve"><value>실주 현황</value></data>
+  <data name="Sd.LostSalesOrderReport.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Sd.LostSalesOrderReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.LostSalesOrderReport.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Sd.LostSalesOrderReport.FromDt" xml:space="preserve"><value>수주일 시작</value></data>
+  <data name="Sd.LostSalesOrderReport.ToDt" xml:space="preserve"><value>수주일 끝</value></data>
+  <data name="Sd.LostSalesOrderReport.ShowDetail" xml:space="preserve"><value>상세 보기</value></data>
+  <data name="Sd.LostSalesOrderReport.SoQty" xml:space="preserve"><value>수주 수량</value></data>
+  <data name="Sd.LostSalesOrderReport.SoAmt" xml:space="preserve"><value>수주 금액</value></data>
+  <data name="Sd.LostSalesOrderReport.SalesQty" xml:space="preserve"><value>출하 수량</value></data>
+  <data name="Sd.LostSalesOrderReport.SalesAmt" xml:space="preserve"><value>출하 금액</value></data>
+  <data name="Sd.LostSalesOrderReport.LostQty" xml:space="preserve"><value>실주 수량</value></data>
+  <data name="Sd.LostSalesOrderReport.LostAmt" xml:space="preserve"><value>실주 금액</value></data>
+  <data name="Sd.LostSalesOrderReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.Title" xml:space="preserve"><value>실주 현황 상세</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoNo" xml:space="preserve"><value>수주 번호</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoDt" xml:space="preserve"><value>수주일</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.DueDt" xml:space="preserve"><value>납기일</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoQty" xml:space="preserve"><value>수주 수량</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ShippedQty" xml:space="preserve"><value>출하 수량</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.LostQty" xml:space="preserve"><value>실주 수량</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>단가</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.LostAmt" xml:space="preserve"><value>실주 금액</value></data>
   <data name="Sd.ArAgingReport.Title" xml:space="preserve"><value>매출채권 연령 분석</value></data>
   <data name="Sd.ArAgingReport.CurDt" xml:space="preserve"><value>기준일</value></data>
   <data name="Sd.ArAgingReport.Days" xml:space="preserve"><value>구간 일수</value></data>
@@ -1695,6 +1724,7 @@
   <data name="Menu.G2MM14" xml:space="preserve"><value>공급자 반품</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
+  <data name="Menu.G4RP12" xml:space="preserve"><value>실주 현황</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
   <data name="Menu.G4RP06" xml:space="preserve"><value>매입채무 현황</value></data>
   <data name="Menu.G4RP04" xml:space="preserve"><value>공급자 거래 내역</value></data>

@@ -1596,6 +1596,35 @@
   <data name="Sd.OpenSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>Unit Price</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.RemainAmt" xml:space="preserve"><value>Remaining Amount</value></data>
+  <data name="Sd.LostSalesOrderReport.Title" xml:space="preserve"><value>Lost Sales Orders</value></data>
+  <data name="Sd.LostSalesOrderReport.ItemType" xml:space="preserve"><value>Item Type</value></data>
+  <data name="Sd.LostSalesOrderReport.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Sd.LostSalesOrderReport.ValidFlag" xml:space="preserve"><value>Use</value></data>
+  <data name="Sd.LostSalesOrderReport.FromDt" xml:space="preserve"><value>SO Date From</value></data>
+  <data name="Sd.LostSalesOrderReport.ToDt" xml:space="preserve"><value>SO Date To</value></data>
+  <data name="Sd.LostSalesOrderReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
+  <data name="Sd.LostSalesOrderReport.SoQty" xml:space="preserve"><value>SO Qty</value></data>
+  <data name="Sd.LostSalesOrderReport.SoAmt" xml:space="preserve"><value>SO Amount</value></data>
+  <data name="Sd.LostSalesOrderReport.SalesQty" xml:space="preserve"><value>Shipped Qty</value></data>
+  <data name="Sd.LostSalesOrderReport.SalesAmt" xml:space="preserve"><value>Shipped Amount</value></data>
+  <data name="Sd.LostSalesOrderReport.LostQty" xml:space="preserve"><value>Lost Qty</value></data>
+  <data name="Sd.LostSalesOrderReport.LostAmt" xml:space="preserve"><value>Lost Amount</value></data>
+  <data name="Sd.LostSalesOrderReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.Title" xml:space="preserve"><value>Lost Sales Order Detail</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoNo" xml:space="preserve"><value>SO No</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoDt" xml:space="preserve"><value>SO Date</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.OnhandQty" xml:space="preserve"><value>On Hand Qty</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoQty" xml:space="preserve"><value>SO Qty</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.ShippedQty" xml:space="preserve"><value>Shipped Qty</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.LostQty" xml:space="preserve"><value>Lost Qty</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>Unit Price</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.LostSalesOrderDetailReport.LostAmt" xml:space="preserve"><value>Lost Amount</value></data>
   <data name="Sd.ArAgingReport.Title" xml:space="preserve"><value>AR Aging</value></data>
   <data name="Sd.ArAgingReport.CurDt" xml:space="preserve"><value>As of</value></data>
   <data name="Sd.ArAgingReport.Days" xml:space="preserve"><value>Bucket Days</value></data>
@@ -1695,6 +1724,7 @@
   <data name="Menu.G2MM14" xml:space="preserve"><value>Vendor Return</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
+  <data name="Menu.G4RP12" xml:space="preserve"><value>Lost Sales Orders</value></data>
   <data name="Menu.G4RP02" xml:space="preserve"><value>AR Aging</value></data>
   <data name="Menu.G4RP06" xml:space="preserve"><value>AP Status</value></data>
   <data name="Menu.G4RP04" xml:space="preserve"><value>Vendor Transactions</value></data>

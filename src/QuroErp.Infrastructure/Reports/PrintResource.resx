@@ -126,6 +126,30 @@
   <data name="Print.OpenSalesOrder.SoPrc" xml:space="preserve"><value>단가</value></data>
   <data name="Print.OpenSalesOrder.CurrencyCode" xml:space="preserve"><value>통화</value></data>
   <data name="Print.OpenSalesOrder.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.LostSalesOrder.Title" xml:space="preserve"><value>실주 현황</value></data>
+  <data name="Print.LostSalesOrder.Title.Detail" xml:space="preserve"><value>실주 현황 상세</value></data>
+  <data name="Print.LostSalesOrder.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.LostSalesOrder.Period" xml:space="preserve"><value>수주일</value></data>
+  <data name="Print.LostSalesOrder.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Print.LostSalesOrder.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Print.LostSalesOrder.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Print.LostSalesOrder.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Print.LostSalesOrder.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Print.LostSalesOrder.SoNo" xml:space="preserve"><value>수주 번호</value></data>
+  <data name="Print.LostSalesOrder.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.LostSalesOrder.SoDt" xml:space="preserve"><value>수주일</value></data>
+  <data name="Print.LostSalesOrder.DueDt" xml:space="preserve"><value>납기일</value></data>
+  <data name="Print.LostSalesOrder.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Print.LostSalesOrder.SoQty" xml:space="preserve"><value>수주 수량</value></data>
+  <data name="Print.LostSalesOrder.SoAmt" xml:space="preserve"><value>수주 금액</value></data>
+  <data name="Print.LostSalesOrder.SalesQty" xml:space="preserve"><value>출하 수량</value></data>
+  <data name="Print.LostSalesOrder.SalesAmt" xml:space="preserve"><value>출하 금액</value></data>
+  <data name="Print.LostSalesOrder.ShippedQty" xml:space="preserve"><value>출하 수량</value></data>
+  <data name="Print.LostSalesOrder.LostQty" xml:space="preserve"><value>실주 수량</value></data>
+  <data name="Print.LostSalesOrder.LostAmt" xml:space="preserve"><value>실주 금액</value></data>
+  <data name="Print.LostSalesOrder.SoPrc" xml:space="preserve"><value>단가</value></data>
+  <data name="Print.LostSalesOrder.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.LostSalesOrder.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Print.ArAging.Title" xml:space="preserve"><value>매출채권 연령 분석</value></data>
   <data name="Print.ArAging.Title.Detail" xml:space="preserve"><value>매출채권 연령 분석 상세</value></data>
   <data name="Print.ArAging.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
