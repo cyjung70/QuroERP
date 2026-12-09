@@ -96,6 +96,8 @@ public class ScreenPolicyCoverageTests
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             // TASK-MM-033: the AP status report guards its reads with its menu
             "ApStatusController.GetLines", "ApStatusController.LinesPdf",
+            // TASK-SD-046: the customer payment list guards its reads with its menu
+            "CustomerPaymentController.GetLines", "CustomerPaymentController.LinesPdf",
             // TASK-MM-037: the item transaction report guards its reads with its menu
             "ItemTransactionController.Get", "ItemTransactionController.Pdf",
             // TASK-MM-038

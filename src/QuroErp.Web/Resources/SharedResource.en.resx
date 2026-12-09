@@ -1662,6 +1662,19 @@
   <data name="Mm.ApStatusReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Mm.ApStatusReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
   <data name="Mm.ApStatusReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.CustomerPaymentReport.Title" xml:space="preserve"><value>Customer Payments</value></data>
+  <data name="Sd.CustomerPaymentReport.CName" xml:space="preserve"><value>Customer Name</value></data>
+  <data name="Sd.CustomerPaymentReport.FromDt" xml:space="preserve"><value>From Date</value></data>
+  <data name="Sd.CustomerPaymentReport.ToDt" xml:space="preserve"><value>To Date</value></data>
+  <data name="Sd.CustomerPaymentReport.ClsArNo" xml:space="preserve"><value>Receipt No</value></data>
+  <data name="Sd.CustomerPaymentReport.ClsDt" xml:space="preserve"><value>Date</value></data>
+  <data name="Sd.CustomerPaymentReport.PayMethod" xml:space="preserve"><value>Payment Method</value></data>
+  <data name="Sd.CustomerPaymentReport.RefNo" xml:space="preserve"><value>Reference</value></data>
+  <data name="Sd.CustomerPaymentReport.Remarks" xml:space="preserve"><value>Memo</value></data>
+  <data name="Sd.CustomerPaymentReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.CustomerPaymentReport.TotalAmt" xml:space="preserve"><value>Amount</value></data>
+  <data name="Sd.CustomerPaymentReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Sd.CustomerPaymentReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>Barcode Label Printing</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>Label Type</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1697,6 +1710,7 @@
   <data name="Menu.G4RP02" xml:space="preserve"><value>AR Aging</value></data>
   <data name="Menu.G4RP06" xml:space="preserve"><value>AP Status</value></data>
   <data name="Menu.G4RP04" xml:space="preserve"><value>Vendor Transactions</value></data>
+  <data name="Menu.G4RP20" xml:space="preserve"><value>Customer Payments</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>AR Receipt</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
