@@ -213,6 +213,7 @@ public static class DependencyInjection
         services.AddSingleton<IVendorCenterDocument, VendorCenterDocument>();
         services.AddSingleton<IOpenSalesOrderDocument, OpenSalesOrderDocument>();
         services.AddSingleton<IArAgingDocument, ArAgingDocument>();
+        services.AddSingleton<IArStatusDocument, ArStatusDocument>();
         services.AddSingleton<IApStatusDocument, ApStatusDocument>();
         services.AddSingleton<IVendorTransactionDocument, VendorTransactionDocument>();
         services.AddSingleton<IVatPurchaseDocument, VatPurchaseDocument>();

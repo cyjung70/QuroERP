@@ -1644,6 +1644,23 @@
   <data name="Sd.ArAgingDetailReport.ArAmt" xml:space="preserve"><value>매출채권 금액</value></data>
   <data name="Sd.ArAgingDetailReport.ClosedAmt" xml:space="preserve"><value>반제 금액</value></data>
   <data name="Sd.ArAgingDetailReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Sd.ArStatusReport.Title" xml:space="preserve"><value>매출채권 현황</value></data>
+  <data name="Sd.ArStatusReport.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Sd.ArStatusReport.Days" xml:space="preserve"><value>구간 일수</value></data>
+  <data name="Sd.ArStatusReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.ArStatusReport.Bucket" xml:space="preserve"><value>구간</value></data>
+  <data name="Sd.ArStatusReport.DnDt" xml:space="preserve"><value>송장일</value></data>
+  <data name="Sd.ArStatusReport.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Sd.ArStatusReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.ArStatusReport.DueDt" xml:space="preserve"><value>만기일</value></data>
+  <data name="Sd.ArStatusReport.Aging" xml:space="preserve"><value>경과일</value></data>
+  <data name="Sd.ArStatusReport.TotAmt" xml:space="preserve"><value>합계</value></data>
+  <data name="Sd.ArStatusReport.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Sd.ArStatusReport.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Sd.ArStatusReport.Over" xml:space="preserve"><value>{0}일 초과</value></data>
+  <data name="Sd.ArStatusReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Sd.ArStatusReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Sd.ArStatusReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Mm.ApStatusReport.Title" xml:space="preserve"><value>매입채무 현황</value></data>
   <data name="Mm.ApStatusReport.CurDt" xml:space="preserve"><value>기준일</value></data>
   <data name="Mm.ApStatusReport.Days" xml:space="preserve"><value>구간 일수</value></data>
@@ -1872,6 +1889,7 @@
   <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>매입 부가세 집계</value></data>
+  <data name="Menu.G4RP17" xml:space="preserve"><value>매출채권 현황</value></data>
   <data name="Menu.G3SD11" xml:space="preserve"><value>수주 마감</value></data>
   <data name="Sd.SalesOrderClosing.Title" xml:space="preserve"><value>수주 마감</value></data>
   <data name="Sd.SalesOrderClosing.LastFromDt" xml:space="preserve"><value>마지막 마감 시작일</value></data>

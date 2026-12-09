@@ -1644,6 +1644,23 @@
   <data name="Sd.ArAgingDetailReport.ArAmt" xml:space="preserve"><value>AR Amount</value></data>
   <data name="Sd.ArAgingDetailReport.ClosedAmt" xml:space="preserve"><value>Closed Amount</value></data>
   <data name="Sd.ArAgingDetailReport.BalAmt" xml:space="preserve"><value>Balance Amount</value></data>
+  <data name="Sd.ArStatusReport.Title" xml:space="preserve"><value>AR Status</value></data>
+  <data name="Sd.ArStatusReport.CurDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Sd.ArStatusReport.Days" xml:space="preserve"><value>Bucket Days</value></data>
+  <data name="Sd.ArStatusReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.ArStatusReport.Bucket" xml:space="preserve"><value>Type</value></data>
+  <data name="Sd.ArStatusReport.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Sd.ArStatusReport.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Sd.ArStatusReport.CName" xml:space="preserve"><value>Customer Name</value></data>
+  <data name="Sd.ArStatusReport.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Sd.ArStatusReport.Aging" xml:space="preserve"><value>Aging</value></data>
+  <data name="Sd.ArStatusReport.TotAmt" xml:space="preserve"><value>Total Amount</value></data>
+  <data name="Sd.ArStatusReport.BalAmt" xml:space="preserve"><value>Open Balance</value></data>
+  <data name="Sd.ArStatusReport.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Sd.ArStatusReport.Over" xml:space="preserve"><value>Over {0}</value></data>
+  <data name="Sd.ArStatusReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Sd.ArStatusReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Sd.ArStatusReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Mm.ApStatusReport.Title" xml:space="preserve"><value>AP Status</value></data>
   <data name="Mm.ApStatusReport.CurDt" xml:space="preserve"><value>As of</value></data>
   <data name="Mm.ApStatusReport.Days" xml:space="preserve"><value>Bucket Days</value></data>
@@ -1872,6 +1889,7 @@
   <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>Purchase VAT Summary</value></data>
+  <data name="Menu.G4RP17" xml:space="preserve"><value>AR Status</value></data>
   <data name="Menu.G3SD11" xml:space="preserve"><value>Sales Order Closing</value></data>
   <data name="Sd.SalesOrderClosing.Title" xml:space="preserve"><value>Sales Order Closing</value></data>
   <data name="Sd.SalesOrderClosing.LastFromDt" xml:space="preserve"><value>Last Closing Start</value></data>

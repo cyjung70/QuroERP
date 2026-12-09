@@ -148,6 +148,23 @@
   <data name="Print.ArAging.Aging" xml:space="preserve"><value>Aging</value></data>
   <data name="Print.ArAging.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Print.ArAging.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Print.ArStatus.Title" xml:space="preserve"><value>Accounts Receivable Status</value></data>
+  <data name="Print.ArStatus.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.ArStatus.CurDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Print.ArStatus.Days" xml:space="preserve"><value>Bucket Days</value></data>
+  <data name="Print.ArStatus.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.ArStatus.Bucket" xml:space="preserve"><value>Type</value></data>
+  <data name="Print.ArStatus.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Print.ArStatus.DnNo" xml:space="preserve"><value>Invoice No.</value></data>
+  <data name="Print.ArStatus.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.ArStatus.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Print.ArStatus.Aging" xml:space="preserve"><value>Aging</value></data>
+  <data name="Print.ArStatus.TotAmt" xml:space="preserve"><value>Total Amount</value></data>
+  <data name="Print.ArStatus.BalAmt" xml:space="preserve"><value>Open Balance</value></data>
+  <data name="Print.ArStatus.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Print.ArStatus.Over" xml:space="preserve"><value>Over {0}</value></data>
+  <data name="Print.ArStatus.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.ArStatus.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
   <data name="Print.ApStatus.Title" xml:space="preserve"><value>Accounts Payable Status</value></data>
   <data name="Print.ApStatus.None" xml:space="preserve"><value>No rows found.</value></data>
   <data name="Print.ApStatus.CurDt" xml:space="preserve"><value>As of</value></data>

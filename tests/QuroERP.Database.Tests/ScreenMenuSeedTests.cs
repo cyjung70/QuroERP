@@ -272,6 +272,43 @@ public partial class MigrationTests
         fresh.Rows(Menus).Should().Equal("G4RP06 /mm/report-ap-status Y");
     }
 
+    // 0767 (TASK-SD-043): the AR status report goes on G4RP17 under the reports group with Full Access for the admin role, once;
+    // a database that already has the path under another code keeps it
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_ArStatusMenu_IsAddedOnce_OrKeepsAnEarlierMenu()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var earlier = new ScratchSchema();
+        earlier.ApplySchemaScriptsBefore("9999");
+        earlier.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP09', 'AR Status', 'P', '/sd/report-ar-status', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+
+        foreach (var schema in new[] { earlier, fresh })
+        {
+            schema.ApplyScript("Seed", "0767_seed_sys_menu_ar_status_report.sql");
+            schema.ApplyScript("Seed", "0767_seed_sys_menu_ar_status_report.sql");
+        }
+
+        earlier.Rows(Menus).Should().Equal("G4RP09 /sd/report-ar-status Y");
+        fresh.Rows(Menus).Should().Equal("G4RP17 /sd/report-ar-status Y");
+    }
+
     // 0756 (TASK-MM-042): the report gets G4RP11 under the reports group with Full Access for the admin role, once; a database
     // whose G4RP11 is another screen's keeps that screen and gets no second menu
     [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
