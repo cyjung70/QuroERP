@@ -592,6 +592,25 @@
   <data name="Print.SalesAnalysis.Month11.Credit" xml:space="preserve"><value>11월 Credit</value></data>
   <data name="Print.SalesAnalysis.Month12.Sales" xml:space="preserve"><value>12월 매출</value></data>
   <data name="Print.SalesAnalysis.Month12.Credit" xml:space="preserve"><value>12월 Credit</value></data>
+  <data name="Print.CustomerList.Title" xml:space="preserve"><value>고객 목록</value></data>
+  <data name="Print.CustomerList.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.CustomerList.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Print.CustomerList.ValidFlag.Y" xml:space="preserve"><value>사용</value></data>
+  <data name="Print.CustomerList.ValidFlag.N" xml:space="preserve"><value>미사용</value></data>
+  <data name="Print.CustomerList.ValidFlag.ALL" xml:space="preserve"><value>전체</value></data>
+  <data name="Print.CustomerList.Rows" xml:space="preserve"><value>최대 행 수</value></data>
+  <data name="Print.CustomerList.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.CustomerList.AmtDue" xml:space="preserve"><value>미수 잔액</value></data>
+  <data name="Print.CustomerList.Contact" xml:space="preserve"><value>연락 담당자</value></data>
+  <data name="Print.CustomerList.Phone1" xml:space="preserve"><value>전화 1</value></data>
+  <data name="Print.CustomerList.Phone2" xml:space="preserve"><value>전화 2</value></data>
+  <data name="Print.CustomerList.FaxNo" xml:space="preserve"><value>팩스</value></data>
+  <data name="Print.CustomerList.Addr1" xml:space="preserve"><value>주소 1</value></data>
+  <data name="Print.CustomerList.Addr2" xml:space="preserve"><value>주소 2</value></data>
+  <data name="Print.CustomerList.City" xml:space="preserve"><value>도시</value></data>
+  <data name="Print.CustomerList.State" xml:space="preserve"><value>주</value></data>
+  <data name="Print.CustomerList.ZipCode" xml:space="preserve"><value>우편번호</value></data>
+  <data name="Print.CustomerList.Rep" xml:space="preserve"><value>담당자</value></data>
   <data name="Print.CustomerCenter.Title" xml:space="preserve"><value>고객 센터</value></data>
   <data name="Print.CustomerCenter.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
   <data name="Print.CustomerCenter.CName" xml:space="preserve"><value>고객</value></data>
