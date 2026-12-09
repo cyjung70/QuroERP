@@ -92,10 +92,20 @@ public class ScreenPolicyCoverageTests
             // TASK-SD-011: the detail is a view of the open sales order screen, so it uses that screen's menu
             "OpenSalesOrderController.GetSummary", "OpenSalesOrderController.SummaryPdf", "OpenSalesOrderController.SummaryXlsx",
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
+            // TASK-SD-016: every view of the sales analysis uses that screen's menu
+            "SalesAnalysisController.Customer", "SalesAnalysisController.CustomerDetail", "SalesAnalysisController.Item",
+            "SalesAnalysisController.Item2", "SalesAnalysisController.ItemCustomer", "SalesAnalysisController.ItemDetail",
+            "SalesAnalysisController.Rep", "SalesAnalysisController.RepDetail", "SalesAnalysisController.Class",
+            "SalesAnalysisController.PrintPdf", "SalesAnalysisController.PrintXlsx",
+            // TASK-SD-013: the detail is a view of the lost sales order screen, so it uses that screen's menu
+            "LostSalesOrderController.GetSummary", "LostSalesOrderController.SummaryPdf", "LostSalesOrderController.SummaryXlsx",
+            "LostSalesOrderController.GetDetail", "LostSalesOrderController.DetailPdf", "LostSalesOrderController.DetailXlsx",
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             // TASK-MM-033: the AP status report guards its reads with its menu
             "ApStatusController.GetLines", "ApStatusController.LinesPdf",
+            // TASK-SD-043: the AR status report guards its reads with its menu
+            "ArStatusController.GetLines", "ArStatusController.LinesPdf",
             // TASK-MM-037: the item transaction report guards its reads with its menu
             "ItemTransactionController.Get", "ItemTransactionController.Pdf",
             // TASK-MM-038
@@ -110,6 +120,21 @@ public class ScreenPolicyCoverageTests
             // TASK-SD-044: the customer balance detail is a view of the customer balance screen
             "CustomerBalanceController.GetSummary", "CustomerBalanceController.SummaryPdf", "CustomerBalanceController.GetDetail",
             "CustomerBalanceController.DetailPdf",
+            // TASK-SD-033: the item catalog is for the users the catalog menu is assigned to (SD-UC-028)
+            "ItemCatalogController.Get",
+            // TASK-SD-028: the monthly average sales detail is a view of the monthly average sales screen
+            "MonthlyAverageSalesController.GetSummary", "MonthlyAverageSalesController.SummaryPdf", "MonthlyAverageSalesController.SummaryXlsx",
+            "MonthlyAverageSalesController.GetDetail", "MonthlyAverageSalesController.DetailPdf", "MonthlyAverageSalesController.DetailXlsx",
+            // TASK-SD-024: every row basis is a view of the period sales screen, so all use that screen's menu
+            "PeriodSalesController.GetByClass", "PeriodSalesController.ByClassPdf",
+            "PeriodSalesController.GetByCustomerRegionClass", "PeriodSalesController.ByCustomerRegionClassPdf",
+            "PeriodSalesController.GetByRegionClass", "PeriodSalesController.ByRegionClassPdf",
+            "PeriodSalesController.GetByClassRegion", "PeriodSalesController.ByClassRegionPdf",
+            "PeriodSalesController.GetByCustomer", "PeriodSalesController.ByCustomerPdf",
+            "PeriodSalesController.GetByRegion", "PeriodSalesController.ByRegionPdf",
+            "PeriodSalesController.GetByRep", "PeriodSalesController.ByRepPdf",
+            // TASK-SD-015: the Credit Memo reason report guards its reads with its menu
+            "CreditMemoReasonController.GetSummary", "CreditMemoReasonController.SummaryPdf", "CreditMemoReasonController.SummaryXlsx",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
     }

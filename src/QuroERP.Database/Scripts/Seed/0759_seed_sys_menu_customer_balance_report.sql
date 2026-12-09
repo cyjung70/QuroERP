@@ -1,6 +1,6 @@
 -- Screen menu for the customer balance report path that guards its API (TASK-SD-044, SD-UC-035, app-shell.md 3.2), with Full
 -- Access for the admin role, as in 0756. Other roles are not assigned. The detail (SD-UC-036) is a view of the same screen.
--- Code G4RP12: G4RP04 to G4RP11 are taken by report menus of this and other tasks in progress, so this report takes the next free
+-- Code G4RP28: G4RP04 to G4RP27 are taken by report menus of this and other tasks in progress, so this report takes the next free
 -- code.
 -- company_id has no default since 0745 (TASK-CORE-104), so each company gets the menu under its own group (G4RP) and its own
 -- admin role. A new installation has no company yet: its group and role have none, and the rows written here have none either
@@ -9,12 +9,12 @@
 -- Running it again changes nothing.
 
 INSERT INTO sys_menu (company_id, menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
-SELECT g.company_id, 'G4RP12', 'Customer Balance', 'P', '/sd/report-customer-balance', 'sd', g.id, 'Y', 'system', 'system'
+SELECT g.company_id, 'G4RP28', 'Customer Balance', 'P', '/sd/report-customer-balance', 'sd', g.id, 'Y', 'system', 'system'
 FROM sys_menu g
 WHERE g.menu_code = 'G4RP'
   AND NOT EXISTS (SELECT 1 FROM sys_menu x
                   WHERE x.company_id IS NOT DISTINCT FROM g.company_id AND x.program_id = '/sd/report-customer-balance')
-  AND NOT EXISTS (SELECT 1 FROM sys_menu x WHERE x.company_id IS NOT DISTINCT FROM g.company_id AND x.menu_code = 'G4RP12')
+  AND NOT EXISTS (SELECT 1 FROM sys_menu x WHERE x.company_id IS NOT DISTINCT FROM g.company_id AND x.menu_code = 'G4RP28')
 ON CONFLICT (company_id, menu_code) DO NOTHING;
 
 INSERT INTO sys_role_menu (company_id, role_id, menu_id, full_access, created_by, updated_by)
