@@ -1,0 +1,166 @@
+@page "/sd/report-open-balance"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Sd.Customers
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Customers
+@using QuroErp.Web.Sd.Reports
+@inject OpenBalanceApiClient Api
+@inject CustomerApiClient CustomerApi
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-041 open balance, screen type M, read only. The customer (chosen with the lookup; the name is locked) and the currency
+   (all or one) give the customer's invoices and Credit Memos with a current balance by currency and document date: invoice
+   total, payment, balance, discount and applied credit (SD-BR-809), then a total per currency and in the base currency
+   (SD-BR-821). The balance total of a currency is the customer's AR balance (SD-BR-308). Print gives the same rows as PDF. *@
+
+<PageTitle>@L["Sd.OpenBalanceReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-open-balance-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="OpenBalanceRow" Title="@L["Sd.OpenBalanceReport.Title"]" TestId="report-open-balance" Path="@L["Menu.G4RP"]"
+                   Definition="sd.report-open-balance.list" Adjust="Adjust" Load="LoadAsync" LoadOnStart="false" CanWrite="false"
+                   OnReset="ResetSearch" OnPrint="PrintAsync">
+        <SearchContent>
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Sd.OpenBalanceReport.CName"]" Value="@_customer?.Name" LockMode="LockMode.Always" Required
+                          TestId="report-open-balance-search-customer" />
+                <button type="button" aria-label="@L["Sd.OpenBalanceReport.FindCustomer"]" data-testid="report-open-balance-search-customer-find"
+                        @onclick="() => _customerLookupOpen = true">…</button>
+            </div>
+            <QuroSelect Label="@L["Sd.OpenBalanceReport.CurrencyCode"]" @bind-Value="_currencyCode" Options="_currencies"
+                        TestId="report-open-balance-search-currency-code" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-open-balance-message-print">@_printError</p>
+    }
+
+    <QuroLookupDialog TItem="CustomerDto" Title="@L["Sd.OpenBalanceReport.FindCustomer"]" TestId="report-open-balance-search-customer-lookup"
+                      @bind-Visible="_customerLookupOpen" Search="k => CustomerApi.LookupAsync(k, CancellationToken.None)"
+                      OnSelected="SelectCustomer">
+        <Columns>
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.OpenBalanceReport.CName"]" Value="c => c.CName" />
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.OpenBalanceReport.CurrencyCode"]" Value="c => c.CurrencyCode" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    private (long Id, string Name)? _customer;
+    private string? _currencyCode;
+    private bool _customerLookupOpen;
+    private int _amountDecimals = 2;
+    private IReadOnlyList<CodeItemDto> _currencies = [];
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private OpenBalanceQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _currencies = [.. localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, c.CurrencyCode))];
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef Adjust(GridDef grid) => OpenBalanceGrid.Adjust(grid, _amountDecimals);
+
+    private Task SelectCustomer(CustomerDto customer)
+    {
+        _customer = (customer.Id, customer.CName);
+        _customerLookupOpen = false;
+        return Task.CompletedTask;
+    }
+
+    // SD-BR-809: one customer is required; the API checks it again
+    private async Task<IReadOnlyList<OpenBalanceRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        if (_customer is not { } customer)
+        {
+            throw new ApiProblemException(new ApiProblem(400, RequiredCode, [L["Sd.OpenBalanceReport.CName"]]));
+        }
+        var query = new OpenBalanceQuery
+        {
+            CustomerId = customer.Id,
+            CurrencyCode = string.IsNullOrWhiteSpace(_currencyCode) ? null : _currencyCode,
+        };
+        var report = await Api.GetAsync(query, CancellationToken.None);
+        _searched = query;
+        return OpenBalanceRow.From(report, TypeName, TotalOf, BaseTotal);
+    }
+
+    private string TypeName(string type) =>
+        L[type == "CM" ? "Sd.OpenBalanceReport.Type.CreditMemo" : "Sd.OpenBalanceReport.Type.Invoice"];
+
+    private string TotalOf(string currencyCode) => L["Sd.OpenBalanceReport.CurrencyTotal", currencyCode];
+
+    private string BaseTotal(string currencyCode) => L["Sd.OpenBalanceReport.BaseTotal", currencyCode];
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.OpenBalanceReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _customer = null;
+        _currencyCode = null;
+        _searched = null;
+        _printError = null;
+    }
+}
