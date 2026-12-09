@@ -2307,6 +2307,28 @@
   <data name="Sd.SalesByCustomerReport.Month12Sales" xml:space="preserve"><value>Dec Sales</value></data>
   <data name="Sd.SalesByCustomerReport.Month12Credit" xml:space="preserve"><value>Dec Credit</value></data>
   <data name="Menu.G4RP14" xml:space="preserve"><value>Sales Analysis</value></data>
+  <data name="Sd.CustomerCenterReport.Title" xml:space="preserve"><value>Customer Center</value></data>
+  <data name="Sd.CustomerCenterReport.CName" xml:space="preserve"><value>Customer Name</value></data>
+  <data name="Sd.CustomerCenterReport.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Sd.CustomerCenterReport.Addr1" xml:space="preserve"><value>Address</value></data>
+  <data name="Sd.CustomerCenterReport.CvalidFlag" xml:space="preserve"><value>Active</value></data>
+  <data name="Sd.CustomerCenterReport.Rows" xml:space="preserve"><value>Rows</value></data>
+  <data name="Sd.CustomerCenterReport.AmtDue" xml:space="preserve"><value>Amt Due</value></data>
+  <data name="Sd.CustomerCenterReport.Phone1" xml:space="preserve"><value>Phone1</value></data>
+  <data name="Sd.CustomerCenterReport.Phone2" xml:space="preserve"><value>Phone2</value></data>
+  <data name="Sd.CustomerCenterReport.Rep" xml:space="preserve"><value>Rep.</value></data>
+  <data name="Sd.CustomerCenterReport.Address" xml:space="preserve"><value>Address</value></data>
+  <data name="Sd.CustomerCenterReport.City" xml:space="preserve"><value>City</value></data>
+  <data name="Sd.CustomerCenterReport.State" xml:space="preserve"><value>State</value></data>
+  <data name="Sd.CustomerCenterReport.ZipCode" xml:space="preserve"><value>Zip</value></data>
+  <data name="Sd.CustomerCenterReport.FaxNo" xml:space="preserve"><value>Fax</value></data>
+  <data name="Sd.CustomerCenterReport.Contact" xml:space="preserve"><value>Contact</value></data>
+  <data name="Sd.CustomerCenterReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.CustomerCenterReport.OpenCustomer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.CustomerCenterReport.OpenBalance" xml:space="preserve"><value>Open Balance</value></data>
+  <data name="Sd.CustomerCenterReport.OpenTransactions" xml:space="preserve"><value>Transactions</value></data>
+  <data name="Sd.CustomerCenterReport.Opened" xml:space="preserve"><value>Selected customer: {0}</value></data>
+  <data name="Menu.G4RP31" xml:space="preserve"><value>Customer Center</value></data>
   <data name="Sd.ItemCatalog.Title" xml:space="preserve"><value>Item Catalog</value></data>
   <data name="Sd.ItemCatalog.ItemClass" xml:space="preserve"><value>Item Class</value></data>
   <data name="Sd.ItemCatalog.ItemCd" xml:space="preserve"><value>Item Code</value></data>

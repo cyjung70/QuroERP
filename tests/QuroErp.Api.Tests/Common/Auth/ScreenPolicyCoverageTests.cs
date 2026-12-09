@@ -104,6 +104,8 @@ public class ScreenPolicyCoverageTests
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             // TASK-SD-050
             "OpenBalanceController.Get", "OpenBalanceController.Pdf",
+            // TASK-SD-057
+            "CustomerCenterController.Get", "CustomerCenterController.Pdf", "CustomerCenterController.Xlsx",
             // TASK-SD-052
             "MonthlyReportController.Get", "MonthlyReportController.Pdf",
             // TASK-SD-051

@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Bunit;
 using Bunit.TestDoubles;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Contracts.Common.Auth;
@@ -149,6 +150,19 @@ public class OpenBalanceScreenTests : BunitContext
 
     private static void Configure(HttpClient http) => http.BaseAddress = new Uri("http://api.test");
 
+    // TASK-SD-057: the customer center opens /sd/report-open-balance?customerId= (SD-BR-812)
+    [Fact, Trait("Id", "SD-UT-812"), Trait("Rule", "SD-BR-812")]
+    public void OpenedWithACustomerId_SearchesThatCustomer()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/sd/report-open-balance?customerId=10");
+
+        var page = RenderAs("admin");
+
+        page.WaitForAssertion(() => _api.Queries.Should().Equal("/api/sd/reports/open-balance?customerId=10"));
+        page.Field("report-open-balance-search-customer").Value.Should().Be("ALPHA TRADING");
+        page.WaitForAssertion(() => Grid(page).Rows.Should().HaveCount(6));
+    }
+
     private IRenderedComponent<OpenBalanceReport> RenderAs(string role)
     {
         var store = Services.GetRequiredService<AccessTokenStore>();
@@ -193,6 +207,10 @@ public class OpenBalanceScreenTests : BunitContext
             {
                 return Task.FromResult(Json(new LocalizationDto("US", "USD", "en", "America/New_York", "SALES_TAX", "MM/dd/yyyy", "LINE", [],
                     [new CurrencyDto("USD", "US Dollar", 2, "US"), new CurrencyDto("KRW", "Korean Won", 0, "KR")], [], [])));
+            }
+            if (path == "/" + CustomerRoutes.Base + "/10")
+            {
+                return Task.FromResult(Json(Alpha));
             }
             if (path == "/" + CustomerRoutes.Base)
             {

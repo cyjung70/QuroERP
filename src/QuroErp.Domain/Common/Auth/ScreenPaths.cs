@@ -71,6 +71,7 @@ public static class ScreenPaths
     public const string MonthlyAverageSalesReport = "/sd/report-monthly-average-sales";
     public const string SalesAnalysisReport = "/sd/report-sales-by-customer";
     public const string CreditMemoReasonReport = "/sd/report-credit-memo-reason";
+    public const string CustomerCenterReport = "/sd/report-customer-center";
 
     /// <summary>Every path above. A test checks the seed gives the admin role Full Access to each.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -95,5 +96,6 @@ public static class ScreenPaths
         SalesAnalysisReport,
         CreditMemoReasonReport,
         LostSalesOrderReport,
+        CustomerCenterReport,
     ];
 }
