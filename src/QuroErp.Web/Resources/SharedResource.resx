@@ -1722,6 +1722,19 @@
   <data name="Mm.ApStatusReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Mm.ApStatusReport.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
   <data name="Mm.ApStatusReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Sd.CustomerPaymentReport.Title" xml:space="preserve"><value>고객 입금 목록</value></data>
+  <data name="Sd.CustomerPaymentReport.CName" xml:space="preserve"><value>고객 이름</value></data>
+  <data name="Sd.CustomerPaymentReport.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Sd.CustomerPaymentReport.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Sd.CustomerPaymentReport.ClsArNo" xml:space="preserve"><value>입금 번호</value></data>
+  <data name="Sd.CustomerPaymentReport.ClsDt" xml:space="preserve"><value>입금일</value></data>
+  <data name="Sd.CustomerPaymentReport.PayMethod" xml:space="preserve"><value>입금 방법</value></data>
+  <data name="Sd.CustomerPaymentReport.RefNo" xml:space="preserve"><value>참조 번호</value></data>
+  <data name="Sd.CustomerPaymentReport.Remarks" xml:space="preserve"><value>비고</value></data>
+  <data name="Sd.CustomerPaymentReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.CustomerPaymentReport.TotalAmt" xml:space="preserve"><value>입금 합계</value></data>
+  <data name="Sd.CustomerPaymentReport.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Sd.CustomerPaymentReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>바코드 라벨 출력</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>라벨 종류</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1759,6 +1772,7 @@
   <data name="Menu.G4RP02" xml:space="preserve"><value>매출채권 연령 분석</value></data>
   <data name="Menu.G4RP06" xml:space="preserve"><value>매입채무 현황</value></data>
   <data name="Menu.G4RP04" xml:space="preserve"><value>공급자 거래 내역</value></data>
+  <data name="Menu.G4RP20" xml:space="preserve"><value>고객 입금 목록</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA 출고</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>입금 처리</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
