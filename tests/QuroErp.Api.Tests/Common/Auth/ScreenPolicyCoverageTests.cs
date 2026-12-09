@@ -110,6 +110,8 @@ public class ScreenPolicyCoverageTests
             "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",
             // TASK-SD-009: the closing list is for the users the closing menu is assigned to (SD-UC-005)
             "SalesOrderClosingController.List",
+            // TASK-SD-015: the Credit Memo reason report guards its reads with its menu
+            "CreditMemoReasonController.GetSummary", "CreditMemoReasonController.SummaryPdf", "CreditMemoReasonController.SummaryXlsx",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List");
     }

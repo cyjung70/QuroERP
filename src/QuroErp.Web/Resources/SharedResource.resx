@@ -1596,6 +1596,20 @@
   <data name="Sd.OpenSalesOrderDetailReport.SoPrc" xml:space="preserve"><value>단가</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
   <data name="Sd.OpenSalesOrderDetailReport.RemainAmt" xml:space="preserve"><value>남은 금액</value></data>
+  <data name="Sd.CreditMemoReasonReport.Title" xml:space="preserve"><value>Credit Memo 사유 현황</value></data>
+  <data name="Sd.CreditMemoReasonReport.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.CreditMemoReasonReport.FromDt" xml:space="preserve"><value>Credit Memo 일자 시작</value></data>
+  <data name="Sd.CreditMemoReasonReport.ToDt" xml:space="preserve"><value>Credit Memo 일자 끝</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason01" xml:space="preserve"><value>파손</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason02" xml:space="preserve"><value>가격 조정</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason03" xml:space="preserve"><value>불량 상품</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason04" xml:space="preserve"><value>주문 착오</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason05" xml:space="preserve"><value>출하 착오</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason06" xml:space="preserve"><value>디자인 불만</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason07" xml:space="preserve"><value>가격 불만</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmReason08" xml:space="preserve"><value>교환</value></data>
+  <data name="Sd.CreditMemoReasonReport.CmAmt" xml:space="preserve"><value>금액</value></data>
+  <data name="Sd.CreditMemoReasonReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Sd.LostSalesOrderReport.Title" xml:space="preserve"><value>실주 현황</value></data>
   <data name="Sd.LostSalesOrderReport.ItemType" xml:space="preserve"><value>품목 유형</value></data>
   <data name="Sd.LostSalesOrderReport.ItemClass" xml:space="preserve"><value>품목군</value></data>
@@ -1966,6 +1980,7 @@
   <data name="Mm.VatPurchaseReport.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>매입 부가세 집계</value></data>
+  <data name="Menu.G4RP13" xml:space="preserve"><value>Credit Memo 사유 현황</value></data>
   <data name="Menu.G3SD11" xml:space="preserve"><value>수주 마감</value></data>
   <data name="Sd.SalesOrderClosing.Title" xml:space="preserve"><value>수주 마감</value></data>
   <data name="Sd.SalesOrderClosing.LastFromDt" xml:space="preserve"><value>마지막 마감 시작일</value></data>
