@@ -1721,6 +1721,7 @@
   <data name="Menu.G2MM10" xml:space="preserve"><value>Stock Transfer</value></data>
   <data name="Menu.G2MM11" xml:space="preserve"><value>Pay Bills</value></data>
   <data name="Menu.G2MM13" xml:space="preserve"><value>Unplanned Receipts</value></data>
+  <data name="Menu.G2MM14" xml:space="preserve"><value>Vendor Return</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Menu.G4RP12" xml:space="preserve"><value>Lost Sales Orders</value></data>
@@ -1818,6 +1819,45 @@
   <data name="Mm.StockTransfer.SelectWarehousesFirst" xml:space="preserve"><value>Select the from and to warehouses first.</value></data>
   <data name="Mm.StockTransfer.StockShort" xml:space="preserve"><value>Item {0} is short by {1}. Fix the line without a Location and Lot or lower the qty.</value></data>
   <data name="Mm.StockTransfer.CheckThisCell" xml:space="preserve"><value>Check this cell.</value></data>
+  <data name="Mm.VendorReturn.Title" xml:space="preserve"><value>Vendor Return</value></data>
+  <data name="Mm.VendorReturn.ReturnNo" xml:space="preserve"><value>Return No.</value></data>
+  <data name="Mm.VendorReturn.GoodsReceiptId" xml:space="preserve"><value>Goods Receipt</value></data>
+  <data name="Mm.VendorReturn.VendorId" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Mm.VendorReturn.ReturnDt" xml:space="preserve"><value>Return Date</value></data>
+  <data name="Mm.VendorReturn.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.VendorReturn.LineWarehouseId" xml:space="preserve"><value>Issue Warehouse</value></data>
+  <data name="Mm.VendorReturn.WarehouseName" xml:space="preserve"><value>Warehouse Name</value></data>
+  <data name="Mm.VendorReturn.DebitMemoNo" xml:space="preserve"><value>Debit Memo</value></data>
+  <data name="Mm.VendorReturn.DebitMemoBalAmt" xml:space="preserve"><value>Debit Memo Balance</value></data>
+  <data name="Mm.VendorReturn.VoidDt" xml:space="preserve"><value>Void Date</value></data>
+  <data name="Mm.VendorReturn.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Mm.VendorReturn.Seq" xml:space="preserve"><value>No.</value></data>
+  <data name="Mm.VendorReturn.GrSeq" xml:space="preserve"><value>Receipt Line</value></data>
+  <data name="Mm.VendorReturn.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.VendorReturn.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.VendorReturn.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mm.VendorReturn.LotNo" xml:space="preserve"><value>Lot</value></data>
+  <data name="Mm.VendorReturn.GrQty" xml:space="preserve"><value>Received Qty</value></data>
+  <data name="Mm.VendorReturn.ReturnableQty" xml:space="preserve"><value>Returnable Qty</value></data>
+  <data name="Mm.VendorReturn.UninvoicedQty" xml:space="preserve"><value>Uninvoiced Qty</value></data>
+  <data name="Mm.VendorReturn.ReturnQty" xml:space="preserve"><value>Return Qty</value></data>
+  <data name="Mm.VendorReturn.DebitQty" xml:space="preserve"><value>Debit Qty</value></data>
+  <data name="Mm.VendorReturn.CostPrc" xml:space="preserve"><value>Receipt Cost</value></data>
+  <data name="Mm.VendorReturn.Amt" xml:space="preserve"><value>Return Amount</value></data>
+  <data name="Mm.VendorReturn.LineCount" xml:space="preserve"><value>Return Lines</value></data>
+  <data name="Mm.VendorReturn.FindFrom" xml:space="preserve"><value>Return Date From</value></data>
+  <data name="Mm.VendorReturn.FindTo" xml:space="preserve"><value>Return Date To</value></data>
+  <data name="Mm.VendorReturn.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Mm.VendorReturn.Status.OP" xml:space="preserve"><value>Saved</value></data>
+  <data name="Mm.VendorReturn.Status.VO" xml:space="preserve"><value>Void</value></data>
+  <data name="Mm.VendorReturn.Void" xml:space="preserve"><value>Void</value></data>
+  <data name="Mm.VendorReturn.ConfirmVoid" xml:space="preserve"><value>Void this return? The issue is reversed and the automatic Debit Memo is voided too.</value></data>
+  <data name="Mm.VendorReturn.FindReceipt" xml:space="preserve"><value>Find Goods Receipt</value></data>
+  <data name="Mm.VendorReturn.FindWarehouse" xml:space="preserve"><value>Find Warehouse</value></data>
+  <data name="Mm.VendorReturn.GrDt" xml:space="preserve"><value>Receipt Date</value></data>
+  <data name="Mm.VendorReturn.SelectReceiptFirst" xml:space="preserve"><value>Select the goods receipt first</value></data>
+  <data name="Mm.VendorReturn.EnterReturnQty" xml:space="preserve"><value>Enter the return qty on the lines to return (a line at 0 is not returned)</value></data>
+  <data name="Mm.VendorReturn.NothingToReturn" xml:space="preserve"><value>Goods receipt {0} has no inventory item line left to return.</value></data>
   <data name="Menu.G2MM12" xml:space="preserve"><value>Stock Count</value></data>
   <data name="Mm.StockCount.Title" xml:space="preserve"><value>Stock Count</value></data>
   <data name="Mm.StockCount.CtNo" xml:space="preserve"><value>Count No.</value></data>
@@ -1848,6 +1888,30 @@
   <data name="Mm.StockCount.FindLocation" xml:space="preserve"><value>Find Location</value></data>
   <data name="Mm.StockCount.FindLot" xml:space="preserve"><value>Find Lot</value></data>
   <data name="Mm.StockCount.Delete" xml:space="preserve"><value>Delete Count</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Title" xml:space="preserve"><value>Upload Unplanned Receipt Lines</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseCode" xml:space="preserve"><value>Warehouse Code</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.WarehouseName" xml:space="preserve"><value>Warehouse Name</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.File" xml:space="preserve"><value>Line File (CSV)</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Hint" xml:space="preserve"><value>One line per item: item code,qty,amount. No header, at most {0} bytes and {1} lines. Save only reads the file; it does not save the unplanned receipt.</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Lines" xml:space="preserve"><value>Lines Read</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Errors" xml:space="preserve"><value>Rows That Cannot Be Used</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.LineNo" xml:space="preserve"><value>Line No.</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.ItemType" xml:space="preserve"><value>Item Type</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.UrQty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.UrAmt" xml:space="preserve"><value>Amount</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.LinesRead" xml:space="preserve"><value>{0} lines were read from the file. Save the unplanned receipt to keep them.</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.FORMAT" xml:space="preserve"><value>The row does not have the three columns item code,qty,amount</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.QTY" xml:space="preserve"><value>The qty is not a number greater than 0</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.AMOUNT" xml:space="preserve"><value>The amount is not a number of 0 or more</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_FOUND" xml:space="preserve"><value>The item does not exist</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_IN_USE" xml:space="preserve"><value>The item is not in use</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Reason.NOT_STOCK" xml:space="preserve"><value>The item is not an inventory item</value></data>
   <data name="Mm.ItemTransactionReport.Title" xml:space="preserve"><value>Item Transactions</value></data>
   <data name="Mm.ItemTransactionReport.ItemCd" xml:space="preserve"><value>Item</value></data>
   <data name="Mm.ItemTransactionReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
