@@ -106,6 +106,10 @@ public class ScreenPolicyCoverageTests
             "OpenBalanceController.Get", "OpenBalanceController.Pdf",
             // TASK-SD-057
             "CustomerCenterController.Get", "CustomerCenterController.Pdf", "CustomerCenterController.Xlsx",
+            // TASK-SD-052
+            "MonthlyReportController.Get", "MonthlyReportController.Pdf",
+            // TASK-SD-051
+            "DailyReportController.Get", "DailyReportController.Pdf",
             // TASK-MM-033: the AP status report guards its reads with its menu
             "ApStatusController.GetLines", "ApStatusController.LinesPdf",
             // TASK-SD-046: the customer payment list guards its reads with its menu

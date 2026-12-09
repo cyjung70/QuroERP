@@ -12,6 +12,18 @@ public static class SalesOrderRoutes
     /// <summary>POST {Base}/line-file with a multipart "file" and <see cref="SalesOrderLineFileQuery"/>: lines of a line or barcode file (SD-BR-017~022).</summary>
     public const string LineFile = "line-file";
 
+    /// <summary>
+    /// POST {Base}/barcode-uploads with a multipart "file" and <see cref="SalesOrderBarcodeUploadQuery"/>: lines of a barcode file
+    /// (SD-UC-045, SD-BR-022). Same result as <see cref="LineFile"/> with kind BARCODE.
+    /// </summary>
+    public const string BarcodeUploads = "barcode-uploads";
+
+    /// <summary>
+    /// POST {Base}/line-uploads with a multipart "file" and <see cref="SalesOrderLineUploadQuery"/>: line candidates of an
+    /// "item code,qty" file with their price and amount (SD-UC-044, SD-BR-017~021).
+    /// </summary>
+    public const string LineUploads = "line-uploads";
+
     /// <summary>GET {Base}/discount-rates: the discount codes a line can take, with their rates (SD-BR-404).</summary>
     public const string DiscountRates = "discount-rates";
 
@@ -183,6 +195,9 @@ public sealed record SalesOrderDiscountRateDto(string DcCd, decimal DcRate);
 /// <summary>Customer and ship-to of the order the file adds to, and the file kind (<see cref="SalesOrderLineFileKind"/>).</summary>
 public sealed record SalesOrderLineFileQuery(long CustomerId, string Kind, string? ShipState, DateOnly? SoDt);
 
+/// <summary>Customer and ship-to of the order a barcode file adds to (SD-UC-045).</summary>
+public sealed record SalesOrderBarcodeUploadQuery(long CustomerId, string? ShipState, DateOnly? SoDt);
+
 /// <summary>A file row that cannot be used: line number, the row as read and the reason (FORMAT, QTY, NOT_FOUND, NOT_IN_USE).</summary>
 public sealed record SalesOrderLineFileErrorDto(int LineNo, string Value, string Reason);
 
@@ -191,3 +206,34 @@ public sealed record SalesOrderLineFileErrorDto(int LineNo, string Value, string
 /// the screen shows SD-E-019). Nothing is saved (SD-BR-021).
 /// </summary>
 public sealed record SalesOrderLineFileResult(IReadOnlyList<SalesOrderLineDefaultsDto> Lines, IReadOnlyList<SalesOrderLineFileErrorDto> Errors);
+
+/// <summary>
+/// The customer of the order the file adds to (required, SD-BR-021) and its ship-to state and order date for the line tax
+/// defaults (default: the customer's ship-to state and today).
+/// </summary>
+public sealed record SalesOrderLineUploadQuery(long? CustomerId, string? ShipState = null, DateOnly? SoDt = null);
+
+/// <summary>
+/// A line candidate of the file: its file line number, the item, the file quantity, the customer's price (SD-BR-401) and
+/// SoAmt = SoQty × SoPrc (SD-BR-020), with the other new line defaults (SD-BR-033, SD-BR-405).
+/// </summary>
+public sealed record SalesOrderUploadLineDto(
+    int LineNo,
+    long ItemId,
+    string ItemCd,
+    string? ItemName,
+    string? Unit,
+    decimal SoQty,
+    decimal SoPrc,
+    decimal SoAmt,
+    decimal? StdPrc,
+    string? DcCd,
+    decimal DcRate,
+    long? TaxCodeId,
+    string? Warning);
+
+/// <summary>
+/// Line candidates in file order, or the error rows and no lines (SD-BR-019, the screen shows SD-E-019). Nothing is saved
+/// (SD-BR-021).
+/// </summary>
+public sealed record SalesOrderLineUploadResult(IReadOnlyList<SalesOrderUploadLineDto> Lines, IReadOnlyList<SalesOrderLineFileErrorDto> Errors);
