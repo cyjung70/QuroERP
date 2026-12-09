@@ -104,6 +104,8 @@ public class ScreenPolicyCoverageTests
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
             // TASK-SD-050
             "OpenBalanceController.Get", "OpenBalanceController.Pdf",
+            // TASK-SD-052
+            "MonthlyReportController.Get", "MonthlyReportController.Pdf",
             // TASK-SD-051
             "DailyReportController.Get", "DailyReportController.Pdf",
             // TASK-MM-033: the AP status report guards its reads with its menu

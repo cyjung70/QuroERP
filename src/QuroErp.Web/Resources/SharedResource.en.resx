@@ -1674,6 +1674,25 @@
   <data name="Sd.OpenBalanceReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Sd.OpenBalanceReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
   <data name="Sd.OpenBalanceReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.MonthlyReport.Title" xml:space="preserve"><value>Monthly Report</value></data>
+  <data name="Sd.MonthlyReport.CurDt" xml:space="preserve"><value>As-of Date</value></data>
+  <data name="Sd.MonthlyReport.Category" xml:space="preserve"><value>Category</value></data>
+  <data name="Sd.MonthlyReport.BaseCurrency" xml:space="preserve"><value>Amounts in {0}</value></data>
+  <data name="Sd.MonthlyReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Sd.MonthlyReport.ThisYear" xml:space="preserve"><value>This Year</value></data>
+  <data name="Sd.MonthlyReport.M2Month" xml:space="preserve"><value>M-2 Month</value></data>
+  <data name="Sd.MonthlyReport.PrevMonth" xml:space="preserve"><value>Prev Month</value></data>
+  <data name="Sd.MonthlyReport.ThisMonth" xml:space="preserve"><value>This Month</value></data>
+  <data name="Sd.MonthlyReport.Item.Sales" xml:space="preserve"><value>Sales</value></data>
+  <data name="Sd.MonthlyReport.Item.Invoice" xml:space="preserve"><value>Invoices</value></data>
+  <data name="Sd.MonthlyReport.Item.CreditMemo" xml:space="preserve"><value>Credit Memos</value></data>
+  <data name="Sd.MonthlyReport.Item.AppliedCredit" xml:space="preserve"><value>Applied Credit</value></data>
+  <data name="Sd.MonthlyReport.Item.GoodsReceipt" xml:space="preserve"><value>Goods Receipts</value></data>
+  <data name="Sd.MonthlyReport.Item.ApBalance" xml:space="preserve"><value>AP Balance</value></data>
+  <data name="Sd.MonthlyReport.Item.Payment" xml:space="preserve"><value>Payments</value></data>
+  <data name="Sd.MonthlyReport.Item.Inventory" xml:space="preserve"><value>Inventory</value></data>
+  <data name="Sd.MonthlyReport.Item.ArBalance" xml:space="preserve"><value>AR Balance</value></data>
+  <data name="Sd.MonthlyReport.Item.Receipt" xml:space="preserve"><value>Receipts</value></data>
   <data name="Sd.DailyReport.Title" xml:space="preserve"><value>Daily Report</value></data>
   <data name="Sd.DailyReport.CurDt" xml:space="preserve"><value>Date</value></data>
   <data name="Sd.DailyReport.TransType" xml:space="preserve"><value>Type</value></data>
@@ -2063,6 +2082,7 @@
   <data name="Mm.VatPurchaseReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Menu.G4RP11" xml:space="preserve"><value>Purchase VAT Summary</value></data>
   <data name="Menu.G4RP19" xml:space="preserve"><value>Open Balance</value></data>
+  <data name="Menu.G4RP30" xml:space="preserve"><value>Monthly Report</value></data>
   <data name="Menu.G4RP29" xml:space="preserve"><value>Daily Report</value></data>
   <data name="Menu.G4RP27" xml:space="preserve"><value>AR Status</value></data>
   <data name="Menu.G4RP13" xml:space="preserve"><value>Credit Memo Reasons</value></data>
