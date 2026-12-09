@@ -195,6 +195,46 @@ public partial class MigrationTests
         fresh.Rows(Menus).Should().Equal("G4RP01 /sd/report-open-sales-order Y", "G4RP02 /sd/report-ar-aging Y");
     }
 
+    // 0753 (TASK-MM-035): a database where an early build put the unplanned receipt on G2MM12 and the stock count got no menu
+    // moves the unplanned receipt to G2MM13 and gets the stock count on G2MM12 with Full Access for the admin role; a database
+    // with the right codes keeps them; running it again changes nothing
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_UnplannedReceiptOnStockCountCode_IsMovedAndStockCountMenuAdded()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G2MM', 'Inventory', 'M', 'mm', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        const string Menu = """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT @code, 'Screen', 'P', @path, 'mm', id, 'Y', 't', 't' FROM sys_menu WHERE menu_code = 'G2MM';
+            """;
+        using var early = new ScratchSchema();
+        early.ApplySchemaScriptsBefore("9999");
+        early.Execute(Groups + Menu.Replace("@code", "'G2MM12'").Replace("@path", "'/mm/unplanned-receipt'"));
+        using var right = new ScratchSchema();
+        right.ApplySchemaScriptsBefore("9999");
+        right.Execute(Groups
+            + Menu.Replace("@code", "'G2MM12'").Replace("@path", "'/mm/stock-count'")
+            + Menu.Replace("@code", "'G2MM13'").Replace("@path", "'/mm/unplanned-receipt'"));
+
+        foreach (var schema in new[] { early, right })
+        {
+            schema.ApplyScript("Seed", "0753_repair_unplanned_receipt_stock_count_menu_codes.sql");
+            schema.ApplyScript("Seed", "0753_repair_unplanned_receipt_stock_count_menu_codes.sql");
+        }
+
+        early.Rows(Menus).Should().Equal("G2MM12 /mm/stock-count Y", "G2MM13 /mm/unplanned-receipt");
+        right.Rows(Menus).Should().Equal("G2MM12 /mm/stock-count Y", "G2MM13 /mm/unplanned-receipt");
+    }
+
     // 0747 (TASK-MM-033): the AP status report goes on G4RP06 under the reports group with Full Access for the admin role, once;
     // a database that already has the path under another code keeps it
     [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
