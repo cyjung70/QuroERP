@@ -272,4 +272,74 @@
   <data name="Print.VatPurchase.VName" xml:space="preserve"><value>Vendor Name</value></data>
   <data name="Print.VatPurchase.InvoiceCount" xml:space="preserve"><value>Count</value></data>
   <data name="Print.VatPurchase.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.SalesAnalysis.Title.Customer" xml:space="preserve"><value>Sales by Customer</value></data>
+  <data name="Print.SalesAnalysis.Title.CustomerDetail" xml:space="preserve"><value>Sales by Customer Detail</value></data>
+  <data name="Print.SalesAnalysis.Title.Item" xml:space="preserve"><value>Sales by Item</value></data>
+  <data name="Print.SalesAnalysis.Title.Item2" xml:space="preserve"><value>Sales by Item 2</value></data>
+  <data name="Print.SalesAnalysis.Title.ItemCustomer" xml:space="preserve"><value>Sales by Item and Customer</value></data>
+  <data name="Print.SalesAnalysis.Title.ItemDetail" xml:space="preserve"><value>Sales by Item Detail</value></data>
+  <data name="Print.SalesAnalysis.Title.Rep" xml:space="preserve"><value>Sales by Rep</value></data>
+  <data name="Print.SalesAnalysis.Title.RepDetail" xml:space="preserve"><value>Sales by Rep Detail</value></data>
+  <data name="Print.SalesAnalysis.Title.Class" xml:space="preserve"><value>Sales by Class</value></data>
+  <data name="Print.SalesAnalysis.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.SalesAnalysis.Period" xml:space="preserve"><value>Document Date</value></data>
+  <data name="Print.SalesAnalysis.Year" xml:space="preserve"><value>Year</value></data>
+  <data name="Print.SalesAnalysis.Customers" xml:space="preserve"><value>Customer (Detail)</value></data>
+  <data name="Print.SalesAnalysis.ValidFlag" xml:space="preserve"><value>Use Flag</value></data>
+  <data name="Print.SalesAnalysis.InactiveMark" xml:space="preserve"><value>*</value></data>
+  <data name="Print.SalesAnalysis.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.SalesAnalysis.Amount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Print.SalesAnalysis.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Print.SalesAnalysis.Rep" xml:space="preserve"><value>Sales Rep</value></data>
+  <data name="Print.SalesAnalysis.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Print.SalesAnalysis.DnNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Print.SalesAnalysis.RunningAmt" xml:space="preserve"><value>Running Total</value></data>
+  <data name="Print.SalesAnalysis.SoQty" xml:space="preserve"><value>SO Qty</value></data>
+  <data name="Print.SalesAnalysis.SoAmt" xml:space="preserve"><value>SO Amount</value></data>
+  <data name="Print.SalesAnalysis.SalesQty" xml:space="preserve"><value>Sales Qty</value></data>
+  <data name="Print.SalesAnalysis.SalesAmt" xml:space="preserve"><value>Sales Amount</value></data>
+  <data name="Print.SalesAnalysis.DiffQty" xml:space="preserve"><value>Diff Qty</value></data>
+  <data name="Print.SalesAnalysis.DiffAmt" xml:space="preserve"><value>Diff Amount</value></data>
+  <data name="Print.SalesAnalysis.Inactive" xml:space="preserve"><value>Not Used</value></data>
+  <data name="Print.SalesAnalysis.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Print.SalesAnalysis.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.SalesAnalysis.ItemClass" xml:space="preserve"><value>Class</value></data>
+  <data name="Print.SalesAnalysis.OnhandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Print.SalesAnalysis.Qty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Print.SalesAnalysis.Price" xml:space="preserve"><value>Sales Price</value></data>
+  <data name="Print.SalesAnalysis.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.SalesAnalysis.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.SalesAnalysis.TotalSales" xml:space="preserve"><value>Total Sales</value></data>
+  <data name="Print.SalesAnalysis.TotalCredit" xml:space="preserve"><value>Total Credit</value></data>
+  <data name="Print.SalesAnalysis.TotalActual" xml:space="preserve"><value>Total Actual</value></data>
+  <data name="Print.SalesAnalysis.Type.IV" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Print.SalesAnalysis.Type.CM" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Print.SalesAnalysis.NoRep" xml:space="preserve"><value>No Sales Rep</value></data>
+  <data name="Print.SalesAnalysis.NoClass" xml:space="preserve"><value>No Class</value></data>
+  <data name="Print.SalesAnalysis.Subtotal" xml:space="preserve"><value>Subtotal</value></data>
+  <data name="Print.SalesAnalysis.ItemType" xml:space="preserve"><value>Item Type</value></data>
+  <data name="Print.SalesAnalysis.Month1.Sales" xml:space="preserve"><value>Jan Sales</value></data>
+  <data name="Print.SalesAnalysis.Month1.Credit" xml:space="preserve"><value>Jan Credit</value></data>
+  <data name="Print.SalesAnalysis.Month2.Sales" xml:space="preserve"><value>Feb Sales</value></data>
+  <data name="Print.SalesAnalysis.Month2.Credit" xml:space="preserve"><value>Feb Credit</value></data>
+  <data name="Print.SalesAnalysis.Month3.Sales" xml:space="preserve"><value>Mar Sales</value></data>
+  <data name="Print.SalesAnalysis.Month3.Credit" xml:space="preserve"><value>Mar Credit</value></data>
+  <data name="Print.SalesAnalysis.Month4.Sales" xml:space="preserve"><value>Apr Sales</value></data>
+  <data name="Print.SalesAnalysis.Month4.Credit" xml:space="preserve"><value>Apr Credit</value></data>
+  <data name="Print.SalesAnalysis.Month5.Sales" xml:space="preserve"><value>May Sales</value></data>
+  <data name="Print.SalesAnalysis.Month5.Credit" xml:space="preserve"><value>May Credit</value></data>
+  <data name="Print.SalesAnalysis.Month6.Sales" xml:space="preserve"><value>Jun Sales</value></data>
+  <data name="Print.SalesAnalysis.Month6.Credit" xml:space="preserve"><value>Jun Credit</value></data>
+  <data name="Print.SalesAnalysis.Month7.Sales" xml:space="preserve"><value>Jul Sales</value></data>
+  <data name="Print.SalesAnalysis.Month7.Credit" xml:space="preserve"><value>Jul Credit</value></data>
+  <data name="Print.SalesAnalysis.Month8.Sales" xml:space="preserve"><value>Aug Sales</value></data>
+  <data name="Print.SalesAnalysis.Month8.Credit" xml:space="preserve"><value>Aug Credit</value></data>
+  <data name="Print.SalesAnalysis.Month9.Sales" xml:space="preserve"><value>Sep Sales</value></data>
+  <data name="Print.SalesAnalysis.Month9.Credit" xml:space="preserve"><value>Sep Credit</value></data>
+  <data name="Print.SalesAnalysis.Month10.Sales" xml:space="preserve"><value>Oct Sales</value></data>
+  <data name="Print.SalesAnalysis.Month10.Credit" xml:space="preserve"><value>Oct Credit</value></data>
+  <data name="Print.SalesAnalysis.Month11.Sales" xml:space="preserve"><value>Nov Sales</value></data>
+  <data name="Print.SalesAnalysis.Month11.Credit" xml:space="preserve"><value>Nov Credit</value></data>
+  <data name="Print.SalesAnalysis.Month12.Sales" xml:space="preserve"><value>Dec Sales</value></data>
+  <data name="Print.SalesAnalysis.Month12.Credit" xml:space="preserve"><value>Dec Credit</value></data>
 </root>
