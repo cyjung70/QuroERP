@@ -561,4 +561,23 @@
   <data name="Print.SalesAnalysis.Month11.Credit" xml:space="preserve"><value>Nov Credit</value></data>
   <data name="Print.SalesAnalysis.Month12.Sales" xml:space="preserve"><value>Dec Sales</value></data>
   <data name="Print.SalesAnalysis.Month12.Credit" xml:space="preserve"><value>Dec Credit</value></data>
+  <data name="Print.CustomerCenter.Title" xml:space="preserve"><value>Customer Center</value></data>
+  <data name="Print.CustomerCenter.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.CustomerCenter.CName" xml:space="preserve"><value>Customer Name</value></data>
+  <data name="Print.CustomerCenter.Phone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Print.CustomerCenter.Address" xml:space="preserve"><value>Address</value></data>
+  <data name="Print.CustomerCenter.ValidFlag" xml:space="preserve"><value>Active</value></data>
+  <data name="Print.CustomerCenter.ValidFlag.Y" xml:space="preserve"><value>Used</value></data>
+  <data name="Print.CustomerCenter.ValidFlag.N" xml:space="preserve"><value>Not</value></data>
+  <data name="Print.CustomerCenter.ValidFlag.ALL" xml:space="preserve"><value>All</value></data>
+  <data name="Print.CustomerCenter.Rows" xml:space="preserve"><value>Rows</value></data>
+  <data name="Print.CustomerCenter.AmtDue" xml:space="preserve"><value>Amt Due</value></data>
+  <data name="Print.CustomerCenter.Phone1" xml:space="preserve"><value>Phone1</value></data>
+  <data name="Print.CustomerCenter.Phone2" xml:space="preserve"><value>Phone2</value></data>
+  <data name="Print.CustomerCenter.Rep" xml:space="preserve"><value>Rep.</value></data>
+  <data name="Print.CustomerCenter.City" xml:space="preserve"><value>City</value></data>
+  <data name="Print.CustomerCenter.State" xml:space="preserve"><value>State</value></data>
+  <data name="Print.CustomerCenter.ZipCode" xml:space="preserve"><value>Zip</value></data>
+  <data name="Print.CustomerCenter.FaxNo" xml:space="preserve"><value>Fax</value></data>
+  <data name="Print.CustomerCenter.Contact" xml:space="preserve"><value>Contact</value></data>
 </root>

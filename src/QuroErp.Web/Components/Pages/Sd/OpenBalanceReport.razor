@@ -21,7 +21,8 @@
 @* SD-UC-041 open balance, screen type M, read only. The customer (chosen with the lookup; the name is locked) and the currency
    (all or one) give the customer's invoices and Credit Memos with a current balance by currency and document date: invoice
    total, payment, balance, discount and applied credit (SD-BR-809), then a total per currency and in the base currency
-   (SD-BR-821). The balance total of a currency is the customer's AR balance (SD-BR-308). Print gives the same rows as PDF. *@
+   (SD-BR-821). The balance total of a currency is the customer's AR balance (SD-BR-308). Opened with ?customerId= (the customer
+   center, SD-BR-812) it searches that customer at once. Print gives the same rows as PDF. *@
 
 <PageTitle>@L["Sd.OpenBalanceReport.Title"]</PageTitle>
 
@@ -33,7 +34,7 @@
 @if (_ready)
 {
     <QuroMultiGrid TRow="OpenBalanceRow" Title="@L["Sd.OpenBalanceReport.Title"]" TestId="report-open-balance" Path="@L["Menu.G4RP"]"
-                   Definition="sd.report-open-balance.list" Adjust="Adjust" Load="LoadAsync" LoadOnStart="false" CanWrite="false"
+                   Definition="sd.report-open-balance.list" Adjust="Adjust" Load="LoadAsync" LoadOnStart="_customer is not null" CanWrite="false"
                    OnReset="ResetSearch" OnPrint="PrintAsync">
         <SearchContent>
             <div class="quro-lookup-field">
@@ -66,6 +67,10 @@
     private const string RequiredCode = "Common-E-005";
     private const string UnavailableCode = "BC-E-003";
 
+    /// <summary>The customer to show, e.g. from the customer center (SD-BR-812).</summary>
+    [SupplyParameterFromQuery(Name = "customerId")]
+    public long? CustomerId { get; set; }
+
     private (long Id, string Name)? _customer;
     private string? _currencyCode;
     private bool _customerLookupOpen;
@@ -85,6 +90,11 @@
             var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
             _currencies = [.. localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, c.CurrencyCode))];
             _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+            if (CustomerId is { } id)
+            {
+                var customer = await CustomerApi.GetAsync(id, CancellationToken.None);
+                _customer = (customer.Id, customer.CName);
+            }
         }
         catch (ApiProblemException e)
         {
