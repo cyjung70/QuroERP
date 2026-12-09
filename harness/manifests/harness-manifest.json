@@ -644,7 +644,7 @@
     },
     {
       "path": "docs/specifications/MM/vendor-return.md",
-      "sha256": "45526bbb3f87ab29d9a3cb74378b22ae442cb8a3a8fa4685eb45995f7e57045a"
+      "sha256": "7cbe2190311f1bd8fe4b82f1b1b760a48de25e626a9932ba3e47885f95d6dd55"
     },
     {
       "path": "docs/specifications/MM/vendor-upload.md",
@@ -1736,7 +1736,7 @@
     },
     {
       "path": "harness/tasks/TASK-MM-050.json",
-      "sha256": "102633ff31c73fcce3570f5d7d1abd7b6a6ec05fe7d8e542bd01a9850d665570"
+      "sha256": "e78824af9c5364db24031cd6b2a5b18b44a472a94044dbb8be6ea8b82f2e6737"
     },
     {
       "path": "harness/tasks/TASK-MM-051.json",
