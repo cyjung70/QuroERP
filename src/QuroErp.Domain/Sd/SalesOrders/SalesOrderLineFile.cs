@@ -74,4 +74,10 @@ public static class SalesOrderLineFile
         }
         return (rows, errors);
     }
+
+    /// <summary>
+    /// SD-BR-020: the amount of a file line is qty × the customer's price (SD-BR-401). The file has no price; the order save
+    /// recomputes the stored amount with the discount (SD-BR-005).
+    /// </summary>
+    public static decimal Amount(decimal qty, decimal price) => qty * price;
 }

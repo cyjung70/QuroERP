@@ -41,6 +41,9 @@ public sealed class SalesOrderService(
     /// <summary>The sales order, customer or item does not exist. Arg: id or code.</summary>
     public const string NotFoundCode = "Common-E-006";
 
+    /// <summary>A required value is missing. Arg: field name.</summary>
+    public const string RequiredCode = "Common-E-005";
+
     public async Task<IReadOnlyList<SalesOrderSummaryDto>> SearchAsync(SalesOrderSearchQuery query, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
@@ -185,15 +188,46 @@ public sealed class SalesOrderService(
             SalesOrderLineFileKind.Barcode => true,
             _ => throw new DomainException("Common-E-002", "kind", query.Kind ?? string.Empty),
         };
+        var (lines, errors) = await ReadFileAsync(query.CustomerId, query.ShipState, query.SoDt, byBarcode, text, byteLength, cancellationToken);
+        return new SalesOrderLineFileResult([.. lines.Select(l => l.Line)], errors);
+    }
+
+    /// <summary>
+    /// Line upload (SD-UC-044): reads an "item code,qty" file (SD-BR-017, SD-BR-018) for the customer the order has picked
+    /// (SD-BR-021). Every row becomes a line candidate with the customer's price (SD-BR-401) and qty × price as its amount
+    /// (SD-BR-020), or none does when any row is wrong (SD-BR-019). Nothing is saved (SD-BR-021).
+    /// </summary>
+    /// <exception cref="DomainException">Common-E-005 without a customer; SD-E-017 for a file over 1 MB or 1,000 lines.</exception>
+    /// <exception cref="NotFoundException">Common-E-006 for an unknown customer.</exception>
+    public async Task<SalesOrderLineUploadResult> UploadLinesAsync(
+        SalesOrderLineUploadQuery query, string text, long byteLength, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        // SD-BR-021: a file is read only for the customer of the order
+        var customerId = query.CustomerId ?? throw new DomainException(RequiredCode, "customerId");
+        var (lines, errors) = await ReadFileAsync(customerId, query.ShipState, query.SoDt, byBarcode: false, text, byteLength, cancellationToken);
+        return new SalesOrderLineUploadResult(
+            [.. lines.Select(x => new SalesOrderUploadLineDto(
+                x.LineNo, x.Line.ItemId, x.Line.ItemCd, x.Line.ItemName, x.Line.Unit, x.Line.SoQty, x.Line.SoPrc,
+                SalesOrderLineFile.Amount(x.Line.SoQty, x.Line.SoPrc), x.Line.StdPrc, x.Line.DcCd, x.Line.DcRate, x.Line.TaxCodeId,
+                x.Line.Warning))],
+            errors);
+    }
+
+    // SD-BR-017~020, SD-BR-022: the file rows with the customer's line defaults, or only the error rows when any row is wrong
+    private async Task<(IReadOnlyList<(int LineNo, SalesOrderLineDefaultsDto Line)> Lines, IReadOnlyList<SalesOrderLineFileErrorDto> Errors)> ReadFileAsync(
+        long customerId, string? shipState, DateOnly? soDt, bool byBarcode, string text, long byteLength, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(text);
         var (rows, errors) = SalesOrderLineFile.Parse(text, byteLength);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var context = await LineContextAsync(query.CustomerId, query.ShipState, query.SoDt, uow.Transaction, cancellationToken);
+        var context = await LineContextAsync(customerId, shipState, soDt, uow.Transaction, cancellationToken);
         var keys = rows.Select(r => byBarcode ? r.Key : r.Key.ToUpperInvariant()).Distinct().ToList();
         var items = (await orders.FindItemsByKeyAsync(keys, byBarcode, context.PriceLevel, companyContext.CompanyId, uow.Transaction, cancellationToken))
             .GroupBy(i => byBarcode ? i.UpcCode! : i.ItemCd).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         await uow.CommitAsync(cancellationToken);
 
-        var lines = new List<SalesOrderLineDefaultsDto>(rows.Count);
+        var lines = new List<(int LineNo, SalesOrderLineDefaultsDto Line)>(rows.Count);
         var all = errors.ToList();
         foreach (var row in rows)
         {
@@ -207,13 +241,13 @@ public sealed class SalesOrderService(
             }
             else
             {
-                lines.Add(context.Defaults(item, row.Qty));
+                lines.Add((row.LineNo, context.Defaults(item, row.Qty)));
             }
         }
         // SD-BR-019: one wrong row and nothing is added
         return all.Count > 0
-            ? new SalesOrderLineFileResult([], [.. all.OrderBy(e => e.LineNo).Select(e => new SalesOrderLineFileErrorDto(e.LineNo, e.Value, e.Reason))])
-            : new SalesOrderLineFileResult(lines, []);
+            ? ([], [.. all.OrderBy(e => e.LineNo).Select(e => new SalesOrderLineFileErrorDto(e.LineNo, e.Value, e.Reason))])
+            : (lines, []);
     }
 
     // Code fields the request sends must be code values in use (codes.md); the customer's defaults were checked when it was saved

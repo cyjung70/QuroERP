@@ -14,6 +14,7 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Domain.Common;
+using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 
@@ -358,6 +359,57 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
 
     private Task<SalesOrderLineFileResult> BarcodesAsync(Masters m, string text) =>
         Service.ReadBarcodeFileAsync(new(m.Customer, null, SoDt), text, Encoding.UTF8.GetByteCount(text), None);
+
+    [DatabaseFact, Trait("Id", "SD-UC-044-T01"), Trait("Id", "SD-UC-044-T03"), Trait("Id", "SD-UC-044-T04"), Trait("Id", "SD-UC-044-T06"),
+     Trait("Id", "SD-UT-020"), Trait("Id", "SD-UT-401")]
+    public async Task LineUpload_GoodFile_LinesWithCustomerPricesAndAmounts()
+    {
+        var m = await MastersAsync();
+
+        // Lower case code, a blank line, spaces, a "." row and no heading; the service item has no price level row
+        var result = await UploadAsync(m.Customer, $"{m.ItemCd.ToLowerInvariant()},3\n\n S{m.Key} , 2.5 \n{m.ItemCd},.\n");
+
+        result.Errors.Should().BeEmpty();
+        result.Lines.Select(l => (l.LineNo, l.ItemId, l.SoQty, l.SoPrc, l.SoAmt, l.StdPrc))
+            .Should().Equal((1, m.Item, 3m, 95m, 285m, 100m), (3, m.Service, 2.5m, 5m, 12.5m, 5m));
+        result.Lines.Select(l => (l.DcCd, l.DcRate)).Should().Equal((m.Discount, -10m), (m.Discount, -10m));
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UC-044-T02"), Trait("Id", "SD-UC-044-T07"), Trait("Id", "SD-UC-044-T08"),
+     Trait("Id", "SD-UT-018"), Trait("Id", "SD-UT-019"), Trait("Id", "SD-UT-021")]
+    public async Task LineUpload_AnyBadRow_NoLinesAndTheErrorRows_NothingSaved()
+    {
+        var m = await MastersAsync();
+        await ExecuteAsync("UPDATE bc_item SET valid_flag = 'N' WHERE id = @Service", new { m.Service });
+        const string injection = "'; DROP TABLE bc_item;--<script>alert(1)</script>";
+
+        var result = await UploadAsync(
+            m.Customer, $"{m.ItemCd},1\nNOPE{m.Key},1\nS{m.Key},1\n{m.ItemCd},-1\n{m.ItemCd},abc\n{injection},1\n");
+
+        result.Lines.Should().BeEmpty();
+        result.Errors.Select(e => (e.LineNo, e.Value, e.Reason)).Should().Equal(
+            (2, $"NOPE{m.Key}", "NOT_FOUND"), (3, $"S{m.Key}", "NOT_IN_USE"), (4, $"{m.ItemCd},-1", "QTY"), (5, $"{m.ItemCd},abc", "QTY"),
+            (6, injection, "NOT_FOUND"));
+        (await QueryAsync<long>("SELECT count(*) FROM bc_item WHERE id = @Item", new { m.Item })).Should().Equal(1L);
+        (await Service.SearchAsync(new(null, m.Customer, null, null, null), None)).Should().BeEmpty();
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UC-044-T05"), Trait("Id", "SD-UT-017"), Trait("Id", "SD-UT-021")]
+    public async Task LineUpload_WithoutCustomer_OrTooLarge_IsRejected()
+    {
+        var m = await MastersAsync();
+
+        var noCustomer = () => Service.UploadLinesAsync(new(null), $"{m.ItemCd},1", 10, None);
+        var unknown = () => Service.UploadLinesAsync(new(-1), $"{m.ItemCd},1", 10, None);
+        var tooLarge = () => Service.UploadLinesAsync(new(m.Customer), $"{m.ItemCd},1", SalesOrderLineFile.MaxBytes + 1, None);
+
+        (await noCustomer.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be("Common-E-005");
+        await unknown.Should().ThrowAsync<NotFoundException>();
+        (await tooLarge.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be("SD-E-017");
+    }
+
+    private Task<SalesOrderLineUploadResult> UploadAsync(long customerId, string text) =>
+        Service.UploadLinesAsync(new(customerId, null, SoDt), text, Encoding.UTF8.GetByteCount(text), None);
 
     private Task<SalesOrderLineFileResult> ReadAsync(Masters m, string kind, string text) =>
         Service.ReadLineFileAsync(new(m.Customer, kind, null, SoDt), text, Encoding.UTF8.GetByteCount(text), None);
