@@ -4,6 +4,7 @@ using DbUp.Engine;
 using DbUp.Engine.Output;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -42,7 +43,7 @@ public sealed class CompanyKeyMigrationTests : IDisposable
     [DatabaseFact, Trait("Id", "CORE-087-IT-01")]
     public void EveryCompanyTable_HasCompanyIdReferencingTheCompany_RightAfterIdWhenRecreated()
     {
-        DatabaseMigrator.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Successful.Should().BeTrue();
+        SchemaLock.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Error.Should().BeNull("the migration succeeds");
 
         var tables = Rows("""
             SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -107,7 +108,7 @@ public sealed class CompanyKeyMigrationTests : IDisposable
     [DatabaseFact, Trait("Id", "CORE-087-IT-03")]
     public async Task NoCompany_MigrationRuns_AndTheFirstCompanyTakesOverRowsWithoutOne()
     {
-        DatabaseMigrator.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Successful.Should().BeTrue();
+        SchemaLock.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Error.Should().BeNull("the migration succeeds");
         using (var connection = Open())
         {
             Scalar(connection, "SELECT count(*) FROM sys_menu WHERE company_id IS NULL").Should().BeGreaterThan(0, "the Seed ran before any company");
@@ -139,8 +140,8 @@ public sealed class CompanyKeyMigrationTests : IDisposable
         var demo = Deploy(DatabaseMigrator.DemoJournalTable, name => IsBefore(name, "Demo", "9999"), before0425: false);
         Deploy(DatabaseMigrator.DemoJournalTable, name => IsBefore(name, "Demo", "9999"), before0425: false);
         // Then the migration with TASK-CORE-104 (the transition default goes) runs on top
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
-        var rerun = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var rerun = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         demo.Scripts.Select(s => s.Name).Should().Contain(n => n.EndsWith("0922_demo_company_key.sql", StringComparison.Ordinal));
@@ -155,7 +156,7 @@ public sealed class CompanyKeyMigrationTests : IDisposable
     [DatabaseFact, Trait("Id", "CORE-087-IT-05")]
     public void NewDemoInstallation_LeavesTheDemoScriptsApplied_Once()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         result.Scripts.Count(s => s.Name.EndsWith("0901_demo_bc_vendor.sql", StringComparison.Ordinal)).Should().Be(1);
@@ -166,7 +167,7 @@ public sealed class CompanyKeyMigrationTests : IDisposable
     [DatabaseFact, Trait("Id", "CORE-089-IT-02")]
     public void DocumentNumbers_AreUniquePerCompanyOnly_AndCountersWithoutACompanyStillCannotRepeat()
     {
-        DatabaseMigrator.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Successful.Should().BeTrue();
+        SchemaLock.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Error.Should().BeNull("the migration succeeds");
 
         // Every key on a document number or the counter has the company in it (0425 dropped the one-column keys)
         Rows("""
@@ -200,7 +201,7 @@ public sealed class CompanyKeyMigrationTests : IDisposable
     {
         if (_connectionString.Length > 0)
         {
-            Execute(TestDatabase.ConnectionString!, $"DROP SCHEMA {_schema} CASCADE");
+            SchemaLock.DropSchema(TestDatabase.ConnectionString!, _schema);
         }
     }
 

@@ -56,6 +56,9 @@
   <data name="Print.SalesOrder.Tax" xml:space="preserve"><value>세액</value></data>
   <data name="Print.SalesOrder.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Print.SalesOrder.Remarks" xml:space="preserve"><value>비고</value></data>
+  <data name="Print.Quotation.Title" xml:space="preserve"><value>견적서</value></data>
+  <data name="Print.Quotation.QuotationDt" xml:space="preserve"><value>견적일</value></data>
+  <data name="Print.Quotation.ValidTo" xml:space="preserve"><value>유효기간</value></data>
   <data name="Print.PickingList.Title" xml:space="preserve"><value>피킹 리스트</value></data>
   <data name="Print.PickingList.Location" xml:space="preserve"><value>위치</value></data>
   <data name="Print.PickingList.Picked" xml:space="preserve"><value>확인</value></data>
