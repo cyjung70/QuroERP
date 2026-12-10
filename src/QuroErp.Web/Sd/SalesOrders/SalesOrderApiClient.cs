@@ -102,6 +102,29 @@ public sealed class SalesOrderApiClient(HttpClient http, AccessTokenProvider tok
     }
 
     /// <summary>
+    /// Lines of a "barcode,qty" file for the customer (SD-UC-045, SD-BR-022), or its error rows (SD-BR-019). Nothing is saved
+    /// (SD-BR-021). The customer is the only query parameter (spec "REST API").
+    /// </summary>
+    /// <exception cref="ApiProblemException">422 SD-E-017 for a file over 1 MB or 1,000 lines.</exception>
+    public async Task<SalesOrderLineFileResult> BarcodeUploadAsync(
+        long customerId, byte[] file, string fileName, CancellationToken cancellationToken)
+    {
+        var parameters = new List<string>();
+        Add(parameters, "customerId", customerId.ToString(CultureInfo.InvariantCulture));
+        using var content = new MultipartFormDataContent();
+        var part = new ByteArrayContent(file);
+        part.Headers.ContentType = new MediaTypeHeaderValue("text/plain");
+        content.Add(part, SalesOrderRoutes.LineFileFormField, fileName);
+        using var message = new HttpRequestMessage(HttpMethod.Post, Uri($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.BarcodeUploads}", parameters))
+        {
+            Content = content,
+        };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<SalesOrderLineFileResult>(cancellationToken)
+            ?? throw new InvalidOperationException("Sales order API returned an empty body.");
+    }
+
+    /// <summary>
     /// Line candidates of an "item code,qty" file with the customer's price and amount, or its error rows (SD-UC-044,
     /// SD-BR-017~021, SD-BR-401). Nothing is saved.
     /// </summary>

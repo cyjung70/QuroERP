@@ -39,4 +39,9 @@
     <ProjectReference Include="..\..\src\QuroERP.Database\QuroERP.Database.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- One lock for migrations and schema drops across the test projects (shared with the other DB test project) -->
+    <Compile Include="..\Shared\SchemaLock.cs" Link="Shared\SchemaLock.cs" />
+  </ItemGroup>
+
 </Project>
