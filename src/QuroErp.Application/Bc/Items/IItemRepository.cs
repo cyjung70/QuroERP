@@ -74,6 +74,10 @@ public interface IItemRepository
 
     Task<bool> CodeExistsAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>The given item codes that items of the company already have (MM-BR-827).</summary>
+    Task<IReadOnlyList<string>> FindExistingCodesAsync(
+        IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>The item before or after the given one in item class (empty first), item code order; null at either end.</summary>
     Task<ItemRow?> FindAdjacentAsync(long id, bool forward, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
@@ -96,7 +100,8 @@ public interface IItemRepository
 
     /// <summary>
     /// The item's own image; when it has none, the image of another item in its item group, plating R or empty first, then by item
-    /// code (MM-BR-820, SD-BR-607). Null when the item does not exist or none is found. An empty stored image counts as none.
+    /// code (MM-BR-820, SD-BR-607). A code that is no item is taken as an item group code, so a catalog card of a group without its
+    /// plating R item gets the group image (SD-BR-607). Null when none is found. An empty stored image counts as none.
     /// </summary>
     Task<byte[]?> FindImageAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 

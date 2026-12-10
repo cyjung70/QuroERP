@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroErp.Infrastructure.Tests.Common.Persistence;
 
@@ -97,7 +98,7 @@ public sealed class InfrastructureFixture : IDisposable
         Services?.Dispose();
         if (Schema.Length > 0)
         {
-            Execute($"DROP SCHEMA {Schema} CASCADE");
+            SchemaLock.DropSchema(TestDatabase.ConnectionString!, Schema);
         }
     }
 

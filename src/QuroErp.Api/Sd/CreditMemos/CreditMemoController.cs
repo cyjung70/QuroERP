@@ -18,7 +18,7 @@ public sealed class CreditMemoController(CreditMemoService service, CreditMemoPr
 {
     private const string Screen = ScreenPolicy.Prefix + ScreenPaths.CreditMemo;
 
-    /// <summary>Newest first, at most 200 rows.</summary>
+    /// <summary>Newest first, at most 200 rows. customerName matches part of the customer's name, ignoring case.</summary>
     [HttpGet, Authorize(Policy = Screen)]
     public Task<IReadOnlyList<CreditMemoSummaryDto>> Search([FromQuery] CreditMemoSearchQuery query, CancellationToken cancellationToken) =>
         service.SearchAsync(query, cancellationToken);
@@ -28,7 +28,7 @@ public sealed class CreditMemoController(CreditMemoService service, CreditMemoPr
     public Task<CreditMemoDto> Get(long id, CancellationToken cancellationToken) => service.GetAsync(id, cancellationToken);
 
     /// <summary>
-    /// 201 with a new Credit Memo and its number (SD-BR-206). 422 SD-E-004, 201, 202, 207, SD-E-031, Common-E-002, Common-E-005,
+    /// 201 with a new Credit Memo and its number (SD-BR-206). 422 SD-E-004, 201, 202, 207, 215, SD-E-031, Common-E-002, Common-E-005,
     /// Common-E-006.
     /// </summary>
     [HttpPost, Authorize(Policy = Screen)]
@@ -38,12 +38,12 @@ public sealed class CreditMemoController(CreditMemoService service, CreditMemoPr
         return CreatedAtAction(nameof(Get), new { id = dto.Id }, dto);
     }
 
-    /// <summary>200 with the saved Credit Memo. 422 SD-E-203, SD-E-212 and the checks of a new one.</summary>
+    /// <summary>200 with the saved Credit Memo. 422 SD-E-203, SD-E-212, SD-E-213, SD-E-214 and the checks of a new one.</summary>
     [HttpPut("{id:long}"), Authorize(Policy = Screen)]
     public Task<CreditMemoDto> Update(long id, SaveCreditMemoRequest request, CancellationToken cancellationToken) =>
         service.UpdateAsync(id, request, User.Identity!.Name!, cancellationToken);
 
-    /// <summary>204. 422 SD-E-203.</summary>
+    /// <summary>204. 422 SD-E-203, SD-E-214.</summary>
     [HttpDelete("{id:long}"), Authorize(Policy = Screen)]
     public async Task<IActionResult> Delete(long id, [FromQuery] DateTimeOffset updatedAt, CancellationToken cancellationToken)
     {

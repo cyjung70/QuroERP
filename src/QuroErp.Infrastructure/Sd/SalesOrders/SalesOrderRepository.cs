@@ -51,7 +51,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
                coalesce(l.dn_qty, 0) AS dn_qty,
                (SELECT max(d.dn_no) FROM sd_sales_invoice_line dl JOIN sd_sales_invoice d ON d.id = dl.sales_invoice_id
                 WHERE dl.company_id = l.company_id AND dl.sales_order_line_id = l.id) AS inv_no,
-               i.unit
+               i.unit, l.quotation_line_id
         FROM sd_sales_order_line l LEFT JOIN bc_item i ON i.id = l.item_id
         WHERE l.company_id = @CompanyId AND l.sales_order_id = @Id
         ORDER BY l.seq
@@ -141,9 +141,9 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
 
     private const string InsertLine = """
         INSERT INTO sd_sales_order_line (company_id, sales_order_id, seq, item_id, item_name, so_qty, so_prc, so_amt, dc_cd, dc_rate,
-                                         tax_code_id, supply_amt, tax_amt, dn_qty, created_by, updated_by)
-        VALUES (@CompanyId, @Id, @Seq, @ItemId, @ItemName, @SoQty, @SoPrc, @SoAmt, @DcCd, @DcRate, @TaxCodeId, @SupplyAmt, @TaxAmt, 0, @User,
-                @User)
+                                         tax_code_id, supply_amt, tax_amt, dn_qty, quotation_line_id, created_by, updated_by)
+        VALUES (@CompanyId, @Id, @Seq, @ItemId, @ItemName, @SoQty, @SoPrc, @SoAmt, @DcCd, @DcRate, @TaxCodeId, @SupplyAmt, @TaxAmt, 0,
+                @QuotationLineId, @User, @User)
         """;
 
     // Lines go with the header (ON DELETE CASCADE)
@@ -394,6 +394,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         l.TaxCodeId,
         l.SupplyAmt,
         l.TaxAmt,
+        l.QuotationLineId,
         User = user,
     };
 

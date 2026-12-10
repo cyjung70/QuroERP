@@ -48,6 +48,9 @@ public sealed class CreditMemoHeader
     public bool MadeByDocument { get; set; }
     public string? OriginalDnNo { get; set; }
 
+    /// <summary>A migrated Credit Memo that took stock back; read only (SD-BR-214).</summary>
+    public bool Restocked { get; set; }
+
     public DateTimeOffset? UpdatedAt { get; set; }
     public DateTimeOffset? CreatedAt { get; set; }
     public string? CreatedBy { get; set; }
@@ -56,8 +59,11 @@ public sealed class CreditMemoHeader
     /// <summary>A saved Credit Memo keeps its customer (SD-BR-212).</summary>
     public bool IsSaved => Id != 0;
 
-    /// <summary>A new Credit Memo, or a saved one that is not applied, made by a document or void (SD-BR-203, SD-BR-211).</summary>
-    public bool IsEditable => !IsSaved || (!Applied && !MadeByDocument && Status != CreditMemoStatus.Void);
+    /// <summary>
+    /// A new Credit Memo, or a saved one that is not applied, made by a document, void or restocked (SD-BR-203, SD-BR-211,
+    /// SD-BR-214).
+    /// </summary>
+    public bool IsEditable => !IsSaved || (!Applied && !MadeByDocument && !Restocked && Status != CreditMemoStatus.Void);
 
     public QuroAudit ToAudit() => new(CreatedBy, CreatedAt, UpdatedBy, UpdatedAt, null, null);
 
@@ -118,6 +124,7 @@ public sealed class CreditMemoHeader
             Applied = memo.Applied,
             MadeByDocument = memo.MadeByDocument,
             OriginalDnNo = memo.OriginalDnNo,
+            Restocked = memo.Restocked,
             UpdatedAt = memo.UpdatedAt,
             CreatedAt = memo.CreatedAt,
             CreatedBy = memo.CreatedBy,
