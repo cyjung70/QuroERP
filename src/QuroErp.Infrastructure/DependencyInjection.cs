@@ -152,6 +152,7 @@ public static class DependencyInjection
         services.AddSingleton<IItemRepository, ItemRepository>();
         services.AddSingleton<IAlternateItemRepository, AlternateItemRepository>();
         services.AddSingleton<IAlternateItemGroupRepository, AlternateItemGroupRepository>();
+        services.AddSingleton<IAlternateItemListRepository, AlternateItemListRepository>();
         services.AddSingleton<IUserProfileRepository, UserProfileRepository>();
         services.AddSingleton<IUserRepository, UserRepository>();
         services.AddSingleton<IDocumentNumberRepository, DocumentNumberRepository>();
