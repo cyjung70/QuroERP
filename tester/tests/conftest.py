@@ -16,6 +16,7 @@ import pytest
 
 from quro_tester.api import ApiClient, LoginError, problem_code, sign_in
 from quro_tester.config import Settings, SettingsError, load_env_file, load_settings
+from quro_tester.data import inventory_setting, put_inventory_setting
 from quro_tester.db import UnsafeDatabaseError, connect
 
 LOCALIZATION = "/api/bc/localization"
@@ -167,6 +168,21 @@ def error_lang(request: pytest.FixtureRequest, _session_api: ApiClient) -> Itera
     """For tests that expect an error: the same token with Accept-Language ko, then en."""
     with _session_api.with_lang(request.param) as client:
         yield client
+
+
+@pytest.fixture
+def negative_stock_mode(request: pytest.FixtureRequest, _session_api: ApiClient) -> Iterator[str]:
+    """Sets the negative stock mode given by indirect parametrization, and puts the original back after the test.
+
+    It changes company-wide state, so only a serial test may use it (tester/AGENTS.md §4).
+    """
+    if request.node.get_closest_marker("serial") is None:
+        pytest.fail("negative_stock_mode changes company-wide state: mark the test @pytest.mark.serial")
+    mode = request.param
+    original = inventory_setting(_session_api)["negativeStockMode"]
+    put_inventory_setting(_session_api, negativeStockMode=mode)
+    yield mode
+    put_inventory_setting(_session_api, negativeStockMode=original)
 
 
 @pytest.fixture(scope="session")
