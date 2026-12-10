@@ -630,4 +630,31 @@
   <data name="Print.CustomerCenter.ZipCode" xml:space="preserve"><value>Zip</value></data>
   <data name="Print.CustomerCenter.FaxNo" xml:space="preserve"><value>Fax</value></data>
   <data name="Print.CustomerCenter.Contact" xml:space="preserve"><value>Contact</value></data>
+  <data name="Print.VatSales.Title" xml:space="preserve"><value>Sales VAT Summary</value></data>
+  <data name="Print.VatSales.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.VatSales.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Print.VatSales.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Print.VatSales.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.VatSales.Kinds" xml:space="preserve"><value>By Tax Type</value></data>
+  <data name="Print.VatSales.Customers" xml:space="preserve"><value>Sales Tax Invoices by Customer</value></data>
+  <data name="Print.VatSales.BusinessPlace" xml:space="preserve"><value>Business Place</value></data>
+  <data name="Print.VatSales.BusinessRegNo" xml:space="preserve"><value>Business Reg. No.</value></data>
+  <data name="Print.VatSales.TaxKind" xml:space="preserve"><value>Tax Type</value></data>
+  <data name="Print.VatSales.Kind.Standard" xml:space="preserve"><value>Taxable</value></data>
+  <data name="Print.VatSales.Kind.Zero" xml:space="preserve"><value>Zero Rate</value></data>
+  <data name="Print.VatSales.Kind.Exempt" xml:space="preserve"><value>Exempt</value></data>
+  <data name="Print.VatSales.SupplyAmt" xml:space="preserve"><value>Supply Amount</value></data>
+  <data name="Print.VatSales.TaxAmt" xml:space="preserve"><value>Tax</value></data>
+  <data name="Print.VatSales.BusinessSupplyAmt" xml:space="preserve"><value>Business Supply Amount</value></data>
+  <data name="Print.VatSales.BusinessTaxAmt" xml:space="preserve"><value>Business Tax</value></data>
+  <data name="Print.VatSales.IndividualSupplyAmt" xml:space="preserve"><value>Individual Supply Amount</value></data>
+  <data name="Print.VatSales.IndividualTaxAmt" xml:space="preserve"><value>Individual Tax</value></data>
+  <data name="Print.VatSales.CName" xml:space="preserve"><value>Customer Name</value></data>
+  <data name="Print.VatSales.CeoName" xml:space="preserve"><value>Representative</value></data>
+  <data name="Print.VatSales.InvoiceCount" xml:space="preserve"><value>Count</value></data>
+  <data name="Print.VatSales.DnDt" xml:space="preserve"><value>Issue Date</value></data>
+  <data name="Print.VatSales.DnNo" xml:space="preserve"><value>Invoice No.</value></data>
+  <data name="Print.VatSales.Items" xml:space="preserve"><value>Items</value></data>
+  <data name="Print.VatSales.ItemsMore" xml:space="preserve"><value>{0} and {1} more</value></data>
+  <data name="Print.VatSales.Total" xml:space="preserve"><value>Total</value></data>
 </root>
