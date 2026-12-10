@@ -165,6 +165,8 @@ public class ScreenPolicyCoverageTests
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List",
             // TASK-BC-031: the customer name change preview is for the users the name change menu is assigned to (SD-BR-313)
-            "CustomerNameChangeController.Preview");
+            "CustomerNameChangeController.Preview",
+            // TASK-BC-033: users the cart menu is assigned to read their cart (BC-UC-017)
+            "CartController.Summary");
     }
 }

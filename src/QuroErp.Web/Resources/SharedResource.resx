@@ -1280,6 +1280,7 @@
   <data name="SD-E-254" xml:space="preserve"><value>Credit Memo {0}은(는) 이미 이 적용에 들어 있습니다.</value></data>
   <data name="SD-E-255" xml:space="preserve"><value>Credit Memo {0}: 저장한 적용 줄은 고칠 수 없습니다. 줄을 지우고 다시 넣으세요.</value></data>
   <data name="SD-E-262" xml:space="preserve"><value>Credit Memo {0}의 통화는 {1}이고 송장 통화는 {2}입니다. 같은 통화 문서끼리만 적용합니다.</value></data>
+  <data name="SD-E-602" xml:space="preserve"><value>장바구니에 담을 수 없습니다. 수량은 0보다 커야 하고, 품목 그룹 {0}에 도금이 R이거나 비어 있는 사용 중 품목이 있어야 합니다.</value></data>
   <data name="Sd.SalesInvoice.Title" xml:space="preserve"><value>매출 송장</value></data>
   <data name="Sd.SalesInvoice.DnNo" xml:space="preserve"><value>송장 번호</value></data>
   <data name="Sd.SalesInvoice.DnDt" xml:space="preserve"><value>송장 일자</value></data>
@@ -1919,6 +1920,7 @@
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
   <data name="Menu.G3SD09" xml:space="preserve"><value>Credit Memo 적용</value></data>
   <data name="Menu.G3SD10" xml:space="preserve"><value>Credit Memo 적용 (입금)</value></data>
+  <data name="Menu.G3SD16" xml:space="preserve"><value>장바구니</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ 메뉴</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>스캔</value></data>
   <data name="Pda.ScanHint" xml:space="preserve"><value>바코드를 스캔하세요</value></data>

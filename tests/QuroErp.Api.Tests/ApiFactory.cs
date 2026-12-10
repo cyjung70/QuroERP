@@ -185,6 +185,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemoryAlternateItemGroupRepository AlternateItemGroups { get; } = new();
 
     public InMemoryAlternateItemListRepository AlternateItemList { get; } = new();
+    /// <summary>Cart lines of every user; empty at start (BC-UC-017).</summary>
+    public InMemoryCartRepository Carts { get; } = new();
 
     /// <summary>Vendors ACME (in use) and BETA (KR business number) (MM-UC-001).</summary>
     public InMemoryVendorRepository Vendors { get; } = new();
@@ -271,6 +273,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IAlternateItemRepository>(AlternateItems);
             services.AddSingleton<IAlternateItemGroupRepository>(AlternateItemGroups);
             services.AddSingleton<IAlternateItemListRepository>(AlternateItemList);
+            services.AddSingleton<ICartRepository>(Carts);
             services.AddSingleton<IVendorRepository>(Vendors);
             services.AddSingleton<ILocationRepository>(Locations);
             services.AddSingleton<ILotRepository>(new InMemoryLotRepository());
@@ -283,7 +286,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ISalesAnalysisRepository>(new InMemorySalesAnalysisRepository());
             services.AddSingleton<ICreditMemoReasonRepository>(new InMemoryCreditMemoReasonRepository());
             services.AddSingleton<ILostSalesOrderRepository>(new InMemoryLostSalesOrderRepository());
-            services.AddSingleton<ICartRepository>(new InMemoryCartRepository());
             services.AddSingleton<IArAgingRepository>(new InMemoryArAgingRepository());
             services.AddSingleton<IOpenBalanceRepository>(new InMemoryOpenBalanceRepository());
             services.AddSingleton<ICustomerListRepository>(new InMemoryCustomerListRepository());
@@ -559,6 +561,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["DISPLAY_OPTIONS"] = ["Y", "N", "ALL"],
             ["STATE"] = ["CA", "NY"],
             ["TERMS"] = ["NET_30", "NET_60"],
+            ["CART_NO"] = ["1", "2", "3", "4", "5"],
         };
 
         public Task<IReadOnlyList<CodeMinorRow>?> FindActiveMinorsAsync(
