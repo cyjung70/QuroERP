@@ -316,7 +316,7 @@
     },
     {
       "path": "docs/business-rules/SD/ar-report.md",
-      "sha256": "52eae4480970efa3d11327f6caa6e34e4b9bccfb907a3154f972d786f3178be4"
+      "sha256": "62c6123d312bcce89f41832ff52788e4d171d80e6249ac4187afd3b7b5cfa209"
     },
     {
       "path": "docs/business-rules/SD/cart.md",
@@ -748,7 +748,7 @@
     },
     {
       "path": "docs/specifications/SD/report-daily.md",
-      "sha256": "7b7d61b0e01849c9b94d1c2a3132030441aef29d7440bdc0056fe83867d7da31"
+      "sha256": "366f7058c1d34ad1a1fdeae87da2f4f3d1b5d9b031dbc3752c09c5ab09a51105"
     },
     {
       "path": "docs/specifications/SD/report-lost-sales-order-detail.md",
