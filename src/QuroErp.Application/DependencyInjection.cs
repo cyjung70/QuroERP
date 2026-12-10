@@ -36,6 +36,7 @@ using QuroErp.Application.Mm.Vendors;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Application.Sd.Catalog;
+using QuroErp.Application.Sd.Quotations;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Application.Mm.StockCounts;
 using QuroErp.Application.Mm.StockTransfers;
@@ -102,6 +103,8 @@ public static class DependencyInjection
         services.AddScoped<SalesOrderClosingService>();
         services.AddScoped<ItemCatalogService>();
         services.AddScoped<SalesOrderPrintService>();
+        services.AddScoped<QuotationService>();
+        services.AddScoped<QuotationPrintService>();
         services.AddScoped<AssemblyService>();
         services.AddScoped<StockTransferService>();
         services.AddScoped<UnplannedReceiptLineUploadService>();
@@ -156,6 +159,8 @@ public static class DependencyInjection
         services.AddScoped<OpenBalancePrintService>();
         services.AddScoped<CustomerListService>();
         services.AddScoped<CustomerListPrintService>();
+        services.AddScoped<SalesTaxService>();
+        services.AddScoped<SalesTaxPrintService>();
         services.AddScoped<CustomerCenterService>();
         services.AddScoped<CustomerCenterPrintService>();
         services.AddScoped<MonthlyReportService>();

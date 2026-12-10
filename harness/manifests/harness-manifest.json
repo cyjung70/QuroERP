@@ -68,11 +68,11 @@
     },
     {
       "path": "docs/architecture/api.md",
-      "sha256": "d34d56b9b642c5add52d1d307cecdfc64bcf3a34c71fc9a77e655d47a8c749f2"
+      "sha256": "16d2385ba7d727d9ae9f5274890177c10c502d98ed39da9f464bfdb05cf140c1"
     },
     {
       "path": "docs/architecture/app-shell.md",
-      "sha256": "73f2693fe60800df227d41636a4fd34dee4fe8a8035c040a470c8fff36d6c130"
+      "sha256": "3f30a7eff865af3156b57325b0f4cc10a029fff86cae2e6a85faced748279269"
     },
     {
       "path": "docs/architecture/codes.md",
@@ -104,7 +104,7 @@
     },
     {
       "path": "docs/architecture/database-tables/SD.md",
-      "sha256": "ba32be80f3ef1a2bef1b4aea5f3898c8ad02c49f77ff18cdee0184d1c191e37c"
+      "sha256": "86b30b3364e908d6111269e2047277dd91662e02cb7ab09f75a3c004c0f3b69e"
     },
     {
       "path": "docs/architecture/database-tables.md",
@@ -148,7 +148,7 @@
     },
     {
       "path": "docs/architecture/posting-events.md",
-      "sha256": "e319fd92c8a2e92f61fc556234a8a82c88abf239428404233181690af3fecce3"
+      "sha256": "d377c0f6ce3144ca8e917704d6ea509caa24d6ee390f41e0d5cf0d14d24358c2"
     },
     {
       "path": "docs/architecture/print-documents.md",
@@ -248,7 +248,7 @@
     },
     {
       "path": "docs/business-rules/MM/item.md",
-      "sha256": "4d38e7049a66ef447d41f98e59c5ebc91191dc8c762b51cabe3e9e727b760461"
+      "sha256": "8477332f0abc6bbbb84f98cfe549f0410fffaf38339962d347c43b7a2cc72446"
     },
     {
       "path": "docs/business-rules/MM/ledger.md",
@@ -316,7 +316,7 @@
     },
     {
       "path": "docs/business-rules/SD/ar-report.md",
-      "sha256": "10de89eeed2b852849f6f209166eb540361ca2044a8d84b7809a312e7aa420b2"
+      "sha256": "62c6123d312bcce89f41832ff52788e4d171d80e6249ac4187afd3b7b5cfa209"
     },
     {
       "path": "docs/business-rules/SD/cart.md",
@@ -356,11 +356,11 @@
     },
     {
       "path": "docs/business-rules/SD/sales-order.md",
-      "sha256": "0ab53457b449becfa59e29c5a5a1f8efbe45351df17c6c216d7e0fbbb3cf3cee"
+      "sha256": "d2a99c14c9cd4f0276bc2fb5cc5d008a6c53a81c36e0196e4fb06d6de94527f7"
     },
     {
       "path": "docs/business-rules/SD/sales-report.md",
-      "sha256": "384ae8c4d5a39905273a548fde00a5ef6d932cb4c7f7c3cf1bd8006d5b573475"
+      "sha256": "0fd8078faeb45cdee5e8ce888d5e352bd08b9c1399683c3cd6a3428e299f0325"
     },
     {
       "path": "docs/business-rules/SD/sales-return.md",
@@ -484,7 +484,7 @@
     },
     {
       "path": "docs/specifications/BC/tax-area.md",
-      "sha256": "e60b9f350fea451ecb1b25e687a4398e88751cb5c5d384b8ea32255c54175c01"
+      "sha256": "9975b4e7c79dbb839ed1e9e3b18985a40376a1f84881aa36f84213cbf7e592cc"
     },
     {
       "path": "docs/specifications/BC/tax-code.md",
@@ -600,7 +600,7 @@
     },
     {
       "path": "docs/specifications/MM/report-vat-purchase.md",
-      "sha256": "5531ef93fe58f3272c03a53ae96404ac2897c9238425f2c264780be87bcf467e"
+      "sha256": "74536c28209e771f784025cb97ba59b055fc66579f9d76bff0b38eb7fc95d192"
     },
     {
       "path": "docs/specifications/MM/report-vendor-balance-detail.md",
@@ -640,7 +640,7 @@
     },
     {
       "path": "docs/specifications/MM/unplanned-receipt.md",
-      "sha256": "219f680ee85434f9089682e41619221be51a3bbaa1ef62ec8a761d56b8815c2c"
+      "sha256": "77a7a2f9d4d91326166e828d501019c40c8a70cf3b5faa35c62f39d2d5d8e875"
     },
     {
       "path": "docs/specifications/MM/vendor-return.md",
@@ -684,11 +684,11 @@
     },
     {
       "path": "docs/specifications/SD/customer.md",
-      "sha256": "8e9830fa8a3e397894ffcbeb80769d9606a12b27d0ce3cadfb860a0c1c328426"
+      "sha256": "12c6ca4a8a4bb9a29a29c90492c08f91345b8a3e1a03cb9be2a2b31aa7461f3d"
     },
     {
       "path": "docs/specifications/SD/item-catalog.md",
-      "sha256": "a27b0d28fb27cb8564a43c2d5431ca0e18f2fab2ba4c19f4cba02c937c5553a0"
+      "sha256": "185487c7774486806ca7f53bb7c1e80aa99da89228bbab9c4d31075ba377f135"
     },
     {
       "path": "docs/specifications/SD/pda-issue.md",
@@ -696,7 +696,7 @@
     },
     {
       "path": "docs/specifications/SD/quotation.md",
-      "sha256": "2ad9ab061e1cf5fed1b520e3d057479e7daf496861fdc131dd91dc10e222b5b9"
+      "sha256": "44cb46e89de56dcde5b38a65cc53de1de9714c9b9d0a51fe1e5bc870f2910743"
     },
     {
       "path": "docs/specifications/SD/report-ar-aging-detail.md",
@@ -708,23 +708,23 @@
     },
     {
       "path": "docs/specifications/SD/report-ar-status.md",
-      "sha256": "f414e63f7a97352c93fc9f20d90e89bdfeae277259d9aeee695275fc7359e58b"
+      "sha256": "98ca8a097f81b6051b512095782256d70325f675774fffb864674b07edaa3c40"
     },
     {
       "path": "docs/specifications/SD/report-credit-memo-reason.md",
-      "sha256": "be530b24a48dc1925f80e7adcdb1f2aa990b118da47a4abdee6fd63ae24d3a84"
+      "sha256": "fbf1fd62119d3213d7f85dc71b7b26eef9bf3de24422aae45439a1bc1957c3a8"
     },
     {
       "path": "docs/specifications/SD/report-customer-balance-detail.md",
-      "sha256": "12483c2dd85c20c6948366efa62158b77368dce58452288e262cc6139b20ac8f"
+      "sha256": "e724196c57a15b875d64f94f23e65cc8bc34df2efe38e5346af2a5fc739ca566"
     },
     {
       "path": "docs/specifications/SD/report-customer-balance.md",
-      "sha256": "949d67e382b18b41544d87f622abb80d669a6555238bbde0b472b3c50a90ff31"
+      "sha256": "5d45c30c224472aa22bdcaace606708f506d3ebe89b0ba9a3826fc17e360fd6a"
     },
     {
       "path": "docs/specifications/SD/report-customer-center.md",
-      "sha256": "6257c4b6841aa9d07403dadc96119e4ee1b16ce05e3353eb8da5ffbf070cc389"
+      "sha256": "ba7fcea736f48f9a71ef6a4552dba6e1f48d3773b600ead4b66d73eaecd75840"
     },
     {
       "path": "docs/specifications/SD/report-customer-list.md",
@@ -732,27 +732,27 @@
     },
     {
       "path": "docs/specifications/SD/report-customer-payment.md",
-      "sha256": "d8ff09ff8580310de85a9a55ff5d8c21dce957bc6633d078cf672e69c4f5c098"
+      "sha256": "889c2f2643725da57d27fd31b3b13416c5644a7b68010063c907e4333189b420"
     },
     {
       "path": "docs/specifications/SD/report-customer-statement-detail.md",
-      "sha256": "e8d7235f2bc58ac81cf4b7e166e13c5e86e67c6a75976ff5f0562f6c037a8457"
+      "sha256": "556c6f6c48100582cb5667212b6493998eda787e23b94565690892e75cbb9126"
     },
     {
       "path": "docs/specifications/SD/report-customer-statement.md",
-      "sha256": "4ece980b04153f92fb30dffd5eddb4eb67e81a66a9efabfc82acab880f651b0c"
+      "sha256": "381386a35d91cd5041f3f71fa17b375cb747a01a46e95827f01bb84a5453fdce"
     },
     {
       "path": "docs/specifications/SD/report-customer-transactions.md",
-      "sha256": "10ef2385c8125cb7215069dbd35f7b60bfe7029df6496f4273a546b4dea92734"
+      "sha256": "29c61f047330ab0df88723fecb0b33e0323988489412b8a6f6f51c86ddfb3a8b"
     },
     {
       "path": "docs/specifications/SD/report-daily.md",
-      "sha256": "7b7d61b0e01849c9b94d1c2a3132030441aef29d7440bdc0056fe83867d7da31"
+      "sha256": "366f7058c1d34ad1a1fdeae87da2f4f3d1b5d9b031dbc3752c09c5ab09a51105"
     },
     {
       "path": "docs/specifications/SD/report-lost-sales-order-detail.md",
-      "sha256": "2eb4b32a08077698ae906e81a84bfb0828ee9942b7d5abb90363fdb857976a65"
+      "sha256": "513b25e0626940fcadbfeddbae408af51013633e7a023aec435b0de2390ac365"
     },
     {
       "path": "docs/specifications/SD/report-lost-sales-order.md",
@@ -764,15 +764,15 @@
     },
     {
       "path": "docs/specifications/SD/report-monthly-average-sales.md",
-      "sha256": "5ec018c910fb863b64690189520d0c779647ee5b7647c689aace0ae5e2fd15ee"
+      "sha256": "4b71b5675b30f9e71095c02cb027064168d4e5b65e2b9bd2e19d38e094f7640a"
     },
     {
       "path": "docs/specifications/SD/report-monthly.md",
-      "sha256": "92b46dd4057207f26085fc5e66b074bfc70c7bba9fd2490858198651bc20e7e8"
+      "sha256": "d4d64c1514411eb1c815cf15a6f3f945b42d981302253742a7944b1dcdcbdaf0"
     },
     {
       "path": "docs/specifications/SD/report-open-balance.md",
-      "sha256": "4c69dd694cbe6da59ea22f5f785a6c489f6dcae5489960186a24146cbf154fcb"
+      "sha256": "f9dd088eaa13f9f33cb5a9e3f42ef09665a336d726b05f18a5174f31b9985d21"
     },
     {
       "path": "docs/specifications/SD/report-open-sales-order-detail.md",
@@ -784,35 +784,35 @@
     },
     {
       "path": "docs/specifications/SD/report-period-sales-by-class-region.md",
-      "sha256": "9f2487bcdd14ee8e959785e00bf3f09d0cdea999b56639ea30d5568fe9e2ca40"
+      "sha256": "29b55365fdda547e28a2274592e58ca9fd258215ec9f105f4a7c964f863888af"
     },
     {
       "path": "docs/specifications/SD/report-period-sales-by-class.md",
-      "sha256": "20f15e86f1fcb0d49ee09690d7121db2bb1a43a402a5ecda5b55dcae27d11074"
+      "sha256": "a6be449c7a28f388cb90f0796f4e98868eda8ad6693558f4512945e5e03a2bbd"
     },
     {
       "path": "docs/specifications/SD/report-period-sales-by-customer.md",
-      "sha256": "21beeb5b3bda01599978436afc55124ff4c02247e79ae12254f668e79a583e4c"
+      "sha256": "ded14e26de2e4a139af99e499c62089ca370a82a8ca11097a00317a4a16e04a1"
     },
     {
       "path": "docs/specifications/SD/report-period-sales-by-region-class.md",
-      "sha256": "4eff14d83cf1927515229a5c8a55918fa122d440a50617f09b4db6658fe522d6"
+      "sha256": "7f8a27cca32cd1a87db6ea7cd147121391d3878c02aade57d3309ef6b8062e57"
     },
     {
       "path": "docs/specifications/SD/report-period-sales-by-region.md",
-      "sha256": "c51a28e404b955039298c39a20705a89374af153424f972a6e6304513059151d"
+      "sha256": "110c537736dbfe10e3661947fb88884f3d6b5005c78d452ead422032cfbb6357"
     },
     {
       "path": "docs/specifications/SD/report-period-sales-by-rep.md",
-      "sha256": "c4d83acf8f92efd60961e061f0c3d0408c310cb305f170b0d6de192f0ed788b0"
+      "sha256": "1e2b9c348641758eb0d6a8201a14201210c39e1447557e4482d8488273d2062d"
     },
     {
       "path": "docs/specifications/SD/report-sales-by-class.md",
-      "sha256": "80e2d0aea5e5767e10edc869d07037e3d1af470621dc8326cf27039d81de4eb6"
+      "sha256": "7c85e857da17ff550c8673623ea562ebb7258e42e75398575f95f44af28e21e1"
     },
     {
       "path": "docs/specifications/SD/report-sales-by-customer-detail.md",
-      "sha256": "1bdd67399672083eee8f563da111b2b427ec8ebfa20044ce9700cae9aa6c889c"
+      "sha256": "872de105296eec110c7f7b14b9e08801f2fe1d31c8aedd16deee8fb10c983948"
     },
     {
       "path": "docs/specifications/SD/report-sales-by-customer.md",
@@ -820,35 +820,35 @@
     },
     {
       "path": "docs/specifications/SD/report-sales-by-item-2.md",
-      "sha256": "2bc2e5835bcfde49971ec81a81d62fa4ac86ef2d05ddb21e657b23272bb1f05b"
+      "sha256": "efc23591f904f5510e562517b1d78c76ec282c4f349e8a9852fa0b3609712e81"
     },
     {
       "path": "docs/specifications/SD/report-sales-by-item-customer.md",
-      "sha256": "4fb71e0954e561e8a2bf637502a0c928d57b86d2edaaaef9043ee914a1e2396a"
+      "sha256": "b08c4bf66832af25dbe1fea6d2539c11bf14d5573c19c448271e545b745915b1"
     },
     {
       "path": "docs/specifications/SD/report-sales-by-item-detail.md",
-      "sha256": "c358127e0e723fb569eed78b4be8a65e9bd607c9fa8c6fce3570fa2a45ac0bed"
+      "sha256": "8d669a31ccc0b4aa24fb61b2b704800382d1b29389b0da8cbe4e9153e38a6ee3"
     },
     {
       "path": "docs/specifications/SD/report-sales-by-item.md",
-      "sha256": "23f88b69d15fd30ac3dfccfbf1580e5dfb7272cd9fc0f7de9e15bb1d949a7214"
+      "sha256": "c36903533cc405edee63db599989e642d0c9b9cf14c6bd53aac9eca94954b9ba"
     },
     {
       "path": "docs/specifications/SD/report-sales-by-rep-detail.md",
-      "sha256": "55b5902ada6d24e23eba21269aea171de3ced4d02275a7b164cd0b14e946273e"
+      "sha256": "7b60227a0cb3a1400b45a258d60c64b24eaaba040c1556968a2855d78ed1df52"
     },
     {
       "path": "docs/specifications/SD/report-sales-by-rep.md",
-      "sha256": "b8be057bd0f34b7834aab4c6645fdae8735a4567b83f20b5ffa9969e64126726"
+      "sha256": "6a2e7143ea4226fdfd74df7d0adde90d447f5d55bd536186586659f4dc18d1f2"
     },
     {
       "path": "docs/specifications/SD/report-sales-tax.md",
-      "sha256": "3f75ddb1bafec4032dee4c78588c19c082b970b2455f0e6394fe888bec5bebf6"
+      "sha256": "ef12d75f985f33764ac140169d473f4a1fcacad297b9d43a0c12e5e222faafcd"
     },
     {
       "path": "docs/specifications/SD/report-vat-sales.md",
-      "sha256": "9ccaa87c3d4bba6bdb0bf737e4cdd539380d3c6d45c429338f58f9fb93727a79"
+      "sha256": "562bcafe10b66322de6f304e5d09846cd7cb2cb8efa660679cc176dca1fbd3b0"
     },
     {
       "path": "docs/specifications/SD/sales-invoice.md",
@@ -856,7 +856,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-order-barcode-upload.md",
-      "sha256": "9f0b57238a1b694fd7d4f58d5b13ff53987e0fa97f8d3834340a1fb650a96e9d"
+      "sha256": "c6dcb73ee78f4c3bd0bc56f6ebfe45c0a4d8b7b1ab7d3139abbf3970c8fa752e"
     },
     {
       "path": "docs/specifications/SD/sales-order-closing.md",
@@ -864,15 +864,15 @@
     },
     {
       "path": "docs/specifications/SD/sales-order-line-upload.md",
-      "sha256": "c7932422f68f6916b5613cdc4d80ba63c63997de4e1cd51c94f2b9e776498dde"
+      "sha256": "f9a575bbc6d51ad0320715977780db8d042c955986efd36056f9ffa27b16b988"
     },
     {
       "path": "docs/specifications/SD/sales-order.md",
-      "sha256": "ec7264e681003be866e38d10e6cde8c8630c2a5d586a37681a90725c378f1e6a"
+      "sha256": "af14cb427616f218b83fceeee6e5cfcadfbe57a6d25ab0fe157fbd4b1a06679d"
     },
     {
       "path": "docs/specifications/SD/sales-return.md",
-      "sha256": "f206dd6ed970b8437e88d7567c39536abf7f5337c49230349abdafb8df81ff8e"
+      "sha256": "b73e16d65acce98d778d7f1cbea1a7e47097990cc7394c3aadcb7051817b155e"
     },
     {
       "path": "docs/specifications/SD/shipment.md",
@@ -1024,7 +1024,7 @@
     },
     {
       "path": "harness/tasks/TASK-BC-034.json",
-      "sha256": "4569fc03f3979524fa3b62ce50c1ea0e3a74fe04dc140dac9e8b0948edcc4a9e"
+      "sha256": "de309196b91c34bb19278881828d1ac06baef1b9d4ccf7bb0190e1efeda980a7"
     },
     {
       "path": "harness/tasks/TASK-BC-035.json",
@@ -1056,7 +1056,7 @@
     },
     {
       "path": "harness/tasks/TASK-BC-042.json",
-      "sha256": "9a91961a9194210e4cea6fae3f97afce08529996e0ef426794e590b26ef9a0c1"
+      "sha256": "151307da20d17934ada61b46b18dd7592ebfe4f3f812a7776fcf9d2c23c992a8"
     },
     {
       "path": "harness/tasks/TASK-BC-043.json",
@@ -1852,7 +1852,7 @@
     },
     {
       "path": "harness/tasks/TASK-SD-016.json",
-      "sha256": "787b02f4ea348d476726fa59eac9736f81fdf60e74e4f2f673eed46e3bbcd073"
+      "sha256": "792a0a3ecd915ed15fc4537b75a69308e0c5d03b92ede0d78a33c8f76e7ff626"
     },
     {
       "path": "harness/tasks/TASK-SD-017.json",
@@ -1884,7 +1884,7 @@
     },
     {
       "path": "harness/tasks/TASK-SD-024.json",
-      "sha256": "08444e3bfe34bc1820c2de00a277bb6659523fbafae66787e4d75a44c1f265e7"
+      "sha256": "946020ba1d5df7a45956a0ae2255f2ef27811e7bf194261d485c30d2fa4d2877"
     },
     {
       "path": "harness/tasks/TASK-SD-025.json",
@@ -1900,7 +1900,7 @@
     },
     {
       "path": "harness/tasks/TASK-SD-028.json",
-      "sha256": "a657b3cb627a1b6742964dd709c0e1cfe44c81ae6ce5bf407ed932c78593555d"
+      "sha256": "6eb7e4c413610dbb3b56334777a6d29e8bf6608d814181c783ea9c4420db8cfe"
     },
     {
       "path": "harness/tasks/TASK-SD-029.json",
@@ -1924,7 +1924,7 @@
     },
     {
       "path": "harness/tasks/TASK-SD-034.json",
-      "sha256": "55326eca31579f9e4862f4cd188177e2c27f019c843d493aef1f5d3d30248599"
+      "sha256": "bedd77dab017ae09b2f0361464632b4068d0fd8a7f25874235b2cb16f4efff67"
     },
     {
       "path": "harness/tasks/TASK-SD-035.json",

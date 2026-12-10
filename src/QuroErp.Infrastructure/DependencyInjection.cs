@@ -82,9 +82,11 @@ using QuroErp.Infrastructure.Mm.Vendors;
 using QuroErp.Infrastructure.Sd.Customers;
 using QuroErp.Infrastructure.Mm.Warehouses;
 using QuroErp.Application.Sd.Catalog;
+using QuroErp.Application.Sd.Quotations;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Infrastructure.Reports.Sd;
 using QuroErp.Infrastructure.Sd.Catalog;
+using QuroErp.Infrastructure.Sd.Quotations;
 using QuroErp.Infrastructure.Sd.SalesOrders;
 using QuroErp.Application.Sd.CreditMemos;
 using QuroErp.Application.Sd.SalesInvoices;
@@ -171,6 +173,8 @@ public static class DependencyInjection
         services.AddSingleton<ISalesOrderClosingRepository, SalesOrderClosingRepository>();
         services.AddSingleton<IItemCatalogRepository, ItemCatalogRepository>();
         services.AddSingleton<ISalesOrderDocument, SalesOrderDocument>();
+        services.AddSingleton<IQuotationRepository, QuotationRepository>();
+        services.AddSingleton<IQuotationDocument, QuotationDocument>();
         services.AddSingleton<IAssemblyRepository, AssemblyRepository>();
         services.AddSingleton<IStockTransferRepository, StockTransferRepository>();
         services.AddSingleton<IUnplannedReceiptLineUploadRepository, UnplannedReceiptLineUploadRepository>();
@@ -194,6 +198,7 @@ public static class DependencyInjection
         services.AddSingleton<IArAgingRepository, ArAgingRepository>();
         services.AddSingleton<IOpenBalanceRepository, OpenBalanceRepository>();
         services.AddSingleton<ICustomerListRepository, CustomerListRepository>();
+        services.AddSingleton<ISalesTaxRepository, SalesTaxRepository>();
         services.AddSingleton<ICustomerCenterRepository, CustomerCenterRepository>();
         services.AddSingleton<IMonthlyReportRepository, MonthlyReportRepository>();
         services.AddSingleton<IDailyReportRepository, DailyReportRepository>();
@@ -239,6 +244,7 @@ public static class DependencyInjection
         services.AddSingleton<IArAgingDocument, ArAgingDocument>();
         services.AddSingleton<IOpenBalanceDocument, OpenBalanceDocument>();
         services.AddSingleton<ICustomerListDocument, CustomerListDocument>();
+        services.AddSingleton<ISalesTaxDocument, SalesTaxDocument>();
         services.AddSingleton<ICustomerCenterDocument, CustomerCenterDocument>();
         services.AddSingleton<IMonthlyReportDocument, MonthlyReportDocument>();
         services.AddSingleton<IDailyReportDocument, DailyReportDocument>();

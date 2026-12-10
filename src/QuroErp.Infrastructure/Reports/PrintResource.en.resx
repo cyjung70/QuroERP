@@ -56,6 +56,9 @@
   <data name="Print.SalesOrder.Tax" xml:space="preserve"><value>Tax</value></data>
   <data name="Print.SalesOrder.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Print.SalesOrder.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Print.Quotation.Title" xml:space="preserve"><value>Quotation</value></data>
+  <data name="Print.Quotation.QuotationDt" xml:space="preserve"><value>Quotation Date</value></data>
+  <data name="Print.Quotation.ValidTo" xml:space="preserve"><value>Valid To</value></data>
   <data name="Print.PickingList.Title" xml:space="preserve"><value>Picking List</value></data>
   <data name="Print.PickingList.Location" xml:space="preserve"><value>Location</value></data>
   <data name="Print.PickingList.Picked" xml:space="preserve"><value>Picked</value></data>
@@ -630,4 +633,17 @@
   <data name="Print.CustomerCenter.ZipCode" xml:space="preserve"><value>Zip</value></data>
   <data name="Print.CustomerCenter.FaxNo" xml:space="preserve"><value>Fax</value></data>
   <data name="Print.CustomerCenter.Contact" xml:space="preserve"><value>Contact</value></data>
+  <data name="Print.SalesTax.Title" xml:space="preserve"><value>Sales Tax Report</value></data>
+  <data name="Print.SalesTax.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.SalesTax.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Print.SalesTax.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.SalesTax.StateCode" xml:space="preserve"><value>State</value></data>
+  <data name="Print.SalesTax.TaxArea" xml:space="preserve"><value>Tax Area</value></data>
+  <data name="Print.SalesTax.TaxAreaCode" xml:space="preserve"><value>Tax Area Code</value></data>
+  <data name="Print.SalesTax.TaxAreaName" xml:space="preserve"><value>Tax Area Name</value></data>
+  <data name="Print.SalesTax.TaxExemptionCertNo" xml:space="preserve"><value>Exemption Cert. No.</value></data>
+  <data name="Print.SalesTax.TaxableAmt" xml:space="preserve"><value>Taxable Sales</value></data>
+  <data name="Print.SalesTax.ExemptAmt" xml:space="preserve"><value>Exempt Sales</value></data>
+  <data name="Print.SalesTax.TaxAmt" xml:space="preserve"><value>Tax</value></data>
+  <data name="Print.SalesTax.Total" xml:space="preserve"><value>Total</value></data>
 </root>

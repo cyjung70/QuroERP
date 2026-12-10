@@ -58,6 +58,15 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
     public Task<SalesOrderLineDefaultsDto> LineDefaults([FromQuery] SalesOrderLineDefaultsQuery query, CancellationToken cancellationToken) =>
         service.GetLineDefaultsAsync(query, cancellationToken);
 
+    /// <summary>
+    /// Quotation lines the order can take (SD-BR-657): OP quotations of the customer in the currency with quantity left, with their
+    /// price, discount and tax code. 422 Common-E-005 without currencyCode.
+    /// </summary>
+    [HttpGet(SalesOrderRoutes.OpenQuotationLines), Authorize(Policy = Screen)]
+    public Task<IReadOnlyList<OpenQuotationLineDto>> OpenQuotationLines(
+        [FromQuery] SalesOrderOpenQuotationLinesQuery query, CancellationToken cancellationToken) =>
+        service.GetOpenQuotationLinesAsync(query, cancellationToken);
+
     /// <summary>The discount codes a line can take, with their rates (SD-BR-404).</summary>
     [HttpGet(SalesOrderRoutes.DiscountRates), Authorize(Policy = Screen)]
     public Task<IReadOnlyList<SalesOrderDiscountRateDto>> DiscountRates(CancellationToken cancellationToken) =>
