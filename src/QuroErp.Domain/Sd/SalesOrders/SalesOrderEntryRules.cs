@@ -18,9 +18,13 @@ public sealed record SalesOrderHeader(
     long CustomerId, DateOnly SoDt, DateOnly ExpShipDt, DateOnly DueDt, string CurrencyCode, decimal ExchangeRate, string BillingFlow,
     string? Rep, string? Terms, string? ShipVia, SalesOrderShipTo ShipTo, string? Remarks);
 
-/// <summary>A line as entered, with the defaults applied. DcCd is a sd_discount_rate code or null.</summary>
+/// <summary>
+/// A line as entered, with the defaults applied. DcCd is a sd_discount_rate code or null. A line taken from a quotation line
+/// (SD-BR-657) has its QuotationLineId and keeps the quotation line's discount rate (QuotationDcRate) instead of the code's rate.
+/// </summary>
 public sealed record SalesOrderLineInput(
-    long? Id, long ItemId, string? ItemName, decimal SoQty, decimal SoPrc, string? DcCd, long TaxCodeId);
+    long? Id, long ItemId, string? ItemName, decimal SoQty, decimal SoPrc, string? DcCd, long TaxCodeId, long? QuotationLineId = null,
+    decimal? QuotationDcRate = null);
 
 /// <summary>
 /// A line with the values the server computed: DcRate from the discount code (SD-BR-404), SoAmt (SD-BR-005) which is the
@@ -28,7 +32,7 @@ public sealed record SalesOrderLineInput(
 /// </summary>
 public sealed record SalesOrderLine(
     long? Id, int Seq, long ItemId, string? ItemName, decimal SoQty, decimal SoPrc, string? DcCd, decimal DcRate, decimal SoAmt,
-    long TaxCodeId, decimal SupplyAmt, decimal TaxAmt);
+    long TaxCodeId, decimal SupplyAmt, decimal TaxAmt, long? QuotationLineId = null);
 
 /// <summary>Header totals (SD-BR-007, SD-BR-034): supply, tax, total = supply + tax, and the total in base currency.</summary>
 public sealed record SalesOrderTotals(decimal SupplyAmt, decimal TaxAmt, decimal TotSoAmt, decimal TotBaseAmt);
@@ -110,25 +114,56 @@ public static class SalesOrderEntryRules
         SalesOrderSettings settings, IAmountRounder rounder, IDecimalPolicy decimalPolicy)
     {
         CheckHeader(header, previousCurrencyCode, settings, rounder);
-        var decimals = rounder.DecimalsOf(header.CurrencyCode);
+        return CalculateLines(header.CurrencyCode, header.ExchangeRate, lines, masters, settings, rounder, decimalPolicy);
+    }
+
+    /// <summary>
+    /// Checks the lines and computes every amount of a sales document in this currency (SD-BR-001, 002, 004, 005, 007, 032, 034,
+    /// SD-BR-404). Lines are numbered 1..n in the order given. Quotations compute their lines the same way (SD-BR-651).
+    /// </summary>
+    /// <exception cref="DomainException">SD-E-001, 002, 004, 404; Common-E-005; BC-E-423 for a quantity or price with too many decimals.</exception>
+    public static (IReadOnlyList<SalesOrderLine> Lines, SalesOrderTotals Totals) CalculateLines(
+        string currencyCode, decimal exchangeRate, IReadOnlyList<SalesOrderLineInput> lines, SalesOrderMasters masters,
+        SalesOrderSettings settings, IAmountRounder rounder, IDecimalPolicy decimalPolicy)
+    {
+        var decimals = rounder.DecimalsOf(currencyCode);
         var computed = new List<SalesOrderLine>(lines.Count);
         foreach (var (line, seq) in lines.Select((l, i) => (l, i + 1)))
         {
-            var dcRate = CheckLine(line, seq, header.CurrencyCode, masters, decimalPolicy);
+            var dcRate = CheckLine(line, seq, currencyCode, masters, decimalPolicy);
             computed.Add(new SalesOrderLine(
                 line.Id, seq, line.ItemId, line.ItemName, line.SoQty, line.SoPrc, line.DcCd, dcRate,
-                LineAmount(line.SoQty, line.SoPrc, dcRate, decimals, settings.RoundingMode), line.TaxCodeId, 0m, 0m));
+                LineAmount(line.SoQty, line.SoPrc, dcRate, decimals, settings.RoundingMode), line.TaxCodeId, 0m, 0m, line.QuotationLineId));
         }
 
         // SD-BR-032: tax of the line amounts, as an estimate (BC-BR-547)
         var tax = new TaxCalculator(rounder).Calculate(
-            [.. computed.Select(l => new TaxLineInput(l.TaxCodeId, l.SoAmt))], masters.TaxRates, settings.TaxCalcMode, header.CurrencyCode,
+            [.. computed.Select(l => new TaxLineInput(l.TaxCodeId, l.SoAmt))], masters.TaxRates, settings.TaxCalcMode, currencyCode,
             settings.RoundingMode);
         computed = [.. computed.Select((l, i) => l with { SupplyAmt = tax.Lines[i].SupplyAmt, TaxAmt = tax.Lines[i].TaxAmt })];
         var totals = new SalesOrderTotals(
             tax.SupplyAmt, tax.TaxAmt, tax.TotalAmt,
-            ExchangeRate.BaseAmount(tax.TotalAmt, header.ExchangeRate, settings.BaseCurrencyCode, rounder, settings.RoundingMode));
+            ExchangeRate.BaseAmount(tax.TotalAmt, exchangeRate, settings.BaseCurrencyCode, rounder, settings.RoundingMode));
         return (computed, totals);
+    }
+
+    /// <summary>
+    /// SD-BR-031: a known currency, a rate above zero with at most 10 decimals, 1 for the base currency, and no currency change once
+    /// the stored document has lines.
+    /// </summary>
+    /// <param name="previousCurrencyCode">Currency of the stored document when it already has lines, else null.</param>
+    /// <exception cref="DomainException">SD-E-031; BC-E-412 for an unknown currency; BC-E-423 for a rate with too many decimals.</exception>
+    public static void EnsureCurrency(
+        string currencyCode, decimal exchangeRate, string? previousCurrencyCode, SalesOrderSettings settings, IAmountRounder rounder)
+    {
+        rounder.DecimalsOf(currencyCode);
+        if (exchangeRate <= 0
+            || (currencyCode == settings.BaseCurrencyCode && exchangeRate != 1m)
+            || (previousCurrencyCode is not null && previousCurrencyCode != currencyCode))
+        {
+            throw new DomainException(CurrencyCode, currencyCode, exchangeRate.ToString(CultureInfo.InvariantCulture));
+        }
+        ExchangeRate.EnsureDecimals(exchangeRate, "exchangeRate");
     }
 
     /// <summary>
@@ -158,8 +193,8 @@ public static class SalesOrderEntryRules
 
     /// <summary>
     /// SD-BR-010: items of new or changed lines whose price differs from both the standard sales price and the customer's price
-    /// level price, in line order. Service and Set items, customers without a price level and orders outside the base currency
-    /// (price levels have no currency) are left out. When an item is on several lines, its last line gives the price.
+    /// level price, in line order. Service and Set items, lines taken from a quotation (SD-BR-657), customers without a price level
+    /// and orders outside the base currency (price levels have no currency) are left out. When an item is on several lines, its last line gives the price.
     /// </summary>
     /// <param name="stored">Saved lines by id; a line equal to its saved line is not compared.</param>
     public static IReadOnlyList<PriceLevelChange> PriceLevelChanges(
@@ -170,7 +205,9 @@ public static class SalesOrderEntryRules
         {
             return [];
         }
-        return [.. lines.Where(l => l.Id is not { } id || !stored.TryGetValue(id, out var saved) || Changed(l, saved))
+        // SD-BR-657: a line taken from a quotation keeps the quotation price; it is not a new price for the level
+        return [.. lines.Where(l => l.QuotationLineId is null)
+            .Where(l => l.Id is not { } id || !stored.TryGetValue(id, out var saved) || Changed(l, saved))
             .GroupBy(l => l.ItemId)
             .Select(g => (Reference: references.GetValueOrDefault(g.Key), Price: g.Last().SoPrc))
             .Where(x => x.Reference is { } r && !ItemTypesWithoutPriceLevel.Contains(r.ItemType) && x.Price != r.StdPrc && x.Price != r.LevelPrc)
@@ -216,15 +253,8 @@ public static class SalesOrderEntryRules
         {
             throw new DomainException(BillingFlowCode, header.BillingFlow);
         }
-        rounder.DecimalsOf(header.CurrencyCode);
         // SD-BR-031: rate above zero, 1 for the base currency, and no currency change once lines exist
-        if (header.ExchangeRate <= 0
-            || (header.CurrencyCode == settings.BaseCurrencyCode && header.ExchangeRate != 1m)
-            || (previousCurrencyCode is not null && previousCurrencyCode != header.CurrencyCode))
-        {
-            throw new DomainException(CurrencyCode, header.CurrencyCode, header.ExchangeRate.ToString(CultureInfo.InvariantCulture));
-        }
-        ExchangeRate.EnsureDecimals(header.ExchangeRate, "exchangeRate");
+        EnsureCurrency(header.CurrencyCode, header.ExchangeRate, previousCurrencyCode, settings, rounder);
     }
 
     // Returns the discount rate of the line's code (SD-BR-404)
@@ -244,6 +274,11 @@ public static class SalesOrderEntryRules
             throw new DomainException(PriceCode, seq);
         }
         decimalPolicy.EnsureUnitPrice(DecimalModule.Sd, currencyCode, line.SoPrc, "soPrc");
+        // SD-BR-657: a line taken from a quotation keeps the quotation line's rate
+        if (line.QuotationDcRate is { } quoted)
+        {
+            return masters.TaxRates.ContainsKey(line.TaxCodeId) ? quoted : throw new DomainException(RequiredCode, "taxCodeId");
+        }
         decimal dcRate = 0;
         if (line.DcCd is { } code && !masters.DiscountRates.TryGetValue(code, out dcRate))
         {
