@@ -25,8 +25,9 @@ internal sealed class LocalizationSettingRepository : ILocalizationSettingReposi
             (SELECT updated_at FROM (SELECT updated_at FROM bc_company WHERE id = @CompanyId FOR UPDATE) b))
         """;
 
-    // Document lines of each module and their document currency (BC-BR-425, BC-BR-429). The MVP has no quotation; the shipment
-    // issues stock and the sales invoice bills it, and the supplier invoice bills the goods receipt. Lines of documents without a
+    // Document lines of each module and their document currency (BC-BR-425, BC-BR-429). Quotation lines count with their quotation's
+    // currency (TASK-SD-067); the shipment issues stock and the sales invoice bills it, and the supplier invoice bills the goods
+    // receipt. Lines of documents without a
     // currency answer NULL. sd_production_result_line is the SD simple result for sales BOM (SET) items, not a production (PP) document.
     // Each row carries its company (TASK-CORE-094): Scoped keeps the signed-in company's rows, or every company's rows when
     // @AllCompanies; a line of another company without a currency answers that company's base currency, whose country row it uses.
@@ -51,6 +52,8 @@ internal sealed class LocalizationSettingRepository : ILocalizationSettingReposi
     private const string SdCurrencies = """
         SELECT h.company_id, h.currency_code FROM sd_sales_order h
         WHERE EXISTS (SELECT 1 FROM sd_sales_order_line l WHERE l.sales_order_id = h.id)
+        UNION
+        SELECT h.company_id, h.currency_code FROM sd_quotation h WHERE EXISTS (SELECT 1 FROM sd_quotation_line l WHERE l.quotation_id = h.id)
         UNION
         SELECT h.company_id, h.currency_code FROM sd_shipment h WHERE EXISTS (SELECT 1 FROM sd_shipment_line l WHERE l.shipment_id = h.id)
         UNION

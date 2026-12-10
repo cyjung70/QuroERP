@@ -80,6 +80,36 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
         sd.Should().Equal("KRW");
     }
 
+    // TASK-SD-067: quotation lines are document lines in their quotation's currency
+    [DatabaseFact, Trait("Id", "BC-UT-425"), Trait("Rule", "BC-BR-425"), Trait("Rule", "BC-BR-429")]
+    public async Task FindDocumentCurrencies_CountsQuotationsWithLines()
+    {
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        var repository = db.Get<ILocalizationSettingRepository>();
+        // The EUR quotation has no lines, so it does not count
+        await uow.Transaction.Connection!.ExecuteAsync(
+            """
+            WITH c AS (INSERT INTO bc_customer (company_id, c_name, created_by, updated_by) VALUES (@Company, 'QT-IT', 's', 's') RETURNING id),
+                 i AS (INSERT INTO bc_item (company_id, item_cd, created_by, updated_by) VALUES (@Company, 'QT-IT', 's', 's') RETURNING id),
+                 q AS (INSERT INTO sd_quotation (company_id, quotation_no, customer_id, business_place_id, quotation_dt, valid_to, currency_code,
+                                                 exchange_rate, created_by, updated_by)
+                       SELECT @Company, 'QT-IT', c.id, (SELECT id FROM bc_business_place WHERE is_default), '2026-11-05', '2026-12-05', 'KRW', 1,
+                              's', 's' FROM c RETURNING id, customer_id),
+                 e AS (INSERT INTO sd_quotation (company_id, quotation_no, customer_id, business_place_id, quotation_dt, valid_to, currency_code,
+                                                 exchange_rate, created_by, updated_by)
+                       SELECT @Company, 'QT-IT2', c.id, (SELECT id FROM bc_business_place WHERE is_default), '2026-11-05', '2026-12-05', 'EUR', 1,
+                              's', 's' FROM c RETURNING id)
+            INSERT INTO sd_quotation_line (company_id, quotation_id, seq, item_id, qty, prc, tax_code_id, created_by, updated_by)
+            SELECT @Company, q.id, 1, i.id, 1, 1, (SELECT id FROM bc_tax_code WHERE tax_code = 'NONE'), 's', 's' FROM q, i, e;
+            """,
+            new { Company = db.Company.CompanyId },
+            uow.Transaction);
+
+        var sd = await repository.FindDocumentCurrenciesAsync("SD", false, db.Company.CompanyId, uow.Transaction, None);
+
+        sd.Should().Equal("KRW");
+    }
+
     [DatabaseFact, Trait("Id", "BC-UC-027-IT-03")]
     public async Task Updates_ChangeOnlyRowsWithNewValues()
     {

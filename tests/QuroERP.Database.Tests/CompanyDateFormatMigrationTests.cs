@@ -4,12 +4,12 @@ using Npgsql;
 namespace QuroERP.Database.Tests;
 
 /// <summary>
-/// 0437_bc_company_date_format_tax_included_default (TASK-BC-054): existing companies get their country's date format and VAT
+/// 0441_bc_company_date_format_tax_included_default (TASK-BC-054): existing companies get their country's date format and VAT
 /// excluded by default (BC-BR-438, BC-BR-550). Real PostgreSQL; each test works in its own schema.
 /// </summary>
 public class CompanyDateFormatMigrationTests
 {
-    private const string Script = "0437_bc_company_date_format_tax_included_default.sql";
+    private const string Script = "0441_bc_company_date_format_tax_included_default.sql";
 
     [DatabaseFact, Trait("Id", "BC-UC-027-IT-06"), Trait("Rule", "BC-BR-438")]
     public void ExistingCompanies_GetTheCountryDateFormat_AndVatExcluded()

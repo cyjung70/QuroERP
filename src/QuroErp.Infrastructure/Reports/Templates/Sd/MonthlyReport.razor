@@ -1,0 +1,58 @@
+@* Monthly report (SD-UC-043): the as-of date and base currency, then the items exactly as the screen shows them with this year,
+   the month before last, last month and this month in the base currency (SD-BR-811). The month columns show their periods.
+   Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Contracts.Sd.Reports
+
+<PrintLayout Company="Print.Company" Title="@T("Print.MonthlyReport.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    <table class="lines">
+        <thead>
+            <tr>
+                <th>@T("Print.MonthlyReport.Item")</th>
+                <th class="num">@T("Print.MonthlyReport.ThisYear")<br /><small>@Period(Print.Report.YearFrom, Print.Report.CurDt)</small></th>
+                <th class="num">@T("Print.MonthlyReport.M2Month")<br /><small>@Period(Print.Report.M2From, Print.Report.M2To)</small></th>
+                <th class="num">@T("Print.MonthlyReport.PrevMonth")<br /><small>@Period(Print.Report.PrevFrom, Print.Report.PrevTo)</small></th>
+                <th class="num">@T("Print.MonthlyReport.ThisMonth")<br /><small>@Period(Print.Report.ThisFrom, Print.Report.CurDt)</small></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Print.Report.Rows)
+            {
+                <tr>
+                    <td>@T("Print.MonthlyReport.Item." + r.Item)</td>
+                    <td class="num">@Amount(r.ThisYear)</td>
+                    <td class="num">@Amount(r.M2Month)</td>
+                    <td class="num">@Amount(r.PrevMonth)</td>
+                    <td class="num">@Amount(r.ThisMonth)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        th small { font-weight: normal; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public MonthlyReportPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value) => value.ToString("N" + Print.AmountDecimals, Culture);
+
+    private string Period(DateOnly from, DateOnly to) => $"{from.ToString("d", Culture)} – {to.ToString("d", Culture)}";
+}

@@ -1,0 +1,148 @@
+@page "/sd/report-customer-payment"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject CustomerPaymentApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-037 customer payment list, screen type M, read only. The receipt date period (default this month) and the start of the
+   customer name give one row per AR receipt by customer and receipt number, with the payment method and the reference number in
+   their own columns and the receipt total (SD-BR-806), then a total per currency. Print gives the same rows as PDF. *@
+
+<PageTitle>@L["Sd.CustomerPaymentReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-customer-payment-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="CustomerPaymentRow" Title="@L["Sd.CustomerPaymentReport.Title"]" TestId="report-customer-payment"
+                   Path="@L["Menu.G4RP"]" Definition="sd.report-customer-payment.list" Adjust="AdjustGrid" Load="LoadAsync"
+                   CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroText Label="@L["Sd.CustomerPaymentReport.CName"]" @bind-Value="_cName" TextCase="TextCase.Upper"
+                      TestId="report-customer-payment-search-c-name" />
+            <QuroDate Label="@L["Sd.CustomerPaymentReport.FromDt"]" @bind-Value="_fromDt" Required TestId="report-customer-payment-search-from-dt" />
+            <QuroDate Label="@L["Sd.CustomerPaymentReport.ToDt"]" @bind-Value="_toDt" Required TestId="report-customer-payment-search-to-dt" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-customer-payment-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    private string? _cName;
+    private DateOnly? _fromDt;
+    private DateOnly? _toDt;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private CustomerPaymentQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ResetSearch();
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef AdjustGrid(GridDef grid) => CustomerPaymentGrid.Adjust(grid, _amountDecimals);
+
+    private async Task<IReadOnlyList<CustomerPaymentRow>> LoadAsync()
+    {
+        var query = Query();
+        var report = await Api.LinesAsync(query, CancellationToken.None);
+        _searched = query;
+        return CustomerPaymentRow.From(report, c => L["Sd.CustomerPaymentReport.CurrencyTotal", c]);
+    }
+
+    // SD-BR-806: both receipt dates are required on the screen; the API defaults them to this month
+    private CustomerPaymentQuery Query()
+    {
+        _searched = null;
+        _printError = null;
+        if (_fromDt is null)
+        {
+            throw Required("Sd.CustomerPaymentReport.FromDt");
+        }
+        if (_toDt is null)
+        {
+            throw Required("Sd.CustomerPaymentReport.ToDt");
+        }
+        return new CustomerPaymentQuery
+        {
+            FromDt = _fromDt,
+            ToDt = _toDt,
+            CName = string.IsNullOrWhiteSpace(_cName) ? null : _cName.Trim().ToUpperInvariant(),
+        };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.CustomerPaymentReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    // This month (SD-UC-037) and every customer
+    private void ResetSearch()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        _fromDt = new DateOnly(today.Year, today.Month, 1);
+        _toDt = _fromDt.Value.AddMonths(1).AddDays(-1);
+        _cName = null;
+        _searched = null;
+        _printError = null;
+    }
+}

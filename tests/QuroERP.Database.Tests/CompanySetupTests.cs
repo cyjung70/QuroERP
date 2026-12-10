@@ -130,7 +130,8 @@ public class CompanySetupWithTransactionsTests : IClassFixture<MigratedSchemaFix
             """
             INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
             VALUES ('MAIN', 'Quro', 'US', 'USD', 'en', 'America/New_York', 's', 's');
-            INSERT INTO bc_exchange_rate (rate_dt, currency_code, rate, created_by, updated_by) VALUES (DATE '2026-10-01', 'KRW', 0.00075, 's', 's');
+            INSERT INTO bc_exchange_rate (company_id, rate_dt, currency_code, rate, created_by, updated_by)
+            SELECT id, DATE '2026-10-01', 'KRW', 0.00075, 's', 's' FROM bc_company WHERE company_code = 'MAIN';
             """, connection))
         {
             command.ExecuteNonQuery();
