@@ -1,0 +1,122 @@
+@page "/sd/report-daily"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject DailyReportApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-042 daily report, screen type M, read only. The date (default today) gives the day's invoices, Credit Memos, goods
+   receipts, payments and receipts by type and number, with the partner and amount (SD-BR-810). Print gives the day's sales per
+   customer and receipts as PDF. *@
+
+<PageTitle>@L["Sd.DailyReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-daily-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="DailyReportRow" Title="@L["Sd.DailyReport.Title"]" TestId="report-daily" Path="@L["Menu.G4RP"]"
+                   Definition="sd.report-daily.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
+                   OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroDate Label="@L["Sd.DailyReport.CurDt"]" @bind-Value="_curDt" Required TestId="report-daily-search-cur-dt" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-daily-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    private DateOnly? _curDt = DateOnly.FromDateTime(DateTime.Today);
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private DailyReportQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef AdjustGrid(GridDef grid) => DailyReportGrid.Adjust(grid, _amountDecimals);
+
+    // SD-BR-810: the document date is required
+    private async Task<IReadOnlyList<DailyReportRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        if (_curDt is null)
+        {
+            throw new ApiProblemException(new ApiProblem(400, RequiredCode, [L["Sd.DailyReport.CurDt"]]));
+        }
+        var query = new DailyReportQuery { CurDt = _curDt };
+        var report = await Api.GetAsync(query, CancellationToken.None);
+        _searched = query;
+        return DailyReportRow.From(report, t => L[DailyReportRow.TypeKey(t)]);
+    }
+
+    // The report of the date on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.DailyReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _curDt = DateOnly.FromDateTime(DateTime.Today);
+        _searched = null;
+        _printError = null;
+    }
+}

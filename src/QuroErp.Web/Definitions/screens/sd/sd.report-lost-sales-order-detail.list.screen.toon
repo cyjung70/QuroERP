@@ -1,0 +1,39 @@
+# SD-UC-009 lost sales order detail (TASK-SD-014, merged into SD-013): the "Show detail" view of the lost sales order screen. Read
+# only: one row per closed order line with qty not shipped, by item class, item code and order number (SD-BR-963). Quantities use
+# the SD qty decimals; the price is in the order's currency; the lost amount is in the base currency (SD-BR-981).
+screen:
+  id: sd.report-lost-sales-order-detail.list
+  module: SD
+  title: Sd.LostSalesOrderDetailReport.Title
+  version: 1
+  api: /api/sd/reports/lost-sales-order-detail
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[14]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Sd.LostSalesOrderDetailReport.ItemClass,text,110,false,false,"","",false,false
+      itemCd,Sd.LostSalesOrderDetailReport.ItemCd,text,120,false,false,"","",false,false
+      itemName,Sd.LostSalesOrderDetailReport.ItemName,text,180,false,false,"","",false,false
+      soNo,Sd.LostSalesOrderDetailReport.SoNo,text,110,false,false,"","",false,false
+      cName,Sd.LostSalesOrderDetailReport.CName,text,180,false,false,"","",false,false
+      soDt,Sd.LostSalesOrderDetailReport.SoDt,date,100,false,false,"","",false,false
+      dueDt,Sd.LostSalesOrderDetailReport.DueDt,date,100,false,false,"","",false,false
+      onhandQty,Sd.LostSalesOrderDetailReport.OnhandQty,number,100,false,false,N2,"",false,false
+      soQty,Sd.LostSalesOrderDetailReport.SoQty,number,100,false,false,N2,"",false,false
+      shippedQty,Sd.LostSalesOrderDetailReport.ShippedQty,number,100,false,false,N2,"",false,false
+      lostQty,Sd.LostSalesOrderDetailReport.LostQty,number,100,false,false,N2,"",true,false
+      soPrc,Sd.LostSalesOrderDetailReport.SoPrc,number,110,false,false,N2,"",false,false
+      currencyCode,Sd.LostSalesOrderDetailReport.CurrencyCode,text,70,false,false,"","",false,false
+      lostAmt,Sd.LostSalesOrderDetailReport.LostAmt,number,130,false,false,N2,"",true,false

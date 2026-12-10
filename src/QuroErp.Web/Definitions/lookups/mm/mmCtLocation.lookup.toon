@@ -1,0 +1,15 @@
+# Location of a stock count line (TASK-MM-012, MM-BR-713, MM-BR-717): the Locations in use of the header warehouse, '*' first.
+# Only a Location-managed item takes another Location than '*'. The stock count screen answers it from the Location options API.
+lookup:
+  id: mmCtLocation
+  title: Mm.StockCount.FindLocation
+  version: 1
+  api: /api/mm/locations/options
+  key: locationCode
+  text: locationName
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[2]{id,label,type,width,fmt}:
+  locationCode,Mm.StockCount.LocationCode,text,110,""
+  locationName,Mm.StockCount.LocationName,text,200,""

@@ -1,0 +1,200 @@
+@page "/sd/report-sales-tax"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Bc.Tax
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject SalesTaxApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-049 US Sales Tax report, screen type M, read only. The invoice date period (default this month to today), the state (all
+   or one) and the tax area (all or one, typed by code or picked) give per state, tax area and exemption certificate the taxable
+   sales, exempt sales and tax of the invoices (+) and Credit Memos (-), void ones left out, then a total (SD-BR-982). Amounts are
+   in the base currency (SD-BR-981). Print gives the same rows as PDF. *@
+
+<PageTitle>@L["Sd.SalesTaxReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-sales-tax-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="SalesTaxRow" Title="@L["Sd.SalesTaxReport.Title"]" TestId="report-sales-tax" Path="@L["Menu.G4RP"]"
+                   Definition="sd.report-sales-tax.list" Adjust="Adjust" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
+                   OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroDate Label="@L["Sd.SalesTaxReport.FromDt"]" @bind-Value="_fromDt" Required TestId="report-sales-tax-search-from-dt" />
+            <QuroDate Label="@L["Sd.SalesTaxReport.ToDt"]" @bind-Value="_toDt" Required TestId="report-sales-tax-search-to-dt" />
+            <QuroCodeSelect Major="STATE" Label="@L["Sd.SalesTaxReport.StateCode"]" @bind-Value="_stateCode"
+                            TestId="report-sales-tax-search-state-code" />
+            <QuroText Label="@L["Sd.SalesTaxReport.TaxAreaId"]" Value="@_taxAreaText" ValueChanged="SetTaxAreaText" TextCase="TextCase.Upper"
+                      TestId="report-sales-tax-search-tax-area" />
+            <button type="button" aria-label="@L["Sd.SalesTaxReport.FindTaxArea"]" data-testid="report-sales-tax-search-tax-area-find"
+                    @onclick="() => _taxAreaLookupOpen = true">…</button>
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-sales-tax-message-print">@_printError</p>
+    }
+
+    <QuroLookupDialog TItem="TaxAreaSummaryDto" Title="@L["Sd.SalesTaxReport.FindTaxArea"]" TestId="report-sales-tax-search-tax-area-lookup"
+                      @bind-Visible="_taxAreaLookupOpen" Search="k => Api.TaxAreasAsync(k, CancellationToken.None)" OnSelected="SelectTaxArea">
+        <Columns>
+            <QuroColumn TRow="TaxAreaSummaryDto" Title="@L["Sd.SalesTaxReport.TaxAreaCode"]" Value="a => a.TaxAreaCode" />
+            <QuroColumn TRow="TaxAreaSummaryDto" Title="@L["Sd.SalesTaxReport.TaxAreaName"]" Value="a => a.TaxAreaName" />
+            <QuroColumn TRow="TaxAreaSummaryDto" Title="@L["Sd.SalesTaxReport.StateCode"]" Value="a => a.StateCode" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string NotFoundCode = "Common-E-006";
+    private const string UnavailableCode = "BC-E-003";
+
+    private DateOnly? _fromDt;
+    private DateOnly? _toDt;
+    private string? _stateCode;
+    private string? _taxAreaText;
+    private (long Id, string Code)? _taxArea;
+    private bool _taxAreaLookupOpen;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private SalesTaxQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ResetSearch();
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.FirstOrDefault(c => c.CurrencyCode == localization.BaseCurrencyCode)?.Decimals ?? 2;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The amounts show the base currency's decimals (BC-BR-421)
+    private GridDef Adjust(GridDef grid) => SalesTaxGrid.Adjust(grid, _amountDecimals);
+
+    private void SetTaxAreaText(string? text)
+    {
+        _taxAreaText = text;
+        if (_taxArea is { } area && !string.Equals(area.Code, text?.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            _taxArea = null;
+        }
+    }
+
+    private void SelectTaxArea(TaxAreaSummaryDto area)
+    {
+        _taxArea = (area.Id, area.TaxAreaCode);
+        _taxAreaText = area.TaxAreaCode;
+        _taxAreaLookupOpen = false;
+    }
+
+    private async Task<IReadOnlyList<SalesTaxRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        var query = await QueryAsync();
+        var report = await Api.GetAsync(query, CancellationToken.None);
+        _searched = query;
+        return SalesTaxRow.From(report, L["Sd.SalesTaxReport.Total"]);
+    }
+
+    // Both dates are required; a typed tax area code is looked up by its exact code, and a code no tax area has stops the search
+    // with Common-E-006
+    private async Task<SalesTaxQuery> QueryAsync()
+    {
+        if (_fromDt is null)
+        {
+            throw Problem(400, RequiredCode, "Sd.SalesTaxReport.FromDt");
+        }
+        if (_toDt is null)
+        {
+            throw Problem(400, RequiredCode, "Sd.SalesTaxReport.ToDt");
+        }
+        var text = _taxAreaText?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            _taxArea = null;
+        }
+        else if (_taxArea is null)
+        {
+            var areas = await Api.TaxAreasAsync(text, CancellationToken.None);
+            var area = areas.FirstOrDefault(a => string.Equals(a.TaxAreaCode, text, StringComparison.OrdinalIgnoreCase))
+                ?? throw Problem(404, NotFoundCode, "Sd.SalesTaxReport.TaxAreaId");
+            _taxArea = (area.Id, area.TaxAreaCode);
+        }
+        return new SalesTaxQuery
+        {
+            FromDt = _fromDt,
+            ToDt = _toDt,
+            StateCode = string.IsNullOrWhiteSpace(_stateCode) ? null : _stateCode,
+            TaxAreaId = _taxArea?.Id,
+        };
+    }
+
+    private ApiProblemException Problem(int status, string code, string labelKey) => new(new ApiProblem(status, code, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.SalesTaxReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    // This month to today, every state and every tax area
+    private void ResetSearch()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        _fromDt = new DateOnly(today.Year, today.Month, 1);
+        _toDt = today;
+        _stateCode = null;
+        _taxAreaText = null;
+        _taxArea = null;
+        _searched = null;
+        _printError = null;
+    }
+}

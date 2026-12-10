@@ -1,0 +1,34 @@
+# SD-UC-016 sales by item detail (TASK-SD-021, merged into SD-016): the detail of the item views. Read only: one row per sales
+# line of the opened item by document date and number; the price is in the document currency, the amount in the base currency
+# (SD-BR-959, SD-BR-981).
+screen:
+  id: sd.report-sales-by-item-detail.list
+  module: SD
+  title: Sd.SalesByCustomerReport.Title
+  version: 1
+  api: /api/sd/reports/sales-by-item-detail
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[9]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Sd.SalesByCustomerReport.ItemClass,text,110,false,false,"","",false,false
+      itemCd,Sd.SalesByCustomerReport.ItemCd,text,130,false,false,"","",false,false
+      dnDt,Sd.SalesByCustomerReport.DnDt,date,100,false,false,"","",false,false
+      dnNo,Sd.SalesByCustomerReport.DnNo,text,110,false,false,"","",false,false
+      cName,Sd.SalesByCustomerReport.CName,text,180,false,false,"","",false,false
+      qty,Sd.SalesByCustomerReport.Qty,number,100,false,false,N2,"",true,false
+      price,Sd.SalesByCustomerReport.Price,number,110,false,false,N2,"",false,false
+      currencyCode,Sd.SalesByCustomerReport.CurrencyCode,text,70,false,false,"","",false,false
+      amount,Sd.SalesByCustomerReport.Amount,number,130,false,false,N2,"",true,false
