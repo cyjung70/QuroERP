@@ -316,7 +316,7 @@
     },
     {
       "path": "docs/business-rules/SD/ar-report.md",
-      "sha256": "10de89eeed2b852849f6f209166eb540361ca2044a8d84b7809a312e7aa420b2"
+      "sha256": "23fac969a71bb0941c7ebda1d313bdf3d38d37d61da6e0958cca6ad204deb66b"
     },
     {
       "path": "docs/business-rules/SD/cart.md",
@@ -736,11 +736,11 @@
     },
     {
       "path": "docs/specifications/SD/report-customer-statement-detail.md",
-      "sha256": "e8d7235f2bc58ac81cf4b7e166e13c5e86e67c6a75976ff5f0562f6c037a8457"
+      "sha256": "556c6f6c48100582cb5667212b6493998eda787e23b94565690892e75cbb9126"
     },
     {
       "path": "docs/specifications/SD/report-customer-statement.md",
-      "sha256": "4ece980b04153f92fb30dffd5eddb4eb67e81a66a9efabfc82acab880f651b0c"
+      "sha256": "381386a35d91cd5041f3f71fa17b375cb747a01a46e95827f01bb84a5453fdce"
     },
     {
       "path": "docs/specifications/SD/report-customer-transactions.md",
@@ -768,11 +768,11 @@
     },
     {
       "path": "docs/specifications/SD/report-monthly.md",
-      "sha256": "92b46dd4057207f26085fc5e66b074bfc70c7bba9fd2490858198651bc20e7e8"
+      "sha256": "d4d64c1514411eb1c815cf15a6f3f945b42d981302253742a7944b1dcdcbdaf0"
     },
     {
       "path": "docs/specifications/SD/report-open-balance.md",
-      "sha256": "4c69dd694cbe6da59ea22f5f785a6c489f6dcae5489960186a24146cbf154fcb"
+      "sha256": "10926ca6bb84588b5f3294cd036fd79f8c74da09960481ba9b3e1ebbf40c5ea5"
     },
     {
       "path": "docs/specifications/SD/report-open-sales-order-detail.md",
@@ -844,7 +844,7 @@
     },
     {
       "path": "docs/specifications/SD/report-sales-tax.md",
-      "sha256": "3f75ddb1bafec4032dee4c78588c19c082b970b2455f0e6394fe888bec5bebf6"
+      "sha256": "d70ca9a0dbcf286a90c40c6cfb26e0e67bfca5f9d537e286dee6c9968e5ff861"
     },
     {
       "path": "docs/specifications/SD/report-vat-sales.md",
@@ -868,7 +868,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-order.md",
-      "sha256": "ec7264e681003be866e38d10e6cde8c8630c2a5d586a37681a90725c378f1e6a"
+      "sha256": "3aec336ced3ea79348fada4ddf1a8420a4cc9577db907c7ecb741e27423fe6b4"
     },
     {
       "path": "docs/specifications/SD/sales-return.md",
@@ -1024,7 +1024,7 @@
     },
     {
       "path": "harness/tasks/TASK-BC-034.json",
-      "sha256": "4569fc03f3979524fa3b62ce50c1ea0e3a74fe04dc140dac9e8b0948edcc4a9e"
+      "sha256": "de309196b91c34bb19278881828d1ac06baef1b9d4ccf7bb0190e1efeda980a7"
     },
     {
       "path": "harness/tasks/TASK-BC-035.json",
@@ -1056,7 +1056,7 @@
     },
     {
       "path": "harness/tasks/TASK-BC-042.json",
-      "sha256": "9a91961a9194210e4cea6fae3f97afce08529996e0ef426794e590b26ef9a0c1"
+      "sha256": "151307da20d17934ada61b46b18dd7592ebfe4f3f812a7776fcf9d2c23c992a8"
     },
     {
       "path": "harness/tasks/TASK-BC-043.json",
@@ -1924,7 +1924,7 @@
     },
     {
       "path": "harness/tasks/TASK-SD-034.json",
-      "sha256": "55326eca31579f9e4862f4cd188177e2c27f019c843d493aef1f5d3d30248599"
+      "sha256": "bedd77dab017ae09b2f0361464632b4068d0fd8a7f25874235b2cb16f4efff67"
     },
     {
       "path": "harness/tasks/TASK-SD-035.json",
