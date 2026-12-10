@@ -106,6 +106,8 @@ public class ScreenPolicyCoverageTests
             "OpenBalanceController.Get", "OpenBalanceController.Pdf",
             // TASK-SD-058
             "CustomerListController.Get", "CustomerListController.Pdf", "CustomerListController.Xlsx",
+            // TASK-SD-061: the US Sales Tax report guards its reads with its menu
+            "SalesTaxController.Get", "SalesTaxController.Pdf",
             // TASK-SD-057
             "CustomerCenterController.Get", "CustomerCenterController.Pdf", "CustomerCenterController.Xlsx",
             // TASK-SD-052

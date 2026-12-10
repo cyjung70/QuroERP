@@ -2360,4 +2360,19 @@
   <data name="Sd.ItemCatalog.Count" xml:space="preserve"><value>품목 그룹 {0}개</value></data>
   <data name="Sd.ItemCatalog.NotInUse" xml:space="preserve"><value>사용 안 함</value></data>
   <data name="Menu.G3SD12" xml:space="preserve"><value>품목 카탈로그</value></data>
+  <data name="Sd.SalesTaxReport.Title" xml:space="preserve"><value>Sales Tax 리포트</value></data>
+  <data name="Sd.SalesTaxReport.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Sd.SalesTaxReport.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Sd.SalesTaxReport.StateCode" xml:space="preserve"><value>주</value></data>
+  <data name="Sd.SalesTaxReport.TaxAreaId" xml:space="preserve"><value>세율 지역</value></data>
+  <data name="Sd.SalesTaxReport.FindTaxArea" xml:space="preserve"><value>세율 지역 찾기</value></data>
+  <data name="Sd.SalesTaxReport.TaxAreaCode" xml:space="preserve"><value>세율 지역 코드</value></data>
+  <data name="Sd.SalesTaxReport.TaxAreaName" xml:space="preserve"><value>세율 지역 이름</value></data>
+  <data name="Sd.SalesTaxReport.TaxExemptionCertNo" xml:space="preserve"><value>면세 증명서 번호</value></data>
+  <data name="Sd.SalesTaxReport.TaxableAmt" xml:space="preserve"><value>과세 매출</value></data>
+  <data name="Sd.SalesTaxReport.ExemptAmt" xml:space="preserve"><value>면세 매출</value></data>
+  <data name="Sd.SalesTaxReport.TaxAmt" xml:space="preserve"><value>세액</value></data>
+  <data name="Sd.SalesTaxReport.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Sd.SalesTaxReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Menu.G4RP33" xml:space="preserve"><value>Sales Tax 리포트</value></data>
 </root>
