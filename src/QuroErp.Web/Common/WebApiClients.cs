@@ -33,6 +33,7 @@ using QuroErp.Web.Sd.ArReceipts;
 using QuroErp.Web.Sd.CreditApplications;
 using QuroErp.Web.Sd.CreditMemos;
 using QuroErp.Web.Sd.Customers;
+using QuroErp.Web.Sd.Quotations;
 using QuroErp.Web.Sd.SalesInvoices;
 using QuroErp.Web.Sd.SalesOrders;
 using QuroErp.Web.Sd.Assemblies;
@@ -78,6 +79,7 @@ public static class WebApiClients
         services.AddHttpClient<CustomerUploadApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesOrderApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesOrderClosingApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<QuotationApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ShipmentApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<AssemblyApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<LotTraceApiClient>(http => http.BaseAddress = apiBaseUrl);

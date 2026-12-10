@@ -2484,4 +2484,65 @@
   <data name="Sd.SalesOrderLineUpload.Reason.NOT_FOUND" xml:space="preserve"><value>품목이 없습니다</value></data>
   <data name="Sd.SalesOrderLineUpload.Reason.NOT_IN_USE" xml:space="preserve"><value>사용하지 않는 품목입니다</value></data>
   <data name="Menu.G3SD14" xml:space="preserve"><value>매출 반품</value></data>
+  <data name="Menu.G3SD15" xml:space="preserve"><value>견적</value></data>
+  <data name="Sd.Quotation.Title" xml:space="preserve"><value>견적 등록</value></data>
+  <data name="Sd.Quotation.Path" xml:space="preserve"><value>SD &gt; 판매</value></data>
+  <data name="Sd.Quotation.QuotationNo" xml:space="preserve"><value>견적 번호</value></data>
+  <data name="Sd.Quotation.CustomerId" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.Quotation.FindCustomer" xml:space="preserve"><value>고객 찾기</value></data>
+  <data name="Sd.Quotation.QuotationDt" xml:space="preserve"><value>견적일</value></data>
+  <data name="Sd.Quotation.ValidTo" xml:space="preserve"><value>유효기간</value></data>
+  <data name="Sd.Quotation.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Sd.Quotation.ExchangeRate" xml:space="preserve"><value>환율</value></data>
+  <data name="Sd.Quotation.TaxCode" xml:space="preserve"><value>기본 세금 코드</value></data>
+  <data name="Sd.Quotation.DcStatus" xml:space="preserve"><value>할인 상태</value></data>
+  <data name="Sd.Quotation.Status" xml:space="preserve"><value>상태</value></data>
+  <data name="Sd.Quotation.Status.OP" xml:space="preserve"><value>진행</value></data>
+  <data name="Sd.Quotation.Status.CV" xml:space="preserve"><value>전환 완료</value></data>
+  <data name="Sd.Quotation.Status.LO" xml:space="preserve"><value>실주</value></data>
+  <data name="Sd.Quotation.Status.EX" xml:space="preserve"><value>만료</value></data>
+  <data name="Sd.Quotation.LostReason" xml:space="preserve"><value>실주 사유</value></data>
+  <data name="Sd.Quotation.TotBaseAmt" xml:space="preserve"><value>기준 통화 합계</value></data>
+  <data name="Sd.Quotation.TotAmt" xml:space="preserve"><value>견적 합계</value></data>
+  <data name="Sd.Quotation.ShipAddr" xml:space="preserve"><value>배송지</value></data>
+  <data name="Sd.Quotation.ShipName" xml:space="preserve"><value>배송지 이름</value></data>
+  <data name="Sd.Quotation.ShipAddr1" xml:space="preserve"><value>주소 1</value></data>
+  <data name="Sd.Quotation.ShipAddr2" xml:space="preserve"><value>주소 2</value></data>
+  <data name="Sd.Quotation.ShipCity" xml:space="preserve"><value>도시</value></data>
+  <data name="Sd.Quotation.ShipState" xml:space="preserve"><value>주</value></data>
+  <data name="Sd.Quotation.ShipZipCode" xml:space="preserve"><value>우편번호</value></data>
+  <data name="Sd.Quotation.ShipCountry" xml:space="preserve"><value>국가</value></data>
+  <data name="Sd.Quotation.ShipPhone" xml:space="preserve"><value>전화</value></data>
+  <data name="Sd.Quotation.Remarks" xml:space="preserve"><value>메모</value></data>
+  <data name="Sd.Quotation.SupplyAmt" xml:space="preserve"><value>공급가액</value></data>
+  <data name="Sd.Quotation.TaxEstimate" xml:space="preserve"><value>세액(예상)</value></data>
+  <data name="Sd.Quotation.FindFrom" xml:space="preserve"><value>견적일 시작</value></data>
+  <data name="Sd.Quotation.FindTo" xml:space="preserve"><value>견적일 끝</value></data>
+  <data name="Sd.Quotation.MarkLost" xml:space="preserve"><value>실주 처리</value></data>
+  <data name="Sd.Quotation.Reopen" xml:space="preserve"><value>실주 취소</value></data>
+  <data name="Sd.Quotation.ConfirmReopen" xml:space="preserve"><value>실주를 취소하고 진행 중으로 되돌릴까요?</value></data>
+  <data name="Sd.Quotation.Delete" xml:space="preserve"><value>견적 삭제</value></data>
+  <data name="Sd.Quotation.CheckThisCell" xml:space="preserve"><value>이 칸의 값을 확인하세요.</value></data>
+  <data name="Sd.Quotation.Seq" xml:space="preserve"><value>No</value></data>
+  <data name="Sd.Quotation.ItemId" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.Quotation.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Sd.Quotation.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Sd.Quotation.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Sd.Quotation.Prc" xml:space="preserve"><value>단가</value></data>
+  <data name="Sd.Quotation.DcCd" xml:space="preserve"><value>할인 코드</value></data>
+  <data name="Sd.Quotation.DcRate" xml:space="preserve"><value>할인율 %</value></data>
+  <data name="Sd.Quotation.Amt" xml:space="preserve"><value>금액</value></data>
+  <data name="Sd.Quotation.TaxCodeId" xml:space="preserve"><value>세금 코드</value></data>
+  <data name="Sd.Quotation.TaxAmt" xml:space="preserve"><value>세액</value></data>
+  <data name="Sd.Quotation.ConvertedQty" xml:space="preserve"><value>전환 수량</value></data>
+  <data name="Sd.Quotation.RemainingQty" xml:space="preserve"><value>남은 수량</value></data>
+  <data name="Sd.SalesOrder.ImportQuotation" xml:space="preserve"><value>견적 가져오기</value></data>
+  <data name="Sd.SalesOrder.ImportQuotationHint" xml:space="preserve"><value>가져올 줄을 고르고 수량을 넣으세요. 남은 수량까지 나눠 가져올 수 있습니다.</value></data>
+  <data name="Sd.SalesOrder.NoOpenQuotationLines" xml:space="preserve"><value>이 고객·통화의 진행 중 견적에 가져올 줄이 없습니다.</value></data>
+  <data name="Sd.SalesOrder.ImportPick" xml:space="preserve"><value>선택</value></data>
+  <data name="Sd.SalesOrder.ImportQty" xml:space="preserve"><value>가져올 수량</value></data>
+  <data name="Sd.SalesOrder.ImportQuotationOk" xml:space="preserve"><value>줄 넣기</value></data>
+  <data name="Sd.SalesOrder.ImportQuotationPickOne" xml:space="preserve"><value>가져올 줄을 하나 이상 고르세요.</value></data>
+  <data name="Sd.SalesOrder.ImportQuotationQtyInvalid" xml:space="preserve"><value>가져올 수량은 0보다 크고 남은 수량 이하여야 합니다.</value></data>
+  <data name="Sd.SalesOrder.QuotationLinesAdded" xml:space="preserve"><value>견적에서 줄 {0}개를 넣었습니다. 저장해야 반영됩니다.</value></data>
 </root>
