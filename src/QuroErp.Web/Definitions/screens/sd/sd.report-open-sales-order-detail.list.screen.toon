@@ -26,7 +26,7 @@ grids[1]:
       cName,Sd.OpenSalesOrderDetailReport.CName,text,180,false,false,"","",false,false
       itemCd,Sd.OpenSalesOrderDetailReport.ItemCd,text,120,false,false,"","",false,false
       itemName,Sd.OpenSalesOrderDetailReport.ItemName,text,180,false,false,"","",false,false
-      soNo,Sd.OpenSalesOrderDetailReport.SoNo,text,110,false,false,"","",false,false
+      soNo,Sd.OpenSalesOrderDetailReport.SoNo,text,130,false,false,"","",false,false
       soDt,Sd.OpenSalesOrderDetailReport.SoDt,date,100,false,false,"","",false,false
       dueDt,Sd.OpenSalesOrderDetailReport.DueDt,date,100,false,false,"","",false,false
       soQty,Sd.OpenSalesOrderDetailReport.SoQty,number,100,false,false,N2,"",false,false

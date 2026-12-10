@@ -30,6 +30,8 @@ internal sealed class VendorRepository : IVendorRepository
     private const string SelectNameExists =
         "SELECT EXISTS (SELECT 1 FROM bc_vendor WHERE company_id = @CompanyId AND v_name = @VName)";
 
+    private const string SelectExistingNames = "SELECT v_name FROM bc_vendor WHERE company_id = @CompanyId AND v_name = ANY(@VNames)";
+
     private const string SelectNamesByBusinessRegNo = """
         SELECT v_name FROM bc_vendor
         WHERE company_id = @CompanyId AND business_reg_no = @BusinessRegNo AND (@ExceptId::bigint IS NULL OR id <> @ExceptId)
@@ -140,6 +142,17 @@ internal sealed class VendorRepository : IVendorRepository
     public Task<bool> NameExistsAsync(string vName, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
             CompanySql.Command(SelectNameExists, companyId, new { VName = vName }, transaction, cancellationToken));
+
+    public async Task<IReadOnlySet<string>> FindExistingNamesAsync(
+        IReadOnlyCollection<string> vNames, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        if (vNames.Count == 0)
+        {
+            return new HashSet<string>();
+        }
+        return (await transaction.Connection!.QueryAsync<string>(CompanySql.Command(
+            SelectExistingNames, companyId, new { VNames = vNames.ToArray() }, transaction, cancellationToken))).ToHashSet(StringComparer.Ordinal);
+    }
 
     public async Task<IReadOnlyList<string>> FindNamesByBusinessRegNoAsync(
         string businessRegNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>

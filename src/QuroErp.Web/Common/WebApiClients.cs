@@ -59,6 +59,7 @@ public static class WebApiClients
         services.AddHttpClient<LocalizationApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ItemApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ItemBarcodeApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<AlternateItemGroupApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SetItemApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesPriceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<WarehouseApiClient>(http => http.BaseAddress = apiBaseUrl);
@@ -75,6 +76,7 @@ public static class WebApiClients
         services.AddHttpClient<CodeMajorApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CurrencyApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<TaxCodeApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<TaxAreaApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VendorApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerUploadApiClient>(http => http.BaseAddress = apiBaseUrl);

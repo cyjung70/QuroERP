@@ -152,6 +152,7 @@ public static class DependencyInjection
         services.AddSingleton<IItemRepository, ItemRepository>();
         services.AddSingleton<IAlternateItemRepository, AlternateItemRepository>();
         services.AddSingleton<IAlternateItemGroupRepository, AlternateItemGroupRepository>();
+        services.AddSingleton<IAlternateItemListRepository, AlternateItemListRepository>();
         services.AddSingleton<IUserProfileRepository, UserProfileRepository>();
         services.AddSingleton<IUserRepository, UserRepository>();
         services.AddSingleton<IDocumentNumberRepository, DocumentNumberRepository>();
@@ -233,6 +234,7 @@ public static class DependencyInjection
         services.AddSingleton<PdfRenderer>();
         services.AddSingleton<IPdfRenderer>(sp => sp.GetRequiredService<PdfRenderer>());
         services.AddSingleton<IExcelWriter, ExcelWriter>();
+        services.AddSingleton<IListExcel, ListExcel>();
         services.AddSingleton<IPurchaseOrderDocument, PurchaseOrderDocument>();
         services.AddSingleton<ILotTraceDocument, LotTraceDocument>();
         services.AddSingleton<IInventoryStatementDocument, InventoryStatementDocument>();

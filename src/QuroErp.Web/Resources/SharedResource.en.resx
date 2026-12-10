@@ -84,6 +84,19 @@
   <data name="Common.AddRow" xml:space="preserve"><value>Add Row</value></data>
   <data name="Common.DeleteRow" xml:space="preserve"><value>Delete Row</value></data>
   <data name="Common.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Common.ResetSearch" xml:space="preserve"><value>Reset</value></data>
+  <data name="Common.AllStatuses" xml:space="preserve"><value>All</value></data>
+  <data name="Common.ListCount" xml:space="preserve"><value>{0} rows</value></data>
+  <data name="Common.ListOpenHint" xml:space="preserve"><value>Double-click a row to open the document</value></data>
+  <data name="Common.StatusFilter" xml:space="preserve"><value>Status filter</value></data>
+  <data name="Common.PeriodEnd" xml:space="preserve"><value>{0} end</value></data>
+  <data name="Samples.MultiList.Title" xml:space="preserve"><value>Sample: Multi list (M)</value></data>
+  <data name="Samples.Customer" xml:space="preserve"><value>Customer</value></data>
+  <data name="Samples.Period" xml:space="preserve"><value>Date</value></data>
+  <data name="Samples.Status.DR" xml:space="preserve"><value>Draft</value></data>
+  <data name="Samples.Status.CF" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="Samples.Status.IP" xml:space="preserve"><value>In progress</value></data>
+  <data name="Samples.Status.CL" xml:space="preserve"><value>Completed</value></data>
   <data name="Common.CodeNotFound" xml:space="preserve"><value>The code does not exist.</value></data>
   <data name="Common.SelectPartnerFirst" xml:space="preserve"><value>Select the partner first.</value></data>
   <data name="Common.PasteSkipped" xml:space="preserve"><value>{0} cell(s) were not pasted (read-only or not a valid value).</value></data>
@@ -223,6 +236,8 @@
   <data name="MM-E-825" xml:space="preserve"><value>{0} allows up to {1} characters.</value></data>
   <data name="MM-E-831" xml:space="preserve"><value>VAT kind '{0}' is not valid. Choose TAXABLE or EXEMPT.</value></data>
   <data name="MM-E-834" xml:space="preserve"><value>Location management cannot be turned on for item {0}. Only an item with its own stock (Inventory or Set) can use it.</value></data>
+  <data name="MM-E-826" xml:space="preserve"><value>The file can't be read ({0}). Use a UTF-8 CSV of up to 2 MB and 5,000 rows whose heading has the ItemCd, ItemName, ItemType, Unit and ItemClass columns and no unknown or repeated column. Check number and true/false values too.</value></data>
+  <data name="MM-E-828" xml:space="preserve"><value>{0} rows have errors, so no item was registered. Fix the file and upload it again.</value></data>
   <data name="MM-E-701" xml:space="preserve"><value>Warehouse code '{0}' can't be used. Enter up to 10 capital letters, digits, - or _, not used by another warehouse, and don't change a saved code. Enter the warehouse name too.</value></data>
   <data name="MM-E-702" xml:space="preserve"><value>The default warehouse must be exactly one warehouse in use, and it can't be deleted or set not in use ({0}).</value></data>
   <data name="MM-E-704" xml:space="preserve"><value>Warehouse {0} can't be set not in use or deleted (reason: {1}).</value></data>
@@ -252,6 +267,7 @@
   <data name="SD-E-302" xml:space="preserve"><value>Customer name '{0}' already exists.</value></data>
   <data name="SD-E-303" xml:space="preserve"><value>Enter the ship zip code when you enter a ship address.</value></data>
   <data name="SD-E-307" xml:space="preserve"><value>Customer {0} has sales orders, shipments, invoices, Credit Memos or receipts and cannot be deleted. Set it to not in use instead.</value></data>
+  <data name="SD-E-310" xml:space="preserve"><value>Select an existing customer and enter a new name different from its current name ({0}).</value></data>
   <data name="SD-E-314" xml:space="preserve"><value>Enter {0} in the right form, up to {1} characters.</value></data>
   <data name="SD-E-331" xml:space="preserve"><value>A US customer needs its ship-to tax code ({0}).</value></data>
   <data name="SD-E-332" xml:space="preserve"><value>The {0} of a KR customer is not valid. The party type is BUSINESS or INDIVIDUAL, zip codes have 5 digits and the state stays empty.</value></data>
@@ -335,6 +351,10 @@
   <data name="Bc.SalesPrice.SalesPrc" xml:space="preserve"><value>Sales price</value></data>
   <data name="Bc.SalesPrice.StdPrc" xml:space="preserve"><value>Standard price</value></data>
   <data name="Bc.SalesPrice.FindItem" xml:space="preserve"><value>Find item</value></data>
+  <data name="Bc.AlternateItemGroup.Title" xml:space="preserve"><value>Alternate Item Groups</value></data>
+  <data name="Bc.AlternateItemGroup.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Bc.AlternateItemGroup.AltItemGroupCd" xml:space="preserve"><value>Alt Item Group Code</value></data>
+  <data name="Bc.AlternateItemGroup.AltItemGroupName" xml:space="preserve"><value>Alt Item Group Name</value></data>
   <data name="Bc.ItemBarcode.ItemClass" xml:space="preserve"><value>Item Class</value></data>
   <data name="Bc.ItemBarcode.ValidFlag" xml:space="preserve"><value>Valid Flag</value></data>
   <data name="Bc.ItemBarcode.StartNo" xml:space="preserve"><value>Start No.</value></data>
@@ -565,6 +585,24 @@
   <data name="Bc.Currency.Decimals" xml:space="preserve"><value>Amount Decimals</value></data>
   <data name="Bc.Currency.CountryCode" xml:space="preserve"><value>Country</value></data>
   <data name="Bc.Currency.UseYn" xml:space="preserve"><value>In Use</value></data>
+  <data name="Bc.TaxCode.Title" xml:space="preserve"><value>Tax Codes</value></data>
+  <data name="Bc.TaxCode.TaxCode" xml:space="preserve"><value>Tax Code</value></data>
+  <data name="Bc.TaxCode.NameEn" xml:space="preserve"><value>Name (English)</value></data>
+  <data name="Bc.TaxCode.NameKo" xml:space="preserve"><value>Name (한국어)</value></data>
+  <data name="Bc.TaxCode.TaxKind" xml:space="preserve"><value>Tax Kind</value></data>
+  <data name="Bc.TaxCode.TaxKindName" xml:space="preserve"><value>Tax Kind Name</value></data>
+  <data name="Bc.TaxCode.Rate" xml:space="preserve"><value>Rate (%)</value></data>
+  <data name="Bc.TaxCode.TaxAreaId" xml:space="preserve"><value>Tax Area</value></data>
+  <data name="Bc.TaxCode.TaxAreaName" xml:space="preserve"><value>Tax Area Name</value></data>
+  <data name="Bc.TaxCode.StateCode" xml:space="preserve"><value>State</value></data>
+  <data name="Bc.TaxCode.UseYn" xml:space="preserve"><value>In Use</value></data>
+  <data name="Bc.TaxCode.FindTaxArea" xml:space="preserve"><value>Find Tax Area</value></data>
+  <data name="Bc.TaxCode.TaxKind.SALES_TAX" xml:space="preserve"><value>Sales Tax</value></data>
+  <data name="Bc.TaxCode.TaxKind.SALES_TAX_EXEMPT" xml:space="preserve"><value>Sales Tax Exempt</value></data>
+  <data name="Bc.TaxCode.TaxKind.VAT_STANDARD" xml:space="preserve"><value>VAT Standard</value></data>
+  <data name="Bc.TaxCode.TaxKind.VAT_ZERO" xml:space="preserve"><value>VAT Zero Rate</value></data>
+  <data name="Bc.TaxCode.TaxKind.VAT_EXEMPT" xml:space="preserve"><value>VAT Exempt</value></data>
+  <data name="Bc.TaxCode.TaxKind.NONE" xml:space="preserve"><value>No Tax</value></data>
   <data name="SD-E-901" xml:space="preserve"><value>Major code {0} is empty, is not up to 30 upper-case letters, digits or _, already exists, or has no English name.</value></data>
   <data name="SD-E-902" xml:space="preserve"><value>The value of Major code {0} cannot be changed.</value></data>
   <data name="SD-E-903" xml:space="preserve"><value>Major code {0} has Minor codes and cannot be deleted. Delete its Minor codes first, or set it not in use.</value></data>
@@ -741,6 +779,7 @@
   <data name="Mm.Warehouse.Remarks" xml:space="preserve"><value>Remarks</value></data>
   <data name="Mm.Warehouse.Title" xml:space="preserve"><value>Warehouses</value></data>
   <data name="Menu.G1BA12" xml:space="preserve"><value>Locations</value></data>
+  <data name="Menu.G1BA13" xml:space="preserve"><value>Change Customer Name</value></data>
   <data name="Mm.Location.Title" xml:space="preserve"><value>Locations</value></data>
   <data name="Mm.Location.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
   <data name="Mm.Location.LocationCode" xml:space="preserve"><value>Location Code</value></data>

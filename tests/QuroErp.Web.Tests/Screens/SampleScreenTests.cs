@@ -241,7 +241,7 @@ public class SampleScreenTests : ScreenContext
     public void HeaderDetail_SaveHeaderAndLines_InOneSave()
     {
         var page = Render<SampleHeaderDetail>();
-        OpenDocument<SampleHeaderDetail, SampleOrder>(page, "header-detail", "SO261000001");
+        OpenDocument<SampleHeaderDetail, SampleOrder>(page, "header-detail", "SO2610000001");
         var lines = OrderLines(page);
         page.WaitForAssertion(() => lines.Rows.Should().HaveCount(2));
 
@@ -252,7 +252,7 @@ public class SampleScreenTests : ScreenContext
         lines.Edit(1, "itemCode", "b2").Should().BeTrue("one item matches and is taken");
         page.Find("[data-testid=header-detail-toolbar-save]").Click();
 
-        Store.FindOrder("SO261000001")!.Value.Lines.Select(l => l.ItemCode).Should().Equal("B200", "B200");
+        Store.FindOrder("SO2610000001")!.Value.Lines.Select(l => l.ItemCode).Should().Equal("B200", "B200");
         lines.Rows.Should().HaveCount(2);
     }
 
@@ -260,7 +260,7 @@ public class SampleScreenTests : ScreenContext
     public void HeaderDetail_LineChangeOnly_IsUnsavedChange()
     {
         var page = Render<SampleHeaderDetail>();
-        OpenDocument<SampleHeaderDetail, SampleOrder>(page, "header-detail", "SO261000001");
+        OpenDocument<SampleHeaderDetail, SampleOrder>(page, "header-detail", "SO2610000001");
         var lines = OrderLines(page);
         page.WaitForAssertion(() => lines.Rows.Should().HaveCount(2));
         lines.Edit(0, "qty", "9");
@@ -275,7 +275,7 @@ public class SampleScreenTests : ScreenContext
 
     private static IRenderedComponent<SamplePoEntry> SearchPo(IRenderedComponent<SamplePoEntry> page)
     {
-        OpenDocument<SamplePoEntry, SamplePo>(page, "po-entry", "PO261000001");
+        OpenDocument<SamplePoEntry, SamplePo>(page, "po-entry", "PO2610000001");
         page.WaitForAssertion(() => PoLines(page).Rows.Should().HaveCount(2));
         return page;
     }
@@ -299,7 +299,7 @@ public class SampleScreenTests : ScreenContext
 
         Value(page, "po-entry-header-vendor-name").Should().Be("ABC Trading Co.");
         page.Find("[data-testid=po-entry-header-vendor-name] input").HasAttribute("readonly").Should().BeTrue();
-        Text(page, "po-entry-doc-no").Should().Be("PO261000001");
+        Text(page, "po-entry-doc-no").Should().Be("PO2610000001");
         Text(page, "po-entry-status-chip").Should().Be("작성");
         page.Find("[data-testid=po-entry-totals-total] b").TextContent.Should().Be("1,825.00");
         PoLines(page).Column("amount").Should().Equal("1,700.00", "125.00");
@@ -383,7 +383,7 @@ public class SampleScreenTests : ScreenContext
         lines.Rows[1].QuerySelector("[data-field=itemCode]")!.GetAttribute("aria-invalid").Should().Be("true");
         page.Find("[data-testid=po-entry-toolbar-save]").Click();
         page.Find("[data-testid=po-entry-message]").TextContent.Should().Be("없는 코드입니다.");
-        PoStore.FindPo("PO261000001")!.Value.Lines[0].ItemCode.Should().Be("COMIX010");
+        PoStore.FindPo("PO2610000001")!.Value.Lines[0].ItemCode.Should().Be("COMIX010");
     }
 
     [Fact]

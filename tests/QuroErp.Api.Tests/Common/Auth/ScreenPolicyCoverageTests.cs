@@ -165,6 +165,8 @@ public class ScreenPolicyCoverageTests
             // TASK-MM-029: the stock reconciliation reads guard with its screen menu
             "StockReconciliationController.Search", "StockReconciliationController.Pdf",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
-            "CompanyController.List");
+            "CompanyController.List",
+            // TASK-BC-031: the customer name change preview is for the users the name change menu is assigned to (SD-BR-313)
+            "CustomerNameChangeController.Preview");
     }
 }
