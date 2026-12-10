@@ -1,0 +1,31 @@
+# SD-UC-038 customer statement (TASK-SD-047), screen type M. Read only: one row per document currency and customer with its
+# balance on the period end not 0, by currency and customer name, at most the max customers (counted in customers) (SD-BR-801,
+# SD-BR-807); then a total row per currency and the total in the base currency (SD-BR-821). Pick takes a customer into the
+# statements (SD-UC-039, sd.report-customer-statement-detail.list); nothing is saved. The page adds an Open button for one
+# customer. Print gives the same rows as PDF.
+screen:
+  id: sd.report-customer-statement.list
+  module: SD
+  title: Sd.CustomerStatementReport.Title
+  version: 1
+  api: /api/sd/reports/customer-statement
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[4]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      selected,Sd.CustomerStatementReport.Selected,checkbox,60,true,false,"","",false,false
+      currencyCode,Sd.CustomerStatementReport.CurrencyCode,text,70,false,false,"","",false,false
+      cName,Sd.CustomerStatementReport.CName,text,260,false,false,"","",false,false
+      balAmt,Sd.CustomerStatementReport.BalAmt,number,140,false,false,N2,"",false,false

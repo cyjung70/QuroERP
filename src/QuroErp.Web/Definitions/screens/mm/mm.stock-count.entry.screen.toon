@@ -1,0 +1,47 @@
+# MM-UC-006 stock count (TASK-MM-012), screen type SM on the entry frame. One warehouse per count (MM-BR-703). Create List fills
+# one line per item, Location and Lot of the header warehouse with its book qty and amount at the count date (MM-BR-301, MM-BR-302,
+# MM-BR-358); the count qty is the input. A line added by hand picks its item, Location and an existing Lot ('*' when empty,
+# MM-BR-363). The API calculates the stored amounts and differences (MM-BR-303); a saved count changes its remarks only (MM-BR-307).
+screen:
+  id: mm.stock-count.entry
+  module: MM
+  title: Mm.StockCount.Title
+  version: 1
+  api: /api/mm/stock-counts
+  key: id
+  layout: form-grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[4]: query,new,save,delete
+# The page draws the header warehouse and the Create List conditions (item class, item, display option)
+form:
+  cols: 4
+  fields[5]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    ctNo,Mm.StockCount.CtNo,text,auto,"",upper,"","",1,""
+    ctDt,Mm.StockCount.CtDt,date,req,"","","","",1,""
+    remarks,Mm.StockCount.Remarks,textarea,opt,"","","","",4,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[12]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      seq,Mm.StockCount.Seq,number,50,false,false,N0,"",false,false
+      itemCd,Mm.StockCount.ItemCd,text,130,true,true,"",mmCtItem,false,false
+      itemName,Mm.StockCount.ItemName,text,220,false,false,"","",false,false
+      unit,Mm.StockCount.Unit,text,60,false,false,"","",false,false
+      locationCode,Mm.StockCount.LocationCode,text,100,true,false,"",mmCtLocation,false,false
+      lotNo,Mm.StockCount.LotNo,text,130,true,false,"",mmCtLot,false,false
+      oldQty,Mm.StockCount.OldQty,number,100,false,false,N2,"",false,false
+      oldAmt,Mm.StockCount.OldAmt,number,120,false,false,N2,"",false,false
+      newQty,Mm.StockCount.NewQty,number,100,true,true,N2,"",false,false
+      newAmt,Mm.StockCount.NewAmt,number,120,false,false,N2,"",false,false
+      difQty,Mm.StockCount.DifQty,number,100,false,false,N2,"",false,false
+      difAmt,Mm.StockCount.DifAmt,number,120,false,false,N2,"",false,false
+    rules[3]{on,action,target,expr}:
+      itemCd.change,lookup,"itemName|unit","mmCtItem.all()"
+      locationCode.change,lookup,"","mmCtLocation.all()"
+      lotNo.change,lookup,"","mmCtLot.all()"

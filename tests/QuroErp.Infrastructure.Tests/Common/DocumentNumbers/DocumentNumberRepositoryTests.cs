@@ -34,7 +34,7 @@ public class DocumentNumberRepositoryTests(AuthSchemaFixture db)
         var all = batches.SelectMany(b => b).ToList();
         all.Should().OnlyHaveUniqueItems();
         all.Order(StringComparer.Ordinal).Should().Equal(
-            Enumerable.Range(1, 24).Select(i => $"{Head(format)}{i:D5}"));
+            Enumerable.Range(1, 24).Select(i => $"{Head(format)}{i:D6}"));
         batches.Should().OnlyContain(b => b.SequenceEqual(b.Order(StringComparer.Ordinal)), "one transaction holds the counter for all its numbers");
     }
 
@@ -57,7 +57,7 @@ public class DocumentNumberRepositoryTests(AuthSchemaFixture db)
         second.IsCompleted.Should().BeFalse("the second transaction waits on the sys_document_number row lock");
         await first.CommitAsync(CancellationToken.None);
 
-        (firstNo, await second).Should().Be(($"{Head(format)}00001", $"{Head(format)}00002"));
+        (firstNo, await second).Should().Be(($"{Head(format)}000001", $"{Head(format)}000002"));
     }
 
     [DatabaseFact, Trait("Id", "CORE-007-IT-03"), Trait("Rule", "SD-BR-006")]
@@ -74,7 +74,7 @@ public class DocumentNumberRepositoryTests(AuthSchemaFixture db)
         await using var uow = await units.BeginAsync(CancellationToken.None);
         var issued = await Service().NextAsync(format, Day, "kim", uow.Transaction, CancellationToken.None);
 
-        issued.Should().Be($"{Head(format)}00001");
+        issued.Should().Be($"{Head(format)}000001");
     }
 
     [DatabaseFact, Trait("Id", "CORE-007-IT-04"), Trait("Rule", "SD-BR-006")]
@@ -90,7 +90,7 @@ public class DocumentNumberRepositoryTests(AuthSchemaFixture db)
         var rows = await uow.Transaction.Connection!.QueryAsync<(string Period, string TransNo)>(
             "SELECT period, trans_no FROM sys_document_number WHERE trans_type = @Prefix ORDER BY period",
             new { monthly.Prefix }, uow.Transaction);
-        rows.Should().Equal(("", $"{monthly.Prefix}00002"), ("2609", $"{monthly.Prefix}260900001"), ("2610", $"{monthly.Prefix}261000001"));
+        rows.Should().Equal(("", $"{monthly.Prefix}000002"), ("2609", $"{monthly.Prefix}2609000001"), ("2610", $"{monthly.Prefix}2610000001"));
     }
 
     [DatabaseFact, Trait("Id", "CORE-089-IT-01"), Trait("Rule", "SD-BR-006")]
@@ -110,13 +110,42 @@ public class DocumentNumberRepositoryTests(AuthSchemaFixture db)
         var b = await In(companies[1]).NextAsync(format, Day, "lee", uow.Transaction, CancellationToken.None);
         var aAgain = await In(companies[0]).NextAsync(format, Day, "kim", uow.Transaction, CancellationToken.None);
 
-        a.Should().Equal($"{Head(format)}00001", $"{Head(format)}00002");
-        b.Should().Be($"{Head(format)}00001", "the other company has its own counter");
-        aAgain.Should().Be($"{Head(format)}00003");
+        a.Should().Equal($"{Head(format)}000001", $"{Head(format)}000002");
+        b.Should().Be($"{Head(format)}000001", "the other company has its own counter");
+        aAgain.Should().Be($"{Head(format)}000003");
         var rows = await uow.Transaction.Connection!.QueryAsync<(long CompanyId, string TransNo)>(
             "SELECT company_id, trans_no FROM sys_document_number WHERE trans_type = @Prefix ORDER BY company_id",
             new { format.Prefix }, uow.Transaction);
-        rows.Should().Equal((companies[0], $"{Head(format)}00003"), (companies[1], $"{Head(format)}00001"));
+        rows.Should().Equal((companies[0], $"{Head(format)}000003"), (companies[1], $"{Head(format)}000001"));
+    }
+
+    [DatabaseFact, Trait("Id", "CORE-032-IT-01"), Trait("Rule", "SD-BR-006")]
+    public async Task NextAsync_MigratedFiveDigitCounter_ConcurrentTransactionsContinueAfterItWithoutOverlap()
+    {
+        var format = NewFormat();
+        var units = db.Get<IUnitOfWorkFactory>();
+        // Migration left 41 legacy 5-digit numbers in this period and the counter on the last one
+        var legacy = Enumerable.Range(1, 41).Select(i => $"{Head(format)}{i:D5}").ToList();
+        await using (var migration = await units.BeginAsync(CancellationToken.None))
+        {
+            (await db.Get<IDocumentNumberRepository>().TryCreateAsync(
+                format.Prefix, format.Period(Day), legacy[^1], "migration", db.Company.CompanyId, migration.Transaction,
+                CancellationToken.None)).Should().BeTrue();
+            await migration.CommitAsync(CancellationToken.None);
+        }
+
+        var batches = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+        {
+            await using var uow = await units.BeginAsync(CancellationToken.None);
+            var issued = await Service().NextAsync(format, [Day, Day, Day], "kim", uow.Transaction, CancellationToken.None);
+            await uow.CommitAsync(CancellationToken.None);
+            return issued;
+        }));
+
+        var issuedAll = batches.SelectMany(b => b).ToList();
+        issuedAll.Should().OnlyHaveUniqueItems().And.NotIntersectWith(legacy);
+        issuedAll.Order(StringComparer.Ordinal).Should().Equal(Enumerable.Range(42, 24).Select(i => $"{Head(format)}{i:D6}"));
+        legacy.Concat(issuedAll).Should().OnlyHaveUniqueItems("5-digit and 6-digit numbers live side by side in the period");
     }
 
     private sealed class FixedCompany(long companyId) : QuroErp.Application.Common.Auth.ICompanyContext
@@ -126,7 +155,7 @@ public class DocumentNumberRepositoryTests(AuthSchemaFixture db)
 
     private static string Head(DocumentNumberFormat format) => format.Prefix + format.Period(Day);
 
-    private static DocumentNumberFormat NewFormat() => new($"T{Guid.NewGuid():N}"[..8], 5, RestartsMonthly: true);
+    private static DocumentNumberFormat NewFormat() => new($"T{Guid.NewGuid():N}"[..8], 6, RestartsMonthly: true);
 
     private DocumentNumberService Service() => new(db.Get<IDocumentNumberRepository>(), db.Company);
 }

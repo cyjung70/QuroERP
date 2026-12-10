@@ -1,0 +1,453 @@
+@page "/mm/stock-count"
+@page "/mm/stock-count/{CtNo}"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Bc.Localization
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.Locations
+@using QuroErp.Contracts.Mm.StockCounts
+@using QuroErp.Contracts.Mm.Warehouses
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.UserProfiles
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Locations
+@using QuroErp.Web.Mm.Lots
+@using QuroErp.Web.Mm.StockCounts
+@using QuroErp.Web.Mm.Warehouses
+@implements IDisposable
+@inject StockCountApiClient Api
+@inject ItemApiClient ItemApi
+@inject LocationApiClient LocationApi
+@inject LotApiClient LotApi
+@inject LocalizationApiClient LocalizationApi
+@inject WarehouseApiClient WarehouseApi
+@inject UserProfileApiClient ProfileApi
+@inject IQuroConfirm Confirm
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-006 stock count, screen type SM on the entry frame (entry-frame.md). One warehouse per count (MM-BR-703). Create List
+   fills the lines with the book qty of the count date (MM-BR-301, MM-BR-302); the user enters the count qty. The API checks every
+   rule, reads the book again, calculates the stored amounts and posts the differences (MM-BR-303~306, MM-BR-001~010, MM-BR-355,
+   MM-BR-356, MM-BR-713, MM-BR-714). A saved count changes its remarks only; deleting it reverses its stock (MM-BR-307). *@
+
+<PageTitle>@L["Mm.StockCount.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="stock-count-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="StockCountHeader" TLine="StockCountLine" Title="@L["Mm.StockCount.Title"]"
+                      TestId="stock-count" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
+                      DocumentNo="ct => ct.CtNo" Audit="ct => ct.ToAudit()"
+                      Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="_ => new StockCountLine()"
+                      Save="SaveAsync" Definition="mm.stock-count.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase"
+                      ColumnFormats="StockCountFormats.Of(_decimals.Qty, _decimals.Amount)" IsCellLocked="CellLocked"
+                      IsLineRemovable="_ => !_saved" CanAddLine="!_saved"
+                      CanDelete="ct => _canEdit && ct.IsSaved" Delete="DeleteAsync" DeleteText="@L["Mm.StockCount.Delete"]"
+                      LinesHint="LinesHint">
+        <FindColumns>
+            <QuroColumn TRow="StockCountHeader" Title="@L["Mm.StockCount.CtNo"]" Value="c => c.CtNo" />
+            <QuroColumn TRow="StockCountHeader" Title="@L["Mm.StockCount.CtDt"]" Value="c => c.CtDt" />
+            <QuroColumn TRow="StockCountHeader" Title="@L["Mm.StockCount.WarehouseCode"]" Value="c => c.WarehouseCode" />
+            <QuroColumn TRow="StockCountHeader" Title="@L["Mm.StockCount.LineCount"]" Value="c => c.LineCount" />
+            <QuroColumn TRow="StockCountHeader" Title="@L["Mm.StockCount.DifAmt"]" Value="c => c.DifAmt" Format="@AmountFormat" />
+        </FindColumns>
+        <RowCommands Context="ct">
+            <button type="button" disabled="@(!CanCreateList(ct))" data-testid="stock-count-line-create-list"
+                    @onclick="CreateListAsync">@L["Mm.StockCount.CreateList"]</button>
+        </RowCommands>
+        <HeaderFields Context="ct">
+            @* 1: count date, warehouse; a saved count keeps them (MM-BR-307) *@
+            <QuroDate Label="@L["Mm.StockCount.CtDt"]" Field="CtDt" Required LockMode="@Saved(ct)" TestId="stock-count-header-ct-dt" />
+            <QuroSelect Label="@L["Mm.StockCount.WarehouseCode"]" Field="WarehouseCode" Options="_warehouseOptions" Required
+                        LockMode="@Saved(ct)" TestId="stock-count-header-warehouse-code" />
+            @* 2: the conditions of Create List (MM-BR-301), not stored *@
+            <QuroCodeSelect Major="ITEM_CLASS" Label="@L["Mm.StockCount.ItemClass"]" Field="ItemClass" LockMode="@Saved(ct)"
+                            TestId="stock-count-header-item-class" />
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Mm.StockCount.ItemCd"]" Field="ItemCd" TextCase="TextCase.Upper" LockMode="@Saved(ct)"
+                          TestId="stock-count-header-item-cd" />
+                <button type="button" aria-label="@L["Mm.StockCount.FindItem"]" disabled="@(!_canEdit || ct.IsSaved)"
+                        data-testid="stock-count-header-item-lookup" @onclick="() => _itemLookupOpen = true">…</button>
+            </div>
+            <QuroCodeSelect Major="DISPLAY_OPTIONS" Label="@L["Mm.StockCount.ValidFlag"]" Field="ValidFlag" Radio LockMode="@Saved(ct)"
+                            Span="2" TestId="stock-count-header-valid-flag" />
+            @* 3: remarks, the one thing a saved count changes *@
+            <QuroText Label="@L["Mm.StockCount.Remarks"]" Field="Remarks" Rows="3" Span="4" TestId="stock-count-header-remarks" />
+        </HeaderFields>
+    </QuroHeaderDetail>
+
+    <QuroLookupDialog TItem="ItemDto" Title="@L["Mm.StockCount.FindItem"]" TestId="stock-count-item-lookup"
+                      @bind-Visible="_itemLookupOpen" Search="CountableItemsAsync" OnSelected="SelectItem">
+        <Columns>
+            <QuroColumn TRow="ItemDto" Title="@L["Mm.StockCount.ItemCd"]" Value="i => i.ItemCd" />
+            <QuroColumn TRow="ItemDto" Title="@L["Mm.StockCount.ItemName"]" Value="i => i.ItemName" />
+            <QuroColumn TRow="ItemDto" Title="@L["Mm.StockCount.Unit"]" Value="i => i.Unit" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string ScreenPath = "/mm/stock-count";
+
+    private const string UnavailableCode = "BC-E-003";
+    private const string NotFoundCode = "Common-E-006";
+    private const string ServiceType = "SERVICE";
+    private const string KitType = "KIT";
+    private static readonly string[] UpperCase = ["itemCd", "locationCode", "lotNo"];
+
+    private QuroHeaderDetail<StockCountHeader, StockCountLine>? _frame;
+    private QuroDataSet<StockCountLine>? _watchedLines;
+    private PurchaseOrderDecimals _decimals = new("USD", 2, 2, 2, PurchaseOrderCalculator.HalfUp, PurchaseOrderCalculator.LineMode, "USD", 2);
+    private IReadOnlyList<WarehouseOptionDto> _warehouses = [];
+    private IReadOnlyList<CodeItemDto> _warehouseOptions = [];
+    private string? _defaultWarehouseCode;
+    private readonly Dictionary<string, ItemDto> _items = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<long, IReadOnlyList<LocationOptionDto>> _locations = [];
+    private bool _canEdit;
+    private bool _saved;
+    private bool _ready;
+    private bool _itemLookupOpen;
+    private string? _loadError;
+
+    /// <summary>Count number from the address /mm/stock-count/{CtNo}.</summary>
+    [Parameter]
+    public string? CtNo { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        try
+        {
+            // MM qty decimals and base currency amount decimals (BC-BR-421, BC-BR-423)
+            _decimals = PurchaseOrderDecimals.Of(await LocalizationApi.GetAsync(lang, CancellationToken.None), null);
+            // General warehouses only: the consignment warehouse is not counted by users (MM-BR-710)
+            _warehouses = [.. (await WarehouseApi.GetOptionsAsync(CancellationToken.None)).Where(w => w.UseYn && w.WarehouseType == "NORMAL")];
+            _warehouseOptions = [.. _warehouses.Select(w => new CodeItemDto(w.WarehouseCode, $"{w.WarehouseCode} {w.WarehouseName}"))];
+            var profile = await ProfileApi.GetAsync(CancellationToken.None);
+            _defaultWarehouseCode = _warehouses.FirstOrDefault(w => w.Id == profile.DefaultWarehouseId)?.WarehouseCode
+                                    ?? _warehouses.FirstOrDefault()?.WarehouseCode;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The frame exists after its first render; its lines are watched once for the ids and the difference qty
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_frame is not null && _watchedLines is null)
+        {
+            _watchedLines = _frame.Lines;
+            _watchedLines.ValueChanged += OnLineValueChanged;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_watchedLines is not null)
+        {
+            _watchedLines.ValueChanged -= OnLineValueChanged;
+        }
+    }
+
+    // A new count is dated today in the user's default warehouse, listing items in use (MM-BR-301, MM-BR-703)
+    private StockCountHeader CreateHeader()
+    {
+        SetSaved(false);
+        return new StockCountHeader { CtDt = DateOnly.FromDateTime(DateTime.Today), WarehouseCode = _defaultWarehouseCode };
+    }
+
+    private Func<Task<HeaderLines<StockCountHeader, StockCountLine>?>>? Initial => CtNo is null
+        ? null
+        : async () => await Api.FindByNoAsync(CtNo, CancellationToken.None) is { } count ? Document(count) : null;
+
+    // The find dialog (F3): a keyword that starts like a count number searches by number, any other keyword by warehouse
+    private async Task<IReadOnlyList<StockCountHeader>> FindAsync(string? keyword)
+    {
+        var text = keyword?.Trim();
+        var byNumber = text is { Length: > 0 } && text.StartsWith("CT", StringComparison.OrdinalIgnoreCase);
+        var counts = await Api.SearchAsync(new StockCountSearchQuery { CtNo = byNumber ? text : null }, CancellationToken.None);
+        return [.. counts
+            .Where(c => byNumber || string.IsNullOrEmpty(text) || c.WarehouseCode.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Select(StockCountHeader.From)];
+    }
+
+    private async Task<HeaderLines<StockCountHeader, StockCountLine>?> LoadAsync(StockCountHeader picked) =>
+        Document(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    private HeaderLines<StockCountHeader, StockCountLine> Document(StockCountDto count)
+    {
+        SetSaved(true);
+        return new HeaderLines<StockCountHeader, StockCountLine>(
+            StockCountHeader.From(count.Header),
+            [.. count.Lines.OrderBy(l => l.Seq).Select(StockCountLine.From)]);
+    }
+
+    // A new count sends every kept line; a saved one sends its remarks only (MM-BR-307)
+    private async Task<HeaderLines<StockCountHeader, StockCountLine>> SaveAsync(
+        StockCountHeader ct, bool isNew, BatchChanges<StockCountLine> changes)
+    {
+        if (!isNew)
+        {
+            return Document(await Api.UpdateAsync(ct.Id, ct.ToRemarksRequest(), CancellationToken.None));
+        }
+        var warehouseId = WarehouseOf(ct.WarehouseCode)?.Id;
+        var lines = ActiveLines();
+        foreach (var line in lines.Where(l => !l.Listed))
+        {
+            line.LocationId = await LocationIdAsync(warehouseId, line);
+        }
+        return Document(await Api.CreateAsync(ct.ToCreateRequest(warehouseId, lines), CancellationToken.None));
+    }
+
+    private Task DeleteAsync(StockCountHeader ct) => Api.DeleteAsync(ct.Id, ct.UpdatedAt!.Value, CancellationToken.None);
+
+    // Create List: the warehouse's items with their book qty at the count date, one line per Location and Lot (MM-BR-301,
+    // MM-BR-302, MM-BR-358). The lines on the screen are replaced after a confirmation
+    private Task CreateListAsync() => _frame!.RunCommandAsync(async () =>
+    {
+        var ct = Header();
+        long? itemId = null;
+        if (ct.ItemCd?.Trim() is { Length: > 0 } code)
+        {
+            itemId = (await ItemOfAsync(code))?.Id ?? throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [code]));
+        }
+        var lines = _frame.Lines;
+        if (ActiveLines().Count > 0 && !await Confirm.ConfirmAsync(L["Mm.StockCount.ReplaceLines"]))
+        {
+            return;
+        }
+        var sheet = await Api.SheetAsync(new StockCountSheetQuery
+        {
+            WarehouseId = WarehouseOf(ct.WarehouseCode)?.Id,
+            CtDt = ct.CtDt,
+            ItemClass = string.IsNullOrEmpty(ct.ItemClass) ? null : ct.ItemClass,
+            ItemId = itemId,
+            ValidFlag = string.IsNullOrEmpty(ct.ValidFlag) ? StockCountHeader.AllItems : ct.ValidFlag,
+        }, CancellationToken.None);
+        foreach (var key in lines.RowKeys.ToList())
+        {
+            lines.DeleteRow(key);
+        }
+        _frame.AppendLines(sheet.Lines.Select(StockCountLine.From));
+        if (sheet.Lines.Count == 0)
+        {
+            _frame.ShowMessage(L["Mm.StockCount.NoItems"], isError: false);
+        }
+    });
+
+    // Listed lines change the count qty only; a line added by hand also picks its item, Location (Location-managed item) and Lot
+    // (lot-managed item); a saved count changes no line (MM-BR-307, MM-BR-363, MM-BR-713)
+    private static bool CellLocked(StockCountLine line, string field)
+    {
+        if (line.IsSaved())
+        {
+            return true;
+        }
+        if (Is(field, nameof(StockCountLine.NewQty)))
+        {
+            return false;
+        }
+        if (line.Listed)
+        {
+            return true;
+        }
+        if (Is(field, nameof(StockCountLine.LocationCode)))
+        {
+            return !line.LocationManaged;
+        }
+        if (Is(field, nameof(StockCountLine.LotNo)))
+        {
+            return !line.LotManaged;
+        }
+        return !Is(field, nameof(StockCountLine.ItemCd));
+    }
+
+    // The Location id of a line's code in the count warehouse; '*' or empty is the system Location (MM-BR-713)
+    private async Task<long?> LocationIdAsync(long? warehouseId, StockCountLine line)
+    {
+        var code = line.LocationCode?.Trim();
+        if (string.IsNullOrEmpty(code) || code == StockCountLine.System || warehouseId is not { } id)
+        {
+            return null;
+        }
+        return (await LocationOptionsAsync(id)).FirstOrDefault(o => Is(o.LocationCode, code))?.Id
+               ?? throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [code]));
+    }
+
+    private async Task<IReadOnlyList<LocationOptionDto>> LocationOptionsAsync(long warehouseId)
+    {
+        if (!_locations.TryGetValue(warehouseId, out var options))
+        {
+            options = await LocationApi.GetOptionsAsync(warehouseId, CancellationToken.None);
+            _locations[warehouseId] = options;
+        }
+        return options;
+    }
+
+    private string? LinesHint(StockCountHeader ct) => ct.IsSaved ? L["Mm.StockCount.SavedHint"].Value : null;
+
+    private string AmountFormat => "N" + _decimals.Amount.ToString(CultureInfo.InvariantCulture);
+
+    private bool CanCreateList(StockCountHeader ct) =>
+        _canEdit && !ct.IsSaved && ct.CtDt is not null && WarehouseOf(ct.WarehouseCode) is not null;
+
+    private LockMode Saved(StockCountHeader ct) => ct.IsSaved ? LockMode.Always : LockMode.None;
+
+    // Add Row, line delete and the line cells follow whether the frame shows a saved count
+    private void SetSaved(bool saved)
+    {
+        if (_saved != saved)
+        {
+            _saved = saved;
+            StateHasChanged();
+        }
+    }
+
+    private void SelectItem(ItemDto item)
+    {
+        _items[item.ItemCd] = item;
+        _frame!.SetHeaderValue(nameof(StockCountHeader.ItemCd), item.ItemCd);
+    }
+
+    // Stock items only: Service and Kit items have no stock to count (MM-BR-306)
+    private async Task<IReadOnlyList<ItemDto>> CountableItemsAsync(string? keyword) =>
+        [.. (await ItemApi.LookupAsync(keyword, CancellationToken.None)).Where(Countable)];
+
+    private static bool Countable(ItemDto item) => item.ItemType is not (ServiceType or KitType);
+
+    private async Task<ItemDto?> ItemOfAsync(string code)
+    {
+        if (_items.TryGetValue(code, out var known))
+        {
+            return known;
+        }
+        if (await ItemApi.FindByCodeAsync(code, CancellationToken.None) is { } item)
+        {
+            _items[item.ItemCd] = item;
+            return item;
+        }
+        return null;
+    }
+
+    // Line lookups: countable items, the Locations of the count warehouse and the item's Lots there at the count date
+    private async Task<IReadOnlyList<LookupRow>> LookupAsync(LookupQuery query)
+    {
+        switch (query.LookupId)
+        {
+            case "mmCtItem":
+                IReadOnlyList<ItemDto> items = query.Codes is { } codes
+                    ? [.. (await Task.WhenAll(codes.Select(c => ItemApi.FindByCodeAsync(c, CancellationToken.None)))).OfType<ItemDto>()]
+                    : await ItemApi.LookupAsync(query.Keyword, CancellationToken.None);
+                var countable = items.Where(Countable).ToList();
+                countable.ForEach(i => _items[i.ItemCd] = i);
+                return [.. countable.Select(i => LookupRow.Of(("itemCd", i.ItemCd), ("itemName", i.ItemName), ("unit", i.Unit)))];
+            case "mmCtLocation":
+                if (WarehouseOf(Header().WarehouseCode) is not { } warehouse)
+                {
+                    return [];
+                }
+                return [.. (await LocationOptionsAsync(warehouse.Id)).Where(o => Matches(query, o.LocationCode, o.LocationName))
+                    .Select(o => LookupRow.Of(("locationCode", o.LocationCode), ("locationName", o.LocationName)))];
+            case "mmCtLot":
+                return await LotsAsync(query);
+            default:
+                return [];
+        }
+    }
+
+    // The current line's item Lots with a balance in the count warehouse at the count date, '*' first (MM-BR-362, MM-BR-363)
+    private async Task<IReadOnlyList<LookupRow>> LotsAsync(LookupQuery query)
+    {
+        var lines = _frame!.Lines;
+        var ct = Header();
+        if (lines.CurrentRowKey is not { } key || lines.GetItem(key) is not { ItemId: { } itemId }
+            || WarehouseOf(ct.WarehouseCode) is not { } warehouse || ct.CtDt is not { } ctDt)
+        {
+            return [];
+        }
+        var lots = await LotApi.SearchAsync(itemId, warehouse.Id, ctDt, CancellationToken.None);
+        return [.. lots.Where(l => Matches(query, l.LotNo, null)).Select(l => LookupRow.Of(
+            ("lotNo", l.LotNo), ("locationCode", l.LocationCode), ("onHandQty", l.OnHandQty)))];
+    }
+
+    private static bool Matches(LookupQuery query, string code, string? name) =>
+        query.Codes is { } codes
+            ? codes.Contains(code, StringComparer.OrdinalIgnoreCase)
+            : string.IsNullOrWhiteSpace(query.Keyword)
+              || code.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase)
+              || (name?.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase) ?? false);
+
+    // The ids of the codes a line names, its item flags, and the difference qty of a listed line (MM-BR-303)
+    private void OnLineValueChanged(object? sender, DataSetValueChangedEventArgs e)
+    {
+        var lines = _frame!.Lines;
+        if (lines.GetState(e.RowKey) is RowState.Normal or RowState.Deleted)
+        {
+            return;
+        }
+        var line = lines.GetItem(e.RowKey);
+        // The item lookup fills the name after the code, so the item is known by then (typed, picked or pasted)
+        if (Is(e.Field, nameof(StockCountLine.ItemCd)) || Is(e.Field, nameof(StockCountLine.ItemName)))
+        {
+            var item = line.ItemCd is { } code ? _items.GetValueOrDefault(code) : null;
+            lines.SetValue(e.RowKey, nameof(StockCountLine.ItemId), item?.Id);
+            line.LotManaged = item?.LotManaged ?? false;
+            line.LocationManaged = item?.LocationManaged ?? false;
+            if (!line.LocationManaged && line.LocationCode != StockCountLine.System)
+            {
+                lines.SetValue(e.RowKey, nameof(StockCountLine.LocationCode), StockCountLine.System);
+            }
+            if (!line.LotManaged && line.LotNo != StockCountLine.System)
+            {
+                lines.SetValue(e.RowKey, nameof(StockCountLine.LotNo), StockCountLine.System);
+            }
+        }
+        else if (Is(e.Field, nameof(StockCountLine.LocationCode)))
+        {
+            lines.SetValue(e.RowKey, nameof(StockCountLine.LocationId), null);
+        }
+        else if (Is(e.Field, nameof(StockCountLine.LotNo)))
+        {
+            lines.SetValue(e.RowKey, nameof(StockCountLine.LotId), null);
+        }
+        else if (Is(e.Field, nameof(StockCountLine.NewQty)))
+        {
+            // The book of a line added by hand is read by the save, so only a listed line shows its difference
+            lines.SetValue(e.RowKey, nameof(StockCountLine.DifQty), line.OldQty is { } oldQty ? (line.NewQty ?? 0m) - oldQty : null);
+        }
+    }
+
+    private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private WarehouseOptionDto? WarehouseOf(string? code) =>
+        code is null ? null : _warehouses.FirstOrDefault(w => Is(w.WarehouseCode, code));
+
+    private List<StockCountLine> ActiveLines()
+    {
+        var lines = _frame!.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).Select(lines.GetItem)];
+    }
+
+    // The header as the frame holds it (the inputs write to this object)
+    private StockCountHeader Header() => _frame!.Header;
+}

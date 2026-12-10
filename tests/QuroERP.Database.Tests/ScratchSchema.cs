@@ -1,4 +1,5 @@
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -16,19 +17,23 @@ internal sealed class ScratchSchema : IDisposable
         Execute($"CREATE SCHEMA {_name}; SET search_path TO {_name}");
     }
 
-    public void ApplySchemaScriptsBefore(string script)
-    {
-        foreach (var name in DatabaseMigrator.ScriptNames("Schema").TakeWhile(n => string.CompareOrdinal(n, script) < 0))
+    /// <summary>Under one hold of the test schema lock, not one per script.</summary>
+    public void ApplySchemaScriptsBefore(string script) =>
+        SchemaLock.Run(TestDatabase.ConnectionString!, () =>
         {
-            ApplySchemaScript(name);
-        }
-    }
+            foreach (var name in DatabaseMigrator.ScriptNames("Schema").TakeWhile(n => string.CompareOrdinal(n, script) < 0))
+            {
+                ApplySchemaScript(name);
+            }
+        });
 
     /// <summary>Runs the script in one transaction, as DbUp does.</summary>
     public void ApplySchemaScript(string name) => ApplyScript("Schema", name);
 
-    /// <summary>Runs a Schema, Seed or Demo script in one transaction, as DbUp does.</summary>
-    public void ApplyScript(string folder, string name)
+    /// <summary>Runs a Schema, Seed or Demo script in one transaction, as DbUp does, under the test schema lock.</summary>
+    public void ApplyScript(string folder, string name) => SchemaLock.Run(TestDatabase.ConnectionString!, () => Apply(folder, name));
+
+    private void Apply(string folder, string name)
     {
         using var stream = typeof(DatabaseMigrator).Assembly.GetManifestResourceStream(DatabaseMigrator.ResourcePrefix(folder) + name)!;
         using var reader = new StreamReader(stream);
@@ -60,7 +65,7 @@ internal sealed class ScratchSchema : IDisposable
 
     public void Dispose()
     {
-        Execute($"SET search_path TO public; DROP SCHEMA {_name} CASCADE");
         _connection.Dispose();
+        SchemaLock.DropSchema(TestDatabase.ConnectionString!, _name);
     }
 }
