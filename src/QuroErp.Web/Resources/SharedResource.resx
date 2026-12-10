@@ -1605,6 +1605,23 @@
   <data name="Mm.InventoryStatementReport.StockAmt" xml:space="preserve"><value>재고 금액</value></data>
   <data name="Mm.InventoryStatementReport.SalesAmt" xml:space="preserve"><value>매출액</value></data>
   <data name="Mm.InventoryStatementReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Mm.StockReconciliation.Title" xml:space="preserve"><value>재고 대사 점검</value></data>
+  <data name="Mm.StockReconciliation.WarehouseId" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.StockReconciliation.ItemId" xml:space="preserve"><value>품목</value></data>
+  <data name="Mm.StockReconciliation.OnlyDifferences" xml:space="preserve"><value>차이만 보기</value></data>
+  <data name="Mm.StockReconciliation.FindItem" xml:space="preserve"><value>품목 찾기</value></data>
+  <data name="Mm.StockReconciliation.ClearItem" xml:space="preserve"><value>품목 지우기</value></data>
+  <data name="Mm.StockReconciliation.Kind" xml:space="preserve"><value>구분</value></data>
+  <data name="Mm.StockReconciliation.Kind.WAREHOUSE" xml:space="preserve"><value>창고 재고</value></data>
+  <data name="Mm.StockReconciliation.Kind.ITEM" xml:space="preserve"><value>품목 합계</value></data>
+  <data name="Mm.StockReconciliation.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.StockReconciliation.ItemName" xml:space="preserve"><value>품명</value></data>
+  <data name="Mm.StockReconciliation.WarehouseCode" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.StockReconciliation.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Mm.StockReconciliation.LedgerQty" xml:space="preserve"><value>원장 잔고</value></data>
+  <data name="Mm.StockReconciliation.DiffQty" xml:space="preserve"><value>차이</value></data>
+  <data name="Mm.StockReconciliation.NoDifferences" xml:space="preserve"><value>차이 없음</value></data>
+  <data name="Mm.StockReconciliation.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Sd.OpenSalesOrderReport.Title" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Sd.OpenSalesOrderReport.CName" xml:space="preserve"><value>고객</value></data>
   <data name="Sd.OpenSalesOrderReport.FromDt" xml:space="preserve"><value>수주일 시작</value></data>
@@ -1867,6 +1884,7 @@
   <data name="Menu.G2MM11" xml:space="preserve"><value>지급 처리</value></data>
   <data name="Menu.G2MM13" xml:space="preserve"><value>예외 입고</value></data>
   <data name="Menu.G2MM14" xml:space="preserve"><value>공급자 반품</value></data>
+  <data name="Menu.G2MM15" xml:space="preserve"><value>재고 대사 점검</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Menu.G4RP12" xml:space="preserve"><value>실주 현황</value></data>

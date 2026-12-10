@@ -1605,6 +1605,23 @@
   <data name="Mm.InventoryStatementReport.StockAmt" xml:space="preserve"><value>Stock Amount</value></data>
   <data name="Mm.InventoryStatementReport.SalesAmt" xml:space="preserve"><value>Sales Amount</value></data>
   <data name="Mm.InventoryStatementReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Mm.StockReconciliation.Title" xml:space="preserve"><value>Stock Reconciliation</value></data>
+  <data name="Mm.StockReconciliation.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.StockReconciliation.ItemId" xml:space="preserve"><value>Item</value></data>
+  <data name="Mm.StockReconciliation.OnlyDifferences" xml:space="preserve"><value>Only Differences</value></data>
+  <data name="Mm.StockReconciliation.FindItem" xml:space="preserve"><value>Find Item</value></data>
+  <data name="Mm.StockReconciliation.ClearItem" xml:space="preserve"><value>Clear Item</value></data>
+  <data name="Mm.StockReconciliation.Kind" xml:space="preserve"><value>Check</value></data>
+  <data name="Mm.StockReconciliation.Kind.WAREHOUSE" xml:space="preserve"><value>Warehouse Stock</value></data>
+  <data name="Mm.StockReconciliation.Kind.ITEM" xml:space="preserve"><value>Item Total</value></data>
+  <data name="Mm.StockReconciliation.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.StockReconciliation.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.StockReconciliation.WarehouseCode" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.StockReconciliation.OnhandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Mm.StockReconciliation.LedgerQty" xml:space="preserve"><value>Ledger Balance</value></data>
+  <data name="Mm.StockReconciliation.DiffQty" xml:space="preserve"><value>Difference</value></data>
+  <data name="Mm.StockReconciliation.NoDifferences" xml:space="preserve"><value>No differences</value></data>
+  <data name="Mm.StockReconciliation.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Sd.OpenSalesOrderReport.Title" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Sd.OpenSalesOrderReport.CName" xml:space="preserve"><value>Customer</value></data>
   <data name="Sd.OpenSalesOrderReport.FromDt" xml:space="preserve"><value>SO Date From</value></data>
@@ -1867,6 +1884,7 @@
   <data name="Menu.G2MM11" xml:space="preserve"><value>Pay Bills</value></data>
   <data name="Menu.G2MM13" xml:space="preserve"><value>Unplanned Receipts</value></data>
   <data name="Menu.G2MM14" xml:space="preserve"><value>Vendor Return</value></data>
+  <data name="Menu.G2MM15" xml:space="preserve"><value>Stock Reconciliation</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Menu.G4RP12" xml:space="preserve"><value>Lost Sales Orders</value></data>
