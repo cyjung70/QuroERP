@@ -72,7 +72,7 @@ public class CommandIconTests : ScreenContext
     [Fact]
     public void EntryFrame_StatusCommand_StaysTextOnly()
     {
-        var page = Render<SamplePoEntry>(p => p.Add(x => x.PoNo, "PO261000001"));
+        var page = Render<SamplePoEntry>(p => p.Add(x => x.PoNo, "PO2610000001"));
 
         page.WaitForAssertion(() => page.Find("[data-testid=po-entry-toolbar-approve]").QuerySelector("img").Should().BeNull());
     }

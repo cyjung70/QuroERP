@@ -1,0 +1,35 @@
+# SD-UC-040 Customer transactions (TASK-SD-049), screen type M. Read only: one customer's sales orders, invoices, Credit Memos
+# and receipts of the period by date, oldest first (SD-BR-808). A void invoice shows 0, a Credit Memo is negative. The page adds
+# an Open button that opens the row's document screen. Print gives the same rows as PDF.
+screen:
+  id: sd.report-customer-transactions.list
+  module: SD
+  title: Sd.CustomerTransactionReport.Title
+  version: 1
+  api: /api/sd/reports/customer-transactions
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[10]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      transDt,Sd.CustomerTransactionReport.TransDt,date,100,false,false,"","",false,false
+      transNo,Sd.CustomerTransactionReport.TransNo,text,140,false,false,"","",false,false
+      typeName,Sd.CustomerTransactionReport.TransType,text,120,false,false,"","",false,false
+      currencyCode,Sd.CustomerTransactionReport.CurrencyCode,text,70,false,false,"","",false,false
+      soAmt,Sd.CustomerTransactionReport.SoAmt,number,120,false,false,N2,"",false,false
+      invoiceAmt,Sd.CustomerTransactionReport.InvoiceAmt,number,120,false,false,N2,"",false,false
+      paymentAmt,Sd.CustomerTransactionReport.PaymentAmt,number,120,false,false,N2,"",false,false
+      balAmt,Sd.CustomerTransactionReport.BalAmt,number,120,false,false,N2,"",false,false
+      applyCreditAmt,Sd.CustomerTransactionReport.ApplyCreditAmt,number,120,false,false,N2,"",false,false
+      dcAmt,Sd.CustomerTransactionReport.DcAmt,number,110,false,false,N2,"",false,false

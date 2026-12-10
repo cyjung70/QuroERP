@@ -22,6 +22,7 @@ using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Warehouses;
 using QuroErp.Domain.Sd.Customers;
 using QuroErp.Domain.Sd.SalesOrders;
+using QuroErp.Domain.Sd.SalesReturns;
 using QuroErp.Domain.Sd.Shipments;
 using QuroErp.Application.Common.Auth;
 
@@ -30,7 +31,8 @@ namespace QuroErp.Application.Sd.Shipments;
 /// <summary>
 /// Shipments (SD-UC-051): list, find, save, void and the lines a shipment or invoice imports. One save is one transaction: header,
 /// lines, number, stock issue, order shipped qty and status and, for SHIP_AND_BILL, the invoice (shipment.md "기본 흐름" 5, 6).
-/// Every write locks the header row and checks updatedAt (409). Returns (SD-BR-561) come with the sales return task.
+/// Every write locks the header row and checks updatedAt (409). A shipment with sales returns that are not void is not changed or
+/// voided (SD-BR-561).
 /// </summary>
 public sealed class ShipmentService(
     IShipmentRepository shipments,
@@ -280,7 +282,7 @@ public sealed class ShipmentService(
     /// Changes the warehouse default, ship-to and remarks, adds lines and deletes the lines left out (SD-BR-171). A deleted line takes
     /// back its stock and shipped qty (SD-BR-163, SD-BR-165, SD-BR-177); a SHIP_AND_BILL invoice follows (SD-BR-167).
     /// </summary>
-    /// <exception cref="DomainException">SD-E-023, 104, 107, 168 and the checks of <see cref="CreateAsync"/>.</exception>
+    /// <exception cref="DomainException">SD-E-023, 104, 107, 168, 561 and the checks of <see cref="CreateAsync"/>.</exception>
     /// <exception cref="ConfirmationRequiredException">SD-W-309 as on <see cref="CreateAsync"/>.</exception>
     /// <exception cref="ConcurrencyException">updatedAt is missing or differs, the shipment is void, or a line id is not one of this shipment.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
@@ -291,6 +293,7 @@ public sealed class ShipmentService(
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
         SalesOrderEntryRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
+        await EnsureNotReturnedAsync(row, transaction, cancellationToken);
         await EnsureInvoiceOpenAsync(row, transaction, cancellationToken);
         var lines = await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var before = await ReadAsync(id, transaction, cancellationToken);
@@ -320,7 +323,7 @@ public sealed class ShipmentService(
     /// SD-BR-169, SD-BR-177: takes back the stock and shipped qty of every line, voids the shipment and recalculates the order
     /// status; a SHIP_AND_BILL invoice is voided too (SD-BR-113).
     /// </summary>
-    /// <exception cref="DomainException">SD-E-104, SD-E-168; the inventory checks of a reversal (MM-E-002, 356).</exception>
+    /// <exception cref="DomainException">SD-E-104, SD-E-168, SD-E-561; the inventory checks of a reversal (MM-E-002, 356).</exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row, or the shipment is void.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
     public async Task<ShipmentDto> VoidAsync(long id, DateTimeOffset updatedAt, string user, CancellationToken cancellationToken)
@@ -329,6 +332,7 @@ public sealed class ShipmentService(
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
         var lines = (await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken)).Select(l => l.ToStored()).ToList();
+        await EnsureNotReturnedAsync(row, transaction, cancellationToken);
         ShipmentRules.EnsureNotBilled(row.BillingFlow, row.ShipNo, lines);
         await EnsureInvoiceOpenAsync(row, transaction, cancellationToken);
         // Invoices before orders, as a save locks them (SD-BR-177)
@@ -381,6 +385,11 @@ public sealed class ShipmentService(
             id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         return row.UpdatedAt == updatedAt && row.Status != ShipmentStatus.Void ? row : throw new ConcurrencyException();
     }
+
+    // SD-BR-561: the sales returns of the shipment are voided first; they hold its stock, qty and Credit Memo
+    private async Task EnsureNotReturnedAsync(ShipmentRow row, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        SalesReturnRules.EnsureNotReturned(
+            row.ShipNo, await shipments.HasOpenReturnAsync(row.Id, companyContext.CompanyId, transaction, cancellationToken));
 
     // SD-BR-104, SD-BR-167: a SHIP_AND_BILL shipment changes only while its invoice has no receipt or credit applied
     private async Task EnsureInvoiceOpenAsync(ShipmentRow row, IDbTransaction transaction, CancellationToken cancellationToken)

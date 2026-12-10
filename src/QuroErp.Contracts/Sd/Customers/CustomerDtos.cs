@@ -11,6 +11,18 @@ public static class CustomerRoutes
     /// <summary>GET and PUT {Base}/{id}/tax-exemptions: the US exemption certificates (BC-BR-524). 404 in a KR company.</summary>
     public const string TaxExemptions = "tax-exemptions";
 
+    /// <summary>POST {Base}/uploads: saves a customer file (SD-UC-048).</summary>
+    public const string Uploads = Base + "/uploads";
+
+    /// <summary>GET: the empty customer file, the header line only (SD-BR-315).</summary>
+    public const string UploadTemplate = Uploads + "/template.csv";
+
+    /// <summary>POST: checks a customer file without saving (SD-BR-317).</summary>
+    public const string UploadValidate = Uploads + "/validate";
+
+    /// <summary>The multipart form field of the file.</summary>
+    public const string UploadFormField = "file";
+
     /// <summary>Default and largest page size (api.md "기타").</summary>
     public const int DefaultPageSize = 50;
     public const int MaxPageSize = 500;
@@ -176,6 +188,18 @@ public sealed record CustomerTaxExemptionDto(long Id, string CertificateNo, stri
 
 /// <summary>An added or changed certificate row. Id and UpdatedAt are empty on an added row.</summary>
 public sealed record CustomerTaxExemptionSaveRow(long? Id, string? CertificateNo, string? StateCode, DateOnly? ValidTo, DateTimeOffset? UpdatedAt);
+
+/// <summary>
+/// A wrong row of a customer file (SD-BR-317): its line number in the file (the header is line 1), the column, the value as read,
+/// and the message code with its args, e.g. SD-E-301 [Phone1], SD-E-302 [name], Common-E-002 [major code, value].
+/// </summary>
+public sealed record CustomerUploadErrorDto(int Row, string Column, string? Value, string Reason, IReadOnlyList<string> Args);
+
+/// <summary>The check of a customer file: the number of rows read and the wrong rows. Nothing is saved.</summary>
+public sealed record CustomerUploadCheckDto(int RowCount, IReadOnlyList<CustomerUploadErrorDto> Errors);
+
+/// <summary>The number of customers a file saved.</summary>
+public sealed record CustomerUploadResultDto(int CreatedCount);
 
 /// <summary>A deleted certificate: its Id and the updatedAt it read.</summary>
 public sealed record CustomerTaxExemptionKey(long Id, DateTimeOffset UpdatedAt);

@@ -282,6 +282,23 @@ public class CustomerScreenTests : BunitContext
         page.WaitForAssertion(() => Exemptions(page).IsReadOnly(0, "certificateNo").Should().BeTrue());
     }
 
+    // TASK-SD-057: the customer center opens /sd/customer/{id} (SD-BR-812)
+    [Fact, Trait("Id", "SD-UT-812"), Trait("Rule", "SD-BR-812")]
+    public void OpenedWithACustomerId_LoadsThatCustomer()
+    {
+        var store = Services.GetRequiredService<AccessTokenStore>();
+        var sessionId = store.Add(new LoginResponse("token-admin", DateTimeOffset.UtcNow.AddHours(24), "kim", "Kim", "admin", false, "ko"));
+        _auth.SetAuthorized("kim");
+        _auth.SetRoles("admin");
+        _auth.SetClaims(new Claim(WebAuthClaims.SessionId, sessionId));
+
+        var page = Render<Customer>(p => p.Add(c => c.CustomerId, 801L));
+
+        page.WaitForAssertion(() => page.Field("customer-header-c-name").Value.Should().Be("ACME"));
+        page.Field("customer-search-c-name").Value.Should().Be("ACME");
+        page.Field("customer-header-phone1").Value.Should().Be("555-0100");
+    }
+
     private static DataGridPage<CustomerTaxExemptionRow> Exemptions(IRenderedComponent<Customer> page) =>
         page.DataGrid<CustomerTaxExemptionRow, Customer>(ExemptionGrid);
 

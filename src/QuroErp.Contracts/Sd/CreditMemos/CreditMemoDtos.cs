@@ -16,8 +16,11 @@ public static class CreditMemoRoutes
     public const int MaxListSize = 200;
 }
 
-/// <summary>List conditions; all optional. DnNo matches the start of the number.</summary>
-public sealed record CreditMemoSearchQuery(string? DnNo, long? CustomerId, DateOnly? FromDt, DateOnly? ToDt);
+/// <summary>
+/// List conditions; all optional. DnNo matches the start of the number; CustomerName matches part of the customer's name, ignoring
+/// case.
+/// </summary>
+public sealed record CreditMemoSearchQuery(string? DnNo, long? CustomerId, DateOnly? FromDt, DateOnly? ToDt, string? CustomerName = null);
 
 /// <summary>A row of the find dialog. Amounts are positive (SD-BR-201).</summary>
 public sealed record CreditMemoSummaryDto(
@@ -28,8 +31,9 @@ public sealed record CreditMemoSummaryDto(
 /// One Credit Memo. Quantities and amounts are positive as the screen shows them; they are stored negative (SD-BR-201). Status is
 /// OP, PA, CL or VO (SD-BR-204). Addr1 to ZipCode are the customer's address, read only. Reasons are the eight reason checks in order
 /// (SD-BR-208). Applied is true once part of it is applied to an invoice (total ≠ balance); MadeByDocument when a sales return or an
-/// unshipped cancellation made it (SD-BR-203). Both lock it. OriginalDnNo is the invoice such a document came from. TaxIncluded:
-/// prices and amounts include VAT (BC-BR-549); one a document made has its original invoice's (BC-BR-553).
+/// unshipped cancellation made it (SD-BR-203). Both lock it. OriginalDnNo is the invoice such a document came from. Restocked is
+/// true for a migrated Credit Memo that took stock back; it is read only (SD-BR-214). TaxIncluded: prices and amounts include VAT
+/// (BC-BR-549); one a document made has its original invoice's (BC-BR-553).
 /// </summary>
 public sealed record CreditMemoDto(
     long Id,
@@ -62,6 +66,7 @@ public sealed record CreditMemoDto(
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
     string? UpdatedBy = null,
+    bool Restocked = false,
     bool TaxIncluded = false);
 
 /// <summary>One line, positive (SD-BR-201). StdPrc is the item's standard sales price.</summary>

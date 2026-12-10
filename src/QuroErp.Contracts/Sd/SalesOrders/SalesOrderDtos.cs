@@ -12,8 +12,26 @@ public static class SalesOrderRoutes
     /// <summary>POST {Base}/line-file with a multipart "file" and <see cref="SalesOrderLineFileQuery"/>: lines of a line or barcode file (SD-BR-017~022).</summary>
     public const string LineFile = "line-file";
 
+    /// <summary>
+    /// POST {Base}/barcode-uploads with a multipart "file" and <see cref="SalesOrderBarcodeUploadQuery"/>: lines of a barcode file
+    /// (SD-UC-045, SD-BR-022). Same result as <see cref="LineFile"/> with kind BARCODE.
+    /// </summary>
+    public const string BarcodeUploads = "barcode-uploads";
+
+    /// <summary>
+    /// POST {Base}/line-uploads with a multipart "file" and <see cref="SalesOrderLineUploadQuery"/>: line candidates of an
+    /// "item code,qty" file with their price and amount (SD-UC-044, SD-BR-017~021).
+    /// </summary>
+    public const string LineUploads = "line-uploads";
+
     /// <summary>GET {Base}/discount-rates: the discount codes a line can take, with their rates (SD-BR-404).</summary>
     public const string DiscountRates = "discount-rates";
+
+    /// <summary>
+    /// GET {Base}/open-quotation-lines with <see cref="SalesOrderOpenQuotationLinesQuery"/>: quotation lines the order can take
+    /// (SD-BR-657).
+    /// </summary>
+    public const string OpenQuotationLines = "open-quotation-lines";
 
     /// <summary>Multipart field of the line file.</summary>
     public const string LineFileFormField = "file";
@@ -113,7 +131,8 @@ public sealed record SalesOrderLineDto(
     decimal ShipQty,
     decimal DnQty,
     string? InvNo,
-    string? Unit = null);
+    string? Unit = null,
+    long? QuotationLineId = null);
 
 /// <summary>
 /// New or changed sales order. Lines are the whole list in screen order: lines left out are deleted, lines without Id are added.
@@ -158,9 +177,11 @@ public sealed record SaveSalesOrderRequest(
 /// <summary>
 /// One line. SoQty defaults to 1 (SD-BR-016), SoPrc to the customer's price (SD-BR-401), TaxCodeId to the line tax default
 /// (SD-BR-033). DcCd null on a new line takes the customer's discount status (SD-BR-405); an empty string means no discount.
+/// QuotationLineId on a new line takes that quotation line (SD-BR-657): the line gets the quotation line's price, discount code and
+/// rate and tax code, and the quotation line's converted quantity grows (SD-BR-658). A saved line keeps the link it was saved with.
 /// </summary>
 public sealed record SaveSalesOrderLineRequest(
-    long? Id, long ItemId, string? ItemName, decimal? SoQty, decimal? SoPrc, string? DcCd, long? TaxCodeId);
+    long? Id, long ItemId, string? ItemName, decimal? SoQty, decimal? SoPrc, string? DcCd, long? TaxCodeId, long? QuotationLineId = null);
 
 /// <summary>
 /// The item by code, for the customer and ship-to state of the order. SoDt picks valid exemption certificates (default today).
@@ -194,6 +215,9 @@ public sealed record SalesOrderDiscountRateDto(string DcCd, decimal DcRate);
 /// </summary>
 public sealed record SalesOrderLineFileQuery(long CustomerId, string Kind, string? ShipState, DateOnly? SoDt, bool? TaxIncluded = null);
 
+/// <summary>Customer and ship-to of the order a barcode file adds to (SD-UC-045), and its VAT included flag (BC-BR-552).</summary>
+public sealed record SalesOrderBarcodeUploadQuery(long CustomerId, string? ShipState, DateOnly? SoDt, bool? TaxIncluded = null);
+
 /// <summary>A file row that cannot be used: line number, the row as read and the reason (FORMAT, QTY, NOT_FOUND, NOT_IN_USE).</summary>
 public sealed record SalesOrderLineFileErrorDto(int LineNo, string Value, string Reason);
 
@@ -202,3 +226,61 @@ public sealed record SalesOrderLineFileErrorDto(int LineNo, string Value, string
 /// the screen shows SD-E-019). Nothing is saved (SD-BR-021).
 /// </summary>
 public sealed record SalesOrderLineFileResult(IReadOnlyList<SalesOrderLineDefaultsDto> Lines, IReadOnlyList<SalesOrderLineFileErrorDto> Errors);
+
+/// <summary>
+/// The customer of the order the file adds to (required, SD-BR-021) and its ship-to state and order date for the line tax
+/// defaults (default: the customer's ship-to state and today). TaxIncluded is the order's VAT included flag for the line prices
+/// (BC-BR-552).
+/// </summary>
+public sealed record SalesOrderLineUploadQuery(long? CustomerId, string? ShipState = null, DateOnly? SoDt = null, bool? TaxIncluded = null);
+
+/// <summary>
+/// A line candidate of the file: its file line number, the item, the file quantity, the customer's price (SD-BR-401) and
+/// SoAmt = SoQty × SoPrc (SD-BR-020), with the other new line defaults (SD-BR-033, SD-BR-405).
+/// </summary>
+public sealed record SalesOrderUploadLineDto(
+    int LineNo,
+    long ItemId,
+    string ItemCd,
+    string? ItemName,
+    string? Unit,
+    decimal SoQty,
+    decimal SoPrc,
+    decimal SoAmt,
+    decimal? StdPrc,
+    string? DcCd,
+    decimal DcRate,
+    long? TaxCodeId,
+    string? Warning);
+
+/// <summary>
+/// Line candidates in file order, or the error rows and no lines (SD-BR-019, the screen shows SD-E-019). Nothing is saved
+/// (SD-BR-021).
+/// </summary>
+public sealed record SalesOrderLineUploadResult(IReadOnlyList<SalesOrderUploadLineDto> Lines, IReadOnlyList<SalesOrderLineFileErrorDto> Errors);
+
+/// <summary>The customer and document currency of the order that takes quotation lines (SD-BR-657).</summary>
+public sealed record SalesOrderOpenQuotationLinesQuery(long CustomerId, string CurrencyCode);
+
+/// <summary>
+/// A quotation line the order can take (SD-BR-657): of an OP quotation of the same customer and currency, with RemainingQty =
+/// Qty − ConvertedQty above 0. The order line uses its Prc, DcCd, DcRate and TaxCodeId as they are.
+/// </summary>
+public sealed record OpenQuotationLineDto(
+    long QuotationLineId,
+    long QuotationId,
+    string QuotationNo,
+    DateOnly QuotationDt,
+    DateOnly ValidTo,
+    int Seq,
+    long ItemId,
+    string? ItemCd,
+    string? ItemName,
+    string? Unit,
+    decimal Qty,
+    decimal ConvertedQty,
+    decimal RemainingQty,
+    decimal Prc,
+    string? DcCd,
+    decimal DcRate,
+    long TaxCodeId);
