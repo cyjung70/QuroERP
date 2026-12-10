@@ -10,7 +10,7 @@
 | 액터 | 이 메뉴가 역할에 배정된 로그인 사용자 (Full Access면 조회·변경, 아니면 조회만 — BC-BR-214) |
 | 사전조건 | 로그인 (security.md) |
 
-> 미국 Sales Tax 신고 자료다. KR 회사에서는 메뉴가 보이지 않는다.
+> 미국 Sales Tax 신고 자료다. KR 회사에서는 메뉴가 보이지 않는다 ([앱 셸](../../architecture/app-shell.md) 3.4).
 
 ## 기본 흐름
 

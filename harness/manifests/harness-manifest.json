@@ -68,11 +68,11 @@
     },
     {
       "path": "docs/architecture/api.md",
-      "sha256": "c1c63eedb7ce555e80fe1a2e5b4be9cf59c50c578e285b5fd80c51d8be30186b"
+      "sha256": "16d2385ba7d727d9ae9f5274890177c10c502d98ed39da9f464bfdb05cf140c1"
     },
     {
       "path": "docs/architecture/app-shell.md",
-      "sha256": "01a683270e8946ec93401cb7bb7d6fff1341645b207db834ef5a0726b064c049"
+      "sha256": "3f30a7eff865af3156b57325b0f4cc10a029fff86cae2e6a85faced748279269"
     },
     {
       "path": "docs/architecture/codes.md",
@@ -356,11 +356,11 @@
     },
     {
       "path": "docs/business-rules/SD/sales-order.md",
-      "sha256": "0ab53457b449becfa59e29c5a5a1f8efbe45351df17c6c216d7e0fbbb3cf3cee"
+      "sha256": "d2a99c14c9cd4f0276bc2fb5cc5d008a6c53a81c36e0196e4fb06d6de94527f7"
     },
     {
       "path": "docs/business-rules/SD/sales-report.md",
-      "sha256": "ad1ced79da2fb80ac79c04af2d8f1c0c9679e05c808da9f49e5f19047337343b"
+      "sha256": "0fd8078faeb45cdee5e8ce888d5e352bd08b9c1399683c3cd6a3428e299f0325"
     },
     {
       "path": "docs/business-rules/SD/sales-return.md",
@@ -484,7 +484,7 @@
     },
     {
       "path": "docs/specifications/BC/tax-area.md",
-      "sha256": "e60b9f350fea451ecb1b25e687a4398e88751cb5c5d384b8ea32255c54175c01"
+      "sha256": "9975b4e7c79dbb839ed1e9e3b18985a40376a1f84881aa36f84213cbf7e592cc"
     },
     {
       "path": "docs/specifications/BC/tax-code.md",
@@ -600,7 +600,7 @@
     },
     {
       "path": "docs/specifications/MM/report-vat-purchase.md",
-      "sha256": "5531ef93fe58f3272c03a53ae96404ac2897c9238425f2c264780be87bcf467e"
+      "sha256": "74536c28209e771f784025cb97ba59b055fc66579f9d76bff0b38eb7fc95d192"
     },
     {
       "path": "docs/specifications/MM/report-vendor-balance-detail.md",
@@ -844,11 +844,11 @@
     },
     {
       "path": "docs/specifications/SD/report-sales-tax.md",
-      "sha256": "d70ca9a0dbcf286a90c40c6cfb26e0e67bfca5f9d537e286dee6c9968e5ff861"
+      "sha256": "ef12d75f985f33764ac140169d473f4a1fcacad297b9d43a0c12e5e222faafcd"
     },
     {
       "path": "docs/specifications/SD/report-vat-sales.md",
-      "sha256": "9ccaa87c3d4bba6bdb0bf737e4cdd539380d3c6d45c429338f58f9fb93727a79"
+      "sha256": "562bcafe10b66322de6f304e5d09846cd7cb2cb8efa660679cc176dca1fbd3b0"
     },
     {
       "path": "docs/specifications/SD/sales-invoice.md",
@@ -856,7 +856,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-order-barcode-upload.md",
-      "sha256": "9f0b57238a1b694fd7d4f58d5b13ff53987e0fa97f8d3834340a1fb650a96e9d"
+      "sha256": "c6dcb73ee78f4c3bd0bc56f6ebfe45c0a4d8b7b1ab7d3139abbf3970c8fa752e"
     },
     {
       "path": "docs/specifications/SD/sales-order-closing.md",
@@ -864,7 +864,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-order-line-upload.md",
-      "sha256": "c7932422f68f6916b5613cdc4d80ba63c63997de4e1cd51c94f2b9e776498dde"
+      "sha256": "f9a575bbc6d51ad0320715977780db8d042c955986efd36056f9ffa27b16b988"
     },
     {
       "path": "docs/specifications/SD/sales-order.md",
