@@ -1,0 +1,15 @@
+# Tax kinds of the company country (TASK-BC-056, BC-BR-502): the combo list of the tax code screen. They have no common code;
+# the screen gives the kinds of the country tax method from the localization settings, and the API checks them again on save.
+lookup:
+  id: bcTaxKind
+  title: Bc.TaxCode.TaxKind
+  version: 1
+  api: /api/bc/localization
+  key: taxKind
+  text: name
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[2]{id,label,type,width,fmt}:
+  taxKind,Bc.TaxCode.TaxKind,text,140,""
+  name,Bc.TaxCode.TaxKindName,text,180,""

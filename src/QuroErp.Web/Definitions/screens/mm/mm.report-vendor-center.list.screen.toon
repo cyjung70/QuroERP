@@ -1,0 +1,29 @@
+# MM-UC-026 vendor center (TASK-MM-038), screen type M. Read only: one row per vendor and document currency with the current
+# amount due, the sum of its supplier invoices' balances with Debit Memos and without void ones, by vendor name (MM-BR-977,
+# MM-BR-971). A vendor with nothing due shows with 0. The page sets the amount decimals and adds an Open button that opens the
+# vendor master of the row. Print gives the same rows as PDF.
+screen:
+  id: mm.report-vendor-center.list
+  module: MM
+  title: Mm.VendorCenterReport.Title
+  version: 1
+  api: /api/mm/reports/vendor-center
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[3]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      vName,Mm.VendorCenterReport.VName,text,260,false,false,"","",false,false
+      currencyCode,Mm.VendorCenterReport.CurrencyCode,text,80,false,false,"","",false,false
+      amtDue,Mm.VendorCenterReport.AmtDue,number,140,false,false,N2,"",false,false

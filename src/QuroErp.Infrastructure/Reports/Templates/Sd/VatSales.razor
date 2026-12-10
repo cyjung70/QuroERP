@@ -1,0 +1,118 @@
+@* KR sales VAT report (SD-UC-050, SD-BR-983): the conditions, then per business place the taxable, zero rate and exempt supply
+   amount and tax split into sales to businesses (tax invoice) and to individuals, then the business customer tax invoice rows,
+   exactly as the screen shows them. Every amount is in the base currency with its decimals. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T("Print.VatSales.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+            <tr><th>@T("Print.VatSales.Currency")</th><td class="mono">@Report.BaseCurrencyCode</td></tr>
+        </tbody>
+    </table>
+
+    @if (Report.Kinds.Count == 0)
+    {
+        <p>@T("Print.VatSales.None")</p>
+    }
+    else
+    {
+        <h3>@T("Print.VatSales.Kinds")</h3>
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.VatSales.BusinessPlace")</th>
+                    <th>@T("Print.VatSales.BusinessRegNo")</th>
+                    <th>@T("Print.VatSales.TaxKind")</th>
+                    @foreach (var key in VatSalesText.AmountKeys)
+                    {
+                        <th class="num">@T(key)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var k in Report.Kinds)
+                {
+                    <tr>
+                        <td>@k.BusinessPlaceName</td>
+                        <td class="mono">@k.BusinessRegNo</td>
+                        <td>@VatSalesText.KindOf(k.TaxKind, Culture)</td>
+                        @foreach (var value in VatSalesText.Amounts(k.Amounts))
+                        {
+                            <td class="num">@Amount(value)</td>
+                        }
+                    </tr>
+                }
+                <tr class="total">
+                    <th colspan="3">@T("Print.VatSales.Total")</th>
+                    @foreach (var value in VatSalesText.Amounts(Report.KindTotal))
+                    {
+                        <th class="num">@Amount(value)</th>
+                    }
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>@T("Print.VatSales.Customers")</h3>
+        @if (Report.Customers.Count == 0)
+        {
+            <p>@T("Print.VatSales.None")</p>
+        }
+        else
+        {
+            <table class="lines">
+                <thead>
+                    <tr>
+                        @for (var i = 0; i < VatSalesText.CustomerKeys.Count; i++)
+                        {
+                            <th class="@(i >= 3 ? "num" : null)">@T(VatSalesText.CustomerKeys[i])</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Report.Customers)
+                    {
+                        <tr>
+                            <td>@c.BusinessPlaceName</td>
+                            <td class="mono">@c.BusinessRegNo</td>
+                            <td>@c.CName</td>
+                            <td class="num">@c.InvoiceCount.ToString("N0", Culture)</td>
+                            <td class="num">@Amount(c.SupplyAmt)</td>
+                            <td class="num">@Amount(c.TaxAmt)</td>
+                        </tr>
+                    }
+                    <tr class="total">
+                        <th colspan="3">@T("Print.VatSales.Total")</th>
+                        <th class="num">@Report.CustomerTotal.InvoiceCount.ToString("N0", Culture)</th>
+                        <th class="num">@Amount(Report.CustomerTotal.SupplyAmt)</th>
+                        <th class="num">@Amount(Report.CustomerTotal.TaxAmt)</th>
+                    </tr>
+                </tbody>
+            </table>
+        }
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        h3 { font-size: 11pt; margin: 12px 0 4px; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public VatSalesPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private VatSalesReportDto Report => Print.Report;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value) => value.ToString("N" + Print.AmountDecimals, Culture);
+}
