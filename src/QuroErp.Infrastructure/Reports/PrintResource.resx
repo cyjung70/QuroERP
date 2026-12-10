@@ -646,4 +646,31 @@
   <data name="Print.SalesTax.ExemptAmt" xml:space="preserve"><value>면세 매출</value></data>
   <data name="Print.SalesTax.TaxAmt" xml:space="preserve"><value>세액</value></data>
   <data name="Print.SalesTax.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.VatSales.Title" xml:space="preserve"><value>매출 부가세 집계</value></data>
+  <data name="Print.VatSales.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.VatSales.Period" xml:space="preserve"><value>기간</value></data>
+  <data name="Print.VatSales.Customer" xml:space="preserve"><value>고객</value></data>
+  <data name="Print.VatSales.Currency" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.VatSales.Kinds" xml:space="preserve"><value>과세 구분별 집계</value></data>
+  <data name="Print.VatSales.Customers" xml:space="preserve"><value>거래처별 매출 세금계산서 합계</value></data>
+  <data name="Print.VatSales.BusinessPlace" xml:space="preserve"><value>사업장</value></data>
+  <data name="Print.VatSales.BusinessRegNo" xml:space="preserve"><value>사업자등록번호</value></data>
+  <data name="Print.VatSales.TaxKind" xml:space="preserve"><value>과세 구분</value></data>
+  <data name="Print.VatSales.Kind.Standard" xml:space="preserve"><value>과세</value></data>
+  <data name="Print.VatSales.Kind.Zero" xml:space="preserve"><value>영세율</value></data>
+  <data name="Print.VatSales.Kind.Exempt" xml:space="preserve"><value>면세</value></data>
+  <data name="Print.VatSales.SupplyAmt" xml:space="preserve"><value>공급가액</value></data>
+  <data name="Print.VatSales.TaxAmt" xml:space="preserve"><value>세액</value></data>
+  <data name="Print.VatSales.BusinessSupplyAmt" xml:space="preserve"><value>사업자 공급가액</value></data>
+  <data name="Print.VatSales.BusinessTaxAmt" xml:space="preserve"><value>사업자 세액</value></data>
+  <data name="Print.VatSales.IndividualSupplyAmt" xml:space="preserve"><value>개인 공급가액</value></data>
+  <data name="Print.VatSales.IndividualTaxAmt" xml:space="preserve"><value>개인 세액</value></data>
+  <data name="Print.VatSales.CName" xml:space="preserve"><value>상호</value></data>
+  <data name="Print.VatSales.CeoName" xml:space="preserve"><value>대표자</value></data>
+  <data name="Print.VatSales.InvoiceCount" xml:space="preserve"><value>매수</value></data>
+  <data name="Print.VatSales.DnDt" xml:space="preserve"><value>작성일자</value></data>
+  <data name="Print.VatSales.DnNo" xml:space="preserve"><value>송장 번호</value></data>
+  <data name="Print.VatSales.Items" xml:space="preserve"><value>품목</value></data>
+  <data name="Print.VatSales.ItemsMore" xml:space="preserve"><value>{0} 외 {1}건</value></data>
+  <data name="Print.VatSales.Total" xml:space="preserve"><value>합계</value></data>
 </root>

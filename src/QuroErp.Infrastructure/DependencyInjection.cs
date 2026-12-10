@@ -196,6 +196,7 @@ public static class DependencyInjection
         services.AddSingleton<IOpenBalanceRepository, OpenBalanceRepository>();
         services.AddSingleton<ICustomerListRepository, CustomerListRepository>();
         services.AddSingleton<ISalesTaxRepository, SalesTaxRepository>();
+        services.AddSingleton<IVatSalesRepository, VatSalesRepository>();
         services.AddSingleton<ICustomerCenterRepository, CustomerCenterRepository>();
         services.AddSingleton<IMonthlyReportRepository, MonthlyReportRepository>();
         services.AddSingleton<IDailyReportRepository, DailyReportRepository>();
@@ -242,6 +243,7 @@ public static class DependencyInjection
         services.AddSingleton<IOpenBalanceDocument, OpenBalanceDocument>();
         services.AddSingleton<ICustomerListDocument, CustomerListDocument>();
         services.AddSingleton<ISalesTaxDocument, SalesTaxDocument>();
+        services.AddSingleton<IVatSalesDocument, VatSalesDocument>();
         services.AddSingleton<ICustomerCenterDocument, CustomerCenterDocument>();
         services.AddSingleton<IMonthlyReportDocument, MonthlyReportDocument>();
         services.AddSingleton<IDailyReportDocument, DailyReportDocument>();

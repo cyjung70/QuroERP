@@ -75,6 +75,7 @@ public static class ScreenPaths
     public const string CustomerCenterReport = "/sd/report-customer-center";
     public const string Quotation = "/sd/quotation";
     public const string SalesTaxReport = "/sd/report-sales-tax";
+    public const string VatSalesReport = "/sd/report-vat-sales";
 
     /// <summary>Every path above. A test checks the seed gives the admin role Full Access to each.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -103,5 +104,6 @@ public static class ScreenPaths
         CustomerCenterReport,
         Quotation,
         SalesTaxReport,
+        VatSalesReport,
     ];
 }
