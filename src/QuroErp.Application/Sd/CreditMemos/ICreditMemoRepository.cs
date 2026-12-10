@@ -6,14 +6,15 @@ namespace QuroErp.Application.Sd.CreditMemos;
 /// <summary>
 /// sd_sales_invoice row of type CM with the customer's name and address. Qty and amounts are as stored, negative (SD-BR-201).
 /// MadeByDocument is true when a line cancels an invoice line (SD-BR-145) or a sales return made it (SD-BR-557); OriginalDnNo is
-/// that invoice's number. Restocked is true when a line took stock back (restock, a migrated Credit Memo, SD-BR-214).
+/// that invoice's number. Restocked is true when a line took stock back (restock, a migrated Credit Memo, SD-BR-214). SalesReturnId
+/// is the sales return that made it (SD-BR-558).
 /// </summary>
 public sealed record CreditMemoRow(
     long Id, string DnNo, string? Status, long CustomerId, string? CustomerName, string? Addr1, string? Addr2, string? City, string? State,
     string? Country, string? ZipCode, DateOnly DnDt, long WarehouseId, long? BusinessPlaceId, string CurrencyCode, decimal ExchangeRate,
     string? Rep, string? Remarks, IReadOnlyList<bool> Reasons, decimal SupplyAmt, decimal TaxAmt, decimal TotDnAmt, decimal TotBaseAmt,
     decimal BalAmt, bool MadeByDocument, string? OriginalDnNo, DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy,
-    string? UpdatedBy, bool Restocked);
+    string? UpdatedBy, bool Restocked, long? SalesReturnId = null);
 
 /// <summary>sd_sales_invoice_line row of a Credit Memo with its item; qty and amounts as stored, negative.</summary>
 public sealed record CreditMemoLineRow(

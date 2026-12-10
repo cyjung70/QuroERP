@@ -50,6 +50,7 @@ public static class ScreenPaths
     public const string UnplannedReceipt = "/mm/unplanned-receipt";
     public const string StockCount = "/mm/stock-count";
     public const string VendorReturn = "/mm/vendor-return";
+    public const string SalesReturn = "/sd/sales-return";
     public const string InventoryStatementReport = "/mm/report-inventory-statement";
     public const string OpenSalesOrderReport = "/sd/report-open-sales-order";
     public const string ArAgingReport = "/sd/report-ar-aging";
@@ -105,5 +106,6 @@ public static class ScreenPaths
         Quotation,
         SalesTaxReport,
         VatSalesReport,
+        SalesReturn,
     ];
 }

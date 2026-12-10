@@ -21,6 +21,7 @@ using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Sd.CreditMemos;
 using QuroErp.Domain.Sd.SalesOrders;
+using QuroErp.Domain.Sd.SalesReturns;
 using QuroErp.Domain.Sd.Shipments;
 
 namespace QuroErp.Application.Sd.CreditMemos;
@@ -99,7 +100,7 @@ public sealed class CreditMemoService(
     /// totals again (SD-BR-209, SD-BR-211). Only before the Credit Memo is applied, and not for one a document made or a void one
     /// (SD-BR-203), nor for a migrated one that took stock back (SD-BR-214). The date stays in its month (SD-BR-213).
     /// </summary>
-    /// <exception cref="DomainException">SD-E-203, SD-E-212, SD-E-213, SD-E-214 and the checks of <see cref="CreateAsync"/>.</exception>
+    /// <exception cref="DomainException">SD-E-203, SD-E-212, SD-E-213, SD-E-214, SD-E-558 and the checks of <see cref="CreateAsync"/>.</exception>
     /// <exception cref="ConcurrencyException">
     /// updatedAt is missing or differs, or a line id is not one of this Credit Memo or comes twice.
     /// </exception>
@@ -110,6 +111,7 @@ public sealed class CreditMemoService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        SalesReturnRules.EnsureMemoEditable(row.DnNo, row.SalesReturnId);
         CreditMemoRules.EnsureNotRestocked(row.DnNo, row.Restocked);
         CreditMemoRules.EnsureEditable(row.DnNo, row.Status, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
         CreditMemoRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
@@ -132,7 +134,8 @@ public sealed class CreditMemoService(
 
     /// <summary>Deletes the Credit Memo and its lines; nothing else changes, as it moved no stock (SD-BR-205).</summary>
     /// <exception cref="DomainException">
-    /// SD-E-203 once applied, when a document made it or when it is void; SD-E-214 for a migrated one that took stock back.
+    /// SD-E-203 once applied, when a document made it or when it is void; SD-E-214 for a migrated one that took stock back; SD-E-558
+    /// when a sales return made it.
     /// </exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
@@ -141,6 +144,7 @@ public sealed class CreditMemoService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
+        SalesReturnRules.EnsureMemoEditable(row.DnNo, row.SalesReturnId);
         CreditMemoRules.EnsureNotRestocked(row.DnNo, row.Restocked);
         CreditMemoRules.EnsureEditable(row.DnNo, row.Status, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
         // It moved no stock, so it is voided on its own date

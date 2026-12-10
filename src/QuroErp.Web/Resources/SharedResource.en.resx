@@ -267,6 +267,12 @@
   <data name="SD-E-514" xml:space="preserve"><value>Set {0} cannot be assembled: component {1} is short in warehouse {2}. Needed {3}, available {4}.</value></data>
   <data name="SD-E-516" xml:space="preserve"><value>Assembly {0} cannot be disassembled or voided. Qty left to disassemble: {1}. Void its disassemblies first.</value></data>
   <data name="SD-E-518" xml:space="preserve"><value>Kit {0}: component {1} is short in warehouse {2}. Needed {3}, available {4}. The system assigns the Locations and Lots of Kit components in FIFO order.</value></data>
+  <data name="SD-E-551" xml:space="preserve"><value>A sales return takes the lines of one shipment of its customer. Shipment {0} does not exist or is void, or a line is not one of its lines.</value></data>
+  <data name="SD-E-553" xml:space="preserve"><value>Line {0}: return an inventory item line of the shipment once, with a qty above 0 and up to the returnable qty {1}.</value></data>
+  <data name="SD-E-554" xml:space="preserve"><value>The return date can't be before the shipment date {0}.</value></data>
+  <data name="SD-E-558" xml:space="preserve"><value>Credit Memo {0} was made by a sales return, so it can&apos;t be changed or deleted. Void the sales return instead.</value></data>
+  <data name="SD-E-559" xml:space="preserve"><value>Sales return {0} can&apos;t be voided: it is already void, or its Credit Memo is applied to an invoice. Remove the application first.</value></data>
+  <data name="SD-E-561" xml:space="preserve"><value>Shipment {0} has sales returns that are not void, so it can&apos;t be voided or changed. Void the sales returns first.</value></data>
   <data name="SD-E-403" xml:space="preserve"><value>Price level {0} / item {1}: a price level is up to 5 uppercase characters, and each item appears once in it.</value></data>
   <data name="SD-E-407" xml:space="preserve"><value>The sales price of item {0} must be above 0.</value></data>
   <data name="SD-E-408" xml:space="preserve"><value>Item {0} does not exist, is not an inventory item, or is not in use.</value></data>
@@ -2477,4 +2483,5 @@
   <data name="Sd.SalesOrderLineUpload.Reason.QTY" xml:space="preserve"><value>The qty is not a number greater than 0</value></data>
   <data name="Sd.SalesOrderLineUpload.Reason.NOT_FOUND" xml:space="preserve"><value>The item does not exist</value></data>
   <data name="Sd.SalesOrderLineUpload.Reason.NOT_IN_USE" xml:space="preserve"><value>The item is not in use</value></data>
+  <data name="Menu.G3SD14" xml:space="preserve"><value>Sales Return</value></data>
 </root>
