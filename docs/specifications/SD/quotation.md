@@ -55,7 +55,8 @@ TO BE 신규 화면이다. 속성 이름은 제안이며 glossary 이름이 우�
 
 | 메서드 | 경로 (제안) | 설명 |
 | --- | --- | --- |
-| GET | /api/sd/quotations?조건 | 견적 목록 (고객, 기간, 보이는 상태) |
+| GET | /api/sd/quotations?조건 | 견적 목록 (고객 `customerId` 또는 고객 이름 일부 `customerName`(대소문자 무시, 수주 목록과 같다), 기간, 보이는 상태). 찾기 대화상자는 고객을 이름 일부로 찾는다 ([엔트리 프레임](../../architecture/entry-frame.md) 2) |
+| GET | /api/sd/sales-orders/line-defaults, /api/sd/sales-orders/discount-rates | 줄 기본값(단가·할인·세금 코드)과 할인 코드·율은 수주 화면과 같은 조회 API를 쓴다. 견적 전용 경로는 만들지 않는다. 두 화면이 함께 쓰는 `GET`이므로 화면 경로 정책 없이 기본 정책(로그인)만 단다 ([보안](../../architecture/security.md) 권한) — 견적 메뉴만 있는 역할도 줄을 넣을 수 있다 |
 | GET | /api/sd/quotations/{id} | 견적 1건 (헤더·줄, 줄별 전환 수량) |
 | POST | /api/sd/quotations | 신규 저장 → 201 (SD-BR-651~653) |
 | PUT | /api/sd/quotations/{id} | 수정 { ..., updatedAt } (SD-BR-656). 409 Common-E-004 |
