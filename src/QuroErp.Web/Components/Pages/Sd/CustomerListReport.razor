@@ -1,0 +1,130 @@
+@page "/sd/report-customer-list"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject CustomerListApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-047 customer list, screen type M, read only. The start of the customer name, the use flag (default Used) and the most rows
+   (default 200) give one row per customer by customer name with its current AR balance (SD-BR-813, SD-BR-308), contacts and
+   address; a customer with nothing due shows with 0. Print gives the same rows as PDF; Excel writes the grid's rows. *@
+
+<PageTitle>@L["Sd.CustomerListReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-customer-list-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="CustomerListRow" Title="@L["Sd.CustomerListReport.Title"]" TestId="report-customer-list" Path="@L["Menu.G4RP"]"
+                   Definition="sd.report-customer-list.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
+                   OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroText Label="@L["Sd.CustomerListReport.CName"]" @bind-Value="_customerName" TextCase="TextCase.Upper"
+                      TestId="report-customer-list-search-c-name" />
+            <QuroCodeSelect Major="DISPLAY_OPTIONS" Label="@L["Sd.CustomerListReport.CvalidFlag"]" @bind-Value="_validFlag" Radio
+                            TestId="report-customer-list-search-valid-flag" />
+            <QuroNumber Label="@L["Sd.CustomerListReport.Rows"]" @bind-Value="_rows" Decimals="0" TestId="report-customer-list-search-rows" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-customer-list-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string UnavailableCode = "BC-E-003";
+    private const int DefaultRows = 200;
+
+    private string? _customerName;
+    private string? _validFlag = "Y";
+    private decimal? _rows = DefaultRows;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private CustomerListQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // One grid shows every currency, so the amount takes the most decimals in use (BC-BR-421)
+    private GridDef AdjustGrid(GridDef grid) => CustomerListGrid.Adjust(grid, _amountDecimals);
+
+    private async Task<IReadOnlyList<CustomerListRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        var query = new CustomerListQuery
+        {
+            CustomerName = string.IsNullOrWhiteSpace(_customerName) ? null : _customerName.Trim().ToUpperInvariant(),
+            ValidFlag = _validFlag,
+            Rows = _rows is { } limit && limit >= 1 ? (int)decimal.Truncate(limit) : null,
+        };
+        var rows = await Api.RowsAsync(query, CancellationToken.None);
+        _searched = query;
+        return [.. rows.Select(CustomerListRow.From)];
+    }
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.CustomerListReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.FileAsync(searched, pdf: true, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _customerName = null;
+        _validFlag = "Y";
+        _rows = DefaultRows;
+        _searched = null;
+        _printError = null;
+    }
+}

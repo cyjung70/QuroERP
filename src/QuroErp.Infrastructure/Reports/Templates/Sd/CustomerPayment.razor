@@ -1,0 +1,75 @@
+@* Customer payment list (SD-UC-037): the conditions, then the AR receipts exactly as the screen shows them, by customer and receipt
+   number with the payment method and the reference number in their own columns (SD-BR-806), then a total row per currency. Each
+   amount uses its currency's decimals. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+
+<PrintLayout Company="Print.Company" Title="@T("Print.CustomerPayment.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.Report.Rows.Count == 0)
+    {
+        <p>@T("Print.CustomerPayment.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.CustomerPayment.CName")</th>
+                    <th>@T("Print.CustomerPayment.ClsArNo")</th>
+                    <th>@T("Print.CustomerPayment.ClsDt")</th>
+                    <th>@T("Print.CustomerPayment.PayMethod")</th>
+                    <th>@T("Print.CustomerPayment.RefNo")</th>
+                    <th>@T("Print.CustomerPayment.Remarks")</th>
+                    <th>@T("Print.CustomerPayment.CurrencyCode")</th>
+                    <th class="num">@T("Print.CustomerPayment.TotalAmt")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Report.Rows)
+                {
+                    <tr>
+                        <td>@r.CName</td>
+                        <td class="mono">@r.ClsArNo</td>
+                        <td>@r.ClsDt.ToString("d", Culture)</td>
+                        <td>@r.PayMethod</td>
+                        <td>@r.RefNo</td>
+                        <td>@r.Remarks</td>
+                        <td class="mono">@r.CurrencyCode</td>
+                        <td class="num">@Amount(r.TotalAmt, r.CurrencyCode)</td>
+                    </tr>
+                }
+                @foreach (var t in Print.Report.CurrencyTotals)
+                {
+                    <tr class="total">
+                        <th colspan="7">@string.Format(Culture, T("Print.CustomerPayment.CurrencyTotal"), t.CurrencyCode)</th>
+                        <th class="num">@Amount(t.TotalAmt, t.CurrencyCode)</th>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public CustomerPaymentPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value, string currencyCode) => value.ToString("N" + Print.DecimalsOf(currencyCode), Culture);
+}

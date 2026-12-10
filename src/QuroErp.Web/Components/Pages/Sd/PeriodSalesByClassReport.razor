@@ -1,0 +1,160 @@
+@page "/sd/report-period-sales-by-class"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject PeriodSalesApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-019 period sales with the row bases of the period sales reports merged into it, screen type M, read only. The year
+   (default this year, the list this year to 9 years before) and the row basis (class; customer × region × class; region × class;
+   class × region; customer; region; rep) give one row per group: sales, credit and net sales of the year, then sales and credit
+   per month, as supply amounts in the base currency (SD-BR-951, SD-BR-965, SD-BR-966, SD-BR-981). The grid sums every amount
+   column. Print gives the same rows as PDF; Excel writes the grid's rows (SD-BR-969). *@
+
+<PageTitle>@L["Sd.PeriodSalesByClassReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-period-sales-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @* The grid is made again for each row basis, so its text columns follow the one chosen *@
+    <QuroMultiGrid @key="@("rows-" + _view)" TRow="PeriodSalesRow" Title="@L["Sd.PeriodSalesByClassReport.Title"]"
+                   TestId="report-period-sales" Path="@L["Menu.G4RP"]" Definition="sd.report-period-sales-by-class.list"
+                   Adjust="AdjustGrid" Load="LoadAsync" LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch"
+                   OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroSelect Label="@L["Sd.PeriodSalesByClassReport.Yyyy"]" @bind-Value="_yyyy" Options="_years" Required
+                        TestId="report-period-sales-search-yyyy" />
+            <QuroSelect Label="@L["Sd.PeriodSalesByClassReport.View"]" Value="@_view" ValueChanged="SetView" Options="Views" Required
+                        TestId="report-period-sales-search-view" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-period-sales-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const int PastYears = 9;
+
+    private static readonly int ThisYear = DateTime.Today.Year;
+
+    private readonly IReadOnlyList<CodeItemDto> _years =
+        [.. Enumerable.Range(0, PastYears + 1).Select(i => (ThisYear - i).ToString(CultureInfo.InvariantCulture)).Select(y => new CodeItemDto(y, y))];
+
+    private string? _yyyy = ThisYear.ToString(CultureInfo.InvariantCulture);
+    private string? _view = nameof(PeriodSalesView.Class);
+    private bool _loadOnShow;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions and row basis the shown rows were read with: Print sends the same ones
+    private (PeriodSalesQuery Query, PeriodSalesView View)? _searched;
+
+    private IReadOnlyList<CodeItemDto> Views =>
+        [.. Enum.GetValues<PeriodSalesView>().Select(v => new CodeItemDto(v.ToString(), L["Sd.PeriodSalesByClassReport.View." + v])) ];
+
+    private PeriodSalesView View => Enum.TryParse<PeriodSalesView>(_view, out var view) ? view : PeriodSalesView.Class;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = SalesOrderDecimals.Of(localization, null).BaseAmount;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The text columns of the row basis in its order; amounts show the base currency's decimals (BC-BR-421)
+    private GridDef AdjustGrid(GridDef grid) => PeriodSalesGrid.Adjust(grid, View, _amountDecimals);
+
+    // Another row basis reads its rows again with the same year
+    private void SetView(string? view)
+    {
+        _view = view;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = !string.IsNullOrEmpty(view);
+    }
+
+    private async Task<IReadOnlyList<PeriodSalesRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        if (string.IsNullOrEmpty(_view))
+        {
+            throw Required("Sd.PeriodSalesByClassReport.View");
+        }
+        if (!int.TryParse(_yyyy, NumberStyles.None, CultureInfo.InvariantCulture, out var yyyy))
+        {
+            throw Required("Sd.PeriodSalesByClassReport.Yyyy");
+        }
+        var view = View;
+        var query = new PeriodSalesQuery { Yyyy = yyyy };
+        var rows = await Api.RowsAsync(view, query, CancellationToken.None);
+        _searched = (query, view);
+        string noRep = L["Sd.PeriodSalesByClassReport.NoRep"];
+        return [.. rows.Select((r, i) => PeriodSalesRow.From(r, view, i, noRep))];
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.PeriodSalesByClassReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched.View, searched.Query, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _yyyy = ThisYear.ToString(CultureInfo.InvariantCulture);
+        _searched = null;
+        _printError = null;
+    }
+}

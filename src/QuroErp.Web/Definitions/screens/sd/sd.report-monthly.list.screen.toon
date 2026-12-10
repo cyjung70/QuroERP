@@ -1,0 +1,31 @@
+# SD-UC-043 monthly report (TASK-SD-052), screen type M. Read only: the as-of date in the conditions (default today) gives one row
+# per item (sales, invoices, Credit Memos, applied credit, goods receipts, AP balance, payments, inventory, AR balance, receipts)
+# with this year, the month before last, last month and this month up to the as-of date, in the base currency (SD-BR-811).
+# Balances are at each month end. Print gives the same rows as PDF.
+screen:
+  id: sd.report-monthly.list
+  module: SD
+  title: Sd.MonthlyReport.Title
+  version: 1
+  api: /api/sd/reports/monthly
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[5]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      category,Sd.MonthlyReport.Category,text,200,false,false,"","",false,false
+      thisYear,Sd.MonthlyReport.ThisYear,number,140,false,false,N2,"",false,false
+      m2Month,Sd.MonthlyReport.M2Month,number,140,false,false,N2,"",false,false
+      prevMonth,Sd.MonthlyReport.PrevMonth,number,140,false,false,N2,"",false,false
+      thisMonth,Sd.MonthlyReport.ThisMonth,number,140,false,false,N2,"",false,false
