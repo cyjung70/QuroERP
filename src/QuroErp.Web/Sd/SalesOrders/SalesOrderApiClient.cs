@@ -124,6 +124,32 @@ public sealed class SalesOrderApiClient(HttpClient http, AccessTokenProvider tok
             ?? throw new InvalidOperationException("Sales order API returned an empty body.");
     }
 
+    /// <summary>
+    /// Line candidates of an "item code,qty" file with the customer's price and amount, or its error rows (SD-UC-044,
+    /// SD-BR-017~021, SD-BR-401). Nothing is saved.
+    /// </summary>
+    /// <exception cref="ApiProblemException">422 SD-E-017 for a file over 1 MB or 1,000 lines; 404 Common-E-006 for an unknown customer.</exception>
+    public async Task<SalesOrderLineUploadResult> UploadLinesAsync(
+        SalesOrderLineUploadQuery query, byte[] file, string fileName, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var parameters = new List<string>();
+        Add(parameters, "customerId", query.CustomerId?.ToString(CultureInfo.InvariantCulture));
+        Add(parameters, "shipState", query.ShipState);
+        Add(parameters, "soDt", Date(query.SoDt));
+        using var content = new MultipartFormDataContent();
+        var part = new ByteArrayContent(file);
+        part.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
+        content.Add(part, SalesOrderRoutes.LineFileFormField, fileName);
+        using var message = new HttpRequestMessage(HttpMethod.Post, Uri($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.LineUploads}", parameters))
+        {
+            Content = content,
+        };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<SalesOrderLineUploadResult>(cancellationToken)
+            ?? throw new InvalidOperationException("Sales order API returned an empty body.");
+    }
+
     /// <summary>The discount codes a line can take, with their rates (SD-BR-404).</summary>
     public async Task<IReadOnlyList<SalesOrderDiscountRateDto>> DiscountRatesAsync(CancellationToken cancellationToken)
     {
