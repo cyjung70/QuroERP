@@ -2360,4 +2360,33 @@
   <data name="Sd.ItemCatalog.Count" xml:space="preserve"><value>{0} item groups</value></data>
   <data name="Sd.ItemCatalog.NotInUse" xml:space="preserve"><value>Not in use</value></data>
   <data name="Menu.G3SD12" xml:space="preserve"><value>Item Catalog</value></data>
+  <data name="SD-E-315" xml:space="preserve"><value>The customer file cannot be used: {0}</value></data>
+  <data name="SD-E-317" xml:space="preserve"><value>The customer file has {0} wrong rows, so no customer was registered. Fix the file and check it again.</value></data>
+  <data name="Sd.CustomerUpload.Title" xml:space="preserve"><value>Customer Upload</value></data>
+  <data name="Sd.CustomerUpload.File" xml:space="preserve"><value>Customer File (CSV)</value></data>
+  <data name="Sd.CustomerUpload.Hint" xml:space="preserve"><value>UTF-8 CSV whose first line is the header (cName, phone1, rep and zipCode are required), at most {0} bytes and {1} rows. Download the template and fill it in.</value></data>
+  <data name="Sd.CustomerUpload.RowCount" xml:space="preserve"><value>Rows Checked</value></data>
+  <data name="Sd.CustomerUpload.Errors" xml:space="preserve"><value>Wrong Rows</value></data>
+  <data name="Sd.CustomerUpload.Row" xml:space="preserve"><value>Row No.</value></data>
+  <data name="Sd.CustomerUpload.Column" xml:space="preserve"><value>Column</value></data>
+  <data name="Sd.CustomerUpload.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Sd.CustomerUpload.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Sd.CustomerUpload.Template" xml:space="preserve"><value>Download Template</value></data>
+  <data name="Sd.CustomerUpload.Check" xml:space="preserve"><value>Check</value></data>
+  <data name="Sd.CustomerUpload.Register" xml:space="preserve"><value>Register</value></data>
+  <data name="Sd.CustomerUpload.CheckedOk" xml:space="preserve"><value>{0} rows were checked without an error. You can register them.</value></data>
+  <data name="Sd.CustomerUpload.CheckedWithErrors" xml:space="preserve"><value>{0} rows were checked and {1} rows are wrong. Fix the file and upload it again.</value></data>
+  <data name="Sd.CustomerUpload.ConfirmRegister" xml:space="preserve"><value>Register {0} customers?</value></data>
+  <data name="Sd.CustomerUpload.Created" xml:space="preserve"><value>{0} customers were registered.</value></data>
+  <data name="Sd.CustomerUpload.Problem.SIZE" xml:space="preserve"><value>the file is larger than {0} bytes</value></data>
+  <data name="Sd.CustomerUpload.Problem.ROWS" xml:space="preserve"><value>the file has more than {0} rows</value></data>
+  <data name="Sd.CustomerUpload.Problem.ENCODING" xml:space="preserve"><value>the file is not UTF-8 text</value></data>
+  <data name="Sd.CustomerUpload.Problem.EMPTY" xml:space="preserve"><value>the file has no header line</value></data>
+  <data name="Sd.CustomerUpload.Problem.FORMAT" xml:space="preserve"><value>the quotes on line {0} do not match</value></data>
+  <data name="Sd.CustomerUpload.Problem.UNKNOWN_COLUMN" xml:space="preserve"><value>the column {0} is unknown</value></data>
+  <data name="Sd.CustomerUpload.Problem.DUPLICATE_COLUMN" xml:space="preserve"><value>the column {0} appears twice</value></data>
+  <data name="Sd.CustomerUpload.Problem.MISSING_COLUMN" xml:space="preserve"><value>the required column {0} is missing</value></data>
+  <data name="Sd.CustomerUpload.Problem.CELL_COUNT" xml:space="preserve"><value>the number of values ({0}) does not match the header</value></data>
+  <data name="Sd.CustomerUpload.Problem.VALUE" xml:space="preserve"><value>the {0} value cannot be read</value></data>
+  <data name="Menu.G3SD13" xml:space="preserve"><value>Customer Upload</value></data>
 </root>
