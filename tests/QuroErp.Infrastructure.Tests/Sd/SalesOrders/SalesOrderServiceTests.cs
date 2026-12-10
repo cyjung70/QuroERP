@@ -11,6 +11,7 @@ using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Sd.Customers;
+using QuroErp.Application.Sd.Quotations;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Domain.Common;
@@ -44,7 +45,7 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
             db.Get<IUnitOfWorkFactory>(), db.Company),
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
-        db.Get<IUnitOfWorkFactory>(), db.Company);
+        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock());
 
     [DatabaseFact, Trait("Id", "SD-UC-002-T01"), Trait("Id", "SD-UT-006"), Trait("Id", "SD-UT-405"), Trait("Id", "SD-UT-401")]
     public async Task Create_NumbersTheOrder_FillsCustomerDefaults_AndServerAmounts()

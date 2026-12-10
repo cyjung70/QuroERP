@@ -75,6 +75,7 @@ public static class WebApiClients
         services.AddHttpClient<TaxCodeApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VendorApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<CustomerUploadApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesOrderApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesOrderClosingApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ShipmentApiClient>(http => http.BaseAddress = apiBaseUrl);
@@ -92,6 +93,7 @@ public static class WebApiClients
         services.AddHttpClient<ArAgingApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<OpenBalanceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerListApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<SalesTaxApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VatSalesApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerCenterApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<MonthlyReportApiClient>(http => http.BaseAddress = apiBaseUrl);

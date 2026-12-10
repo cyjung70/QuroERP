@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -129,7 +130,7 @@ public class CompanyKeyWithoutDefaultTests(MigratedSchemaFixture db) : IClassFix
         await Companies.SetUpAsync(db);
         (await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin", "Init-Pass-1", Companies.Us, CancellationToken.None)).Should().BeTrue();
 
-        var columns = Companies.Rows(db, CompanyColumns, Companies.Us);
+        var columns = SchemaLock.Run(db.ConnectionString, () => Companies.Rows(db, CompanyColumns, Companies.Us));
         columns.Should().HaveCountGreaterThan(50).And.OnlyContain(c => c.EndsWith(" NO -", StringComparison.Ordinal),
             "company_id is NOT NULL without a default");
         Companies.Rows(db, "SELECT count(*) FROM sys_menu WHERE company_id IS NULL", Companies.Us).Should().Equal("0");
@@ -141,9 +142,9 @@ public class CompanyKeyWithoutDefaultTests(MigratedSchemaFixture db) : IClassFix
             "INSERT INTO bc_item (company_id, item_cd, created_by, updated_by) VALUES (@id, 'WITH-COMPANY', 't', 't')", Companies.Us);
 
         // A migration afterwards keeps it so and runs nothing again
-        var again = DatabaseMigrator.Upgrade(db.ConnectionString, includeDemo: false, db.Schema, new DbUp.Engine.Output.NoOpUpgradeLog());
+        var again = SchemaLock.Upgrade(db.ConnectionString, includeDemo: false, db.Schema, new DbUp.Engine.Output.NoOpUpgradeLog());
         again.Successful.Should().BeTrue(again.Error?.Message);
         again.Scripts.Should().BeEmpty();
-        Companies.Rows(db, CompanyColumns, Companies.Us).Should().Equal(columns);
+        SchemaLock.Run(db.ConnectionString, () => Companies.Rows(db, CompanyColumns, Companies.Us)).Should().Equal(columns);
     }
 }
