@@ -223,6 +223,8 @@
   <data name="MM-E-825" xml:space="preserve"><value>{0} allows up to {1} characters.</value></data>
   <data name="MM-E-831" xml:space="preserve"><value>VAT kind '{0}' is not valid. Choose TAXABLE or EXEMPT.</value></data>
   <data name="MM-E-834" xml:space="preserve"><value>Location management cannot be turned on for item {0}. Only an item with its own stock (Inventory or Set) can use it.</value></data>
+  <data name="MM-E-826" xml:space="preserve"><value>The file can't be read ({0}). Use a UTF-8 CSV of up to 2 MB and 5,000 rows whose heading has the ItemCd, ItemName, ItemType, Unit and ItemClass columns and no unknown or repeated column. Check number and true/false values too.</value></data>
+  <data name="MM-E-828" xml:space="preserve"><value>{0} rows have errors, so no item was registered. Fix the file and upload it again.</value></data>
   <data name="MM-E-701" xml:space="preserve"><value>Warehouse code '{0}' can't be used. Enter up to 10 capital letters, digits, - or _, not used by another warehouse, and don't change a saved code. Enter the warehouse name too.</value></data>
   <data name="MM-E-702" xml:space="preserve"><value>The default warehouse must be exactly one warehouse in use, and it can't be deleted or set not in use ({0}).</value></data>
   <data name="MM-E-704" xml:space="preserve"><value>Warehouse {0} can't be set not in use or deleted (reason: {1}).</value></data>

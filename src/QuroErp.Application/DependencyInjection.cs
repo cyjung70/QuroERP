@@ -91,6 +91,7 @@ public static class DependencyInjection
         services.AddScoped<InventorySettingService>();
         services.AddScoped<ItemService>();
         services.AddScoped<ItemImageService>();
+        services.AddScoped<ItemUploadService>();
         services.AddScoped<ItemBarcodeService>();
         services.AddScoped<AlternateItemService>();
         services.AddScoped<AlternateItemGroupService>();
