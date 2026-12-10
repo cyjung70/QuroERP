@@ -50,7 +50,7 @@ TO BE 신규 화면이다. 속성 이름은 제안이며 glossary 이름이 우�
 | 메서드 | 경로 (제안) | 설명 |
 | --- | --- | --- |
 | GET | /api/sd/sales-returns | 목록 ?customerId=&from=&to=&status= → [{ salesReturnId, returnNo, returnDt, customerName, shipNo, status, creditMemoNo }] |
-| GET | /api/sd/sales-returns/{id} | 1건 → 헤더 + lines[{ shipmentLineId, itemId, warehouseCode, returnQty, unbilledQty, creditQty, costPrc }] + creditMemo { id, cmNo, balAmt } \| null |
+| GET | /api/sd/sales-returns/{id} | 1건 → 헤더 + lines[{ shipmentLineId, itemId, warehouseCode, returnQty, unbilledQty, creditQty, costPrc }] + creditMemo { id, cmNo, balAmt, currencyCode } \| null. `currencyCode` = Credit Memo 통화(원 송장 통화, SD-BR-231·557) — 화면이 잔액을 그 통화 자릿수로 보여 준다 (BC-BR-421·426) |
 | GET | /api/sd/sales-returns/returnable-lines?shipmentId= | 출하 줄 가져오기 → [{ shipmentLineId, itemId, itemName, warehouseCode, shipQty, returnedQty, returnableQty, unbilledQty }] (SD-BR-553·556). 재고 관리 품목 줄만 |
 | POST | /api/sd/sales-returns | 저장 { shipmentId, returnDt, reasons[8], remarks, lines[{ shipmentLineId, warehouseId, returnQty }] } → 201 { salesReturnId, returnNo, creditMemoId, creditMemoNo } (Credit 수량이 없으면 creditMemo null). 422 SD-E-551·553·554, MM-E-002 |
 | POST | /api/sd/sales-returns/{id}/void | Void { updatedAt } → 200. 자동 Credit Memo가 적용됐으면 409 SD-E-559, 409 Common-E-004 |

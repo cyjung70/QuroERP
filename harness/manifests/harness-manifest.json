@@ -872,7 +872,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-return.md",
-      "sha256": "b73e16d65acce98d778d7f1cbea1a7e47097990cc7394c3aadcb7051817b155e"
+      "sha256": "0ef35bdd32b60596e7e101cd2f35a8a4e9f5c87cc860fc7e5480cda1733351aa"
     },
     {
       "path": "docs/specifications/SD/shipment.md",
@@ -2052,7 +2052,7 @@
     },
     {
       "path": "harness/tasks/TASK-SD-066.json",
-      "sha256": "45fcd9940aeb797a2f4c632b5253a777521ea55d675229488859561577c2307c"
+      "sha256": "2250dbbed88ef7539b29c7f13809f7b038f2b085ef7e0cad55de490476512aa7"
     },
     {
       "path": "harness/tasks/TASK-SD-067.json",
