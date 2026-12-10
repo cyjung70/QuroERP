@@ -1,0 +1,45 @@
+# SD-UC-029 AR receipt (TASK-SD-036), screen type SM on the entry frame. Lines come only from the customer's open sales
+# invoices in the receipt currency (SD-BR-711, SD-BR-721); the amount and the discount can change on a new line (SD-BR-704).
+# Saved lines are read-only (SD-BR-706). The API checks the amounts against the balances (SD-BR-705).
+screen:
+  id: sd.ar-receipt.entry
+  module: SD
+  title: Sd.ArReceipt.Title
+  version: 1
+  api: /api/sd/ar-receipts
+  key: id
+  layout: form-grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[4]: query,new,save,delete
+# The payment method (code combo) and the currency select are drawn by the page
+form:
+  cols: 4
+  fields[11]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    customerId,"",hidden,ro,"","","","",0,""
+    clsArNo,Sd.ArReceipt.ClsArNo,text,auto,"",upper,"","",1,""
+    customerName,Sd.ArReceipt.CustomerId,text,req,"",upper,"","",2,""
+    clsDt,Sd.ArReceipt.ClsDt,date,req,"","","","",1,""
+    exchangeRate,Sd.ArReceipt.ExchangeRate,number,opt,"","","","",1,""
+    refNo,Sd.ArReceipt.RefNo,text,opt,50,upper,"","",1,""
+    receiveAmt,Sd.ArReceipt.ReceiveAmt,number,req,"","","","",1,""
+    remarks,Sd.ArReceipt.Remarks,textarea,opt,"","","","",4,""
+    totalAmt,"",hidden,ro,"","","","",0,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[9]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      seq,Sd.ArReceipt.Seq,number,50,false,false,N0,"",false,false
+      dnDt,Sd.ArReceipt.DnDt,date,100,false,false,"","",false,false
+      dnNo,Sd.ArReceipt.DnNo,text,130,false,false,"","",false,false
+      dueDt,Sd.ArReceipt.DueDt,date,100,false,false,"","",false,false
+      totDnAmt,Sd.ArReceipt.TotDnAmt,number,120,false,false,N2,"",false,false
+      balAmt,Sd.ArReceipt.BalAmt,number,120,false,false,N2,"",false,false
+      clsAmt,Sd.ArReceipt.ClsAmt,number,120,true,false,N2,"",false,false
+      creditAmt,Sd.ArReceipt.CreditAmt,number,120,false,false,N2,"",false,false
+      dcAmt,Sd.ArReceipt.DcAmt,number,120,true,false,N2,"",false,false

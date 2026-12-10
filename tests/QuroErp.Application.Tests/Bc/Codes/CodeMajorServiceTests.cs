@@ -1,5 +1,6 @@
 using System.Data;
 using FluentAssertions;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Bc.Codes;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.I18n;
@@ -24,7 +25,7 @@ public class CodeMajorServiceTests
 
     public CodeMajorServiceTests()
     {
-        _service = new CodeMajorService(_majors, _majors, _localization, _uow);
+        _service = new CodeMajorService(_majors, _majors, _localization, _uow, new FixedCompanyContext());
         _majors.Add(1, CodeMajors.Unit, 3, new() { ["en"] = "Unit", ["ko"] = "단위" });
         _majors.Add(2, "TERRITORY", 2, new() { ["en"] = "Territory" });
         _majors.Add(3, "TEMP", 0, new() { ["en"] = "Temporary" });
@@ -181,13 +182,13 @@ public class CodeMajorServiceTests
         public Dictionary<string, string> NamesOf(string code) => _names[_rows.Values.Single(r => r.MajorCode == code).Id];
 
         public Task<IReadOnlyList<CodeMajorRecord>> FindAsync(
-            string? codePrefix, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            string? codePrefix, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CodeMajorRecord>>(_rows.Values
                 .Where(r => codePrefix is null || r.MajorCode.StartsWith(codePrefix, StringComparison.Ordinal))
                 .OrderBy(r => r.MajorCode, StringComparer.Ordinal)
                 .ToList());
 
-        public Task<long> InsertAsync(string majorCode, bool useYn, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<long> InsertAsync(string majorCode, bool useYn, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             var id = _nextId++;
@@ -196,7 +197,7 @@ public class CodeMajorServiceTests
         }
 
         public Task<bool> UpdateAsync(
-            long id, bool useYn, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            long id, bool useYn, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             var row = _rows[id];
@@ -223,7 +224,7 @@ public class CodeMajorServiceTests
             return Task.CompletedTask;
         }
 
-        public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (ids.Count > 0)
             {

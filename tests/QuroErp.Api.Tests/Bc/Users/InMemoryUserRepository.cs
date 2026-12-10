@@ -29,7 +29,7 @@ public sealed class InMemoryUserRepository : IUserRepository
         new(id, userId, userId, roleId, roleId == AdminRoleId ? "admin" : "user", null, null, "ko", null, "Y", false,
             lockedUntil is null ? 0 : 5, lockedUntil, null, null, Start, "setup", Start, "setup");
 
-    public Task<(IReadOnlyList<UserRow> Users, int Total)> SearchAsync(UserSearch search, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<(IReadOnlyList<UserRow> Users, int Total)> SearchAsync(UserSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var matched = Rows.Values
             .Where(r => search.UserId is null || r.UserId.StartsWith(search.UserId, StringComparison.OrdinalIgnoreCase))
@@ -38,10 +38,10 @@ public sealed class InMemoryUserRepository : IUserRepository
         return Task.FromResult<(IReadOnlyList<UserRow>, int)>((matched.Skip(search.Offset).Take(search.Limit).ToList(), matched.Count));
     }
 
-    public Task<UserRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<UserRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(Rows.GetValueOrDefault(id));
 
-    public Task<UserRow?> FindAdjacentAsync(long id, bool forward, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<UserRow?> FindAdjacentAsync(long id, bool forward, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var current = Rows[id].UserId;
         var ordered = Rows.Values.OrderBy(r => r.UserId, StringComparer.Ordinal).ToList();
@@ -50,17 +50,17 @@ public sealed class InMemoryUserRepository : IUserRepository
             : ordered.LastOrDefault(r => string.CompareOrdinal(r.UserId, current) < 0));
     }
 
-    public Task<string?> FindPasswordHashAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<string?> FindPasswordHashAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(Hashes.GetValueOrDefault(id));
 
-    public Task<bool> UserIdExistsAsync(string userId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> UserIdExistsAsync(string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(Rows.Values.Any(r => r.UserId == userId));
 
-    public Task<bool> IsRoleInUseAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> IsRoleInUseAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(roleId is AdminRoleId or UserRoleId);
 
     public Task<long> InsertAsync(
-        string userId, string passwordHash, UserAccountFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        string userId, string passwordHash, UserAccountFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var id = Rows.Keys.Max() + 1;
         Hashes[id] = passwordHash;
@@ -71,7 +71,7 @@ public sealed class InMemoryUserRepository : IUserRepository
 
     public Task<bool> UpdateAsync(
         long id, UserAccountFields fields, bool raiseTokenVersion, DateTimeOffset expectedUpdatedAt, string updatedBy,
-        IDbTransaction transaction, CancellationToken cancellationToken)
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var row = Rows[id];
         if (row.UpdatedAt != expectedUpdatedAt)
@@ -97,14 +97,14 @@ public sealed class InMemoryUserRepository : IUserRepository
         return Task.FromResult(true);
     }
 
-    public Task UnlockAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task UnlockAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         Rows[id] = Rows[id] with { FailedCount = 0, LockedUntil = null };
         return Task.CompletedTask;
     }
 
     public Task ResetPasswordAsync(
-        long id, string passwordHash, DateTimeOffset now, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, string passwordHash, DateTimeOffset now, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         Hashes[id] = passwordHash;
         Rows[id] = Rows[id] with { MustChangePassword = true };
@@ -112,7 +112,7 @@ public sealed class InMemoryUserRepository : IUserRepository
         return Task.CompletedTask;
     }
 
-    public Task RaiseTokenVersionAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task RaiseTokenVersionAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         TokenVersionRaised.Enqueue(id);
         return Task.CompletedTask;

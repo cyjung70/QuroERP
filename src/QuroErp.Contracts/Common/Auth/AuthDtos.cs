@@ -1,11 +1,12 @@
 namespace QuroErp.Contracts.Common.Auth;
 
 /// <summary>Login request (POST /api/auth/login). Empty fields return 400 AUTH-001.</summary>
+/// <param name="CompanyCode">Company code (BC-BR-017). The server trims and upper-cases it (max 10 characters).</param>
 /// <param name="LoginId">Typed user ID. The server trims and lowercases it (max 50 characters).</param>
 /// <param name="Password">Not trimmed (max 128 characters).</param>
 /// <param name="AutoLogin">"Keep me signed in". Ignored while auto login is off in the settings.</param>
 /// <param name="Language">Language chosen on the login screen (ko, en). Messages use it and the user's language is updated.</param>
-public sealed record LoginRequest(string? LoginId, string? Password, bool AutoLogin = false, string? Language = null);
+public sealed record LoginRequest(string? CompanyCode, string? LoginId, string? Password, bool AutoLogin = false, string? Language = null);
 
 /// <summary>Auto-login request (POST /api/auth/auto-login) with the raw token from the token cookie.</summary>
 public sealed record AutoLoginRequest(string? Token);
@@ -23,6 +24,9 @@ public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewP
 /// <param name="Language">User language (ko, en). Null when not set.</param>
 /// <param name="LastLoginAt">Previous login before this one, shown on the main screen.</param>
 /// <param name="AutoLoginToken">New raw auto-login token for the token cookie. Null when none was issued.</param>
+/// <param name="CompanyCode">The signed-in company's code; the login screen saves it with the user ID (BC-BR-017).</param>
+/// <param name="CompanyName">The signed-in company's name.</param>
+/// <param name="IsSystemAdmin">The user is a system admin (BC-BR-322); the Web shows the security settings read-only otherwise.</param>
 public sealed record LoginResponse(
     string AccessToken,
     DateTimeOffset ExpiresAt,
@@ -34,7 +38,10 @@ public sealed record LoginResponse(
     DateTimeOffset? LastLoginAt = null,
     string? LastLoginIp = null,
     string? AutoLoginToken = null,
-    DateTimeOffset? AutoLoginExpiresAt = null);
+    DateTimeOffset? AutoLoginExpiresAt = null,
+    string? CompanyCode = null,
+    string? CompanyName = null,
+    bool IsSystemAdmin = false);
 
 /// <summary>
 /// Login screen settings (GET /api/auth/login-options, anonymous). Only these three settings leave the server before sign-in.

@@ -1,0 +1,3 @@
+/* The receipt window's history under the entry frame (SD-BR-260) */
+.credit-memo-apply-receipt-history { display: grid; gap: .5rem; margin-top: .75rem; }
+.credit-memo-apply-receipt-history h3 { margin: 0; font-size: 1rem; }

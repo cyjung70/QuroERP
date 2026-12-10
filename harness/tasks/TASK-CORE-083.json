@@ -1,0 +1,40 @@
+{
+  "id": "TASK-CORE-083",
+  "project": "core",
+  "release": "1.1",
+  "title": "다중 회사 1: 회사 코드·회사 문맥(`ICompanyContext`)·내부 토큰 `company` 클레임",
+  "module": "CORE",
+  "layer": [
+    "Domain",
+    "Application",
+    "Infrastructure",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/database.md",
+    "docs/architecture/security.md",
+    "docs/architecture/login.md",
+    "docs/architecture/api.md",
+    "docs/business-rules/BC/company.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-082"
+  ],
+  "acceptance": [
+    "마이그레이션: `bc_company.company_code`(varchar NOT NULL UNIQUE, BC-BR-301)를 컬럼 추가한다. 이미 있는 회사는 `MAIN`으로 채운다. `sys_api_client.company_id`도 컬럼 추가하고 기존 회사 id로 채운다",
+    "`ICompanyContext`(요청 범위): JWT `company` 클레임, API 키 호출자는 그 키의 회사. 회사 문맥이 없는 인증 요청은 401 AUTH-006 (security.md \"회사 격리\")",
+    "로그인·자동 로그인·refresh가 내부 토큰에 `company`(사용자의 회사 id)를 넣는다. refresh는 토큰의 회사를 유지하고, 사용자의 회사와 다르면 401. 로그인 화면·사용자 테이블 변경은 TASK-CORE-092가 한다 (이 태스크는 회사가 하나인 지금 DB 그대로 동작)",
+    "요청 본문·쿼리의 회사 값은 쓰지 않는다. 응답에 `companyId`를 내보내지 않는다 (api.md \"회사 문맥\")",
+    "테스트: 토큰 클레임, 클레임 없는 토큰 401, API 키의 회사, refresh 회사 유지. 기존 API 테스트가 그대로 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

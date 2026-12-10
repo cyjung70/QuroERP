@@ -1,0 +1,36 @@
+# MM-UC-014 inventory statement with the MM-UC-015 detail (TASK-MM-022, MM-023 merged), screen type M. Read only: one row per item
+# class, or with "Show detail" one row per item of one item class (MM-BR-657, MM-BR-658). The page sets the number formats from
+# the localization settings and shows the item code and name only in the detail. Print gives the same rows as PDF.
+screen:
+  id: mm.report-inventory-statement.list
+  module: MM
+  title: Mm.InventoryStatementReport.Title
+  version: 1
+  api: /api/mm/reports/inventory-statement
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[11]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Mm.InventoryStatementReport.ItemClass,text,110,false,false,"","",false,false
+      itemCd,Mm.InventoryStatementReport.ItemCd,text,130,false,false,"","",false,false
+      itemName,Mm.InventoryStatementReport.ItemName,text,200,false,false,"","",false,false
+      carryOverQty,Mm.InventoryStatementReport.CarryOverQty,number,110,false,false,N2,"",true,false
+      purchaseQty,Mm.InventoryStatementReport.PurchaseQty,number,110,false,false,N2,"",true,false
+      salesQty,Mm.InventoryStatementReport.SalesQty,number,110,false,false,N2,"",true,false
+      diffQty,Mm.InventoryStatementReport.DiffQty,number,110,false,false,N2,"",true,false
+      onhandQty,Mm.InventoryStatementReport.OnhandQty,number,110,false,false,N2,"",true,false
+      fobAmt,Mm.InventoryStatementReport.FobAmt,number,130,false,false,N2,"",true,false
+      stockAmt,Mm.InventoryStatementReport.StockAmt,number,130,false,false,N2,"",true,false
+      salesAmt,Mm.InventoryStatementReport.SalesAmt,number,130,false,false,N2,"",true,false

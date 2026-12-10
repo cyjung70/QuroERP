@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-028",
   "project": "core",
+  "release": "1.1",
   "title": "창고 간 재고 이동 화면 (SM)",
   "module": "MM",
   "layer": [
@@ -16,6 +17,8 @@
     "MM-BR-707",
     "MM-BR-708",
     "MM-BR-357",
+    "MM-BR-715",
+    "MM-BR-912",
     "MM-BR-001",
     "MM-BR-002",
     "MM-BR-003",
@@ -33,6 +36,10 @@
     "MM-BR-606",
     "MM-BR-607",
     "MM-BR-703",
+    "MM-BR-713",
+    "MM-BR-714",
+    "MM-BR-716",
+    "MM-BR-363",
     "MM-BR-353",
     "MM-BR-354",
     "MM-BR-355",
@@ -42,6 +49,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -58,5 +66,5 @@
     "로트 관리 품목 줄의 로트 열: 늘리는 줄 입력(빈 값 = 자동), 줄이는 줄 로트 찾기 (MM-BR-353·355·362)"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

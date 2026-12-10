@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-021",
   "project": "core",
+  "release": "1.1",
   "title": "품목 바코드 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

@@ -37,6 +37,23 @@ using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Mm.Vendors;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Api.Tests.Mm.Vendors;
+using QuroErp.Api.Tests.Mm.Locations;
+using QuroErp.Api.Tests.Mm.Lots;
+using QuroErp.Api.Tests.Mm.Reports;
+using QuroErp.Application.Mm.Reports;
+using QuroErp.Api.Tests.Sd.Reports;
+using QuroErp.Api.Tests.Sd.Catalog;
+using QuroErp.Api.Tests.Sd.SalesOrders;
+using QuroErp.Application.Sd.Catalog;
+using QuroErp.Application.Sd.SalesOrders;
+using QuroErp.Application.Sd.Reports;
+using QuroErp.Api.Tests.Mm.Pallets;
+using QuroErp.Api.Tests.Mm.Labels;
+using QuroErp.Application.Mm.Labels;
+using QuroErp.Application.Common.DocumentNumbers;
+using QuroErp.Application.Mm.Locations;
+using QuroErp.Application.Mm.Lots;
+using QuroErp.Application.Mm.Pallets;
 using QuroErp.Contracts.Common.Auth;
 using QuroErp.Domain.Bc.BusinessPlaces;
 using QuroErp.Contracts.Mm.Warehouses;
@@ -58,6 +75,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public const string ApiKey = "test-api-key-0123456789";
     public const string RevokedApiKey = "revoked-api-key-0123456789";
 
+    /// <summary>Company of every test user (bc_company.id, the token's company claim).</summary>
+    public const long CompanyId = 1;
+
+    /// <summary>The code of <see cref="CompanyId"/> people type at login (BC-BR-017).</summary>
+    public const string CompanyCode = "MAIN";
+
+    /// <summary>The name of <see cref="CompanyId"/>.</summary>
+    public const string CompanyName = "Quro Test Co.";
+
+    /// <summary>Company of the API keys. Another id than the users', so tests can tell where the company came from.</summary>
+    public const long ApiKeyCompanyId = 3;
+
     /// <summary>User for lock tests, so the admin user above never gets locked.</summary>
     public const string LockUserId = "lock";
 
@@ -72,6 +101,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>User whose info the my info tests change (BC-UC-003).</summary>
     public const string ProfileUserId = "profile";
     public const long ProfileUserKey = 16;
+
+    /// <summary>An admin with Full Access everywhere who is not a system admin (BC-BR-322); UserId is the system admin.</summary>
+    public const string PlainAdminUserId = "plain";
 
     /// <summary>Requests per minute per IP on /api/auth/*. High here; the rate limit test lowers it to the real 10.</summary>
     public const string TestRateLimit = "1000";
@@ -91,6 +123,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     /// <summary>Company logo state; there is one company and no logo at start.</summary>
     public InMemoryCompanyRepository Companies { get; } = new();
+
+    /// <summary>The companies of the company management area: the signed-in company only at start (TASK-CORE-101).</summary>
+    public InMemoryCompanyBasicDataRepository CompanyList { get; } = new();
 
     /// <summary>The default business place MAIN (BC-BR-319) with a valid KR registration number.</summary>
     public InMemoryBusinessPlaceRepository BusinessPlaces { get; } = new();
@@ -150,11 +185,25 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Vendors ACME (in use) and BETA (KR business number) (MM-UC-001).</summary>
     public InMemoryVendorRepository Vendors { get; } = new();
 
+    /// <summary>Locations of warehouses 1 and 2 (MM-UC-034).</summary>
+    public InMemoryLocationRepository Locations { get; } = new();
+
+    /// <summary>Pallets of item BOLT on MAIN A-01 (MM-UC-035).</summary>
+    public InMemoryPalletRepository Pallets { get; } = new();
+
+    public InMemoryLabelPrintRepository LabelPrints { get; } = new();
+
     /// <summary>My info rows of kim (7) and profile (16). Languages ko and en and warehouse 1 are in use.</summary>
     public InMemoryUserProfileRepository UserProfiles { get; } = new();
 
     /// <summary>Users of user management (BC-UC-004).</summary>
     public InMemoryUserRepository Users { get; } = new();
+
+    /// <summary>Sales order closings and the orders they close; none at start (SD-UC-005).</summary>
+    public InMemorySalesOrderClosingRepository SalesOrderClosings { get; } = new();
+
+    /// <summary>Item catalog items; none at start (SD-UC-028).</summary>
+    public InMemoryItemCatalogRepository ItemCatalog { get; } = new();
 
     /// <summary>Inventory setting state; DENY at start.</summary>
     public InMemoryInventorySettingRepository InventorySettings { get; } = new();
@@ -181,13 +230,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             var hash = new PasswordHasher<AppUser>().HashPassword(new AppUser(), Password);
             AppUser[] users =
             [
-                new() { Id = 7, UserId = UserId, UserName = "Kim", RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { Id = 11, UserId = LockUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { Id = 12, UserId = NewUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
-                new() { Id = 13, UserId = ChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { Id = 14, UserId = ForcedChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
-                new() { Id = 15, UserId = StaleUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
-                new() { Id = ProfileUserKey, UserId = ProfileUserId, RoleCode = "user", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 7, UserId = UserId, UserName = "Kim", RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, IsSystemAdmin = true },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 17, UserId = PlainAdminUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 11, UserId = LockUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 12, UserId = NewUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 13, UserId = ChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 14, UserId = ForcedChangeUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash, MustChangePassword = true },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = 15, UserId = StaleUserId, RoleCode = "admin", ValidFlag = "Y", PasswordHash = hash },
+                new() { CompanyId = CompanyId, CompanyCode = CompanyCode, CompanyName = CompanyName, Id = ProfileUserKey, UserId = ProfileUserId, RoleCode = "user", ValidFlag = "Y", PasswordHash = hash },
             ];
             services.AddSingleton<IUnitOfWorkFactory, FakeUnitOfWorkFactory>();
             services.AddSingleton<IAppUserRepository>(new FakeAppUserRepository(users));
@@ -198,6 +248,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ICodeRepository, FakeCodeRepository>();
             services.AddSingleton<ITranslationRepository>(new FakeTranslationRepository(CodeMinors, CodeMajors, Currencies, TaxCodes));
             services.AddSingleton<ICompanyRepository>(Companies);
+            services.AddSingleton<ICompanyBasicDataRepository>(CompanyList);
             services.AddSingleton<IBusinessPlaceRepository>(BusinessPlaces);
             services.AddSingleton<IFieldPolicyRepository>(FieldPolicies);
             services.AddSingleton<ILocalizationRepository>(Localization);
@@ -216,6 +267,44 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IAlternateItemRepository>(AlternateItems);
             services.AddSingleton<IAlternateItemGroupRepository>(AlternateItemGroups);
             services.AddSingleton<IVendorRepository>(Vendors);
+            services.AddSingleton<ILocationRepository>(Locations);
+            services.AddSingleton<ILotRepository>(new InMemoryLotRepository());
+            services.AddSingleton<ILotTraceRepository>(new InMemoryLotTraceRepository());
+            services.AddSingleton<IInventoryStatementRepository>(new InMemoryInventoryStatementRepository());
+            services.AddSingleton<IItemTransactionRepository>(new InMemoryItemTransactionRepository());
+            services.AddSingleton<IVendorCenterRepository>(new InMemoryVendorCenterRepository());
+            services.AddSingleton<IOpenSalesOrderRepository>(new InMemoryOpenSalesOrderRepository());
+            services.AddSingleton<IMonthlyAverageSalesRepository>(new InMemoryMonthlyAverageSalesRepository());
+            services.AddSingleton<ISalesAnalysisRepository>(new InMemorySalesAnalysisRepository());
+            services.AddSingleton<ICreditMemoReasonRepository>(new InMemoryCreditMemoReasonRepository());
+            services.AddSingleton<ILostSalesOrderRepository>(new InMemoryLostSalesOrderRepository());
+            services.AddSingleton<IArAgingRepository>(new InMemoryArAgingRepository());
+            services.AddSingleton<IOpenBalanceRepository>(new InMemoryOpenBalanceRepository());
+            services.AddSingleton<ICustomerListRepository>(new InMemoryCustomerListRepository());
+            services.AddSingleton<ISalesTaxRepository>(new InMemorySalesTaxRepository());
+            services.AddSingleton<ICustomerCenterRepository>(new InMemoryCustomerCenterRepository());
+            services.AddSingleton<IMonthlyReportRepository>(new InMemoryMonthlyReportRepository());
+            services.AddSingleton<IDailyReportRepository>(new InMemoryDailyReportRepository());
+            services.AddSingleton<ICustomerTransactionRepository>(new InMemoryCustomerTransactionRepository());
+            services.AddSingleton<ICustomerStatementRepository>(new InMemoryCustomerStatementRepository());
+            services.AddSingleton<ICustomerBalanceRepository>(new InMemoryCustomerBalanceRepository());
+            services.AddSingleton<IPeriodSalesRepository>(new InMemoryPeriodSalesRepository());
+            services.AddSingleton<IApStatusRepository>(new InMemoryApStatusRepository());
+            services.AddSingleton<ICustomerPaymentRepository>(new InMemoryCustomerPaymentRepository());
+            services.AddSingleton<IVendorTransactionRepository>(new InMemoryVendorTransactionRepository());
+            services.AddSingleton<IVatPurchaseRepository>(new InMemoryVatPurchaseRepository());
+            services.AddSingleton<IVatSalesRepository>(new InMemoryVatSalesRepository());
+            services.AddSingleton<ISalesOrderClosingRepository>(SalesOrderClosings);
+            services.AddSingleton<IItemCatalogRepository>(ItemCatalog);
+            services.AddSingleton<IPalletRepository>(Pallets);
+            services.AddSingleton<ILabelFormatRepository>(new InMemoryLabelFormatRepository());
+            services.AddSingleton<ILabelPdfRenderer>(new FakeLabelPdfRenderer());
+            services.AddSingleton<ILabelTargetRepository>(new InMemoryLabelTargetRepository());
+            services.AddSingleton<ILabelScanRepository>(new InMemoryLabelScanRepository());
+            services.AddSingleton(LabelPrints);
+            services.AddSingleton<ILabelPrintRepository>(LabelPrints);
+            services.AddSingleton<ILabelPrintHistoryRepository>(LabelPrints);
+            services.AddSingleton<IDocumentNumberRepository>(new Common.InMemoryDocumentNumberRepository());
             services.AddSingleton<IUserProfileRepository>(UserProfiles);
             // /health without PostgreSQL or Chromium: one check whose status the test sets
             services.Configure<HealthCheckServiceOptions>(o =>
@@ -228,8 +317,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddControllers().AddApplicationPart(typeof(ApiFactory).Assembly);
             services.AddSingleton<IApiClientRepository>(new FakeApiClientRepository(new Dictionary<string, ApiClient>
             {
-                [ApiKeyHash.Compute(ApiKey)] = new() { ClientCode = "edi", RoleCode = "manager" },
-                [ApiKeyHash.Compute(RevokedApiKey)] = new() { ClientCode = "old", RoleCode = "manager", RevokedAt = DateTimeOffset.UnixEpoch },
+                [ApiKeyHash.Compute(ApiKey)] = new() { CompanyId = ApiKeyCompanyId, ClientCode = "edi", RoleCode = "manager" },
+                [ApiKeyHash.Compute(RevokedApiKey)] = new() { CompanyId = ApiKeyCompanyId, ClientCode = "old", RoleCode = "manager", RevokedAt = DateTimeOffset.UnixEpoch },
             }));
         });
     }
@@ -252,30 +341,37 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     private sealed class FakeAppUserRepository(AppUser[] users) : IAppUserRepository
     {
-        public Task<AppUser?> FindByUserIdAsync(string userId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult(users.SingleOrDefault(u => u.UserId == userId));
+        public Task<LoginCompany?> FindCompanyByCodeAsync(string companyCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(companyCode == CompanyCode ? new LoginCompany(CompanyId, CompanyCode, CompanyName) : null);
 
-        public Task<AppUser?> FindByIdAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult(users.SingleOrDefault(u => u.Id == id));
+        public Task<AppUser?> FindByUserIdAsync(string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(users.SingleOrDefault(u => u.UserId == userId && u.CompanyId == companyId));
 
-        public Task<AppUser?> LockByUserIdAsync(string userId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            FindByUserIdAsync(userId, transaction, cancellationToken);
+        public Task<AppUser?> FindByIdAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(users.SingleOrDefault(u => u.Id == id && u.CompanyId == companyId));
 
-        public Task<AppUser?> LockByIdAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            FindByIdAsync(id, transaction, cancellationToken);
+        public Task<AppUser?> LockByUserIdAsync(string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            FindByUserIdAsync(userId, companyId, transaction, cancellationToken);
+
+        public Task<AppUser?> LockByIdAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            FindByIdAsync(id, companyId, transaction, cancellationToken);
 
         // The users are kept in memory, so their state is already saved
         public Task SaveLoginStateAsync(AppUser user, string? langCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.CompletedTask;
 
         public Task ChangePasswordAsync(
-            long id, string passwordHash, DateTimeOffset now, string auditUser, IDbTransaction transaction, CancellationToken cancellationToken)
+            long id, string passwordHash, DateTimeOffset now, string auditUser, long companyId, IDbTransaction transaction,
+            CancellationToken cancellationToken)
         {
-            var index = Array.FindIndex(users, u => u.Id == id);
+            var index = Array.FindIndex(users, u => u.Id == id && u.CompanyId == companyId);
             var u = users[index];
             users[index] = new AppUser
             {
                 Id = u.Id,
+                CompanyId = u.CompanyId,
+                CompanyCode = u.CompanyCode,
+                CompanyName = u.CompanyName,
                 UserId = u.UserId,
                 PasswordHash = passwordHash,
                 UserName = u.UserName,
@@ -288,47 +384,44 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<AuthMenu>> FindMenusAsync(long appUserId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<AuthMenu>> FindMenusAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<AuthMenu>>([new AuthMenu("BC01", "Company", "bc-company", "BC", null, "Y", "P")]);
 
-        public Task<string?> FindCompanyNameAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult<string?>("Quro Test Co.");
-
-        public Task<AuthWarehouse?> FindDefaultWarehouseAsync(long appUserId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<AuthWarehouse?> FindDefaultWarehouseAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<AuthWarehouse?>(new AuthWarehouse(1, "W01", "Main"));
     }
 
     private sealed class FakeWarehouseRepository(ApiFactory factory) : IWarehouseRepository
     {
         public Task<IReadOnlyList<WarehouseOptionDto>> FindOptionsAsync(
-            bool includeConsignment, bool includeInactive, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            bool includeConsignment, bool includeInactive, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<WarehouseOptionDto>>(
                 [.. factory.WarehouseOptions.Where(w => (includeConsignment || w.WarehouseType != WarehouseTypes.Consignment) && (includeInactive || w.UseYn))]);
 
-        public Task<ConsignmentWarehouse?> FindConsignmentAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<ConsignmentWarehouse?> FindConsignmentAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<ConsignmentWarehouse?>(new ConsignmentWarehouse(3, "CONSIGN"));
 
-        public Task<IReadOnlyList<WarehouseRow>> FindAllAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<WarehouseRow>> FindAllAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<WarehouseRow>>([.. factory.Warehouses]);
 
         public Task<IReadOnlyDictionary<long, string>> FindInactivationBlockersAsync(
-            IReadOnlyCollection<long> warehouseIds, DateOnly today, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<long> warehouseIds, DateOnly today, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<long, string>>(new Dictionary<long, string>());
 
         public Task<IReadOnlyDictionary<long, string>> FindDeleteBlockersAsync(
-            IReadOnlyCollection<long> warehouseIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<long> warehouseIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<long, string>>(new Dictionary<long, string>());
 
-        public Task ClearDefaultAsync(string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task ClearDefaultAsync(string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<long> InsertAsync(WarehouseState warehouse, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<long> InsertAsync(WarehouseState warehouse, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task UpdateAsync(WarehouseState warehouse, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task UpdateAsync(WarehouseState warehouse, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task DeleteAsync(IReadOnlyCollection<long> warehouseIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task DeleteAsync(IReadOnlyCollection<long> warehouseIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             warehouseIds.Count == 0 ? Task.CompletedTask : throw new NotSupportedException();
     }
 
@@ -356,14 +449,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>sys_password_history in memory, oldest first.</summary>
     public sealed class InMemoryPasswordHistoryRepository : IPasswordHistoryRepository
     {
-        private readonly ConcurrentQueue<(long AppUserId, string PasswordHash)> _rows = new();
+        private readonly ConcurrentQueue<(long AppUserId, long CompanyId, string PasswordHash)> _rows = new();
 
-        public Task<IReadOnlyList<string>> FindRecentAsync(long appUserId, int count, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<string>>(_rows.Where(r => r.AppUserId == appUserId).Select(r => r.PasswordHash).Reverse().Take(count).ToList());
+        public Task<IReadOnlyList<string>> FindRecentAsync(
+            long appUserId, int count, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(_rows.Where(r => r.AppUserId == appUserId && r.CompanyId == companyId)
+                .Select(r => r.PasswordHash).Reverse().Take(count).ToList());
 
-        public Task InsertAsync(long appUserId, string passwordHash, string auditUser, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task InsertAsync(
+            long appUserId, string passwordHash, string auditUser, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            _rows.Enqueue((appUserId, passwordHash));
+            _rows.Enqueue((appUserId, companyId, passwordHash));
             return Task.CompletedTask;
         }
     }
@@ -377,25 +473,27 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             Task.FromResult(Tokens.GetValueOrDefault(tokenHash));
 
         public Task InsertAsync(
-            long appUserId, string tokenHash, DateTimeOffset expiresAt, string? userAgent, DateTimeOffset now,
+            long appUserId, string tokenHash, DateTimeOffset expiresAt, string? userAgent, DateTimeOffset now, long companyId,
             IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            Tokens[tokenHash] = new AutoLoginTokenRow(Tokens.Count + 1, appUserId, expiresAt, null, now);
+            Tokens[tokenHash] = new AutoLoginTokenRow(Tokens.Count + 1, appUserId, companyId, expiresAt, null, now);
             return Task.CompletedTask;
         }
 
-        public Task RevokeAsync(long appUserId, string tokenHash, DateTimeOffset now, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task RevokeAsync(
+            long appUserId, string tokenHash, DateTimeOffset now, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            if (Tokens.TryGetValue(tokenHash, out var token) && token.AppUserId == appUserId && token.RevokedAt is null)
+            if (Tokens.TryGetValue(tokenHash, out var token) && token.AppUserId == appUserId && token.CompanyId == companyId
+                && token.RevokedAt is null)
             {
                 Tokens[tokenHash] = token with { RevokedAt = now };
             }
             return Task.CompletedTask;
         }
 
-        public Task RevokeAllAsync(long appUserId, DateTimeOffset now, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task RevokeAllAsync(long appUserId, DateTimeOffset now, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            foreach (var (hash, token) in Tokens.Where(t => t.Value.AppUserId == appUserId && t.Value.RevokedAt is null))
+            foreach (var (hash, token) in Tokens.Where(t => t.Value.AppUserId == appUserId && t.Value.CompanyId == companyId && t.Value.RevokedAt is null))
             {
                 Tokens[hash] = token with { RevokedAt = now };
             }
@@ -434,7 +532,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     private sealed class FakeUserLoginLogRepository(ConcurrentQueue<UserLoginLog> logs) : IUserLoginLogRepository
     {
-        public Task InsertAsync(UserLoginLog log, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task InsertAsync(UserLoginLog log, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             logs.Enqueue(log);
             return Task.CompletedTask;
@@ -448,9 +546,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         private static readonly Dictionary<string, string[]> ItemCodes = new()
         {
-            ["ITEM_TYPE"] = ["INVENTORY", "SET", "SERVICE"],
+            ["ITEM_TYPE"] = ["INVENTORY", "KIT", "SET", "SERVICE"],
             ["UNIT"] = ["EA", "PCS"],
-            ["ITEM_CLASS"] = ["PART", "ZZNAV1", "ZZNAV2", "ZZAUD1", "ZZAUD2", "ZZBC1", "ZZBC2", "ZZBC3", "ZZBC4", "ZZBC5"],
+            ["ITEM_CLASS"] = ["PART", "ZZNAV1", "ZZNAV2", "ZZAUD1", "ZZAUD2", "ZZBC1", "ZZBC2", "ZZBC3", "ZZBC4", "ZZBC5", "ZZBC6"],
             ["GRADE"] = ["A01"],
             ["DISPLAY_OPTIONS"] = ["Y", "N", "ALL"],
             ["STATE"] = ["CA", "NY"],
@@ -458,10 +556,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         };
 
         public Task<IReadOnlyList<CodeMinorRow>?> FindActiveMinorsAsync(
-            string majorCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            string majorCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CodeMinorRow>?>(majorCode == "VALID_FLAG" ? ValidFlag : null);
 
-        public Task<bool> ExistsActiveAsync(string majorCode, string minorCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> ExistsActiveAsync(string majorCode, string minorCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(majorCode == "VALID_FLAG"
                 ? ValidFlag.Any(m => m.MinorCode == minorCode)
                 : ItemCodes.TryGetValue(majorCode, out var minors) && minors.Contains(minorCode));
@@ -493,6 +591,60 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             Task.FromResult(clients.GetValueOrDefault(keyHash));
     }
 
+    /// <summary>Company list and creation (TASK-CORE-101); a new company gets the next id and its admin id is the company id × 10.</summary>
+    public sealed class InMemoryCompanyBasicDataRepository : ICompanyBasicDataRepository
+    {
+        public List<CompanySummaryDto> Rows { get; } = [new(CompanyId, CompanyCode, CompanyName, "KR")];
+
+        public List<NewCompanyRow> Inserted { get; } = [];
+
+        /// <summary>Companies whose users' token versions were raised (BC-BR-323).</summary>
+        public List<long> TokenRaises { get; } = [];
+
+        public Task LockAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        // The signed-in company has the system admin
+        public Task<IReadOnlyList<QuroErp.Domain.Bc.Companies.CompanyState>> LockStatesAsync(
+            IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<QuroErp.Domain.Bc.Companies.CompanyState>>(
+                [.. Rows.Select(r => new QuroErp.Domain.Bc.Companies.CompanyState(r.Id, r.CompanyCode, r.Active, r.Id == CompanyId))]);
+
+        public Task SetActiveAsync(long companyId, bool active, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            var index = Rows.FindIndex(r => r.Id == companyId);
+            Rows[index] = Rows[index] with { Active = active };
+            return Task.CompletedTask;
+        }
+
+        public Task RaiseTokenVersionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            TokenRaises.Add(companyId);
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<CompanySummaryDto>> FindAllAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CompanySummaryDto>>([.. Rows.OrderBy(r => r.CompanyCode, StringComparer.Ordinal)]);
+
+        public Task<bool> CodeExistsAsync(string companyCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(Rows.Any(r => r.CompanyCode == companyCode));
+
+        public Task<long> InsertCompanyAsync(NewCompanyRow company, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            var id = Rows.Max(r => r.Id) + 1;
+            Rows.Add(new(id, company.CompanyCode, company.Name, company.CountryCode));
+            Inserted.Add(company);
+            return Task.FromResult(id);
+        }
+
+        public Task CreateBasicDataAsync(
+            string countryCode, IReadOnlyList<QuroErp.Domain.Bc.Localization.DecimalSetting> decimals, string createdBy, long companyId,
+            IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task<long?> InsertAdminAsync(
+            string userId, string passwordHash, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<long?>(companyId * 10);
+    }
+
     /// <summary>A KR company (KRW, ko) with no logo and no trading data at start.</summary>
     public sealed class InMemoryCompanyRepository : ICompanyRepository
     {
@@ -509,11 +661,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public bool HasUnbilledShipments { get; set; }
 
-        public Task<CompanyDto?> FindAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<CompanyDto?> FindAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Company is null ? null : Company with { HasLogo = Logo is not null });
 
         public Task<bool> UpdateAsync(
-            CompanyFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            CompanyFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (Company is null || Company.UpdatedAt != expectedUpdatedAt)
             {
@@ -527,22 +679,22 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult(true);
         }
 
-        public Task<bool> HasTransactionsAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(HasTransactions);
+        public Task<bool> HasTransactionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(HasTransactions);
 
-        public Task<bool> HasUnbilledShipmentsAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> HasUnbilledShipmentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(HasUnbilledShipments);
 
-        public Task<CompanyLogoRow?> FindLogoAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(Logo);
+        public Task<CompanyLogoRow?> FindLogoAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(Logo);
 
         public Task<bool> UpdateLogoAsync(
-            byte[] image, string contentType, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            byte[] image, string contentType, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Logo = new CompanyLogoRow(image, contentType);
             UpdatedBy = updatedBy;
             return Task.FromResult(true);
         }
 
-        public Task<bool> DeleteLogoAsync(string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<bool> DeleteLogoAsync(string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Logo = null;
             UpdatedBy = updatedBy;
@@ -556,17 +708,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public List<FieldPolicyOverrideDto> Rows { get; } = [];
 
-        public Task<IReadOnlyList<FieldPolicyOverrideDto>> FindAllAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<FieldPolicyOverrideDto>> FindAllAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<FieldPolicyOverrideDto>>([.. Rows.OrderBy(r => r.FieldKey, StringComparer.Ordinal)]);
 
-        public Task UpsertAsync(string fieldKey, FieldPolicyEntry entry, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task UpsertAsync(string fieldKey, FieldPolicyEntry entry, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Rows.RemoveAll(r => r.FieldKey == fieldKey);
             Rows.Add(new(Rows.Count + 1, fieldKey, entry.State, entry.DefaultValue, entry.LabelKey, Saved, updatedBy));
             return Task.CompletedTask;
         }
 
-        public Task DeleteAsync(IReadOnlyCollection<string> fieldKeys, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task DeleteAsync(IReadOnlyCollection<string> fieldKeys, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Rows.RemoveAll(r => fieldKeys.Contains(r.FieldKey));
             return Task.CompletedTask;
@@ -583,14 +735,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 Created, "system", Created, "system"),
         ];
 
-        public Task<IReadOnlyList<BusinessPlaceDto>> ListAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<BusinessPlaceDto>> ListAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<BusinessPlaceDto>>(Places.ToList());
 
-        public Task<BusinessPlaceDto?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<BusinessPlaceDto?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Places.SingleOrDefault(p => p.Id == id));
 
         public Task<bool> UpdateAsync(
-            long id, BusinessPlaceFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction,
+            long id, BusinessPlaceFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction,
             CancellationToken cancellationToken)
         {
             var index = Places.FindIndex(p => p.Id == id && p.UpdatedAt == expectedUpdatedAt);
@@ -620,7 +772,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult(true);
         }
 
-        public Task<long?> FindDefaultIdAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<long?> FindDefaultIdAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Places.FirstOrDefault(p => p.IsDefault)?.Id);
     }
 
@@ -637,8 +789,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public List<CountryDecimalRow> CountryDecimals { get; } =
             [new("KR", "MM", 2), new("KR", "SD", 0), new("US", "MM", 4), new("US", "SD", 2)];
 
-        public Task<CompanyLocalizationRow?> FindCompanyAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<CompanyLocalizationRow?> FindCompanyAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Company);
+
+        public Task<IReadOnlyList<string>> FindBaseCurrencyCodesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(Company is null ? [] : [Company.BaseCurrencyCode]);
+
+        public Task<string?> FindTimeZoneAsync(long? companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(Company?.TimeZone);
 
         public Task<IReadOnlyList<LanguageRow>> FindLanguagesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<LanguageRow>>(Languages);
@@ -646,7 +804,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public Task<IReadOnlyList<CurrencyRow>> FindCurrenciesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<CurrencyRow>>(Currencies);
 
-        public Task<IReadOnlyList<DecimalSettingRow>> FindDecimalSettingsAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<DecimalSettingRow>> FindDecimalSettingsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<DecimalSettingRow>>(DecimalSettings);
 
         public Task<IReadOnlyList<CountryDecimalRow>> FindCountryDecimalsAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
@@ -659,11 +817,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public Dictionary<string, IReadOnlyList<string?>> DocumentCurrencies { get; } = [];
 
-        public Task<DateTimeOffset> GetVersionAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<DateTimeOffset> GetVersionAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Version);
 
         public Task<IReadOnlyList<string?>> FindDocumentCurrenciesAsync(
-            string moduleCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            string moduleCode, bool allCompanies, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(DocumentCurrencies.GetValueOrDefault(moduleCode) ?? []);
 
         public Task UpdateLanguagesAsync(IReadOnlyList<LanguageUseRow> languages, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
@@ -687,7 +845,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }
 
         public Task UpdateDecimalSettingsAsync(
-            IReadOnlyList<DecimalSettingRow> settings, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            IReadOnlyList<DecimalSettingRow> settings, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             foreach (var row in settings)
             {
@@ -696,15 +854,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Touch();
         }
 
-        public Task UpdateTaxCalcModeAsync(string taxCalcMode, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task UpdateTaxCalcModeAsync(string taxCalcMode, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             localization.Company = localization.Company! with { TaxCalcMode = taxCalcMode };
             return Touch();
         }
 
         public Task<int> MoveUserLanguagesAsync(
-            IReadOnlyList<string> fromLangCodes, string toLangCode, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyList<string> fromLangCodes, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(0);
+
+        public Task<IReadOnlyList<string>> FindDefaultLangCodesAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(localization.Company is null ? [] : [localization.Company.DefaultLangCode]);
 
         private Task Touch()
         {
@@ -717,12 +878,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         public InventorySettingRow Row { get; private set; } = new("DENY", "DENY", false, new DateTimeOffset(2026, 10, 25, 0, 0, 0, TimeSpan.Zero), "system");
 
-        public Task<InventorySettingRow?> GetAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<InventorySettingRow?> GetAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<InventorySettingRow?>(Row);
 
         public Task<InventorySettingRow?> UpdateAsync(
             string negativeStockMode, string overReceiptMode, bool allowCostAdjustmentEdit, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken)
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (expectedUpdatedAt != Row.UpdatedAt)
             {
@@ -742,14 +903,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public HashSet<long> TypeLocked { get; } = [];
 
-        public Task<ItemRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<ItemRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(_rows.GetValueOrDefault(id));
 
-        public Task<bool> CodeExistsAsync(string itemCd, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> CodeExistsAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(_rows.Values.Any(r => r.ItemCd == itemCd));
 
         public Task<(IReadOnlyList<ItemRow> Items, int Total)> SearchAsync(
-            ItemSearch search, IDbTransaction transaction, CancellationToken cancellationToken)
+            ItemSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var matches = _rows.Values
                 .Where(r => search.ItemCd is null || r.ItemCd.StartsWith(search.ItemCd, StringComparison.OrdinalIgnoreCase))
@@ -757,7 +918,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult<(IReadOnlyList<ItemRow>, int)>((matches.Skip(search.Offset).Take(search.Limit).ToList(), matches.Count));
         }
 
-        public Task<long> InsertAsync(Item item, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<long> InsertAsync(Item item, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var id = Interlocked.Increment(ref _nextId);
             var created = new DateTimeOffset(2026, 10, 29, 0, 0, 0, TimeSpan.Zero);
@@ -766,7 +927,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }
 
         public Task<bool> UpdateAsync(
-            Item item, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            Item item, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (!_rows.TryGetValue(item.Id, out var row) || row.UpdatedAt != expectedUpdatedAt)
             {
@@ -776,13 +937,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult(true);
         }
 
-        public Task<bool> IsTypeLockedAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> IsTypeLockedAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(TypeLocked.Contains(id));
 
-        public Task<bool> IsInUseAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> IsInUseAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(InUse.Contains(id));
 
-        public Task<ItemRow?> FindAdjacentAsync(long id, bool forward, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<ItemRow?> FindAdjacentAsync(long id, bool forward, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var ordered = _rows.Values.OrderBy(r => r.ItemClass ?? "", StringComparer.Ordinal).ThenBy(r => r.ItemCd, StringComparer.Ordinal).ToList();
             var index = ordered.FindIndex(r => r.Id == id);
@@ -790,11 +951,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Task.FromResult(target >= 0 && target < ordered.Count ? ordered[target] : null);
         }
 
-        public Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(_rows.TryGetValue(id, out var row) && row.UpdatedAt == expectedUpdatedAt && _rows.TryRemove(id, out _));
 
         public Task<IReadOnlyList<ItemBarcodeRow>> ListForBarcodeAsync(
-            string itemClass, string? validFlag, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            string itemClass, string? validFlag, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ItemBarcodeRow>>(_rows.Values
                 .Where(r => r.ItemClass == itemClass && (validFlag is null || r.ValidFlag == validFlag))
                 .OrderBy(r => r.ItemCd, StringComparer.Ordinal)
@@ -802,14 +963,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 .ToList());
 
         public Task<IReadOnlyList<ItemBarcodeOwner>> FindBarcodeOwnersAsync(
-            IReadOnlyCollection<string> upcCodes, IReadOnlyCollection<long> exceptIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<string> upcCodes, IReadOnlyCollection<long> exceptIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ItemBarcodeOwner>>(_rows.Values
                 .Where(r => r.UpcCode is not null && upcCodes.Contains(r.UpcCode) && !exceptIds.Contains(r.Id))
                 .Select(r => new ItemBarcodeOwner(r.UpcCode!, r.ItemCd))
                 .ToList());
 
         public Task SaveBarcodesAsync(
-            IReadOnlyList<(long Id, string UpcCode)> barcodes, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            IReadOnlyList<(long Id, string UpcCode)> barcodes, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             foreach (var (id, upcCode) in barcodes)
             {
@@ -821,22 +982,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         /// <summary>Stored images by item code.</summary>
         public ConcurrentDictionary<string, byte[]> Images { get; } = new();
 
-        public Task<byte[]?> FindImageAsync(string itemCd, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<byte[]?> FindImageAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            if (_rows.Values.FirstOrDefault(r => r.ItemCd == itemCd) is not { } item)
-            {
-                return Task.FromResult<byte[]?>(null);
-            }
-            var group = item.ItemGroupCd ?? item.ItemCd;
+            // A code that is no item is read as an item group code (SD-BR-607)
+            var item = _rows.Values.FirstOrDefault(r => r.ItemCd == itemCd);
+            var group = item is null ? itemCd : item.ItemGroupCd ?? item.ItemCd;
             var image = _rows.Values
-                .Where(r => r.Id == item.Id || (r.ItemGroupCd ?? r.ItemCd) == group)
-                .OrderByDescending(r => r.Id == item.Id).ThenByDescending(r => r.Plating is null or "" or "R").ThenBy(r => r.ItemCd, StringComparer.Ordinal)
+                .Where(r => r.ItemCd == itemCd || (r.ItemGroupCd ?? r.ItemCd) == group)
+                .OrderByDescending(r => r.ItemCd == itemCd).ThenByDescending(r => r.Plating is null or "" or "R").ThenBy(r => r.ItemCd, StringComparer.Ordinal)
                 .Select(r => Images.GetValueOrDefault(r.ItemCd))
                 .FirstOrDefault(i => i is { Length: > 0 });
             return Task.FromResult(image);
         }
 
-        public Task<bool> SaveImageAsync(string itemCd, byte[]? image, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<bool> SaveImageAsync(string itemCd, byte[]? image, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (!_rows.Values.Any(r => r.ItemCd == itemCd))
             {
@@ -861,7 +1020,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 id, item.ItemCd, f.ItemName, f.ItemName2, f.ItemDesc, f.ItemType, f.Unit, f.ItemClass, f.ValidFlag, f.UsdPrc, f.SoUsdPrc,
                 f.UpcCode, f.Location, f.ReorderPoint, f.Memo1, f.Memo2, f.Memo3, f.Memo4, f.Memo5, f.ItemGrade, f.Taxable ?? true,
                 f.VatKind ?? Item.VatTaxable, item.Plating, item.ItemGroupCd, item.MvgCost, item.OnhandQty, item.StkVal,
-                createdAt, createdBy, updatedAt, updatedBy);
+                createdAt, createdBy, updatedAt, updatedBy, item.LotManaged, item.LotManagedFrom, item.LocationManaged, item.ShowComponents);
         }
     }
 
@@ -875,18 +1034,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             [ProfileUserKey] = new UserProfileRow(ProfileUserKey, ProfileUserId, "Profile", null, null, "ko", null, "W01", "Main", Start),
         };
 
-        public Task<UserProfileRow?> FindAsync(long appUserId, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<UserProfileRow?> FindAsync(long appUserId, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Rows.GetValueOrDefault(appUserId));
 
         public Task<bool> IsLanguageInUseAsync(string langCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(langCode is "ko" or "en");
 
-        public Task<bool> IsWarehouseInUseAsync(long warehouseId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> IsWarehouseInUseAsync(long warehouseId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(warehouseId == 1);
 
         public Task<bool> UpdateAsync(
             long appUserId, UserProfileFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken)
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var row = Rows[appUserId];
             if (row.UpdatedAt != expectedUpdatedAt)

@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-036",
   "project": "core",
+  "release": "1.1",
   "title": "입금 처리 화면 (SM)",
   "module": "SD",
   "layer": [
@@ -34,6 +35,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -53,5 +55,5 @@
     "메뉴 시드: `/sd/ar-receipt` 화면 메뉴를 새 Seed 스크립트로 더한다 (출하 메뉴 시드와 같은 방식). 시연 데이터(`--demo`)에 화면 확인용 입금 1건(송장 2건 적용)을 더한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

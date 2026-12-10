@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-033",
   "project": "core",
+  "release": "1.1",
   "title": "출력 기반: HTML → PDF(Playwright), 엑셀(ClosedXML), 고객사 양식 자리",
   "module": "CORE",
   "layer": [

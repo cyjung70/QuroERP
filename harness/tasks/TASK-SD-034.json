@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-034",
   "project": "core",
+  "release": "1.1",
   "title": "품목 카탈로그 화면 (M)",
   "module": "SD",
   "layer": [
@@ -17,6 +18,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -27,8 +29,9 @@
   "acceptance": [
     "화면유형 공통 컴포넌트 사용",
     "명세 화면 필드 반영",
-    "ko·en 리소스"
+    "ko·en 리소스",
+    "카드의 '담기'·'대체 품목' 버튼은 비활성으로 둔다. 담기 연결은 TASK-BC-034, 대체 품목 목록 연결은 TASK-BC-042가 한다 (SD-BR-607)"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

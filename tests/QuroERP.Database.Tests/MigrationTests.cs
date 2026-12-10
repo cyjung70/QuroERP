@@ -1,7 +1,7 @@
-using System.Text.RegularExpressions;
 using DbUp.Engine.Output;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -19,7 +19,7 @@ public partial class MigrationTests(MigratedSchemaFixture db)
     [DatabaseFact, Trait("Id", "DB-IT-02")]
     public void Upgrade_SecondRun_AppliesNothing()
     {
-        var second = DatabaseMigrator.Upgrade(db.ConnectionString, includeDemo: false, db.Schema, new NoOpUpgradeLog());
+        var second = SchemaLock.Upgrade(db.ConnectionString, includeDemo: false, db.Schema, new NoOpUpgradeLog());
 
         second.Successful.Should().BeTrue();
         second.Scripts.Should().BeEmpty();
@@ -34,7 +34,7 @@ public partial class MigrationTests(MigratedSchemaFixture db)
             """, ("journal", DatabaseMigrator.JournalTable));
 
         // database-tables.md is the target schema: tables only in the document are created by later tasks (database.md)
-        tables.Except(DocumentedTables()).Should().BeEmpty("tables created by migrations must be in database-tables.md");
+        tables.Except(TableDocs.Default.Tables).Should().BeEmpty("tables created by migrations must be in database-tables.md");
     }
 
     [DatabaseFact, Trait("Id", "DB-IT-04")]
@@ -67,7 +67,9 @@ public partial class MigrationTests(MigratedSchemaFixture db)
             """);
 
         Query<long>("SELECT count(*) FROM sys_code_major").Single().Should().Be(24);
-        Query<long>("SELECT count(*) FROM sys_code_minor").Single().Should().Be(127);
+        // 0508 adds ITEM_TYPE KIT (TASK-CORE-069); 0509 adds MOVEMENT_TYPE LT, BI, DA and DR (TASK-CORE-068); 0732 adds the five
+        // AP_PAYMENT_METHOD codes (TASK-MM-030); 0736 adds the five AR_PAYMENT_METHOD codes (TASK-SD-035)
+        Query<long>("SELECT count(*) FROM sys_code_minor").Single().Should().Be(142);
         majorsWithout.Should().BeEmpty();
         minorsWithout.Should().BeEmpty();
     }
@@ -80,11 +82,21 @@ public partial class MigrationTests(MigratedSchemaFixture db)
             SELECT n.minor_code FROM sys_code_minor n JOIN sys_code_major m ON m.id = n.major_id
             WHERE m.major_code = 'SO_STATUS' ORDER BY n.sort_order
             """).Should().Equal("SO", "RE", "CL");
-        // inventory.md movement types, PV and VR last (TASK-CORE-028)
+        // inventory.md movement types: PV and VR (TASK-CORE-028), then LT, BI, DA and DR (TASK-CORE-068)
         Query<string>("""
             SELECT n.minor_code FROM sys_code_minor n JOIN sys_code_major m ON m.id = n.major_id
             WHERE m.major_code = 'MOVEMENT_TYPE' ORDER BY n.sort_order
-            """).Should().EndWith(["TR", "PV", "VR"]).And.HaveCount(10);
+            """).Should().EndWith(["TR", "PV", "VR", "LT", "BI", "DA", "DR"]).And.HaveCount(14);
+        // SD-BR-511: Kit and Set are separate item types, the Kit with ko and en names (TASK-CORE-069)
+        Query<string>("""
+            SELECT n.minor_code FROM sys_code_minor n JOIN sys_code_major m ON m.id = n.major_id
+            WHERE m.major_code = 'ITEM_TYPE' ORDER BY n.sort_order
+            """).Should().Equal("INVENTORY", "SET", "KIT", "SERVICE");
+        Query<string>("""
+            SELECT t.lang_code || '=' || t.name FROM sys_code_minor_translation t JOIN sys_code_minor n ON n.id = t.minor_id
+            JOIN sys_code_major m ON m.id = n.major_id
+            WHERE m.major_code = 'ITEM_TYPE' AND n.minor_code = 'KIT' ORDER BY t.lang_code
+            """).Should().Equal("en=Kit", "ko=키트");
         Query<string>("SELECT role_code FROM sys_role ORDER BY role_code")
             .Should().Equal("admin", "manager", "poweruser", "salesman", "srep");
     }
@@ -114,15 +126,16 @@ public partial class MigrationTests(MigratedSchemaFixture db)
     [DatabaseFact, Trait("Id", "DB-IT-09"), Trait("Rule", "MM-BR-015")]
     public void PurchaseOrder_HasEntryColumnsAsDocumented()
     {
-        // database-tables.md mm_purchase_order / mm_purchase_order_line: name, NOT NULL, default
-        var columns = Query<string>("""
+        // database-tables.md mm_purchase_order / mm_purchase_order_line: name, NOT NULL, default. column_default is read under
+        // the test schema lock (SchemaLock)
+        var columns = SchemaLock.Run(TestDatabase.ConnectionString!, () => Query<string>("""
             SELECT table_name || '.' || column_name || ' ' || is_nullable || ' ' || coalesce(column_default, '-')
             FROM information_schema.columns
             WHERE table_schema = @schema AND table_name IN ('mm_purchase_order', 'mm_purchase_order_line')
               AND column_name IN ('incoterms', 'due_dt', 'warehouse_id', 'payment_terms', 'buyer', 'revision_no',
                                   'approved_at', 'approved_by', 'closed_at', 'closed_by', 'cancelled_at', 'cancelled_by',
                                   'gross_amt', 'dc_rate', 'dc_amt', 'purchase_request_line_id')
-            """);
+            """));
         var foreignKeys = Query<string>("""
             SELECT conname::text FROM pg_constraint
             WHERE contype = 'f' AND connamespace = @schema::regnamespace
@@ -160,15 +173,6 @@ public partial class MigrationTests(MigratedSchemaFixture db)
             "MC 40 Closed / 마감", "CN 50 Cancelled / 취소");
     }
 
-    /// <summary>database-tables.md의 "목록"과 "새 테이블" 표에 있는 테이블 이름.</summary>
-    private static IEnumerable<string> DocumentedTables()
-    {
-        var doc = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "architecture", "database-tables.md"));
-        var listed = ListedTable().Matches(doc).Select(m => m.Groups[1].Value);
-        var added = NewTableRow().Matches(doc).Select(m => m.Groups[1].Value);
-        return listed.Concat(added).Distinct();
-    }
-
     private List<T> Query<T>(string sql, params (string Name, object Value)[] parameters)
     {
         using var connection = db.Open();
@@ -186,20 +190,4 @@ public partial class MigrationTests(MigratedSchemaFixture db)
         }
         return rows;
     }
-
-    private static string RepositoryRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "QuroErp.slnx")))
-        {
-            dir = dir.Parent;
-        }
-        return dir?.FullName ?? throw new InvalidOperationException("QuroErp.slnx를 찾지 못했다.");
-    }
-
-    [GeneratedRegex(@"^- \[`(\w+)`\]", RegexOptions.Multiline)]
-    private static partial Regex ListedTable();
-
-    [GeneratedRegex(@"^\| `(\w+)` \| [^|]+ \| (?:BC|SD|MM) \|", RegexOptions.Multiline)]
-    private static partial Regex NewTableRow();
 }

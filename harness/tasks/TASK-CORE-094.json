@@ -1,0 +1,43 @@
+{
+  "id": "TASK-CORE-094",
+  "project": "core",
+  "release": "1.1",
+  "title": "회사 반영 (BC 회사·지역화·세금): 회사 정보, 환율, 지역화 설정, 세금 코드, 세율 지역",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Application",
+    "Infrastructure",
+    "Blazor"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/BC/company.md",
+    "docs/specifications/BC/exchange-rate.md",
+    "docs/specifications/BC/localization-setting.md",
+    "docs/specifications/BC/tax-code.md",
+    "docs/specifications/BC/tax-area.md",
+    "docs/architecture/localization.md",
+    "docs/architecture/tax.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-blazor",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-091"
+  ],
+  "acceptance": [
+    "끝난 TASK-BC-013·014·047·053·055·057을 회사별로 바꾼다. 회사 정보 API는 로그인한 회사 1행(`companyCode` 읽기 전용), 국가·기준 통화 잠금은 그 회사 거래 기준 (BC-BR-312·313). 보안 설정은 공유 1행 (BC-BR-309)",
+    "환율 UNIQUE `(company_id, rate_dt, currency_code)`, 세금 코드 `(company_id, tax_code)`, 세율 지역·고객 면세 증명서 회사별. 세금 계산(`ITaxCalculator`)과 지역화 설정이 문서 회사의 국가·방식을 쓴다",
+    "통화(TASK-BC-051·052)는 공유 테이블이다 — 바꾸지 않고, 통화 사용 중 검사(BC-BR-428)가 모든 회사를 본다는 것만 확인한다",
+    "저장소를 TASK-CORE-088 허용 목록에서 뺀다. 명세 테스트 시나리오와 기존 테스트가 통과한다",
+    "테스트: US 회사와 KR 회사가 한 DB에서 각자 기준 통화·세금 코드·세금 계산 방식을 쓴다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

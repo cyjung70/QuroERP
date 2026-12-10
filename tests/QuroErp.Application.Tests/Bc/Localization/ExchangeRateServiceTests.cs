@@ -27,7 +27,7 @@ public class ExchangeRateServiceTests
 
     public ExchangeRateServiceTests()
     {
-        _service = new ExchangeRateService(_rates, new InUseCurrencies(), _localization, _clock, _uow);
+        _service = new ExchangeRateService(_rates, new InUseCurrencies(), _localization, _clock, _uow, new FixedCompanyContext());
         _rates.Add(1, Oct1, "KRW", 0.00075m);
         _rates.Add(2, Oct1, "IDR", 0.0000628931m);
         _rates.Add(3, Oct2, "KRW", 0.00074m);
@@ -181,31 +181,31 @@ public class ExchangeRateServiceTests
 
         public void Add(long id, DateOnly rateDt, string currencyCode, decimal rate) => _rows[id] = new(id, rateDt, currencyCode, rate, Read);
 
-        public Task LockAsync(IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task LockAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Locks++;
             return Task.CompletedTask;
         }
 
         public Task<IReadOnlyList<ExchangeRateRecord>> FindAsync(
-            DateOnly first, DateOnly last, string? currencyCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            DateOnly first, DateOnly last, string? currencyCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ExchangeRateRecord>>(_rows.Values
                 .Where(r => r.RateDt >= first && r.RateDt <= last && (currencyCode is null || r.CurrencyCode == currencyCode))
                 .OrderByDescending(r => r.RateDt).ThenBy(r => r.CurrencyCode, StringComparer.Ordinal)
                 .ToList());
 
-        public Task<IReadOnlyList<ExchangeRateRecord>> FindByIdsAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<ExchangeRateRecord>> FindByIdsAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ExchangeRateRecord>>(ids.Where(_rows.ContainsKey).Select(id => _rows[id]).ToList());
 
         public Task<IReadOnlyList<ExchangeRateRecord>> FindByKeysAsync(
-            IReadOnlyCollection<(DateOnly RateDt, string CurrencyCode)> keys, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<(DateOnly RateDt, string CurrencyCode)> keys, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<ExchangeRateRecord>>(_rows.Values.Where(r => keys.Contains((r.RateDt, r.CurrencyCode))).ToList());
 
-        public Task<decimal?> FindLatestAsync(string currencyCode, DateOnly onOrBefore, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<decimal?> FindLatestAsync(string currencyCode, DateOnly onOrBefore, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(_rows.Values.Where(r => r.CurrencyCode == currencyCode && r.RateDt <= onOrBefore)
                 .OrderByDescending(r => r.RateDt).Select(r => (decimal?)r.Rate).FirstOrDefault());
 
-        public Task<long> InsertAsync(ExchangeRateFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<long> InsertAsync(ExchangeRateFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             var id = _nextId++;
@@ -214,7 +214,7 @@ public class ExchangeRateServiceTests
         }
 
         public Task<bool> UpdateAsync(
-            long id, ExchangeRateFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            long id, ExchangeRateFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             if (_rows[id].UpdatedAt != expectedUpdatedAt)
@@ -225,7 +225,7 @@ public class ExchangeRateServiceTests
             return Task.FromResult(true);
         }
 
-        public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes += ids.Count;
             foreach (var id in ids)

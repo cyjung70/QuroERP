@@ -1,0 +1,96 @@
+@page "/sd/credit-memo-apply-receipt"
+@rendermode InteractiveServer
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.CreditApplications
+@using QuroErp.Web.Common
+@using QuroErp.Web.Sd.CreditApplications
+@inject CreditApplicationApiClient Api
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-031 Credit Memo apply (receipt), path C. The receipt screen's Apply Credit button shows this page in a window with the
+   picked line's invoice and the receipt's invoices; from the menu the invoice is picked with the find dialog. The screen is the
+   shared CreditMemoApplyForm; under it the history shows the applications of the receipt's invoices by both paths, read again
+   after every read or save of the window (SD-BR-260). *@
+
+@if (!InWindow)
+{
+    <PageTitle>@L["Sd.CreditMemoApplyReceipt.Title"]</PageTitle>
+}
+
+<CreditMemoApplyForm @ref="_form" ApplyFlag="@CreditApplicationApiClient.FromReceipt" ScreenPath="@ScreenPath"
+                     Prefix="Sd.CreditMemoApplyReceipt" TestId="credit-memo-apply-receipt" Definition="sd.credit-memo-apply-receipt.entry"
+                     SalesInvoiceId="SalesInvoiceId" OnDocument="ReadHistoryAsync">
+    <section class="credit-memo-apply-receipt-history" data-testid="credit-memo-apply-receipt-history-panel">
+        <h3>@L["Sd.CreditMemoApplyReceipt.History"]</h3>
+        @if (_historyError is not null)
+        {
+            <p class="page-error" role="alert" data-testid="credit-memo-apply-receipt-history-message">@_historyError</p>
+        }
+        else if (_history.Count == 0)
+        {
+            <p class="quro-hint" data-testid="credit-memo-apply-receipt-history-empty">@L["Sd.CreditMemoApplyReceipt.HistoryEmpty"]</p>
+        }
+        <QuroListGrid TRow="CreditApplicationHistoryDto" Items="_history" TestId="credit-memo-apply-receipt-history">
+            <Columns>
+                <QuroColumn TRow="CreditApplicationHistoryDto" Title="@L["Sd.CreditMemoApplyReceipt.ApplyDt"]" Value="h => h.ClsDt" />
+                <QuroColumn TRow="CreditApplicationHistoryDto" Title="@L["Sd.CreditMemoApplyReceipt.CmDt"]" Value="h => h.CmDt" />
+                <QuroColumn TRow="CreditApplicationHistoryDto" Title="@L["Sd.CreditMemoApplyReceipt.HistoryDnNo"]" Value="h => h.DnNo" />
+                <QuroColumn TRow="CreditApplicationHistoryDto" Title="@L["Sd.CreditMemoApplyReceipt.ApplyOn"]" Value="h => ApplyOn(h.ApplyFlag)" />
+                <QuroColumn TRow="CreditApplicationHistoryDto" Title="@L["Sd.CreditMemoApplyReceipt.CmNo"]" Value="h => h.CmNo" />
+                <QuroColumn TRow="CreditApplicationHistoryDto" Title="@L["Sd.CreditMemoApplyReceipt.CreditAmt"]" Value="h => h.CreditAmt" Format="@AmountFormat" />
+                <QuroColumn TRow="CreditApplicationHistoryDto" Title="@L["Sd.CreditMemoApplyReceipt.ClsAmt"]" Value="h => h.ClsAmt" Format="@AmountFormat" />
+                <QuroColumn TRow="CreditApplicationHistoryDto" Title="@L["Sd.CreditMemoApplyReceipt.RemainingAmt"]" Value="h => h.RemainingAmt" Format="@AmountFormat" />
+            </Columns>
+        </QuroListGrid>
+    </section>
+</CreditMemoApplyForm>
+
+@code {
+    private const string ScreenPath = "/sd/credit-memo-apply-receipt";
+    private const string UnavailableCode = "BC-E-003";
+
+    private CreditMemoApplyForm? _form;
+    private IReadOnlyList<CreditApplicationHistoryDto> _history = [];
+    private string? _historyError;
+
+    /// <summary>The sales invoice to open: the receipt line the user picked.</summary>
+    [Parameter]
+    public long? SalesInvoiceId { get; set; }
+
+    /// <summary>The receipt's invoices, whose applications the history shows; from the menu, the invoice opened.</summary>
+    [Parameter]
+    public IReadOnlyList<long>? HistoryInvoiceIds { get; set; }
+
+    /// <summary>Drawn in the receipt screen's window: the browser title stays the receipt screen's.</summary>
+    [Parameter]
+    public bool InWindow { get; set; }
+
+    /// <summary>The window asks before it closes with changes that are not saved.</summary>
+    public bool IsDirty => _form?.IsDirty == true;
+
+    // The receipt's invoices and the one on screen (SD-BR-260)
+    private async Task ReadHistoryAsync(long salesInvoiceId)
+    {
+        var ids = (HistoryInvoiceIds ?? []).Append(salesInvoiceId).Where(id => id > 0).Distinct().ToList();
+        try
+        {
+            _history = await Api.HistoryAsync(ids, CancellationToken.None);
+            _historyError = null;
+        }
+        catch (ApiProblemException e)
+        {
+            _history = [];
+            _historyError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _history = [];
+            _historyError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private string AmountFormat => _form?.AmountFormat ?? "N2";
+
+    private string ApplyOn(string flag) => L["Sd.CreditMemoApplyReceipt.ApplyOn." + flag].Value;
+}

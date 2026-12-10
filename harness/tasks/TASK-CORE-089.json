@@ -1,0 +1,32 @@
+{
+  "id": "TASK-CORE-089",
+  "project": "core",
+  "release": "1.1",
+  "title": "다중 회사 4: 회사별 채번 (`sys_document_number`)",
+  "module": "CORE",
+  "layer": [
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/business-rules/SD/sales-order.md",
+    "docs/architecture/database.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-088"
+  ],
+  "acceptance": [
+    "채번 서비스가 (회사, 유형, 기간) 행을 잠가 번호를 매긴다 (SD-BR-006). 키 UNIQUE `(company_id, trans_type, period)`. 두 회사의 번호는 서로 독립이다",
+    "문서 번호 UNIQUE를 `(company_id, 번호)`로 둔 끝난 문서(발주, 입고, 공급자 송장, 수주, 출하, 매출 송장, 창고 이동, 재고 이동, Pallet, 조립 등)가 그대로 동작한다. Lot 자동 번호(품목별)는 품목이 회사별이라 바뀌지 않는다",
+    "테스트: 두 회사에서 같은 달 같은 유형 문서를 저장하면 둘 다 1번부터, 동시 저장에서 번호가 겹치지 않는다. 기존 채번 테스트가 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

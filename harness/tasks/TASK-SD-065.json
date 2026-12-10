@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-065",
   "project": "core",
+  "release": "1.1",
   "title": "매출 반품 API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [
@@ -46,6 +47,10 @@
     "MM-BR-606",
     "MM-BR-607",
     "MM-BR-703",
+    "MM-BR-713",
+    "MM-BR-714",
+    "MM-BR-716",
+    "MM-BR-363",
     "MM-BR-353",
     "MM-BR-354",
     "MM-BR-355",
@@ -73,6 +78,7 @@
     "TASK-CORE-019",
     "TASK-CORE-021",
     "TASK-CORE-027",
+    "TASK-CORE-068",
     "TASK-MM-025",
     "TASK-SD-063"
   ],
@@ -87,5 +93,5 @@
     "단위·통합 테스트: 반품 1건 있는 출하 Void 422 SD-E-561, 그 반품 Void 뒤 출하 Void 200. 기존 출하 Void 테스트가 통과한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

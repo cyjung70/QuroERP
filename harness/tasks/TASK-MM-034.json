@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-034",
   "project": "core",
+  "release": "1.1",
   "title": "공급자 잔액 상세 — 공급자 잔액에 통합",
   "module": "MM",
   "layer": [
@@ -19,6 +20,7 @@
   "skills": [
     "quro-api",
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],

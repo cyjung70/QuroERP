@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-005",
   "project": "core",
+  "release": "1.1",
   "title": "코드 API와 코드 값 검사 (ICodeValidator)",
   "module": "CORE",
   "layer": [

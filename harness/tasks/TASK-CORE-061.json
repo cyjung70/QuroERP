@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-061",
   "project": "core",
+  "release": "1.1",
   "title": "셸 모듈 메뉴·화면 탭",
   "module": "CORE",
   "layer": [
@@ -29,5 +30,5 @@
     "PR 설명에 라이트·다크, 1280px·768px 미만 캡처"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

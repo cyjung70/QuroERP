@@ -6,6 +6,7 @@ using QuroErp.Application.Bc.Users;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Codes;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.Users;
 using QuroErp.Domain.Bc.UserProfiles;
@@ -43,7 +44,7 @@ public class UserServiceTests
 
     private UserService Service => new(
         _users, new FakeLanguages(), _codes, _tokens, _logs, _history, _settings, new FakePasswordHashService(), _unitOfWork,
-        new FakeTimeProvider(Now));
+        new FakeTimeProvider(Now), new FixedCompanyContext());
 
     private static UserRow Row(long id, string userId, long roleId, string validFlag = "Y", DateTimeOffset? lockedUntil = null) =>
         new(id, userId, userId.ToUpperInvariant(), roleId, "role" + roleId, null, null, "ko", null, validFlag, false,
@@ -56,7 +57,7 @@ public class UserServiceTests
         new(" Lee Two ", roleId, null, null, "ko", new DateOnly(2027, 12, 31), validFlag, updatedAt ?? Loaded);
 
     private void AddToken(long appUserId, string hash) =>
-        _tokens.Tokens[hash] = new AutoLoginTokenRow(_tokens.Tokens.Count + 1, appUserId, Now.AddDays(14), null, Now.AddDays(-1));
+        _tokens.Tokens[hash] = new AutoLoginTokenRow(_tokens.Tokens.Count + 1, appUserId, 1, Now.AddDays(14), null, Now.AddDays(-1));
 
     [Fact, Trait("Id", "BC-UC-004-T01")]
     public async Task Create_SavesALowercaseUserWhoMustChangeThePassword()
@@ -274,18 +275,18 @@ public class UserServiceTests
     // Only the language check is used by the user service
     private sealed class FakeLanguages : IUserProfileRepository
     {
-        public Task<UserProfileRow?> FindAsync(long appUserId, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<UserProfileRow?> FindAsync(long appUserId, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<bool> IsLanguageInUseAsync(string langCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(langCode is "ko" or "en");
 
-        public Task<bool> IsWarehouseInUseAsync(long warehouseId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> IsWarehouseInUseAsync(long warehouseId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<bool> UpdateAsync(
             long appUserId, UserProfileFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken) =>
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 
@@ -303,26 +304,26 @@ public class UserServiceTests
 
         public List<long> TokenVersionRaised { get; } = [];
 
-        public Task<(IReadOnlyList<UserRow> Users, int Total)> SearchAsync(UserSearch search, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<(IReadOnlyList<UserRow> Users, int Total)> SearchAsync(UserSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<(IReadOnlyList<UserRow>, int)>((Rows.Values.OrderBy(r => r.UserId).ToList(), Rows.Count));
 
-        public Task<UserRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<UserRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Rows.GetValueOrDefault(id));
 
-        public Task<UserRow?> FindAdjacentAsync(long id, bool forward, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<UserRow?> FindAdjacentAsync(long id, bool forward, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<string?> FindPasswordHashAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<string?> FindPasswordHashAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Hashes.GetValueOrDefault(id));
 
-        public Task<bool> UserIdExistsAsync(string userId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> UserIdExistsAsync(string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Rows.Values.Any(r => r.UserId == userId));
 
-        public Task<bool> IsRoleInUseAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<bool> IsRoleInUseAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(RolesInUse.Contains(roleId));
 
         public Task<long> InsertAsync(
-            string userId, string passwordHash, UserAccountFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            string userId, string passwordHash, UserAccountFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var id = Rows.Keys.Max() + 1;
             Inserted.Add((userId, passwordHash, createdBy));
@@ -334,7 +335,7 @@ public class UserServiceTests
 
         public Task<bool> UpdateAsync(
             long id, UserAccountFields fields, bool raiseTokenVersion, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken)
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (Rows[id].UpdatedAt != expectedUpdatedAt)
             {
@@ -358,7 +359,7 @@ public class UserServiceTests
             return Task.FromResult(true);
         }
 
-        public Task UnlockAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task UnlockAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Unlocked.Add(id);
             Rows[id] = Rows[id] with { FailedCount = 0, LockedUntil = null };
@@ -366,7 +367,7 @@ public class UserServiceTests
         }
 
         public Task ResetPasswordAsync(
-            long id, string passwordHash, DateTimeOffset now, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            long id, string passwordHash, DateTimeOffset now, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Hashes[id] = passwordHash;
             Rows[id] = Rows[id] with { MustChangePassword = true, UpdatedAt = now };
@@ -374,7 +375,7 @@ public class UserServiceTests
             return Task.CompletedTask;
         }
 
-        public Task RaiseTokenVersionAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task RaiseTokenVersionAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             TokenVersionRaised.Add(id);
             return Task.CompletedTask;

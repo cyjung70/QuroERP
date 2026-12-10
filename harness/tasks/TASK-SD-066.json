@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-066",
   "project": "core",
+  "release": "1.1",
   "title": "매출 반품 화면 (SM)",
   "module": "SD",
   "layer": [
@@ -43,6 +44,10 @@
     "MM-BR-606",
     "MM-BR-607",
     "MM-BR-703",
+    "MM-BR-713",
+    "MM-BR-714",
+    "MM-BR-716",
+    "MM-BR-363",
     "MM-BR-353",
     "MM-BR-354",
     "MM-BR-355",
@@ -52,6 +57,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],

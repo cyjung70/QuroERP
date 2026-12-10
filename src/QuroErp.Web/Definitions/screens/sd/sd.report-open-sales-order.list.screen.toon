@@ -1,0 +1,30 @@
+# SD-UC-006 open sales orders (TASK-SD-011), screen type M. Read only: one row per customer with the order, shipped and remaining
+# amounts in the base currency (SD-BR-960, SD-BR-981). The page sets the amount format from the localization settings and adds an
+# Open button that shows the customer's detail (SD-UC-007, sd.report-open-sales-order-detail.list). Print gives the same rows as
+# PDF.
+screen:
+  id: sd.report-open-sales-order.list
+  module: SD
+  title: Sd.OpenSalesOrderReport.Title
+  version: 1
+  api: /api/sd/reports/open-sales-order
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[4]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      cName,Sd.OpenSalesOrderReport.CName,text,240,false,false,"","",false,false
+      soAmt,Sd.OpenSalesOrderReport.SoAmt,number,140,false,false,N2,"",true,false
+      shippedAmt,Sd.OpenSalesOrderReport.ShippedAmt,number,140,false,false,N2,"",true,false
+      remainAmt,Sd.OpenSalesOrderReport.RemainAmt,number,140,false,false,N2,"",true,false

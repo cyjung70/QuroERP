@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-001",
   "project": "core",
+  "release": "1.1",
   "title": "공급자 마스터 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [
@@ -28,7 +29,8 @@
     "BC-BR-415",
     "BC-BR-521",
     "BC-BR-522",
-    "BC-BR-523"
+    "BC-BR-523",
+    "BC-BR-550"
   ],
   "skills": [
     "quro-api",

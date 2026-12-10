@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-057",
   "project": "core",
+  "release": "1.1",
   "title": "세율 지역 (US) API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

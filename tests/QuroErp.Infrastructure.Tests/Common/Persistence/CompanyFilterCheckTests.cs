@@ -1,0 +1,111 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Dapper;
+using FluentAssertions;
+using Npgsql;
+using QuroErp.Infrastructure.Tests.Common.Auth;
+
+namespace QuroErp.Infrastructure.Tests.Common.Persistence;
+
+/// <summary>
+/// Every SQL constant of Infrastructure that uses a company table has the company condition (TASK-CORE-088, database.md "회사 키"):
+/// <c>company_id =</c> / <c>company_id IN</c> in SELECT, UPDATE and DELETE, and <c>company_id</c> in the INSERT column list.
+/// Company tables are the tables of the migrated schema with a company_id column (CORE-087-IT-01 keeps them equal to the
+/// table definitions). SQL put together at run time is checked through its constant parts. Every class has moved to the company
+/// condition, so there is no list of classes still to move: SQL without the condition fails this test (TASK-CORE-102).
+/// </summary>
+[Collection(AuthSchemaDefinition.Name)]
+public partial class CompanyFilterCheckTests(AuthSchemaFixture db)
+{
+    /// <summary>Statements that run before the company is known, by design.</summary>
+    private static readonly Dictionary<string, string> CompanyAgnostic = new(StringComparer.Ordinal)
+    {
+        // An API key belongs to one company and is found by its hash; the row found decides the company (security.md)
+        ["Common.Auth.ApiClientRepository.SelectByKeyHash"] = "API key lookup",
+        // An auto-login token is found by its hash before sign-in; the row found decides the company (login.md "자동 로그인")
+        ["Common.Auth.AutoLoginTokenRepository.SelectByHash"] = "auto-login token lookup",
+        ["Common.Auth.AutoLoginTokenRepository.LockByHash"] = "auto-login token lookup",
+        // Switching auto login off is a system-wide security setting, so every company's tokens go (login.md)
+        ["Common.Auth.AutoLoginTokenRepository.RevokeEveryUser"] = "system-wide auto-login switch",
+    };
+
+    [DatabaseFact, Trait("Id", "CORE-088-IT-05")]
+    public async Task EverySqlOnACompanyTable_HasTheCompanyCondition()
+    {
+        var companyTables = await CompanyTablesAsync();
+
+        var missing = SqlConstants()
+            .SelectMany(c => Statements(c.Sql).Select(s => (c.Class, c.Field, Statement: s)))
+            .Where(s => !CompanyAgnostic.ContainsKey($"{s.Class}.{s.Field}"))
+            .Where(s => UsesAny(s.Statement, companyTables) && !HasCompanyCondition(s.Statement))
+            .ToList();
+
+        // Joined, so the message lists every statement and not only the first
+        string.Join(Environment.NewLine, missing.Select(m => $"{m.Class}.{m.Field}").Distinct())
+            .Should().BeEmpty("SQL on a company table needs company_id = @CompanyId (INSERT: a company_id value)");
+    }
+
+    [Theory, Trait("Id", "CORE-088-UT-02")]
+    [InlineData("SELECT id FROM bc_item WHERE id = @Id", false)]
+    [InlineData("SELECT id FROM bc_item WHERE id = @Id AND company_id = @CompanyId", true)]
+    [InlineData("SELECT i.id FROM bc_item i JOIN bc_unit u ON u.id = i.unit_id WHERE i.company_id=@CompanyId", true)]
+    [InlineData("UPDATE bc_item SET item_cd = @ItemCd WHERE id = @Id", false)]
+    [InlineData("DELETE FROM bc_item WHERE company_id IN (SELECT 1)", true)]
+    [InlineData("INSERT INTO bc_item (item_cd) VALUES (@ItemCd)", false)]
+    [InlineData("INSERT INTO bc_item (company_id, item_cd) VALUES (@CompanyId, @ItemCd)", true)]
+    [InlineData("SELECT id FROM bc_item WHERE id = @Id -- company_id = @CompanyId", false)]
+    [InlineData("SELECT company_id FROM bc_item WHERE id = @Id", false)]
+    public void TheCheck_FindsTheConditionOnlyWhereTheSqlHasIt(string sql, bool expected)
+    {
+        UsesAny(sql, ["bc_item"]).Should().BeTrue();
+        HasCompanyCondition(sql).Should().Be(expected);
+    }
+
+    private async Task<HashSet<string>> CompanyTablesAsync()
+    {
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        var tables = await connection.QueryAsync<string>(
+            "SELECT table_name FROM information_schema.columns WHERE table_schema = current_schema() AND column_name = 'company_id'");
+        return tables.ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>String constants of every Infrastructure type; a nested type counts as its outermost class.</summary>
+    private static IEnumerable<(string Class, string Field, string Sql)> SqlConstants() =>
+        typeof(QuroErp.Infrastructure.DependencyInjection).Assembly.GetTypes()
+            .SelectMany(t => t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                .Where(f => f.IsLiteral && f.FieldType == typeof(string))
+                .Select(f => (Outermost(t).FullName!["QuroErp.Infrastructure.".Length..], f.Name, (string)f.GetRawConstantValue()!)));
+
+    private static Type Outermost(Type type) => type.DeclaringType is null ? type : Outermost(type.DeclaringType);
+
+    // SQL comments go first: a company_id written in a comment is not a condition
+    private static IEnumerable<string> Statements(string sql) =>
+        LineComment().Replace(sql, "").Split(';').Where(s => !string.IsNullOrWhiteSpace(s));
+
+    private static bool UsesAny(string statement, IReadOnlyCollection<string> tables) =>
+        TableReference().Matches(statement).Any(m => tables.Contains(m.Groups[1].Value.ToLowerInvariant()));
+
+    private static bool HasCompanyCondition(string statement)
+    {
+        var sql = LineComment().Replace(statement, "");
+        var insert = InsertColumns().Match(sql);
+        return insert.Success
+            ? CompanyColumn().IsMatch(insert.Groups[1].Value)
+            : CompanyCondition().IsMatch(sql);
+    }
+
+    [GeneratedRegex(@"--[^\n]*")]
+    private static partial Regex LineComment();
+
+    [GeneratedRegex(@"\b(?:FROM|JOIN|INTO|UPDATE)\s+([a-z_][a-z0-9_]*)", RegexOptions.IgnoreCase)]
+    private static partial Regex TableReference();
+
+    [GeneratedRegex(@"\bINSERT\s+INTO\s+[a-z_][a-z0-9_]*\s*\(([^)]*)\)", RegexOptions.IgnoreCase)]
+    private static partial Regex InsertColumns();
+
+    [GeneratedRegex(@"\bcompany_id\b")]
+    private static partial Regex CompanyColumn();
+
+    [GeneratedRegex(@"\bcompany_id\s*(?:=|\bIN\b)", RegexOptions.IgnoreCase)]
+    private static partial Regex CompanyCondition();
+}

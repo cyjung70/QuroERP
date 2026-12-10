@@ -6,13 +6,14 @@ using QuroErp.Application.Tests.Common.DocumentNumbers;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
-using QuroErp.Domain.Mm.Lots;
+using QuroErp.Application.Tests.Common;
+using QuroErp.Application.Common.Persistence;
 
 namespace QuroErp.Application.Tests.Mm.Inventory;
 
 /// <summary>
 /// InventoryService with in-memory repositories: on-hand per item + warehouse, ledger, cost and sets
-/// (MM-BR-001~008, MM-BR-601~603, MM-BR-606) and lots (MM-BR-352~356).
+/// (MM-BR-001~008, MM-BR-601~603, MM-BR-606), Locations and lots (MM-BR-352~365, MM-BR-713, MM-BR-714).
 /// </summary>
 public class InventoryServiceTests
 {
@@ -24,12 +25,39 @@ public class InventoryServiceTests
     private readonly FakeSettings _settings = new();
     private readonly FakeSetComponents _sets = new();
     private readonly FakeDocumentNumbers _numbers = new();
+    private readonly FakeCompanyReferences _references = new();
+    private readonly FixedCompanyContext _company = new(7);
 
-    private InventoryService Service => new(_inventory, _settings, _sets,
-        new DocumentNumberService(_numbers));
+    private InventoryService Service => new(_inventory, _settings, _sets, new DocumentNumberService(_numbers, _company), _references, _company);
 
     private Task<IReadOnlyList<GoodsMovement>> Post(params StockMovementRequest[] requests) =>
         Service.PostAsync(requests, "kim", null!, CancellationToken.None);
+
+    [Fact, Trait("Id", "CORE-091-UT-05")]
+    public async Task PostAsync_UsesTheSignedInCompany_ForEveryRead()
+    {
+        _inventory.AddItem(10, "A", cost: 2);
+
+        await Post(new StockMovementRequest("GR", Day, 10, Main, 5, Price: 2));
+
+        _inventory.Companies.Should().NotBeEmpty().And.OnlyContain(c => c == 7);
+        _numbers.Companies.Should().OnlyContain(c => c == 7);
+    }
+
+    [Theory, Trait("Id", "CORE-091-UT-06")]
+    [InlineData("Warehouse")]
+    [InlineData("Pallet")]
+    public async Task PostAsync_AnotherCompanysWarehouseOrPallet_ThrowsBeforeLockingStock(string reference)
+    {
+        _inventory.AddItem(10, "A", onHand: (Main, 5m), cost: 2);
+        _references.OtherCompany.Add(reference == "Warehouse" ? (CompanyReference.Warehouse, Main) : (CompanyReference.Pallet, 3));
+
+        var act = () => Post(new StockMovementRequest("DN", Day, 10, Main, -1, PalletId: 3));
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*do not exist*");
+        _inventory.Locked.Should().BeEmpty();
+        _inventory.Movements.Should().BeEmpty();
+    }
 
     [Fact, Trait("Id", "MM-UT-001")]
     public async Task PostAsync_DenyIssueAboveWarehouseOnHand_ThrowsAndSavesNothing()
@@ -101,7 +129,7 @@ public class InventoryServiceTests
     [Fact, Trait("Id", "MM-UT-007")]
     public async Task PostAsync_SetIssue_ReducesEachComponentByQtyTimesComponentQty()
     {
-        _inventory.AddItem(90, "SET", type: "SET");
+        _inventory.AddItem(90, "SET", type: "KIT");
         _inventory.AddItem(1, "P1", onHand: (Main, 20m), cost: 3);
         _inventory.AddItem(2, "P2", onHand: (Main, 20m), cost: 5);
         _sets.Components.AddRange([new SetComponent(90, 1, 2), new SetComponent(90, 2, 1)]);
@@ -114,10 +142,25 @@ public class InventoryServiceTests
         _inventory.OnHand.Should().NotContainKey((90, Main), "a set keeps no stock");
     }
 
+    // SD-BR-513, MM-BR-008: a Set is a stock item, so its shipment issues its own stock even when it has components
+    [Fact, Trait("Id", "SD-UT-513"), Trait("Id", "MM-UT-008")]
+    public async Task PostAsync_SetItemIssue_ReducesTheSetsOwnStock_NotItsComponents()
+    {
+        _inventory.AddItem(91, "ASM", type: "SET", onHand: (Main, 5m), cost: 20);
+        _inventory.AddItem(1, "P1", onHand: (Main, 20m), cost: 3);
+        _sets.Components.Add(new SetComponent(91, 1, 2));
+
+        var posted = await Post(new StockMovementRequest("DN", Day, 91, Main, -2, RefKey: "DN-1", RefSeq: 1));
+
+        posted.Select(m => (m.ItemId, m.Qty, m.Amount, m.SetItemId)).Should().Equal((91L, -2m, -40m, (long?)null));
+        _inventory.OnHand[(91, Main)].Should().Be(3);
+        _inventory.OnHand[(1, Main)].Should().Be(20);
+    }
+
     [Fact, Trait("Id", "CORE-011-T01")]
     public async Task PostAsync_SetLine_LocksItemSetAndComponentsInOnePassAndRemembersTheSet()
     {
-        _inventory.AddItem(90, "SET", type: "SET");
+        _inventory.AddItem(90, "SET", type: "KIT");
         _inventory.AddItem(1, "P1", onHand: (Main, 20m), cost: 3);
         _inventory.AddItem(2, "P2", onHand: (Main, 20m), cost: 5);
         _inventory.AddItem(50, "A", onHand: (Main, 20m), cost: 1);
@@ -134,7 +177,7 @@ public class InventoryServiceTests
     [Fact, Trait("Id", "SD-UT-509")]
     public async Task PostAsync_SetWithoutComponents_ThrowsSdE509AndSavesNothing()
     {
-        _inventory.AddItem(90, "SET", type: "SET");
+        _inventory.AddItem(90, "SET", type: "KIT");
 
         var act = () => Post(new StockMovementRequest("DN", Day, 90, Main, -1));
 
@@ -147,7 +190,7 @@ public class InventoryServiceTests
     [Fact, Trait("Id", "CORE-011-T02")]
     public async Task PostAsync_ComponentsChangedBeforeTheLock_ThrowsConcurrency()
     {
-        _inventory.AddItem(90, "SET", type: "SET");
+        _inventory.AddItem(90, "SET", type: "KIT");
         _inventory.AddItem(1, "P1", onHand: (Main, 20m), cost: 3);
         _inventory.AddItem(2, "P2", onHand: (Main, 20m), cost: 5);
         _sets.Components.Add(new SetComponent(90, 1, 2));
@@ -162,7 +205,7 @@ public class InventoryServiceTests
     [Fact, Trait("Id", "MM-UT-007")]
     public async Task PostAsync_SetComponentShortInDeny_ThrowsWithTheSetCode()
     {
-        _inventory.AddItem(90, "SET", type: "SET");
+        _inventory.AddItem(90, "SET", type: "KIT");
         _inventory.AddItem(1, "P1", onHand: (Main, 20m), cost: 3);
         _inventory.AddItem(2, "P2", onHand: (Main, 1m), cost: 5);
         _sets.Components.AddRange([new SetComponent(90, 1, 2), new SetComponent(90, 2, 1)]);
@@ -177,7 +220,7 @@ public class InventoryServiceTests
     [Fact, Trait("Id", "MM-UT-601")]
     public async Task ReverseAsync_SetComponentMovement_KeepsTheSetAndNamesItInErrors()
     {
-        _inventory.AddItem(90, "SET", type: "SET");
+        _inventory.AddItem(90, "SET", type: "KIT");
         _inventory.AddItem(1, "P1", cost: 3);
         _sets.Components.Add(new SetComponent(90, 1, 2));
         var receipt = (await Post(new StockMovementRequest("GR", Day, 90, Main, 2, Price: 3))).Single();
@@ -239,6 +282,64 @@ public class InventoryServiceTests
 
         reversal.Qty.Should().Be(3);
         _inventory.OnHand[(10, Main)].Should().Be(3);
+    }
+
+    [Fact, Trait("Id", "MM-UT-601"), Trait("Rule", "MM-BR-601")]
+    public async Task ReverseOnOriginalDatesAsync_DatesEachReversalAsItsOriginal()
+    {
+        _inventory.AddItem(10, "A", onHand: (Main, 0m), cost: 0);
+        var first = (await Post(new StockMovementRequest("GR", new DateOnly(2026, 10, 3), 10, Main, 4, Price: 5))).Single();
+        var second = (await Post(new StockMovementRequest("GR", new DateOnly(2026, 10, 8), 10, Main, 2, Price: 5))).Single();
+
+        var reversals = await Service.ReverseOnOriginalDatesAsync([first.Id, second.Id], ReversalSide.All, "kim", null!, CancellationToken.None);
+
+        reversals.Select(r => (r.ParentMovementId, r.DocumentDt, r.Qty)).Should().Equal(
+            ((long?)first.Id, new DateOnly(2026, 10, 3), -4m), ((long?)second.Id, new DateOnly(2026, 10, 8), -2m));
+        _inventory.OnHand[(10, Main)].Should().Be(0);
+    }
+
+    // An edit reverses the old issues, posts the new lines, then reverses the old receipts: each call takes only its side
+    [Fact, Trait("Id", "MM-UT-601"), Trait("Rule", "MM-BR-601")]
+    public async Task ReverseOnOriginalDatesAsync_TakesOnlyTheSideAsked_AndLeavesTheOthersOpen()
+    {
+        _inventory.AddItem(10, "A", onHand: (Main, 0m), cost: 2);
+        var receipt = (await Post(new StockMovementRequest("TR", Day, 10, Main, 4, Price: 2))).Single();
+        var issue = (await Post(new StockMovementRequest("TR", Day, 10, Main, -3))).Single();
+
+        var decreases = await Service.ReverseOnOriginalDatesAsync([receipt.Id, issue.Id], ReversalSide.Decreases, "kim", null!, CancellationToken.None);
+        var increases = await Service.ReverseOnOriginalDatesAsync([receipt.Id, issue.Id], ReversalSide.Increases, "kim", null!, CancellationToken.None);
+        var none = await Service.ReverseOnOriginalDatesAsync([], ReversalSide.All, "kim", null!, CancellationToken.None);
+
+        decreases.Should().ContainSingle().Which.ParentMovementId.Should().Be(issue.Id);
+        increases.Should().ContainSingle().Which.ParentMovementId.Should().Be(receipt.Id);
+        none.Should().BeEmpty();
+        _inventory.OnHand[(10, Main)].Should().Be(0);
+    }
+
+    [Fact, Trait("Id", "MM-UT-004"), Trait("Rule", "MM-BR-004"), Trait("Rule", "MM-BR-601")]
+    public async Task ReverseOnOriginalDatesAsync_AnOriginalInAClosedMonth_IsMmE002()
+    {
+        _inventory.AddItem(10, "A", onHand: (Main, 0m), cost: 0);
+        var receipt = (await Post(new StockMovementRequest("GR", Day, 10, Main, 4, Price: 5))).Single();
+        _inventory.CloseYearMonth = "202611";
+
+        var act = () => Service.ReverseOnOriginalDatesAsync([receipt.Id], ReversalSide.All, "kim", null!, CancellationToken.None);
+
+        (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(InventoryClosing.ClosedMonth);
+        _inventory.OnHand[(10, Main)].Should().Be(4);
+    }
+
+    [Fact, Trait("Id", "MM-UT-759"), Trait("Rule", "MM-BR-759"), Trait("Rule", "MM-BR-601")]
+    public async Task ReverseOnOriginalDatesAsync_APriceVarianceOfAClosedMonth_MovesToTheFirstOpenDay()
+    {
+        _inventory.AddItem(10, "A", onHand: (Main, 0m), cost: 0);
+        await Post(new StockMovementRequest("GR", Day, 10, Main, 4, Price: 5));
+        var variance = (await Post(new StockMovementRequest(MovementType.PriceVariance, Day, 10, Main, 0, 0, Amount: 6m))).Single();
+        _inventory.CloseYearMonth = "202611";
+
+        var reversal = (await Service.ReverseOnOriginalDatesAsync([variance.Id], ReversalSide.All, "kim", null!, CancellationToken.None)).Single();
+
+        (reversal.DocumentDt, reversal.Amount).Should().Be((new DateOnly(2026, 11, 1), -6m));
     }
 
     [Fact, Trait("Id", "MM-UT-603")]
@@ -409,29 +510,31 @@ public class InventoryServiceTests
         error.Args.Should().Equal("A", "WH1", "2026-10-06", -1m, "");
     }
 
-    // Lot-managed item 20 "L" since 10/1 (MM-BR-351~356)
+    // Lot-managed item 20 "L" since 10/1 (MM-BR-351~356, MM-BR-363, MM-BR-365)
     private static readonly DateOnly LotStart = new(2026, 10, 1);
 
-    private void AddLotItem(decimal migrated = 0)
+    private void AddLotItem(decimal onStar = 0)
     {
         _inventory.AddItem(20, "L", cost: 2, lotManagedFrom: LotStart);
-        if (migrated != 0)
+        if (onStar != 0)
         {
-            _inventory.AddLotStock(20, Main, LotRules.Migrated, migrated);
+            _inventory.AddKeyStock(20, Main, "*", "*", onStar);
         }
     }
 
     [Fact, Trait("Id", "MM-UT-353"), Trait("Rule", "MM-BR-353")]
-    public async Task PostAsync_LotIncreaseWithoutNumber_GetsTheNextAutomaticNumberOfTheDocumentDate()
+    public async Task PostAsync_PurchaseReceiptWithoutLot_GetsTheNextAutomaticNumberAndItsReceivedDate()
     {
         AddLotItem();
 
         await Post(new StockMovementRequest("GR", Day, 20, Main, 5, Price: 2));
         var posted = await Post(new StockMovementRequest("GR", Day, 20, Main, 3, Price: 2), new StockMovementRequest("GR", Day, 20, Main, 1, Price: 2));
 
-        _inventory.Lots.Select(l => l.LotNo).Should().Equal("261010-001", "261010-002", "261010-003");
-        posted.Select(m => m.LotId).Should().Equal(2, 3);
-        _inventory.LotOnHand.Should().Contain((20, Main, 1), 5m).And.Contain((20, Main, 2), 3m).And.Contain((20, Main, 3), 1m);
+        _inventory.LotNumbers(20).Should().Equal("*", "261010-001", "261010-002", "261010-003");
+        posted.Select(m => _inventory.LotNo(m.LotId)).Should().Equal("261010-002", "261010-003");
+        _inventory.KeyQty(20, Main, "*", "261010-001").Should().Be(5);
+        _inventory.KeyQty(20, Main, "*", "261010-003").Should().Be(1);
+        _inventory.ReceivedDates.Values.Should().AllBeEquivalentTo(Day);
         _inventory.OnHand[(20, Main)].Should().Be(9);
     }
 
@@ -443,13 +546,12 @@ public class InventoryServiceTests
 
         await Post(new StockMovementRequest("GR", Day, 20, Main, 2, Price: 2, LotNo: " b-1 "));
 
-        _inventory.Lots.Should().ContainSingle().Which.LotNo.Should().Be("B-1");
-        _inventory.LotOnHand[(20, Main, 1)].Should().Be(7);
+        _inventory.LotNumbers(20).Should().Equal("*", "B-1");
+        _inventory.KeyQty(20, Main, "*", "B-1").Should().Be(7);
     }
 
     [Theory, Trait("Id", "MM-UT-352"), Trait("Rule", "MM-BR-352")]
     [InlineData("A B")]
-    [InlineData("MIGRATED")]
     [InlineData("1234567890123456789012345678901")]
     public async Task PostAsync_LotNumberAgainstTheRules_IsMmE352(string lotNo)
     {
@@ -458,27 +560,72 @@ public class InventoryServiceTests
         var act = () => Post(new StockMovementRequest("GR", Day, 20, Main, 5, Price: 2, LotNo: lotNo));
 
         (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be("MM-E-352");
-        _inventory.Lots.Should().BeEmpty();
+        _inventory.LotNumbers(20).Should().Equal("*");
+    }
+
+    [Fact, Trait("Id", "MM-UT-365"), Trait("Rule", "MM-BR-365")]
+    public async Task PostAsync_ReceiptsOtherThanPurchase_AndDecreasesWithoutALot_UseLotStar()
+    {
+        AddLotItem(onStar: 10);
+
+        var posted = await Post(
+            new StockMovementRequest("UR", Day, 20, Main, 4, Price: 2),
+            new StockMovementRequest("DN", Day, 20, Main, -3));
+
+        posted.Select(m => _inventory.LotNo(m.LotId)).Should().Equal("*", "*");
+        _inventory.LotNumbers(20).Should().Equal("*");
+        _inventory.KeyQty(20, Main, "*", "*").Should().Be(11);
+    }
+
+    [Fact, Trait("Id", "MM-UT-365"), Trait("Rule", "MM-BR-365")]
+    public async Task PostAsync_AReceiptOtherThanPurchase_NamesAnExistingLot_ButNeverMakesOne()
+    {
+        AddLotItem();
+        await Post(new StockMovementRequest("GR", Day, 20, Main, 5, Price: 2, LotNo: "B-1"));
+
+        var back = await Post(new StockMovementRequest("RT", Day, 20, Main, 1, Price: 2, LotNo: "b-1"));
+        var act = () => Post(new StockMovementRequest("UR", Day, 20, Main, 1, Price: 2, LotNo: "NEW"));
+
+        _inventory.LotNo(back.Single().LotId).Should().Be("B-1");
+        var error = (await act.Should().ThrowAsync<DomainException>()).Which;
+        error.Code.Should().Be("MM-E-352");
+        error.Args.Should().Equal("L", "NEW");
+        _inventory.LotNumbers(20).Should().Equal("*", "B-1");
     }
 
     [Fact, Trait("Id", "MM-UT-355"), Trait("Rule", "MM-BR-355")]
-    public async Task PostAsync_LotDecreaseWithoutALot_IsMmE355AndSavesNothing()
+    public async Task PostAsync_DecreaseFromALotTheItemDoesNotHave_IsMmE355AndSavesNothing()
     {
-        AddLotItem(migrated: 10);
+        AddLotItem(onStar: 10);
 
-        var act = () => Post(new StockMovementRequest("DN", Day, 20, Main, -1));
-        var unknown = () => Post(new StockMovementRequest("DN", Day, 20, Main, -1, LotNo: "NONE"));
+        var act = () => Post(new StockMovementRequest("DN", Day, 20, Main, -1, LotNo: "NONE"));
 
-        (await act.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal("L");
-        (await unknown.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be("MM-E-355");
+        var error = (await act.Should().ThrowAsync<DomainException>()).Which;
+        error.Code.Should().Be("MM-E-355");
+        error.Args.Should().Equal("L");
         _inventory.Movements.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "MM-UT-363"), Trait("Rule", "MM-BR-363")]
+    public async Task PostAsync_ItemWithoutLotManagement_TakesOnlyLotStar()
+    {
+        _inventory.AddItem(10, "A", onHand: (Main, 5m), cost: 2);
+
+        var star = await Post(new StockMovementRequest("DN", Day, 10, Main, -1, LotNo: "*"));
+        var act = () => Post(new StockMovementRequest("DN", Day, 10, Main, -1, LotNo: "X"));
+
+        _inventory.LotNo(star.Single().LotId).Should().Be("*");
+        var error = (await act.Should().ThrowAsync<DomainException>()).Which;
+        error.Code.Should().Be("MM-E-363");
+        error.Args.Should().Equal("A", "X");
+        _inventory.LotNumbers(10).Should().Equal("*");
     }
 
     [Fact, Trait("Id", "MM-UT-356"), Trait("Rule", "MM-BR-356")]
     public async Task PostAsync_LotBalanceShort_IsBlockedEvenWhenNegativeStockIsAllowedInTheMonth()
     {
         _settings.Mode = "ALLOW_IN_MONTH";
-        AddLotItem(migrated: 10);
+        AddLotItem(onStar: 10);
         await Post(new StockMovementRequest("GR", Day, 20, Main, 5, Price: 2, LotNo: "B"));
 
         // The warehouse has 15, lot B only 5
@@ -486,74 +633,260 @@ public class InventoryServiceTests
 
         var error = (await act.Should().ThrowAsync<DomainException>()).Which;
         error.Code.Should().Be("MM-E-356");
-        error.Args.Should().Equal("L", "WH1", "B", "2026-10-10", -1m);
-        _inventory.LotOnHand[(20, Main, 2)].Should().Be(5);
+        error.Args.Should().Equal("L", "WH1", "*", "B", "2026-10-10", -1m);
+        _inventory.KeyQty(20, Main, "*", "B").Should().Be(5);
     }
 
     [Fact, Trait("Id", "MM-UT-356"), Trait("Rule", "MM-BR-356")]
     public async Task PostAsync_LotIssueDatedBeforeTheLotWasReceived_IsBlockedAtThatDate()
     {
-        AddLotItem(migrated: 10);
+        AddLotItem(onStar: 10);
         await Post(new StockMovementRequest("GR", new DateOnly(2026, 10, 20), 20, Main, 5, Price: 2, LotNo: "B"));
 
         var act = () => Post(new StockMovementRequest("DN", new DateOnly(2026, 10, 15), 20, Main, -2, LotNo: "B"));
 
-        (await act.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal("L", "WH1", "B", "2026-10-15", -2m);
+        (await act.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal("L", "WH1", "*", "B", "2026-10-15", -2m);
     }
 
     [Fact, Trait("Id", "MM-UT-356"), Trait("Rule", "MM-BR-356")]
-    public async Task PostAsync_MigratedStock_CountsFromTheDayLotManagementStarted()
+    public async Task PostAsync_LotStar_MovesBeforeLotManagementStarted_OtherLotsDoNot()
     {
-        AddLotItem(migrated: 10);
+        AddLotItem(onStar: 10);
 
-        var posted = await Post(new StockMovementRequest("DN", LotStart, 20, Main, -4, LotNo: "migrated"));
-        var before = () => Post(new StockMovementRequest("GR", LotStart.AddDays(-1), 20, Main, 1, Price: 2));
+        var star = await Post(new StockMovementRequest("DN", LotStart.AddDays(-5), 20, Main, -4));
+        var before = () => Post(new StockMovementRequest("GR", LotStart.AddDays(-1), 20, Main, 1, Price: 2, LotNo: "B"));
 
-        posted.Single().LotId.Should().Be(1);
-        _inventory.LotOnHand[(20, Main, 1)].Should().Be(6);
-        (await before.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal("L", "WH1", "260930-001", "2026-09-30", 0m);
+        _inventory.KeyQty(20, Main, "*", "*").Should().Be(6);
+        star.Single().LotId.Should().NotBeNull();
+        (await before.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal("L", "WH1", "*", "B", "2026-09-30", 0m);
     }
 
     [Fact, Trait("Id", "MM-UT-355"), Trait("Rule", "MM-BR-355")]
-    public async Task ReverseAsync_LotItem_UsesTheOriginalLot_OrMigratedForAMovementFromBeforeLotManagement()
+    public async Task ReverseAsync_PutsTheStockBackOnTheOriginalLocationAndLot()
     {
-        AddLotItem(migrated: 10);
-        var receipt = (await Post(new StockMovementRequest("GR", Day, 20, Main, 5, Price: 2, LotNo: "B"))).Single();
-        var old = _inventory.AddOldMovement(20, Main, 3);
+        AddLotItem();
+        _inventory.SetLocationManaged(20);
+        var shelf = _inventory.AddLocation(Main, "A01");
+        var receipt = (await Post(new StockMovementRequest("GR", Day, 20, Main, 5, Price: 2, LotNo: "B", LocationId: shelf.Id))).Single();
 
-        var reversals = await Service.ReverseAsync([receipt.Id, old.Id], Day, "kim", null!, CancellationToken.None);
+        var reversal = (await Service.ReverseAsync([receipt.Id], Day, "kim", null!, CancellationToken.None)).Single();
 
-        reversals.Select(r => r.LotId).Should().Equal(2, 1);
-        _inventory.LotOnHand[(20, Main, 2)].Should().Be(0);
-        _inventory.LotOnHand[(20, Main, 1)].Should().Be(7);
+        (reversal.LocationId, reversal.LotId).Should().Be((shelf.Id, receipt.LotId));
+        _inventory.KeyQty(20, Main, "A01", "B").Should().Be(0);
+        _inventory.OnHand[(20, Main)].Should().Be(0);
     }
 
-    [Fact, Trait("Id", "MM-UT-354"), Trait("Rule", "MM-BR-354")]
-    public async Task PostAsync_LotBalances_AreLockedAfterTheOnHandRows_AndItemsWithoutLotsIgnoreTheLot()
+    [Fact, Trait("Id", "MM-UT-714"), Trait("Rule", "MM-BR-714")]
+    public async Task PostAsync_LocksTheStarRowsFirst_ThenEveryKeyInItemWarehouseLocationLotOrder()
     {
-        AddLotItem(migrated: 10);
+        AddLotItem(onStar: 10);
         _inventory.AddItem(10, "A", onHand: (Main, 5m), cost: 2);
+        var star10 = _inventory.StarLot(10);
+        var star20 = _inventory.StarLot(20);
+        var location = _inventory.StarLocation(Main).Id;
+
+        await Post(
+            new StockMovementRequest("DN", Day, 20, Main, -1),
+            new StockMovementRequest("DN", Day, 10, Main, -1));
+
+        _inventory.LockLog.Should().Equal(
+            "onhand 10/1", "onhand 20/1", $"key 10/1/{location}/{star10}", $"key 20/1/{location}/{star20}");
+    }
+
+    [Fact, Trait("Id", "MM-UT-713"), Trait("Rule", "MM-BR-713")]
+    public async Task PostAsync_LocationOtherThanStar_OnlyForALocationManagedItem_InUse_InTheLineWarehouse()
+    {
+        _inventory.AddItem(10, "A", onHand: (Main, 5m), cost: 2);
+        var shelf = _inventory.AddLocation(Main, "A01");
+        var otherWarehouse = _inventory.AddLocation(Second, "B01");
+        var closed = _inventory.AddLocation(Main, "Z99", inUse: false);
+
+        var notManaged = () => Post(new StockMovementRequest("UR", Day, 10, Main, 1, Price: 2, LocationId: shelf.Id));
+        (await notManaged.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal("A", "WH1", "A01");
+
+        _inventory.SetLocationManaged(10);
+        var wrongWarehouse = () => Post(new StockMovementRequest("UR", Day, 10, Main, 1, Price: 2, LocationId: otherWarehouse.Id));
+        var notInUse = () => Post(new StockMovementRequest("UR", Day, 10, Main, 1, Price: 2, LocationId: closed.Id));
+        var missing = () => Post(new StockMovementRequest("UR", Day, 10, Main, 1, Price: 2, LocationId: 999));
+        (await wrongWarehouse.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be("MM-E-713");
+        (await notInUse.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal("A", "WH1", "Z99");
+        (await missing.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal("A", "WH1", "999");
+        _inventory.Movements.Should().BeEmpty();
+
+        var posted = await Post(new StockMovementRequest("UR", Day, 10, Main, 2, Price: 2, LocationId: shelf.Id));
+
+        posted.Single().LocationId.Should().Be(shelf.Id);
+        _inventory.KeyQty(10, Main, "A01", "*").Should().Be(2);
+        _inventory.OnHand[(10, Main)].Should().Be(7);
+    }
+
+    [Fact, Trait("Id", "MM-UT-714"), Trait("Rule", "MM-BR-714")]
+    public async Task PostAsync_LocationBalanceShort_IsBlockedEvenWhenNegativeStockIsAllowedInTheMonth()
+    {
+        _settings.Mode = "ALLOW_IN_MONTH";
+        _inventory.AddItem(10, "A", onHand: (Main, 10m), cost: 2);
+        _inventory.SetLocationManaged(10);
+        var shelf = _inventory.AddLocation(Main, "A01");
+        await Post(new StockMovementRequest("UR", Day, 10, Main, 2, Price: 2, LocationId: shelf.Id));
+
+        var act = () => Post(new StockMovementRequest("DN", Day, 10, Main, -3, LocationId: shelf.Id));
+
+        var error = (await act.Should().ThrowAsync<DomainException>()).Which;
+        error.Code.Should().Be("MM-E-714");
+        error.Args.Should().Equal("A", "WH1", "A01", "*", -1m);
+    }
+
+    [Theory, Trait("Id", "MM-UT-714"), Trait("Rule", "MM-BR-714")]
+    [InlineData("DENY", true)]
+    [InlineData("ALLOW_IN_MONTH", false)]
+    public async Task PostAsync_StarRowBelowZero_FollowsTheNegativeStockMode(string mode, bool blocked)
+    {
+        // The warehouse has 10, all of it on lot B: nothing is left on ('*', '*')
+        _settings.Mode = mode;
+        AddLotItem();
+        await Post(new StockMovementRequest("GR", Day, 20, Main, 10, Price: 2, LotNo: "B"));
+
+        var act = () => Post(new StockMovementRequest("DN", Day, 20, Main, -1));
+
+        if (blocked)
+        {
+            var error = (await act.Should().ThrowAsync<DomainException>()).Which;
+            error.Code.Should().Be("MM-E-714");
+            error.Args.Should().Equal("L", "WH1", "*", "*", -1m);
+        }
+        else
+        {
+            await act.Should().NotThrowAsync();
+            _inventory.KeyQty(20, Main, "*", "*").Should().Be(-1);
+        }
+    }
+
+    // Kit 90 "SET" = 2 × lot item L (20) + 1 × P1 (1, no Lot or Location management). L has 8 in the main warehouse: 1 on
+    // Lot '*', 2 on B1 (received 9/1) on shelf A01 and 5 on A1 (received 9/5) (SD-BR-518)
+    private void AddKitWithLotComponent()
+    {
+        AddLotItem(onStar: 1);
+        _inventory.SetLocationManaged(20);
+        _inventory.AddLocation(Main, "A01");
+        _inventory.AddKeyStock(20, Main, "A01", "B1", 2);
+        _inventory.AddKeyStock(20, Main, "*", "A1", 5);
+        _inventory.SetReceived(20, "B1", new DateOnly(2026, 9, 1));
+        _inventory.SetReceived(20, "A1", new DateOnly(2026, 9, 5));
+        _inventory.AddItem(1, "P1", onHand: (Main, 20m), cost: 3);
+        _inventory.AddItem(90, "SET", type: "KIT");
+        _sets.Components.AddRange([new SetComponent(90, 20, 2), new SetComponent(90, 1, 1)]);
+    }
+
+    [Fact, Trait("Id", "SD-UT-518"), Trait("Rule", "SD-BR-518"), Trait("Rule", "MM-BR-007")]
+    public async Task PostAsync_KitIssue_TakesTheLotComponentInFifoOrder_SplitOverItsLocationsAndLots()
+    {
+        AddKitWithLotComponent();
+
+        var posted = await Post(new StockMovementRequest("DN", Day, 90, Main, -3, RefKey: "DN-1", RefSeq: 1));
+
+        posted.Select(m => (m.ItemId, _inventory.LotNo(m.LotId), m.Qty, m.SetItemId, m.RefKey)).Should().Equal(
+            (20L, "*", -1m, 90L, "DN-1"), (20L, "B1", -2m, 90L, "DN-1"), (20L, "A1", -3m, 90L, "DN-1"), (1L, "*", -3m, 90L, "DN-1"));
+        posted[1].LocationId.Should().Be(_inventory.Locations.Single(l => l.LocationCode == "A01").Id);
+        (_inventory.KeyQty(20, Main, "*", "*"), _inventory.KeyQty(20, Main, "A01", "B1"), _inventory.KeyQty(20, Main, "*", "A1"))
+            .Should().Be((0m, 0m, 2m));
+        _inventory.BalanceReads.Should().Equal([(20L, Main, Day)], "only the Lot-managed component is allocated");
+    }
+
+    [Fact, Trait("Id", "SD-UT-518"), Trait("Rule", "SD-BR-518")]
+    public async Task PostAsync_TwoKitLinesInOneDocument_ShareTheBalances()
+    {
+        AddKitWithLotComponent();
 
         var posted = await Post(
-            new StockMovementRequest("DN", Day, 20, Main, -1, LotNo: LotRules.Migrated),
-            new StockMovementRequest("DN", Day, 10, Main, -1, LotNo: "X"));
+            new StockMovementRequest("DN", Day, 90, Main, -2, RefSeq: 1),
+            new StockMovementRequest("DN", Day, 90, Main, -1, RefSeq: 2));
 
-        _inventory.LockLog.Should().Equal("onhand 10/1", "onhand 20/1", "lot 20/1/1");
-        posted.Select(m => m.LotId).Should().Equal(1, null);
-        _inventory.Lots.Should().ContainSingle();
+        posted.Where(m => m.ItemId == 20).Select(m => (m.RefSeq, _inventory.LotNo(m.LotId), m.Qty)).Should().Equal(
+            (1, "*", -1m), (1, "B1", -2m), (1, "A1", -1m), (2, "A1", -2m));
+        _inventory.KeyQty(20, Main, "*", "A1").Should().Be(2);
+    }
+
+    [Theory, Trait("Id", "SD-UT-518"), Trait("Rule", "SD-BR-518")]
+    [InlineData("DENY")]
+    [InlineData("ALLOW_IN_MONTH")]
+    public async Task PostAsync_KitIssue_LotComponentShort_ThrowsSdE518WhateverTheNegativeStockMode(string mode)
+    {
+        _settings.Mode = mode;
+        AddKitWithLotComponent();
+
+        var act = () => Post(new StockMovementRequest("DN", Day, 90, Main, -5));
+
+        var error = (await act.Should().ThrowAsync<DomainException>()).Which;
+        error.Code.Should().Be(SetComponent.NotEnoughStock);
+        error.Args.Should().Equal("SET", "L", "WH1", 10m, 8m);
+        _inventory.Movements.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "SD-UT-518"), Trait("Rule", "SD-BR-518"), Trait("Rule", "MM-BR-365")]
+    public async Task PostAsync_KitReturn_PutsTheComponentsOnLotStar_AndTheNextIssueTakesThatFirst()
+    {
+        AddKitWithLotComponent();
+
+        var returned = await Post(new StockMovementRequest("RT", Day, 90, Main, 1));
+        var issued = await Post(new StockMovementRequest("DN", Day, 90, Main, -2));
+
+        returned.Select(m => (m.ItemId, _inventory.LotNo(m.LotId), m.Qty)).Should().Equal((20L, "*", 2m), (1L, "*", 1m));
+        issued.Select(m => (m.ItemId, _inventory.LotNo(m.LotId), m.Qty)).Should().Equal((20L, "*", -3m), (20L, "B1", -1m), (1L, "*", -2m));
+        _inventory.KeyQty(1, Main, "*", "*").Should().Be(19, "P1 has no Lot or Location management, so it stays on ('*', '*')");
+    }
+
+    [Fact, Trait("Id", "MM-UT-916"), Trait("Rule", "MM-BR-916")]
+    public async Task PostAsync_ADecreaseThatIsNotAPalletLine_CannotTakeThePalletStock_APalletLineCan()
+    {
+        AddLotItem();
+        await Post(new StockMovementRequest("GR", Day, 20, Main, 10, Price: 2, LotNo: "B1"));
+        _inventory.AddPallet(20, Main, "*", "B1", 6);
+        var lot = _inventory.Lots.Single(l => l.LotNo == "B1").Id;
+
+        await Post(new StockMovementRequest("DN", Day, 20, Main, -4, LotId: lot));
+        var intoPallets = () => Post(new StockMovementRequest("DN", Day, 20, Main, -1, LotId: lot));
+        var error = (await intoPallets.Should().ThrowAsync<DomainException>()).Which;
+        var pallet = await Post(new StockMovementRequest("DN", Day, 20, Main, -6, LotId: lot, PalletId: 77));
+
+        error.Code.Should().Be(PalletRules.PalletStockCode);
+        error.Args.Should().Equal("L", "WH1", "*", "B1", 5m, 6m);
+        pallet.Single().PalletId.Should().Be(77);
+        _inventory.KeyQty(20, Main, "*", "B1").Should().Be(0);
+    }
+
+    [Fact, Trait("Id", "MM-UT-916"), Trait("Rule", "MM-BR-916"), Trait("Rule", "SD-BR-518")]
+    public async Task PostAsync_KitComponents_AreNotAllocatedFromPalletStock()
+    {
+        AddKitWithLotComponent();
+        _inventory.AddPallet(20, Main, "*", "A1", 5);
+
+        var act = () => Post(new StockMovementRequest("DN", Day, 90, Main, -2));
+        var error = (await act.Should().ThrowAsync<DomainException>()).Which;
+        var posted = await Post(new StockMovementRequest("DN", Day, 90, Main, -1));
+
+        error.Args.Should().Equal("SET", "L", "WH1", 4m, 3m);
+        posted.Where(m => m.ItemId == 20).Select(m => (_inventory.LotNo(m.LotId), m.Qty)).Should().Equal(("*", -1m), ("B1", -1m));
     }
 
     private sealed class FakeInventoryRepository : IInventoryRepository
     {
         public Task<IReadOnlyDictionary<long, decimal>> GetSellableOnHandAsync(
-            IReadOnlyCollection<long> itemIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public string? CloseYearMonth { get; set; }
 
+        /// <summary>The company of every call that reads or writes stock.</summary>
+        public List<long> Companies { get; } = [];
+
         public Dictionary<long, ItemStock> Items { get; } = [];
 
-        public Dictionary<(long ItemId, long WarehouseId), decimal> OnHand { get; } = [];
+        /// <summary>mm_onhand: one balance per item + warehouse + Location + Lot.</summary>
+        public Dictionary<(long ItemId, long WarehouseId, long LocationId, long LotId), decimal> KeyOnHand { get; } = [];
+
+        /// <summary>Item + warehouse balances: the sum of their keys.</summary>
+        public Dictionary<(long ItemId, long WarehouseId), decimal> OnHand =>
+            KeyOnHand.GroupBy(e => (e.Key.ItemId, e.Key.WarehouseId)).ToDictionary(g => g.Key, g => g.Sum(e => e.Value));
 
         public List<GoodsMovement> Movements { get; } = [];
 
@@ -564,81 +897,103 @@ public class InventoryServiceTests
         /// <summary>Starting stock, read as the closing balance of a closed month (keeps ledger = on-hand, MM-BR-605).</summary>
         public Dictionary<(long ItemId, long WarehouseId), decimal> Opening { get; } = [];
 
+        public List<StockLocation> Locations { get; } = [];
+
+        public List<LotRef> Lots { get; } = [];
+
+        public Dictionary<long, DateOnly> ReceivedDates { get; } = [];
+
+        public List<string> LockLog { get; } = [];
+
+        private readonly Dictionary<long, long> _lotItems = [];
+
         public void AddItem(
             long id, string itemCd, (long WarehouseId, decimal Qty)? onHand = null, decimal cost = 0, string type = "INVENTORY",
             DateOnly? lotManagedFrom = null)
         {
-            var qty = onHand?.Qty ?? 0;
-            Items[id] = new ItemStock(id, itemCd, type, qty, qty * cost, cost, lotManagedFrom is not null, lotManagedFrom);
+            Items[id] = new ItemStock(id, itemCd, type, 0, 0, cost, lotManagedFrom is not null, lotManagedFrom);
+            Ensure(id, "*");
             if (onHand is { } o)
             {
-                OnHand[(id, o.WarehouseId)] = o.Qty;
-                Opening[(id, o.WarehouseId)] = o.Qty;
+                AddOnHand(id, o.WarehouseId, o.Qty);
             }
         }
 
-        public void AddOnHand(long itemId, long warehouseId, decimal qty)
+        /// <summary>Stock on ('*', '*') read as the closing balance of a closed month.</summary>
+        public void AddOnHand(long itemId, long warehouseId, decimal qty) => AddKeyStock(itemId, warehouseId, "*", "*", qty);
+
+        public void AddKeyStock(long itemId, long warehouseId, string locationCode, string lotNo, decimal qty)
         {
-            OnHand[(itemId, warehouseId)] = qty;
-            Opening[(itemId, warehouseId)] = qty;
+            var key = (itemId, warehouseId, Location(warehouseId, locationCode).Id, Ensure(itemId, lotNo).Id);
+            KeyOnHand[key] = KeyOnHand.GetValueOrDefault(key) + qty;
+            Opening[(itemId, warehouseId)] = Opening.GetValueOrDefault((itemId, warehouseId)) + qty;
             var item = Items[itemId];
-            Items[itemId] = new ItemStock(
-                itemId, item.ItemCd, item.Type, item.OnHandQty + qty, item.StockValue + qty * item.MovingAverageCost, item.MovingAverageCost,
-                item.LotManaged, item.LotManagedFrom);
+            Items[itemId] = Copy(item, item.OnHandQty + qty, item.StockValue + qty * item.MovingAverageCost, item.LocationManaged);
         }
 
-        public List<LotRef> Lots { get; } = [];
+        public void SetLocationManaged(long itemId) => Items[itemId] = Copy(Items[itemId], locationManaged: true);
 
-        private readonly Dictionary<long, long> _lotItems = [];
+        public void SetReceived(long itemId, string lotNo, DateOnly receivedDt) => ReceivedDates[Ensure(itemId, lotNo).Id] = receivedDt;
 
-        public Dictionary<(long ItemId, long WarehouseId, long LotId), decimal> LotOnHand { get; } = [];
+        public List<(long ItemId, long WarehouseId, DateOnly AsOf)> BalanceReads { get; } = [];
 
-        public List<string> LockLog { get; } = [];
+        /// <summary>ACTIVE Pallet quantity per key (mm_pallet).</summary>
+        public Dictionary<(long ItemId, long WarehouseId, long LocationId, long LotId), decimal> PalletQty { get; } = [];
 
-        public void AddLotStock(long itemId, long warehouseId, string lotNo, decimal qty)
+        public void AddPallet(long itemId, long warehouseId, string locationCode, string lotNo, decimal qty)
         {
-            var lot = Ensure(itemId, lotNo);
-            LotOnHand[(itemId, warehouseId, lot.Id)] = qty;
-            AddOnHand(itemId, warehouseId, qty);
+            var key = (itemId, warehouseId, Location(warehouseId, locationCode).Id, Ensure(itemId, lotNo).Id);
+            PalletQty[key] = PalletQty.GetValueOrDefault(key) + qty;
         }
 
-        /// <summary>A movement saved before lot management was turned on: no lot, already in the MIGRATED balance.</summary>
-        public GoodsMovement AddOldMovement(long itemId, long warehouseId, decimal qty)
+        public Task<decimal> GetKeyPalletQtyAsync(
+            long itemId, long warehouseId, long locationId, long lotId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(PalletQty.GetValueOrDefault((itemId, warehouseId, locationId, lotId)));
+
+        // Same result as the SQL in StockBalanceSql: current balance minus later movements, above zero, Locations in use
+        public Task<IReadOnlyList<StockBalance>> FindKeyBalancesAsync(
+            long itemId, long warehouseId, DateOnly asOf, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            var movement = GoodsMovement.Restore(Movements.Count + 1, "OLD", "GR", new DateOnly(2026, 9, 1), itemId, warehouseId, qty, 2, null, null, null, false);
-            Movements.Add(movement);
-            return movement;
+            BalanceReads.Add((itemId, warehouseId, asOf));
+            return Task.FromResult<IReadOnlyList<StockBalance>>(KeyOnHand
+                .Where(e => e.Key.ItemId == itemId && e.Key.WarehouseId == warehouseId)
+                .Select(e =>
+                {
+                    var location = Locations.Single(l => l.Id == e.Key.LocationId);
+                    var lot = Lots.Single(l => l.Id == e.Key.LotId);
+                    var later = Movements.Where(m => m.ItemId == itemId && m.WarehouseId == warehouseId && m.LocationId == location.Id
+                        && m.LotId == lot.Id && m.DocumentDt > asOf).Sum(m => m.Qty);
+                    return (location.InUse, Balance: new StockBalance(
+                        location.Id, location.LocationCode, lot.Id, lot.LotNo, ReceivedDates.TryGetValue(lot.Id, out var d) ? d : null, e.Value - later));
+                })
+                .Select(b => (b.InUse, Balance: b.Balance with { Qty = b.Balance.Qty - PalletQty.GetValueOrDefault((itemId, warehouseId, b.Balance.LocationId, b.Balance.LotId)) }))
+                .Where(b => b.InUse && b.Balance.Qty > 0).Select(b => b.Balance).ToList());
         }
 
-        public Task<LotRef?> FindLotAsync(long itemId, long? lotId, string? lotNo, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult(Lots.FirstOrDefault(l => _lotItems[l.Id] == itemId && (lotId is { } id ? l.Id == id : l.LotNo == lotNo)));
-
-        public Task<LotRef> EnsureLotAsync(long itemId, string lotNo, string user, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult(Ensure(itemId, lotNo));
-
-        public Task<int> GetLastAutoLotSeqAsync(long itemId, string prefix, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult(Lots.Where(l => _lotItems[l.Id] == itemId && l.LotNo.StartsWith(prefix, StringComparison.Ordinal)
-                    && int.TryParse(l.LotNo[prefix.Length..], out _))
-                .Select(l => int.Parse(l.LotNo[prefix.Length..], System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max());
-
-        public Task<decimal> LockLotOnHandAsync(long itemId, long warehouseId, long lotId, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        public StockLocation AddLocation(long warehouseId, string code, bool inUse = true)
         {
-            LockLog.Add($"lot {itemId}/{warehouseId}/{lotId}");
-            return Task.FromResult(LotOnHand.GetValueOrDefault((itemId, warehouseId, lotId)));
+            var location = new StockLocation(Locations.Count + 1, warehouseId, code, inUse);
+            Locations.Add(location);
+            return location;
         }
 
-        public Task UpdateLotOnHandAsync(
-            long itemId, long warehouseId, long lotId, decimal onHandQty, string user, IDbTransaction transaction, CancellationToken cancellationToken)
-        {
-            LotOnHand[(itemId, warehouseId, lotId)] = onHandQty;
-            return Task.CompletedTask;
-        }
+        public StockLocation StarLocation(long warehouseId) => Location(warehouseId, "*");
 
-        public Task<IReadOnlyList<LotDailyQty>> GetLotDailyQtyAsync(
-            long itemId, long warehouseId, long lotId, DateOnly fromDate, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<LotDailyQty>>(Movements
-                .Where(m => m.ItemId == itemId && m.WarehouseId == warehouseId && m.LotId == lotId && m.DocumentDt >= fromDate)
-                .GroupBy(m => m.DocumentDt).OrderBy(g => g.Key).Select(g => new LotDailyQty(g.Key, g.Sum(m => m.Qty))).ToList());
+        public long StarLot(long itemId) => Ensure(itemId, "*").Id;
+
+        public decimal KeyQty(long itemId, long warehouseId, string locationCode, string lotNo) =>
+            KeyOnHand.GetValueOrDefault((itemId, warehouseId, Location(warehouseId, locationCode).Id, Ensure(itemId, lotNo).Id));
+
+        public IEnumerable<string> LotNumbers(long itemId) => Lots.Where(l => _lotItems[l.Id] == itemId).Select(l => l.LotNo);
+
+        public string? LotNo(long? lotId) => Lots.FirstOrDefault(l => l.Id == lotId)?.LotNo;
+
+        private StockLocation Location(long warehouseId, string code) =>
+            Locations.FirstOrDefault(l => l.WarehouseId == warehouseId && l.LocationCode == code) ?? AddLocation(warehouseId, code);
+
+        private static ItemStock Copy(ItemStock i, decimal? onHandQty = null, decimal? stockValue = null, bool? locationManaged = null) =>
+            new(i.ItemId, i.ItemCd, i.Type, onHandQty ?? i.OnHandQty, stockValue ?? i.StockValue, i.MovingAverageCost, i.LotManaged,
+                i.LotManagedFrom, locationManaged ?? i.LocationManaged);
 
         private LotRef Ensure(long itemId, string lotNo)
         {
@@ -652,37 +1007,82 @@ public class InventoryServiceTests
             return lot;
         }
 
-        public Task<string?> GetCloseYearMonthAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(CloseYearMonth);
+        public Task<LotRef?> FindLotAsync(long itemId, long? lotId, string? lotNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(Lots.FirstOrDefault(l => _lotItems[l.Id] == itemId && (lotId is { } id ? l.Id == id : l.LotNo == lotNo)));
 
-        // Copies, so a failed post does not change the stored items
-        public Task<IReadOnlyList<ItemStock>> LockItemsAsync(IReadOnlyCollection<long> itemIds, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<LotRef> EnsureLotAsync(long itemId, string lotNo, DateOnly receivedDt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            LockedItemCalls.Add([.. itemIds]);
-            return Task.FromResult<IReadOnlyList<ItemStock>>(itemIds.Where(Items.ContainsKey).Select(id => Items[id])
-                .Select(i => new ItemStock(i.ItemId, i.ItemCd, i.Type, i.OnHandQty, i.StockValue, i.MovingAverageCost, i.LotManaged, i.LotManagedFrom)).ToList());
+            var isNew = !LotNumbers(itemId).Contains(lotNo);
+            var lot = Ensure(itemId, lotNo);
+            if (isNew)
+            {
+                ReceivedDates[lot.Id] = receivedDt;
+            }
+            return Task.FromResult(lot);
         }
 
-        public Task<OnHandRow> LockOnHandAsync(long itemId, long warehouseId, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<int> GetLastAutoLotSeqAsync(long itemId, string prefix, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(Lots.Where(l => _lotItems[l.Id] == itemId && l.LotNo.StartsWith(prefix, StringComparison.Ordinal)
+                    && int.TryParse(l.LotNo[prefix.Length..], out _))
+                .Select(l => int.Parse(l.LotNo[prefix.Length..], System.Globalization.CultureInfo.InvariantCulture)).DefaultIfEmpty(0).Max());
+
+        public Task<StockLocation?> FindLocationAsync(long warehouseId, long? locationId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult(locationId is { } id ? Locations.FirstOrDefault(l => l.Id == id) : StarLocation(warehouseId));
+
+        public Task<decimal> LockKeyOnHandAsync(
+            long itemId, long warehouseId, long locationId, long lotId, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            Locked.Add((itemId, warehouseId));
-            LockLog.Add($"onhand {itemId}/{warehouseId}");
-            return Task.FromResult(new OnHandRow(itemId, warehouseId, $"WH{warehouseId}", OnHand.GetValueOrDefault((itemId, warehouseId))));
+            LockLog.Add($"key {itemId}/{warehouseId}/{locationId}/{lotId}");
+            return Task.FromResult(KeyOnHand.GetValueOrDefault((itemId, warehouseId, locationId, lotId)));
         }
 
-        public Task UpdateOnHandAsync(long itemId, long warehouseId, decimal onHandQty, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task AddOnHandAsync(
+            long itemId, long warehouseId, long locationId, long lotId, decimal qty, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            OnHand[(itemId, warehouseId)] = onHandQty;
+            var key = (itemId, warehouseId, locationId, lotId);
+            KeyOnHand[key] = KeyOnHand.GetValueOrDefault(key) + qty;
             return Task.CompletedTask;
         }
 
-        public Task UpdateItemStockAsync(ItemStock item, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<StockKeyDailyQty>> GetKeyDailyQtyAsync(
+            long itemId, long warehouseId, long locationId, long lotId, DateOnly fromDate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StockKeyDailyQty>>(Movements
+                .Where(m => m.ItemId == itemId && m.WarehouseId == warehouseId && m.LocationId == locationId && m.LotId == lotId && m.DocumentDt >= fromDate)
+                .GroupBy(m => m.DocumentDt).OrderBy(g => g.Key).Select(g => new StockKeyDailyQty(g.Key, g.Sum(m => m.Qty))).ToList());
+
+        public Task<string?> GetCloseYearMonthAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            Companies.Add(companyId);
+            return Task.FromResult(CloseYearMonth);
+        }
+
+        // Copies, so a failed post does not change the stored items
+        public Task<IReadOnlyList<ItemStock>> LockItemsAsync(IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            Companies.Add(companyId);
+            LockedItemCalls.Add([.. itemIds]);
+            return Task.FromResult<IReadOnlyList<ItemStock>>(itemIds.Where(Items.ContainsKey).Select(id => Copy(Items[id])).ToList());
+        }
+
+        public Task<OnHandRow?> LockOnHandAsync(long itemId, long warehouseId, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            Companies.Add(companyId);
+            Locked.Add((itemId, warehouseId));
+            LockLog.Add($"onhand {itemId}/{warehouseId}");
+            StarLocation(warehouseId);
+            Ensure(itemId, "*");
+            return Task.FromResult<OnHandRow?>(new OnHandRow(itemId, warehouseId, $"WH{warehouseId}", OnHand.GetValueOrDefault((itemId, warehouseId))));
+        }
+
+        public Task UpdateItemStockAsync(ItemStock item, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Items[item.ItemId] = item;
             return Task.CompletedTask;
         }
 
-        public Task InsertMovementAsync(GoodsMovement movement, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task InsertMovementAsync(GoodsMovement movement, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
+            Companies.Add(companyId);
             movement.Id = Movements.Count + 1;
             Movements.Add(movement);
             return Task.CompletedTask;
@@ -690,7 +1090,7 @@ public class InventoryServiceTests
 
         // Same result as the SQL in InventoryRepository, without closed months
         public Task<(decimal Opening, IReadOnlyList<DailyStockBalance> Balances)> GetDailyBalancesAsync(
-            long itemId, long warehouseId, DateOnly? lastClosedMonthEnd, DateOnly movementDate, IDbTransaction transaction, CancellationToken cancellationToken)
+            long itemId, long warehouseId, DateOnly? lastClosedMonthEnd, DateOnly movementDate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             var days = Movements.Where(m => m.ItemId == itemId && m.WarehouseId == warehouseId)
                 .GroupBy(m => m.DocumentDt).OrderBy(g => g.Key).ToList();
@@ -702,7 +1102,7 @@ public class InventoryServiceTests
             return Task.FromResult<(decimal, IReadOnlyList<DailyStockBalance>)>((opening, all.Where(b => b.Date >= start).ToList()));
         }
 
-        public Task<IReadOnlyList<SavedMovement>> LockMovementsAsync(IReadOnlyCollection<long> movementIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<SavedMovement>> LockMovementsAsync(IReadOnlyCollection<long> movementIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<SavedMovement>>(Movements.Where(m => movementIds.Contains(m.Id))
                 .Select(m => new SavedMovement(m, Movements.Any(r => r.ParentMovementId == m.Id))).ToList());
     }
@@ -711,12 +1111,12 @@ public class InventoryServiceTests
     {
         public string? Mode { get; set; } = "DENY";
 
-        public Task<InventorySettingRow?> GetAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<InventorySettingRow?> GetAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Mode is null ? null : new InventorySettingRow(Mode, "DENY", false, DateTimeOffset.UnixEpoch, "system"));
 
         public Task<InventorySettingRow?> UpdateAsync(
             string negativeStockMode, string overReceiptMode, bool allowCostAdjustmentEdit, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken) =>
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 
@@ -727,7 +1127,7 @@ public class InventoryServiceTests
         /// <summary>Runs once after the first read, like another user saving the set's components meanwhile.</summary>
         public Action? AfterFirstRead { get; set; }
 
-        public Task<IReadOnlyList<SetComponent>> GetComponentsAsync(IReadOnlyCollection<long> setItemIds, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<IReadOnlyList<SetComponent>> GetComponentsAsync(IReadOnlyCollection<long> setItemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             IReadOnlyList<SetComponent> read = Components.Where(c => setItemIds.Contains(c.SetItemId)).ToList();
             AfterFirstRead?.Invoke();

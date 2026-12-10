@@ -1,6 +1,7 @@
 using FluentAssertions;
 using QuroErp.Application.Bc.Items;
 using QuroErp.Application.Common;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.Items;
 using QuroErp.Domain.Bc.Items;
@@ -20,7 +21,7 @@ public class AlternateItemServiceTests
 
     public AlternateItemServiceTests()
     {
-        _service = new AlternateItemService(_repository, _uow);
+        _service = new AlternateItemService(_repository, _uow, new FixedCompanyContext());
         _repository.Groups[1] = new(1, "G1", "Bolts", Read);
         _repository.Groups[2] = new(2, "G2", "Nuts", Read);
         foreach (var item in new AlternateItemCandidate[]
@@ -116,5 +117,16 @@ public class AlternateItemServiceTests
         var act = () => _service.SaveAsync(Request() with { GroupId = 99 }, "kim", None);
 
         await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Fact, Trait("Id", "CORE-095-UT-02")]
+    public async Task GetAndSave_UseTheSignedInCompany()
+    {
+        var service = new AlternateItemService(_repository, _uow, new FixedCompanyContext(7));
+
+        await service.GetAsync(new AlternateItemQuery { GroupCode = "G1" }, None);
+        await service.SaveAsync(Request(["b20"]), "kim", None);
+
+        _repository.CompanyIds.Should().NotBeEmpty().And.OnlyContain(id => id == 7);
     }
 }

@@ -55,6 +55,10 @@ public static class LocalizationSettingRules
     /// The distinct currencies of the module's document lines (MM, SD); null stands for lines whose document has no currency.
     /// Empty when the module has no document lines.
     /// </param>
+    /// <param name="companyDocumentCurrencies">
+    /// The same for the signed-in company's documents only, for the quantity check: module decimals are per company and country
+    /// unit price decimals are shared (TASK-CORE-094). Null means documentCurrencies.
+    /// </param>
     /// <exception cref="DomainException">BC-E-422 for a row that does not exist or is repeated.</exception>
     public static string? FindReducedInUse(
         IReadOnlyList<CountryDecimal> currentCountryDecimals,
@@ -63,8 +67,10 @@ public static class LocalizationSettingRules
         IReadOnlyList<DecimalSetting> requestedSettings,
         string companyCountryCode,
         IReadOnlyDictionary<string, string?> currencyCountries,
-        Func<string, IReadOnlyCollection<string?>> documentCurrencies)
+        Func<string, IReadOnlyCollection<string?>> documentCurrencies,
+        Func<string, IReadOnlyCollection<string?>>? companyDocumentCurrencies = null)
     {
+        companyDocumentCurrencies ??= documentCurrencies;
         bool PriceRowInUse(CountryDecimal row) => documentCurrencies(row.Module)
             .Any(c => PriceRowCountry(row.Module, c, companyCountryCode, currencyCountries, currentCountryDecimals) == row.CountryCode);
 
@@ -92,7 +98,7 @@ public static class LocalizationSettingRules
             {
                 throw new DomainException(DecimalSetting.InvalidCode, requested.Module);
             }
-            if (requested.QtyDecimals < current.QtyDecimals && documentCurrencies(requested.Module).Count > 0)
+            if (requested.QtyDecimals < current.QtyDecimals && companyDocumentCurrencies(requested.Module).Count > 0)
             {
                 inUse ??= requested.Module;
             }

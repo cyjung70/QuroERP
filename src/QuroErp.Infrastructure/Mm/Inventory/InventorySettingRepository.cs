@@ -1,38 +1,41 @@
 using System.Data;
 using Dapper;
 using QuroErp.Application.Mm.Inventory;
+using QuroErp.Infrastructure.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Mm.Inventory;
 
 internal sealed class InventorySettingRepository : IInventorySettingRepository
 {
-    // One row only (uq_mm_inventory_setting_single_row)
+    // One row per company (ux_mm_inventory_setting_company_id)
     private const string Select = """
         SELECT negative_stock_mode, over_receipt_mode, allow_cost_adjustment_edit, updated_at, updated_by
         FROM mm_inventory_setting
+        WHERE company_id = @CompanyId
         """;
 
     private const string Update = """
         UPDATE mm_inventory_setting
         SET negative_stock_mode = @NegativeStockMode, over_receipt_mode = @OverReceiptMode,
             allow_cost_adjustment_edit = @AllowCostAdjustmentEdit, updated_at = now(), updated_by = @UpdatedBy
-        WHERE updated_at = @ExpectedUpdatedAt
+        WHERE company_id = @CompanyId AND updated_at = @ExpectedUpdatedAt
         RETURNING negative_stock_mode, over_receipt_mode, allow_cost_adjustment_edit, updated_at, updated_by
         """;
 
-    public async Task<InventorySettingRow?> GetAsync(IDbTransaction transaction, CancellationToken cancellationToken)
+    public async Task<InventorySettingRow?> GetAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(
-            new CommandDefinition(Select, transaction: transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Select, companyId, null, transaction, cancellationToken));
         return row?.ToSetting();
     }
 
     public async Task<InventorySettingRow?> UpdateAsync(
         string negativeStockMode, string overReceiptMode, bool allowCostAdjustmentEdit, DateTimeOffset expectedUpdatedAt, string updatedBy,
-        IDbTransaction transaction, CancellationToken cancellationToken)
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(
+        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(CompanySql.Command(
             Update,
+            companyId,
             // Npgsql only accepts UTC values for timestamptz parameters
             new
             {
@@ -43,7 +46,7 @@ internal sealed class InventorySettingRepository : IInventorySettingRepository
                 UpdatedBy = updatedBy,
             },
             transaction,
-            cancellationToken: cancellationToken));
+            cancellationToken));
         return row?.ToSetting();
     }
 

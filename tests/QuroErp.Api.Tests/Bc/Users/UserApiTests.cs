@@ -38,7 +38,7 @@ public class UserApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var key = (InMemoryRoleRepository.UserRoleId, InMemoryRoleRepository.UserMenuId);
         var permissions = factory.Services.GetRequiredService<MenuPermissionService>();
         factory.Roles.Assignments[key] = (false, DateTimeOffset.UtcNow);
-        permissions.Invalidate("user");
+        permissions.Invalidate(ApiFactory.CompanyId, "user");
         try
         {
             await AssertReadOnlyAsync(client, target);
@@ -46,7 +46,7 @@ public class UserApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         finally
         {
             factory.Roles.Assignments.Remove(key);
-            permissions.Invalidate("user");
+            permissions.Invalidate(ApiFactory.CompanyId, "user");
         }
     }
 
@@ -243,7 +243,7 @@ public class UserApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private async Task<HttpClient> SignInAsync(string userId)
     {
         var client = factory.CreateClient();
-        using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(userId, ApiFactory.Password));
+        using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.CompanyCode, userId, ApiFactory.Password));
         response.EnsureSuccessStatusCode();
         var login = (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);

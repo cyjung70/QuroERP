@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-011",
   "project": "core",
+  "release": "1.1",
   "title": "미결 수주 현황 리포트 조회·PDF·화면",
   "module": "SD",
   "layer": [
@@ -23,6 +24,7 @@
     "quro-api",
     "quro-dapper",
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -45,5 +47,5 @@
     "엑셀 내려받기: 화면과 같은 조건·열 (`.xlsx`, SD-BR-969)"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

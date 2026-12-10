@@ -11,12 +11,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApplication();
-builder.Services.AddHostedService<BusinessClockWarmUp>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddQuroAuthentication(builder.Configuration);
 
 builder.Services.AddControllers();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ForbiddenProblem.AddCode);
 builder.Services.AddLocalization(o => o.ResourcesPath = "Resources");
 builder.Services.AddExceptionHandler<ProblemExceptionHandler>();
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
@@ -39,7 +38,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "QuroERP API"));
 }
 
-app.UseHttpsRedirection();
+// Outside Development only: locally the API also answers on http, so Swagger UI opened on http can read its document
+// without being sent to the https port (a cross-origin redirect the browser rejects as "Failed to fetch")
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 // 401·403 등 본문 없는 오류를 ProblemDetails로 돌려준다 (api.md "오류")
 app.UseStatusCodePages();

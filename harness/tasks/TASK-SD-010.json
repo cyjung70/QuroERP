@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-010",
   "project": "core",
+  "release": "1.1",
   "title": "수주 마감 화면 (S)",
   "module": "SD",
   "layer": [
@@ -30,5 +31,5 @@
     "ko·en 리소스"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

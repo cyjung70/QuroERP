@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-019",
   "project": "tester",
+  "release": "1.1",
   "title": "SD 매출 반품 테스트: 원 출고 단가 반입, 미청구 수량 먼저, Credit Memo 자동, Void 차단·취소",
   "module": "SD",
   "layer": [

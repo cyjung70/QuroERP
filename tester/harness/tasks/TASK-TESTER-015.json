@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-015",
   "project": "tester",
+  "release": "1.1",
   "title": "MM 연도 경계 마감·이월과 마스터 일괄 등록 테스트, 재고 마감 fixture 선행 마감",
   "module": "MM",
   "layer": [

@@ -51,6 +51,8 @@ public class CustomerScreenTests : BunitContext
         Services.AddHttpClient<TaxCodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<FieldPolicyApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
+        // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
+        Services.AddScoped<IScreenAccess, ScreenAccess>();
     }
 
     [Fact, Trait("Id", "SD-UT-301"), Trait("Rule", "SD-BR-301")]
@@ -278,6 +280,23 @@ public class CustomerScreenTests : BunitContext
         page.Find("[data-testid=customer-tax-exemptions-add-row]").HasAttribute("disabled").Should().BeTrue();
         page.Find("[data-testid=customer-tax-exemptions-save]").HasAttribute("disabled").Should().BeTrue();
         page.WaitForAssertion(() => Exemptions(page).IsReadOnly(0, "certificateNo").Should().BeTrue());
+    }
+
+    // TASK-SD-057: the customer center opens /sd/customer/{id} (SD-BR-812)
+    [Fact, Trait("Id", "SD-UT-812"), Trait("Rule", "SD-BR-812")]
+    public void OpenedWithACustomerId_LoadsThatCustomer()
+    {
+        var store = Services.GetRequiredService<AccessTokenStore>();
+        var sessionId = store.Add(new LoginResponse("token-admin", DateTimeOffset.UtcNow.AddHours(24), "kim", "Kim", "admin", false, "ko"));
+        _auth.SetAuthorized("kim");
+        _auth.SetRoles("admin");
+        _auth.SetClaims(new Claim(WebAuthClaims.SessionId, sessionId));
+
+        var page = Render<Customer>(p => p.Add(c => c.CustomerId, 801L));
+
+        page.WaitForAssertion(() => page.Field("customer-header-c-name").Value.Should().Be("ACME"));
+        page.Field("customer-search-c-name").Value.Should().Be("ACME");
+        page.Field("customer-header-phone1").Value.Should().Be("555-0100");
     }
 
     private static DataGridPage<CustomerTaxExemptionRow> Exemptions(IRenderedComponent<Customer> page) =>

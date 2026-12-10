@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
@@ -31,7 +32,11 @@ internal sealed class ApiKeyAuthenticationHandler(
         }
 
         var identity = new ClaimsIdentity(
-            [new Claim(AuthClaims.Name, client.ClientCode), new Claim(AuthClaims.Role, client.RoleCode)],
+            [
+                new Claim(AuthClaims.Company, client.CompanyId.ToString(CultureInfo.InvariantCulture)),
+                new Claim(AuthClaims.Name, client.ClientCode),
+                new Claim(AuthClaims.Role, client.RoleCode),
+            ],
             SchemeName, AuthClaims.Name, AuthClaims.Role);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
     }

@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-024",
   "project": "core",
+  "release": "1.1",
   "title": "대체 품목 화면 (M)",
   "module": "BC",
   "layer": [
@@ -18,6 +19,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],

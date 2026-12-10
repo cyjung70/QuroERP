@@ -10,13 +10,13 @@ public interface IAutoLoginTokenRepository
 
     Task InsertAsync(
         long appUserId, string tokenHash, DateTimeOffset expiresAt, string? userAgent, DateTimeOffset now,
-        IDbTransaction transaction, CancellationToken cancellationToken);
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Revokes one token of the user if it is not revoked yet.</summary>
-    Task RevokeAsync(long appUserId, string tokenHash, DateTimeOffset now, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task RevokeAsync(long appUserId, string tokenHash, DateTimeOffset now, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Revokes every token of the user that is not revoked yet.</summary>
-    Task RevokeAllAsync(long appUserId, DateTimeOffset now, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task RevokeAllAsync(long appUserId, DateTimeOffset now, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Revokes every user's tokens that are not revoked yet (auto login turned off, BC-BR-310).</summary>
     Task RevokeEveryUserAsync(DateTimeOffset now, IDbTransaction transaction, CancellationToken cancellationToken);

@@ -1,0 +1,36 @@
+{
+  "id": "TASK-CORE-104",
+  "project": "core",
+  "release": "1.1",
+  "title": "다중 회사 후속: 기본 회사에만 들어간 Seed 메뉴·코드를 모든 회사로 복사하고 전환 기본값 제거",
+  "module": "CORE",
+  "layer": [
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/database.md",
+    "docs/architecture/codes.md",
+    "docs/architecture/app-shell.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-102",
+    "TASK-SD-041"
+  ],
+  "acceptance": [
+    "새 Seed 스크립트: 회사 id 없이 넣은 Seed의 메뉴(`sys_menu`)·역할별 메뉴(`sys_role_menu`)·코드(Major·Minor·번역)를 `bc_company`의 모든 회사에 복사한다. 이미 있는 행(회사 + 업무 키)은 건너뛰어 몇 번 실행해도 결과가 같다. 대상 스크립트 목록을 G1 계획에 적는다",
+    "TASK-CORE-102가 남긴 일: `company_id` 전환 기본값과 그 함수를 지운다. 기존 Seed가 기본값에 기대므로, 그 Seed가 모두 실행된 뒤에 도는 스크립트에서 지운다. 빈 DB 설치(Schema → Seed → `--set-country` → `--create-admin`, database.md \"실행\")가 그대로 성공해야 한다",
+    "새 회사(회사 기초 자료, TASK-CORE-090)가 이 메뉴·역할별 메뉴·코드를 받는다. Seed와 회사 기초 자료가 같은 원본을 쓴다 (codes.md)",
+    "적용된 Seed 스크립트는 고치지 않는다 (database.md \"마이그레이션\")",
+    "테스트: 회사 2개에서 메뉴·역할별 메뉴·코드 수가 같다, 스크립트를 두 번 실행해도 행 수가 같다, `company_id` 컬럼에 기본값이 없다(카탈로그 조회), 회사 id 없는 INSERT는 실패한다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

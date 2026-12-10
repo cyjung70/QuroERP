@@ -58,7 +58,7 @@ public class LocalizationApiTests(ApiFactory factory) : IClassFixture<ApiFactory
         var client = factory.CreateClient();
         if (_accessToken is null)
         {
-            using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.UserId, ApiFactory.Password));
+            using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.UserId, ApiFactory.Password));
             response.EnsureSuccessStatusCode();
             _accessToken = (await response.Content.ReadFromJsonAsync<LoginResponse>())!.AccessToken;
         }

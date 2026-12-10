@@ -1,0 +1,45 @@
+# SD-UC-031 Credit Memo apply (receipt) (TASK-SD-040), screen type SM on the entry frame. The lines are this path's saved
+# application lines, which can only be deleted (SD-BR-255), then the customer's Credit Memos with credit left in the invoice
+# currency (SD-BR-259), where only the amount to use is entered (SD-BR-252). The API checks every rule and writes the balances.
+# The page draws the history of the receipt's invoices by both paths under the frame (SD-BR-260).
+screen:
+  id: sd.credit-memo-apply-receipt.entry
+  module: SD
+  title: Sd.CreditMemoApplyReceipt.Title
+  version: 1
+  api: /api/sd/sales-invoices/{id}/credit-applications
+  key: id
+  layout: form-grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[3]: query,new,save
+# The page draws the header; these are the fields the frame binds by id. Every field but the application date is locked
+form:
+  cols: 4
+  fields[13]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    customerId,"",hidden,ro,"","","","",0,""
+    dnNo,Sd.CreditMemoApplyReceipt.DnNo,text,ro,"",upper,"","",1,""
+    customerName,Sd.CreditMemoApplyReceipt.CustomerId,text,ro,"",upper,"","",2,""
+    clsDt,Sd.CreditMemoApplyReceipt.ClsDt,date,req,"","","","",1,""
+    totDnAmt,Sd.CreditMemoApplyReceipt.TotDnAmt,number,ro,"","","","",1,""
+    paidAmt,Sd.CreditMemoApplyReceipt.PaidAmt,number,ro,"","","","",1,""
+    totalAmt,Sd.CreditMemoApplyReceipt.TotalAmt,number,ro,"","","","",1,""
+    otherPathAmt,Sd.CreditMemoApplyReceipt.OtherPathAmt,number,ro,"","","","",1,""
+    balAmt,Sd.CreditMemoApplyReceipt.BalAmt,number,ro,"","","","",1,""
+    currencyCode,"",hidden,ro,"","","","",0,""
+    status,"",hidden,ro,"","","","",0,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[6]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      applyDt,Sd.CreditMemoApplyReceipt.ApplyDt,date,100,false,false,"","",false,false
+      cmDt,Sd.CreditMemoApplyReceipt.CmDt,date,100,false,false,"","",false,false
+      cmNo,Sd.CreditMemoApplyReceipt.CmNo,text,150,false,false,"","",false,false
+      creditAmt,Sd.CreditMemoApplyReceipt.CreditAmt,number,130,false,false,N2,"",false,false
+      clsAmt,Sd.CreditMemoApplyReceipt.ClsAmt,number,130,true,false,N2,"",false,false
+      remainingAmt,Sd.CreditMemoApplyReceipt.RemainingAmt,number,130,false,false,N2,"",false,false

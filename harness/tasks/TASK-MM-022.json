@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-022",
   "project": "core",
+  "release": "1.1",
   "title": "재고 수불부 리포트 조회·PDF·화면",
   "module": "MM",
   "layer": [
@@ -22,6 +23,7 @@
     "quro-api",
     "quro-dapper",
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -45,5 +47,5 @@
     "통합 테스트: 공급자 반품 `VR` 이동이 기타 증감에 들어가고, 기준일이 오늘이면 기말 = 현재고다 (MM-BR-657·659)"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

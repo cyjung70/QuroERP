@@ -10,13 +10,15 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Mm.Vendors;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.Vendors;
 
 /// <summary>The vendor master screen (MM-UC-001).</summary>
 public sealed class VendorService(
     IVendorRepository vendors, ILocalizationRepository localization, ITaxCodeRepository taxCodes, ICodeValidator codes,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The vendor does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -27,7 +29,8 @@ public sealed class VendorService(
         var page = Math.Max(query.Page, 1);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var (rows, total) = await vendors.SearchAsync(
-            new VendorSearch(query.VName, query.ValidFlag, (page - 1) * size, size), uow.Transaction, cancellationToken);
+            new VendorSearch(query.VName, query.ValidFlag, (page - 1) * size, size), companyContext.CompanyId, uow.Transaction,
+            cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new VendorListDto(rows.Select(r => ToDto(r)).ToList(), total);
     }
@@ -36,7 +39,7 @@ public sealed class VendorService(
     public async Task<VendorDto> GetAsync(long id, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await vendors.FindAsync(id, forUpdate: false, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await vendors.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         await uow.CommitAsync(cancellationToken);
         return ToDto(row);
     }
@@ -45,7 +48,7 @@ public sealed class VendorService(
     public async Task<VendorDto?> GetAdjacentAsync(long id, bool forward, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await vendors.FindAdjacentAsync(id, forward, uow.Transaction, cancellationToken);
+        var row = await vendors.FindAdjacentAsync(id, forward, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return row is null ? null : ToDto(row);
     }
@@ -59,15 +62,15 @@ public sealed class VendorService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var country = await CountryAsync(uow.Transaction, cancellationToken);
         var vendor = Vendor.Create(request.VName, ToFields(request), country == CountryProfiles.Kr);
-        if (await vendors.NameExistsAsync(vendor.VName, uow.Transaction, cancellationToken))
+        if (await vendors.NameExistsAsync(vendor.VName, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new DomainException(Vendor.DuplicateNameCode, vendor.VName);
         }
         var fields = await ResolveCurrencyAndTaxCodeAsync(vendor.Fields, country, uow.Transaction, cancellationToken);
         vendor = Vendor.Restore(0, vendor.VName, fields);
         var warnings = await WarningsAsync(vendor, null, country, uow.Transaction, cancellationToken);
-        var id = await vendors.InsertAsync(vendor, createdBy, uow.Transaction, cancellationToken);
-        var saved = await vendors.FindAsync(id, forUpdate: false, uow.Transaction, cancellationToken);
+        var id = await vendors.InsertAsync(vendor, createdBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var saved = await vendors.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(saved!, warnings);
     }
@@ -81,7 +84,7 @@ public sealed class VendorService(
     {
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await vendors.FindAsync(id, forUpdate: true, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await vendors.FindAsync(id, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (row.UpdatedAt != request.UpdatedAt)
         {
             throw new ConcurrencyException();
@@ -91,11 +94,11 @@ public sealed class VendorService(
         vendor.Change(ToFields(request), country == CountryProfiles.Kr);
         vendor = Vendor.Restore(row.Id, row.VName, await ResolveCurrencyAndTaxCodeAsync(vendor.Fields, country, uow.Transaction, cancellationToken));
         var warnings = await WarningsAsync(vendor, id, country, uow.Transaction, cancellationToken);
-        if (!await vendors.UpdateAsync(vendor, request.UpdatedAt, updatedBy, uow.Transaction, cancellationToken))
+        if (!await vendors.UpdateAsync(vendor, request.UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
-        var saved = await vendors.FindAsync(id, forUpdate: false, uow.Transaction, cancellationToken);
+        var saved = await vendors.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return ToDto(saved!, warnings);
     }
@@ -106,13 +109,13 @@ public sealed class VendorService(
     public async Task DeleteAsync(long id, DateTimeOffset updatedAt, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await vendors.FindAsync(id, forUpdate: true, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await vendors.FindAsync(id, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (row.UpdatedAt != updatedAt)
         {
             throw new ConcurrencyException();
         }
-        Vendor.Restore(row.Id, row.VName, row.Fields).EnsureDeletable(await vendors.IsInUseAsync(id, uow.Transaction, cancellationToken));
-        if (!await vendors.DeleteAsync(id, updatedAt, uow.Transaction, cancellationToken))
+        Vendor.Restore(row.Id, row.VName, row.Fields).EnsureDeletable(await vendors.IsInUseAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken));
+        if (!await vendors.DeleteAsync(id, updatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -129,7 +132,7 @@ public sealed class VendorService(
     }
 
     private async Task<string> CountryAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await localization.FindCompanyAsync(transaction, cancellationToken))?.CountryCode ?? CountryProfiles.Us;
+        (await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken))?.CountryCode ?? CountryProfiles.Us;
 
     // BC-BR-415: a currency in use, empty for the base currency. BC-BR-523: a tax code in use, empty for the country default
     private async Task<VendorFields> ResolveCurrencyAndTaxCodeAsync(
@@ -140,7 +143,7 @@ public sealed class VendorService(
         {
             throw new DomainException(Vendor.CurrencyCode, currency);
         }
-        var all = await taxCodes.FindAllAsync(forUpdate: false, transaction, cancellationToken);
+        var all = await taxCodes.FindAllAsync(forUpdate: false, companyContext.CompanyId, transaction, cancellationToken);
         if (fields.TaxCodeId is { } taxCodeId)
         {
             return all.Any(t => t.Id == taxCodeId && t.UseYn) ? fields : throw new DomainException(Vendor.TaxCodeCode, taxCodeId);
@@ -157,7 +160,7 @@ public sealed class VendorService(
         {
             return [];
         }
-        var others = await vendors.FindNamesByBusinessRegNoAsync(regNo, exceptId, transaction, cancellationToken);
+        var others = await vendors.FindNamesByBusinessRegNoAsync(regNo, exceptId, companyContext.CompanyId, transaction, cancellationToken);
         return others.Count == 0 ? [] : [new ApiWarning(Vendor.SameBusinessRegNoWarning, [string.Join(", ", others)])];
     }
 

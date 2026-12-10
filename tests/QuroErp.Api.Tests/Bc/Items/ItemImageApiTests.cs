@@ -107,7 +107,7 @@ public class ItemImageApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await CreateAsync(client, "GRPA");
         var fields = new ItemFields("HEX BOLT", null, null, "INVENTORY", "EA", "PART", "Y", 1m, 1m, null, null, 0m, null, null, null, null, null, null, true, "TAXABLE");
         // Plating G puts GRPAG in item group GRPA (MM-BR-808); the API cannot create such an item
-        await factory.Items.InsertAsync(Item.Restore(0, "GRPAG", fields, "G", 1m, 0, 0), "kim", null!, CancellationToken.None);
+        await factory.Items.InsertAsync(Item.Restore(0, "GRPAG", fields, "G", 1m, 0, 0), "kim", 1, null!, CancellationToken.None);
         (await client.PutAsync(ItemRoutes.ImageOf("GRPA"), Form(LargeJpeg))).Dispose();
 
         using var get = await factory.NonAdmin().GetAsync(ItemRoutes.ImageOf("GRPAG"));

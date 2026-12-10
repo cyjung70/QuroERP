@@ -21,7 +21,7 @@ public class InventorySettingRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var connection = uow.Transaction.Connection!;
 
-        var row = await db.Get<IInventorySettingRepository>().GetAsync(uow.Transaction, CancellationToken.None);
+        var row = await db.Get<IInventorySettingRepository>().GetAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
         var count = await connection.ExecuteScalarAsync<int>("SELECT count(*) FROM mm_inventory_setting", transaction: uow.Transaction);
         var columns = await connection.QueryAsync<string>(
             """
@@ -35,9 +35,9 @@ public class InventorySettingRepositoryTests(AuthSchemaFixture db)
         row.AllowCostAdjustmentEdit.Should().BeFalse();
         row.UpdatedBy.Should().Be("system");
         count.Should().Be(1);
-        // over_receipt_mode: 0407 (MM-BR-102), allow_cost_adjustment_edit: 0415 (MM-BR-420)
+        // over_receipt_mode: 0407 (MM-BR-102), allow_cost_adjustment_edit: 0415 (MM-BR-420), company_id: 0424 (TASK-CORE-087)
         columns.Should().BeEquivalentTo(
-            "id", "negative_stock_mode", "over_receipt_mode", "allow_cost_adjustment_edit", "created_at", "created_by", "updated_at", "updated_by");
+            "id", "company_id", "negative_stock_mode", "over_receipt_mode", "allow_cost_adjustment_edit", "created_at", "created_by", "updated_at", "updated_by");
     }
 
     [DatabaseFact, Trait("Id", "MM-SET-IT-02")]
@@ -45,10 +45,10 @@ public class InventorySettingRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var settings = db.Get<IInventorySettingRepository>();
-        var current = await settings.GetAsync(uow.Transaction, CancellationToken.None);
+        var current = await settings.GetAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
-        var updated = await settings.UpdateAsync("ALLOW_IN_MONTH", "WARN", true, current!.UpdatedAt, "kim", uow.Transaction, CancellationToken.None);
-        var reread = await settings.GetAsync(uow.Transaction, CancellationToken.None);
+        var updated = await settings.UpdateAsync("ALLOW_IN_MONTH", "WARN", true, current!.UpdatedAt, "kim", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var reread = await settings.GetAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         updated.Should().NotBeNull();
         updated!.NegativeStockMode.Should().Be("ALLOW_IN_MONTH");
@@ -64,10 +64,10 @@ public class InventorySettingRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var settings = db.Get<IInventorySettingRepository>();
-        var current = await settings.GetAsync(uow.Transaction, CancellationToken.None);
+        var current = await settings.GetAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
-        var updated = await settings.UpdateAsync("ALLOW_IN_MONTH", "WARN", true, current!.UpdatedAt.AddSeconds(-1), "kim", uow.Transaction, CancellationToken.None);
-        var reread = await settings.GetAsync(uow.Transaction, CancellationToken.None);
+        var updated = await settings.UpdateAsync("ALLOW_IN_MONTH", "WARN", true, current!.UpdatedAt.AddSeconds(-1), "kim", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        var reread = await settings.GetAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         updated.Should().BeNull();
         reread.Should().Be(current);

@@ -34,6 +34,9 @@ public sealed class InMemoryRoleRepository : IRoleRepository
         new(UserMenuId, "USER", "User", "P", "bc"),
     ];
 
+    /// <summary>More screen paths for a role by code, such as the API key's manager role: a test gives it one screen to read or change.</summary>
+    public List<(string RoleCode, RoleMenuGrant Grant)> ExtraGrants { get; } = [];
+
     public Dictionary<(long RoleId, long MenuId), (bool FullAccess, DateTimeOffset UpdatedAt)> Assignments { get; } = new()
     {
         [(AdminRoleId, RoleMenuId)] = (true, Start),
@@ -41,16 +44,16 @@ public sealed class InMemoryRoleRepository : IRoleRepository
         [(UserRoleId, ItemMenuId)] = (false, Start),
     };
 
-    public Task<IReadOnlyList<RoleDto>> FindInUseAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<RoleDto>> FindInUseAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<RoleDto>>(_roles.Where(r => r.InUse).Select(r => new RoleDto(r.Id, r.Code)).ToList());
 
-    public Task<RoleDto?> FindInUseByIdAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<RoleDto?> FindInUseByIdAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(_roles.Where(r => r.Id == roleId && r.InUse).Select(r => new RoleDto(r.Id, r.Code)).Cast<RoleDto?>().FirstOrDefault());
 
-    public Task<long?> FindIdByCodeAsync(string roleCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<long?> FindIdByCodeAsync(string roleCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(_roles.Where(r => r.Code == roleCode).Select(r => (long?)r.Id).FirstOrDefault());
 
-    public Task<IReadOnlyList<RoleMenuDto>> FindMenusAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<RoleMenuDto>> FindMenusAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -64,7 +67,7 @@ public sealed class InMemoryRoleRepository : IRoleRepository
     }
 
     public Task<IReadOnlyList<MenuOptionDto>> FindUnassignedMenusAsync(
-        long roleId, string? menuCode, IDbTransaction transaction, CancellationToken cancellationToken)
+        long roleId, string? menuCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -77,13 +80,13 @@ public sealed class InMemoryRoleRepository : IRoleRepository
     }
 
     public Task<IReadOnlySet<long>> FindExistingMenuIdsAsync(
-        IReadOnlyCollection<long> menuIds, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        IReadOnlyCollection<long> menuIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlySet<long>>(_menus.Select(m => m.MenuId).Intersect(menuIds).ToHashSet());
 
-    public Task<long?> LockRoleMenuScreenAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<long?> LockRoleMenuScreenAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult<long?>(RoleMenuId);
 
-    public Task<IReadOnlySet<long>> FindFullAccessRoleIdsAsync(long menuId, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlySet<long>> FindFullAccessRoleIdsAsync(long menuId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -94,7 +97,7 @@ public sealed class InMemoryRoleRepository : IRoleRepository
     }
 
     public Task InsertMenuAsync(
-        long roleId, long menuId, bool fullAccess, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        long roleId, long menuId, bool fullAccess, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -105,7 +108,7 @@ public sealed class InMemoryRoleRepository : IRoleRepository
 
     public Task<bool> UpdateMenuAsync(
         long roleId, long menuId, bool fullAccess, DateTimeOffset expectedUpdatedAt, string updatedBy,
-        IDbTransaction transaction, CancellationToken cancellationToken)
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -119,7 +122,7 @@ public sealed class InMemoryRoleRepository : IRoleRepository
     }
 
     public Task<bool> DeleteMenuAsync(
-        long roleId, long menuId, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+        long roleId, long menuId, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -128,7 +131,7 @@ public sealed class InMemoryRoleRepository : IRoleRepository
         }
     }
 
-    public Task DeleteAllMenusAsync(long roleId, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task DeleteAllMenusAsync(long roleId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -140,7 +143,7 @@ public sealed class InMemoryRoleRepository : IRoleRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<RoleMenuGrant>> FindPermissionsAsync(string roleCode, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<RoleMenuGrant>> FindPermissionsAsync(string roleCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_gate)
         {
@@ -149,7 +152,8 @@ public sealed class InMemoryRoleRepository : IRoleRepository
                 .Where(m => Assignments.ContainsKey((role.Id, m.MenuId)))
                 .Select(m => new RoleMenuGrant(Paths[m.MenuId], Assignments[(role.Id, m.MenuId)].FullAccess));
             var seeded = role.Id == AdminRoleId ? ScreenPaths.All.Select(p => new RoleMenuGrant(p, true)) : [];
-            return Task.FromResult<IReadOnlyList<RoleMenuGrant>>([.. grants, .. seeded]);
+            var extra = ExtraGrants.Where(g => g.RoleCode == roleCode).Select(g => g.Grant);
+            return Task.FromResult<IReadOnlyList<RoleMenuGrant>>([.. grants, .. seeded, .. extra]);
         }
     }
 }

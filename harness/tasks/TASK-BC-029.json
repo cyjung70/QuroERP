@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-029",
   "project": "core",
+  "release": "1.1",
   "title": "구매 단가 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

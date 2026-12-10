@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-032",
   "project": "core",
+  "release": "1.1",
   "title": "기간별 담당자 매출 — 기간별 매출에 통합",
   "module": "SD",
   "layer": [
@@ -23,6 +24,7 @@
   "skills": [
     "quro-api",
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -34,5 +36,5 @@
     "별도 화면을 만들지 않는다. API는 명세의 경로를 그대로 만든다"
   ],
   "estimateHours": 1,
-  "status": "todo"
+  "status": "done"
 }

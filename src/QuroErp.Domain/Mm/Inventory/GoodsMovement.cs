@@ -46,7 +46,10 @@ public sealed class GoodsMovement
 
     public decimal Prc { get; }
 
-    /// <summary>Stock value change: qty × prc with the sign of qty, or the price difference of a PV (MM-BR-606).</summary>
+    /// <summary>
+    /// Stock value change: qty × prc with the sign of qty, the price difference of a PV (MM-BR-606), or the amount a Set receipt
+    /// was given (SD-BR-515).
+    /// </summary>
     public decimal Amount { get; }
 
     public string? RefKey { get; }
@@ -60,10 +63,19 @@ public sealed class GoodsMovement
     public long? SetItemId { get; }
 
     /// <summary>
-    /// The lot of a lot-managed item, set when the movement is posted; null for other items (MM-BR-354). A reversal keeps the
+    /// The Location of the movement, set when it is posted: '*' unless the line names one (MM-BR-713). A reversal keeps the
+    /// original Location.
+    /// </summary>
+    public long? LocationId { get; set; }
+
+    /// <summary>
+    /// The lot of the movement, set when it is posted: '*' for an item without lot management (MM-BR-363). A reversal keeps the
     /// original lot (MM-BR-355).
     /// </summary>
     public long? LotId { get; set; }
+
+    /// <summary>The Pallet this movement moved as a whole; null for stock that is not a Pallet line (MM-BR-912, MM-BR-913).</summary>
+    public long? PalletId { get; set; }
 
     /// <summary>This movement left the item + warehouse stock below zero (MM-BR-002).</summary>
     public bool NegativeStock { get; set; }
@@ -98,25 +110,28 @@ public sealed class GoodsMovement
         {
             throw new DomainException(InvalidMovement, movType, qty);
         }
-        return new GoodsMovement(movType, documentDt, itemId, warehouseId, qty, prc, refKey, refSeq, null, setItemId, qty * prc);
+        // A Set receipt keeps the components' issue amount, which its rounded unit price does not repeat (SD-BR-515)
+        return new GoodsMovement(movType, documentDt, itemId, warehouseId, qty, prc, refKey, refSeq, null, setItemId, amount ?? qty * prc);
     }
 
     /// <summary>Rebuilds a saved row. Without the stored amount it is qty × prc.</summary>
     public static GoodsMovement Restore(
         long id, string documentNo, string movType, DateOnly documentDt, long itemId, long warehouseId, decimal qty, decimal prc,
         string? refKey, int? refSeq, long? parentMovementId, bool negativeStock, long? setItemId = null, long? lotId = null,
-        decimal? amount = null) =>
+        decimal? amount = null, long? locationId = null, long? palletId = null) =>
         new(movType, documentDt, itemId, warehouseId, qty, prc, refKey, refSeq, parentMovementId, setItemId, amount ?? qty * prc)
         {
             Id = id,
             DocumentNo = documentNo,
             NegativeStock = negativeStock,
             LotId = lotId,
+            LocationId = locationId,
+            PalletId = palletId,
         };
 
     /// <summary>
-    /// The reversal of this movement on reversalDt: same item, warehouse, type, price, reference, set and lot, opposite sign of
-    /// qty and amount (MM-BR-601, MM-BR-355).
+    /// The reversal of this movement on reversalDt: same item, warehouse, Location, lot, type, price, reference and set, opposite
+    /// sign of qty and amount (MM-BR-601, MM-BR-355).
     /// </summary>
     /// <param name="alreadyReversed">Another movement already points to this one.</param>
     /// <exception cref="DomainException">MM-E-606 when this movement is itself a reversal or is already reversed.</exception>
@@ -126,6 +141,11 @@ public sealed class GoodsMovement
         {
             throw new DomainException(InvalidMovement, MovType, -Qty);
         }
-        return new GoodsMovement(MovType, reversalDt, ItemId, WarehouseId, -Qty, Prc, RefKey, RefSeq, Id, SetItemId, -Amount) { LotId = LotId };
+        return new GoodsMovement(MovType, reversalDt, ItemId, WarehouseId, -Qty, Prc, RefKey, RefSeq, Id, SetItemId, -Amount)
+        {
+            LocationId = LocationId,
+            LotId = LotId,
+            PalletId = PalletId,
+        };
     }
 }

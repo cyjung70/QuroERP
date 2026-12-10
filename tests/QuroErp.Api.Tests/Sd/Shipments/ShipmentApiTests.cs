@@ -29,6 +29,7 @@ public class ShipmentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             await client.GetAsync($"{ShipmentRoutes.Base}/{ShipmentRoutes.OpenOrderLines}?customerId=1"),
             await client.GetAsync($"{ShipmentRoutes.Base}/{ShipmentRoutes.UnbilledLines}?customerId=1&currencyCode=USD"),
             await client.GetAsync($"{ShipmentRoutes.Base}/{ShipmentRoutes.UnshippedInvoiceLines}?customerId=1"),
+            await client.GetAsync($"{ShipmentRoutes.Base}/{ShipmentRoutes.Pallets}?warehouseId=1"),
             await client.GetAsync($"{ShipmentRoutes.Base}/1/{ShipmentRoutes.Print}"),
         };
 
@@ -41,5 +42,31 @@ public class ShipmentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var response = await factory.CreateClient().GetAsync(ShipmentRoutes.Base);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory, Trait("Id", "BC-UT-214"), Trait("Id", "MM-UT-921")]
+    [InlineData(ShipmentRoutes.OpenOrderLines + "?soNo=SO-1&itemId=1")]
+    [InlineData(ShipmentRoutes.UnshippedInvoiceLines + "?dnNo=DN-1&itemId=1")]
+    public async Task PdaScanLookup_WithoutTheScreen_Returns403_AndWithoutSignIn_Returns401(string route)
+    {
+        var path = $"{ShipmentRoutes.Base}/{route}";
+
+        (await factory.NonAdmin().GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await factory.CreateClient().GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory, Trait("Id", "SD-UC-054-T04"), Trait("Id", "MM-UT-921")]
+    [InlineData(ShipmentRoutes.OpenOrderLines)]
+    [InlineData(ShipmentRoutes.OpenOrderLines + "?soNo=%20&itemId=1")]
+    [InlineData(ShipmentRoutes.UnshippedInvoiceLines)]
+    [InlineData(ShipmentRoutes.UnshippedInvoiceLines + "?dnNo=%20")]
+    public async Task OpenLines_WithoutCustomerOrNumber_Returns400(string route)
+    {
+        var client = await factory.AdminAsync();
+
+        using var response = await client.GetAsync($"{ShipmentRoutes.Base}/{route}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.ReadProblemAsync()).GetProperty("code").GetString().Should().Be("Common-E-005");
     }
 }

@@ -93,9 +93,40 @@ public class DocumentNumberRepositoryTests(AuthSchemaFixture db)
         rows.Should().Equal(("", $"{monthly.Prefix}00002"), ("2609", $"{monthly.Prefix}260900001"), ("2610", $"{monthly.Prefix}261000001"));
     }
 
+    [DatabaseFact, Trait("Id", "CORE-089-IT-01"), Trait("Rule", "SD-BR-006")]
+    public async Task NextAsync_TwoCompanies_EachStartAtOne_AndCountOnTheirOwn()
+    {
+        var format = NewFormat();
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
+        var companies = (await uow.Transaction.Connection!.QueryAsync<long>(
+            """
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            VALUES ('NUM-A', 'A Corp', 'US', 'USD', 'en', 'UTC', 't', 't'), ('NUM-B', 'B Corp', 'KR', 'KRW', 'ko', 'Asia/Seoul', 't', 't')
+            RETURNING id
+            """, transaction: uow.Transaction)).Order().ToList();
+        DocumentNumberService In(long company) => new(db.Get<IDocumentNumberRepository>(), new FixedCompany(company));
+
+        var a = await In(companies[0]).NextAsync(format, [Day, Day], "kim", uow.Transaction, CancellationToken.None);
+        var b = await In(companies[1]).NextAsync(format, Day, "lee", uow.Transaction, CancellationToken.None);
+        var aAgain = await In(companies[0]).NextAsync(format, Day, "kim", uow.Transaction, CancellationToken.None);
+
+        a.Should().Equal($"{Head(format)}00001", $"{Head(format)}00002");
+        b.Should().Be($"{Head(format)}00001", "the other company has its own counter");
+        aAgain.Should().Be($"{Head(format)}00003");
+        var rows = await uow.Transaction.Connection!.QueryAsync<(long CompanyId, string TransNo)>(
+            "SELECT company_id, trans_no FROM sys_document_number WHERE trans_type = @Prefix ORDER BY company_id",
+            new { format.Prefix }, uow.Transaction);
+        rows.Should().Equal((companies[0], $"{Head(format)}00003"), (companies[1], $"{Head(format)}00001"));
+    }
+
+    private sealed class FixedCompany(long companyId) : QuroErp.Application.Common.Auth.ICompanyContext
+    {
+        public long CompanyId { get; } = companyId;
+    }
+
     private static string Head(DocumentNumberFormat format) => format.Prefix + format.Period(Day);
 
     private static DocumentNumberFormat NewFormat() => new($"T{Guid.NewGuid():N}"[..8], 5, RestartsMonthly: true);
 
-    private DocumentNumberService Service() => new(db.Get<IDocumentNumberRepository>());
+    private DocumentNumberService Service() => new(db.Get<IDocumentNumberRepository>(), db.Company);
 }

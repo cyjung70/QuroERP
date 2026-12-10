@@ -7,12 +7,14 @@ using QuroErp.Contracts.Common;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.PurchasePrices;
 using QuroErp.Domain.Common;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.PurchasePrices;
 
 /// <summary>Purchase price table by price group (BC-UC-015, MM-BR-901~905).</summary>
 public sealed class PurchasePriceService(
-    IPurchasePriceRepository prices, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork)
+    IPurchasePriceRepository prices, ILocalizationRepository localization, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>MM-BR-905: the group's rows in item code order, each with the item's standard purchase price.</summary>
     /// <exception cref="DomainException">Common-E-005 or MM-E-901 for the price group.</exception>
@@ -41,8 +43,8 @@ public sealed class PurchasePriceService(
         IReadOnlyList<PurchasePriceDeleteRequest> deleted = request.Deleted ?? [];
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        await prices.LockGroupAsync(group, uow.Transaction, cancellationToken);
-        var stored = (await prices.FindByGroupAsync(group, uow.Transaction, cancellationToken)).ToDictionary(r => r.Id);
+        await prices.LockGroupAsync(group, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var stored = (await prices.FindByGroupAsync(group, companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(r => r.Id);
 
         // Rows the save names must still be in this group as they were read; otherwise someone else saved first
         foreach (var (id, updatedAt) in updated.Select(u => (u.Id ?? 0, u.UpdatedAt ?? default)).Concat(deleted.Select(d => (d.Id, d.UpdatedAt))))
@@ -54,7 +56,7 @@ public sealed class PurchasePriceService(
         }
 
         var rows = updated.Concat(added).Select(r => (r.Id, ItemCd: Required(r.ItemCd), r.PurchasePrc)).ToList();
-        var items = (await prices.FindItemsAsync([.. rows.Select(r => r.ItemCd).Distinct()], uow.Transaction, cancellationToken))
+        var items = (await prices.FindItemsAsync([.. rows.Select(r => r.ItemCd).Distinct()], companyContext.CompanyId, uow.Transaction, cancellationToken))
             .ToDictionary(i => i.ItemCd, StringComparer.Ordinal);
         var decimals = await DecimalsAsync(uow.Transaction, cancellationToken);
         foreach (var row in rows)
@@ -69,7 +71,7 @@ public sealed class PurchasePriceService(
         // Deletes first, so a deleted row's item can be added again in the same save
         foreach (var row in deleted)
         {
-            if (!await prices.DeleteAsync(row.Id, row.UpdatedAt, uow.Transaction, cancellationToken))
+            if (!await prices.DeleteAsync(row.Id, row.UpdatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -77,7 +79,7 @@ public sealed class PurchasePriceService(
         foreach (var row in updated)
         {
             var write = new PurchasePriceWrite(row.Id, items[row.ItemCd!.Trim()].Id, row.PurchasePrc);
-            if (!await prices.UpdateAsync(write, row.UpdatedAt!.Value, user, uow.Transaction, cancellationToken))
+            if (!await prices.UpdateAsync(write, row.UpdatedAt!.Value, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
@@ -85,7 +87,7 @@ public sealed class PurchasePriceService(
         foreach (var row in added)
         {
             await prices.InsertAsync(
-                group, new PurchasePriceWrite(null, items[row.ItemCd!.Trim()].Id, row.PurchasePrc), user, uow.Transaction, cancellationToken);
+                group, new PurchasePriceWrite(null, items[row.ItemCd!.Trim()].Id, row.PurchasePrc), user, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
 
         var list = await ReadAsync(group, uow.Transaction, cancellationToken);
@@ -94,15 +96,15 @@ public sealed class PurchasePriceService(
     }
 
     private async Task<IReadOnlyList<PurchasePriceDto>> ReadAsync(string group, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await prices.FindByGroupAsync(group, transaction, cancellationToken))
+        (await prices.FindByGroupAsync(group, companyContext.CompanyId, transaction, cancellationToken))
         .Select(r => new PurchasePriceDto(r.Id, r.ItemId, r.ItemCd, r.ItemName, r.PurchasePrc, r.StdPrc, r.UpdatedAt))
         .ToList();
 
     // Purchase prices are in the base currency, so unit price decimals come from the company country row (BC-BR-429)
     private async Task<IDecimalPolicy> DecimalsAsync(IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
-        var settings = await localization.FindDecimalSettingsAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
+        var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken);
         var countryDecimals = await localization.FindCountryDecimalsAsync(transaction, cancellationToken);
         return new DecimalPolicy(
             company?.CountryCode ?? CountryProfiles.Us,

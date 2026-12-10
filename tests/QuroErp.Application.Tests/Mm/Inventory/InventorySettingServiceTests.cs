@@ -3,6 +3,7 @@ using FluentAssertions;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Mm.Inventory;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Mm.Inventory;
 using QuroErp.Domain.Common;
@@ -17,7 +18,16 @@ public class InventorySettingServiceTests
     private readonly FakeUnitOfWorkFactory _unitOfWork = new();
     private readonly FakeInventorySettingRepository _settings = new(new InventorySettingRow("DENY", "DENY", false, Saved, "system"));
 
-    private InventorySettingService Service => new(_settings, _unitOfWork);
+    private InventorySettingService Service => new(_settings, _unitOfWork, new FixedCompanyContext(7));
+
+    [Fact, Trait("Id", "CORE-091-UT-04")]
+    public async Task GetAndUpdate_UseTheSignedInCompanysRow()
+    {
+        await Service.GetAsync(CancellationToken.None);
+        await Service.UpdateAsync(new UpdateInventorySettingRequest("DENY", "DENY", false, Saved), "kim", CancellationToken.None);
+
+        _settings.Companies.Should().Equal(7, 7, 7);
+    }
 
     [Fact, Trait("Id", "MM-SET-T10")]
     public async Task GetAsync_ReturnsStoredSetting()
@@ -99,13 +109,19 @@ public class InventorySettingServiceTests
 
         public bool FailNextUpdate { get; set; }
 
-        public Task<InventorySettingRow?> GetAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult<InventorySettingRow?>(Row);
+        public List<long> Companies { get; } = [];
+
+        public Task<InventorySettingRow?> GetAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            Companies.Add(companyId);
+            return Task.FromResult<InventorySettingRow?>(Row);
+        }
 
         public Task<InventorySettingRow?> UpdateAsync(
             string negativeStockMode, string overReceiptMode, bool allowCostAdjustmentEdit, DateTimeOffset expectedUpdatedAt, string updatedBy,
-            IDbTransaction transaction, CancellationToken cancellationToken)
+            long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
+            Companies.Add(companyId);
             if (FailNextUpdate || expectedUpdatedAt != Row.UpdatedAt)
             {
                 return Task.FromResult<InventorySettingRow?>(null);

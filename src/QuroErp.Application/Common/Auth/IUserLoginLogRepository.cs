@@ -5,5 +5,5 @@ namespace QuroErp.Application.Common.Auth;
 
 public interface IUserLoginLogRepository
 {
-    Task InsertAsync(UserLoginLog log, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task InsertAsync(UserLoginLog log, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

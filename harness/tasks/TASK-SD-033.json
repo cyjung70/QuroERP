@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-033",
   "project": "core",
+  "release": "1.1",
   "title": "품목 카탈로그 API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [
@@ -37,5 +38,5 @@
     "관련 BR마다 테스트"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

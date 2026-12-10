@@ -37,9 +37,9 @@ public partial class PurchaseOrderServiceTests(AuthSchemaFixture db)
     private static readonly CancellationToken None = CancellationToken.None;
 
     private PurchaseOrderService Service => new(
-        db.Get<IPurchaseOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
-        db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>()),
-        db.Get<IWarehouseRepository>(), db.Get<IUnitOfWorkFactory>());
+        db.Get<IPurchaseOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
+        db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
+        db.Get<IWarehouseRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UC-003-T01"), Trait("Id", "MM-UC-003-T07")]
     public async Task Create_SavesADraftWithANumber_AndServerAmounts()
@@ -221,7 +221,7 @@ public partial class PurchaseOrderServiceTests(AuthSchemaFixture db)
         ConsignmentWarehouse consignment;
         await using (var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None))
         {
-            consignment = (await db.Get<IWarehouseRepository>().FindConsignmentAsync(uow.Transaction, None))!;
+            consignment = (await db.Get<IWarehouseRepository>().FindConsignmentAsync(db.Company.CompanyId, uow.Transaction, None))!;
         }
 
         var onHeader = () => Service.CreateAsync(Request(m, Line(m.Item)) with { WarehouseId = consignment.Id }, "kim", None);
@@ -329,12 +329,14 @@ public partial class PurchaseOrderServiceTests(AuthSchemaFixture db)
     private async Task ReceiveAsync(long purchaseOrderLineId, long taxCodeId, decimal qty)
     {
         await using var connection = new NpgsqlConnection(db.ConnectionString);
+        await connection.ExecuteAsync(StarKeys.Ensure("SELECT min(id) FROM bc_warehouse", "0"));
         await connection.ExecuteAsync(
-            """
+            $"""
             WITH g AS (INSERT INTO mm_goods_receipt (gr_no, warehouse_id, currency_code, exchange_rate, business_place_id, created_by, updated_by)
                        VALUES ('GR' || @Line, (SELECT min(id) FROM bc_warehouse), 'USD', 1, (SELECT id FROM bc_business_place WHERE is_default), 't', 't') RETURNING id)
-            INSERT INTO mm_goods_receipt_line (goods_receipt_id, seq, purchase_order_line_id, gr_qty, warehouse_id, tax_code_id, created_by, updated_by)
-            SELECT id, 1, @Line, @Qty, (SELECT min(id) FROM bc_warehouse), @Tax, 't', 't' FROM g
+            INSERT INTO mm_goods_receipt_line (goods_receipt_id, seq, purchase_order_line_id, gr_qty, warehouse_id, location_id, tax_code_id,
+                                               created_by, updated_by)
+            SELECT id, 1, @Line, @Qty, (SELECT min(id) FROM bc_warehouse), {StarKeys.Location("(SELECT min(id) FROM bc_warehouse)")}, @Tax, 't', 't' FROM g
             """,
             new { Line = purchaseOrderLineId, Qty = qty, Tax = taxCodeId });
     }

@@ -39,6 +39,8 @@ public static class AuthenticationSetup
                 $"{JwtOptions.SectionName}:SigningKey가 없거나 {JwtOptions.MinimumKeyBytes}바이트보다 짧다. user-secrets나 환경변수 Jwt__SigningKey로 설정한다.")
             .ValidateOnStart();
         services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICompanyContext, HttpCompanyContext>();
 
         services.AddAuthentication(SelectorScheme)
             .AddPolicyScheme(SelectorScheme, SelectorScheme, o => o.ForwardDefaultSelector = context =>
@@ -47,6 +49,15 @@ public static class AuthenticationSetup
                     : JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(o => o.Events = new JwtBearerEvents
             {
+                // Every token has a company. A token without one (issued before it existed) is refused: 401 AUTH-006 (security.md "회사 격리")
+                OnTokenValidated = context =>
+                {
+                    if (context.Principal?.GetCompanyId() is null)
+                    {
+                        context.Fail("The token has no company claim.");
+                    }
+                    return Task.CompletedTask;
+                },
                 // No or expired token: 401 AUTH-006 (login.md "세션")
                 OnChallenge = async context =>
                 {

@@ -22,6 +22,7 @@ using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Domain.Sd.Shipments;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 
 namespace QuroErp.Infrastructure.Tests.Sd.Shipments;
 
@@ -48,17 +49,17 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
     private static readonly DateOnly Today = new(2026, 11, 10);
 
     private ShipmentService Service => new(
-        db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
+        db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(),
         new ExchangeRateService(
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
-            db.Get<IUnitOfWorkFactory>()),
-        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>()),
-        new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>()), new FixedClock(), db.Get<IUnitOfWorkFactory>());
+            db.Get<IUnitOfWorkFactory>(), db.Company),
+        Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
+        new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.SalesDocuments());
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     [DatabaseFact, Trait("Id", "SD-UC-051-T01"), Trait("Id", "SD-UT-163"), Trait("Id", "SD-UT-164"), Trait("Id", "SD-UT-165"),
      Trait("Id", "SD-UT-167"), Trait("Id", "SD-UT-173")]
@@ -337,16 +338,18 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         saved.Status.Should().Be("BL");
     }
 
-    [DatabaseFact, Trait("Id", "SD-UC-051-T09"), Trait("Id", "MM-UT-355"), Trait("Id", "MM-UT-356")]
-    public async Task LotItems_NeedALot_AndALotBalanceBelowZeroIsRefusedEvenInAllowInMonth()
+    [DatabaseFact, Trait("Id", "SD-UC-051-T09"), Trait("Id", "SD-UC-054-T02"), Trait("Id", "SD-UC-054-T06"), Trait("Id", "MM-UT-714"),
+     Trait("Id", "MM-UT-356")]
+    public async Task LotItems_WithoutALotUseTheEmptyLotStar_AndALotBalanceBelowZeroIsRefusedEvenInAllowInMonth()
     {
         await ModeAsync("DENY");
         var m = await MastersAsync(ShipAndBill);
         await ReceiveAsync(m.LotItem, m.Main, 5m, "A1");
         await ReceiveAsync(m.LotItem, m.Main, 5m, "B1");
 
+        // Without a lot the line takes Lot '*', which holds nothing: in DENY it cannot go below zero (MM-BR-363, MM-BR-714)
         var noLot = () => Service.CreateAsync(Request(m, Direct(m.LotItem, 1m)), "kim", None);
-        (await noLot.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(LotRules.RequiredCode);
+        (await noLot.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(StockKeyRules.NegativeCode);
 
         await ModeAsync("ALLOW_IN_MONTH");
         var tooMuch = () => Service.CreateAsync(Request(m, Direct(m.LotItem, 6m) with { LotNo = "a1" }), "kim", None);
@@ -412,7 +415,7 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         (await OnHandAsync(m.Service, m.Main)).Should().Be(0m, "a service item has no stock");
     }
 
-    [DatabaseFact, Trait("Id", "SD-UC-051-T10"), Trait("Id", "MM-UT-001")]
+    [DatabaseFact, Trait("Id", "SD-UC-051-T10"), Trait("Id", "SD-UC-054-T07"), Trait("Id", "MM-UT-001")]
     public async Task Deny_RefusesAnIssueOverTheWarehouseOnHand()
     {
         await ModeAsync("DENY");
@@ -425,7 +428,7 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         (await OnHandAsync(m.Item, m.Main)).Should().Be(3m);
     }
 
-    [DatabaseFact, Trait("Id", "SD-UC-051-T11"), Trait("Id", "MM-UT-002")]
+    [DatabaseFact, Trait("Id", "SD-UC-051-T11"), Trait("Id", "SD-UC-054-T08"), Trait("Id", "MM-UT-002")]
     public async Task AllowInMonth_SavesAMidMonthNegative_AndMarksIt()
     {
         await ModeAsync("ALLOW_IN_MONTH");
@@ -439,7 +442,29 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         (await OnHandAsync(m.Item, m.Main)).Should().Be(5m);
     }
 
-    [DatabaseFact, Trait("Id", "SD-UC-051-T12"), Trait("Id", "MM-UT-009")]
+    // MM-BR-601: an edit reverses the old issue on its own date, so the old and new lines net there. Dated today, the old 2
+    // would stay out on the 4th..9th and the 4th would read 5 − 2 − 4 = −1 (MM-E-009), though the new content ends at 1
+    [DatabaseFact, Trait("Id", "MM-UT-601"), Trait("Id", "MM-UT-009"), Trait("Rule", "MM-BR-601"), Trait("Rule", "MM-BR-009")]
+    public async Task Deny_RaisingAPastShipmentsQty_NetsOnItsOwnDate_AndAVoidReversesToday()
+    {
+        await ModeAsync("DENY");
+        var m = await MastersAsync(ShipThenBill);
+        await ReceiveAsync(m.Item, m.Main, 5m);
+        var sh = await Service.CreateAsync(Request(m, Direct(m.Item, 2m)), "kim", None);
+
+        var saved = await Service.UpdateAsync(sh.Id, Saved(sh, Direct(m.Item, 4m)), "kim", None);
+
+        saved.Lines.Select(l => (l.Seq, l.ShipQty)).Should().Equal((2, 4m));
+        (await OnHandAsync(m.Item, m.Main)).Should().Be(1m);
+        (await MovementsAsync(sh.ShipNo)).Select(x => (x.MovType, x.RefSeq, x.Qty, x.ReversalDt)).Should().Equal(
+            ("DN", 1, -2m, (DateOnly?)null), ("DN", 1, 2m, ShipDt), ("DN", 2, -4m, null));
+
+        await Service.VoidAsync(saved.Id, saved.UpdatedAt, "kim", None);
+        (await MovementsAsync(sh.ShipNo)).Select(x => (x.RefSeq, x.Qty, x.ReversalDt)).Last().Should().Be((2, 4m, (DateOnly?)Today));
+        (await OnHandAsync(m.Item, m.Main)).Should().Be(5m);
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UC-051-T12"), Trait("Id", "SD-UC-054-T09"), Trait("Id", "MM-UT-009")]
     public async Task Deny_RefusesABackDatedIssueThatMakesALaterDateNegative()
     {
         await ModeAsync("DENY");
@@ -453,7 +478,7 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(PointInTimeStock.NegativeOnDate);
     }
 
-    [DatabaseFact, Trait("Id", "SD-UC-051-T13"), Trait("Id", "MM-UT-010")]
+    [DatabaseFact, Trait("Id", "SD-UC-051-T13"), Trait("Id", "SD-UC-054-T10"), Trait("Id", "MM-UT-010")]
     public async Task AllowInMonth_RefusesANegativeMonthEnd_WithNoMovementOnTheLastDay()
     {
         await ModeAsync("ALLOW_IN_MONTH");
@@ -492,9 +517,113 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         await Service.CreateAsync(Request(m, Direct(m.Item, 1m)), "kim", None);
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Sd, uow.Transaction, None))
+        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Sd, false, db.Company.CompanyId, uow.Transaction, None))
             .Should().Contain("USD");
     }
+
+    [DatabaseFact, Trait("Id", "MM-UT-913"), Trait("Id", "SD-UC-054-T03"), Trait("Rule", "MM-BR-913"), Trait("Rule", "MM-BR-716")]
+    public async Task PalletLine_ShipsTheWholePallet_ClosesIt_AndADeleteOrVoidReopensIt()
+    {
+        await ModeAsync("DENY");
+        var m = await MastersAsync(ShipThenBill);
+        var (location, code) = await LocationAsync(m, m.Item);
+        await ReceiveAsync(m.Item, m.Main, 10m, location: location);
+        var pallet = await PalletAsync(m, m.Item, location, 6m);
+
+        var partly = () => Service.CreateAsync(Request(m, Direct(m.Item, 5m) with { PalletId = pallet }), "kim", None);
+        (await partly.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(ShipmentRules.PalletCode, "a Pallet ships whole");
+
+        var sh = await Service.CreateAsync(Request(m, Direct(m.Item, 6m) with { PalletId = pallet }), "kim", None);
+
+        sh.Lines.Single().Should().Match<ShipmentLineDto>(l => l.PalletId == pallet && l.PalletNo == "P" + m.Key && l.LocationId == location
+                                                               && l.LocationCode == code);
+        (await PalletStateAsync(pallet)).Should().Be(("CLOSED", 0m));
+        (await QueryAsync<(long? PalletId, long LocationId, decimal Qty)>(
+                "SELECT pallet_id, location_id, qty FROM mm_goods_movement WHERE ref_key = @No", new { No = sh.ShipNo }))
+            .Should().Equal(((long?)pallet, location, -6m));
+        var twice = () => Service.CreateAsync(Request(m, Direct(m.Item, 6m) with { PalletId = pallet }), "kim", None);
+        (await twice.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(ShipmentRules.PalletCode, "a CLOSED Pallet holds nothing");
+
+        // Deleting the line gives the stock and the Pallet back
+        await Service.UpdateAsync(sh.Id, Saved(sh), "kim", None);
+        (await PalletStateAsync(pallet)).Should().Be(("ACTIVE", 6m));
+
+        // The stock came back on the shipment's own date (MM-BR-601, an edit), so the Pallet ships again
+        var again = await Service.CreateAsync(Request(m, Direct(m.Item, 6m) with { PalletId = pallet }) with { ShipDt = Today }, "kim", None);
+        (await PalletStateAsync(pallet)).Should().Be(("CLOSED", 0m));
+        await Service.VoidAsync(again.Id, again.UpdatedAt, "kim", None);
+
+        (await PalletStateAsync(pallet)).Should().Be(("ACTIVE", 6m));
+        (await OnHandAsync(m.Item, m.Main)).Should().Be(10m);
+        (await QueryAsync<decimal>("SELECT qty FROM mm_pallet_event WHERE pallet_id = @Id AND event_type = 'SHIP' ORDER BY id", new { Id = pallet }))
+            .Should().Equal(-6m, 6m, -6m, 6m);
+    }
+
+    [DatabaseFact, Trait("Id", "MM-UT-716"), Trait("Rule", "MM-BR-713")]
+    public async Task LocationLine_IssuesFromItsLocation_AndReadsItsCode()
+    {
+        await ModeAsync("DENY");
+        var m = await MastersAsync(ShipAndBill);
+        var (location, code) = await LocationAsync(m, m.Item);
+        await ReceiveAsync(m.Item, m.Main, 5m, location: location);
+
+        var sh = await Service.CreateAsync(Request(m, Direct(m.Item, 2m) with { LocationId = location }), "kim", None);
+
+        sh.Lines.Single().Should().Match<ShipmentLineDto>(l => l.LocationId == location && l.LocationCode == code && l.PalletId == null);
+        (await QueryAsync<long>("SELECT location_id FROM mm_goods_movement WHERE ref_key = @No", new { No = sh.ShipNo })).Should().Equal(location);
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-518"), Trait("Rule", "SD-BR-518"), Trait("Rule", "SD-BR-517")]
+    public async Task KitLine_ShowsItsFifoComponentAllocation_AndShortComponentStockIsSdE518()
+    {
+        await ModeAsync("ALLOW_IN_MONTH");
+        var m = await MastersAsync(ShipThenBill);
+        await ReceiveAsync(m.LotItem, m.Main, 3m, "A1");
+        await ReceiveAsync(m.LotItem, m.Main, 2m, "B1");
+        await ReceiveAsync(m.Item, m.Main, 20m);
+        var kit = await SetItemAsync(m.Key, (m.LotItem, 1m), (m.Item, 2m));
+
+        var short_ = () => Service.CreateAsync(Request(m, Direct(kit, 6m)), "kim", None);
+        (await short_.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(SetComponent.NotEnoughStock);
+
+        var sh = await Service.CreateAsync(Request(m, Direct(kit, 4m)), "kim", None);
+
+        var line = sh.Lines.Single();
+        (line.LotNo, line.LocationCode).Should().Be(("*", "*"), "a Kit line has no stock key of its own, so it keeps the system keys");
+        line.Components!.Select(c => (c.ItemId, c.Qty, c.LotNo)).Should().BeEquivalentTo(
+            [(m.LotItem, 3m, "A1"), (m.LotItem, 1m, "B1"), (m.Item, 8m, "*")]);
+    }
+
+    // A Location of the default warehouse for the item, which is made Location-managed (MM-BR-713)
+    private async Task<(long Id, string Code)> LocationAsync(Masters m, long item)
+    {
+        var code = "A" + m.Key;
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        await connection.ExecuteAsync("UPDATE bc_item SET location_managed = true WHERE id = @Item", new { Item = item });
+        var id = await connection.ExecuteScalarAsync<long>(
+            "INSERT INTO bc_location (warehouse_id, location_code, created_by, updated_by) VALUES (@Main, @Code, 't', 't') RETURNING id",
+            new { m.Main, Code = code });
+        return (id, code);
+    }
+
+    // An ACTIVE Pallet P{key} of the item's Lot '*' in the Location, made by a CREATE event (MM-BR-911)
+    private async Task<long> PalletAsync(Masters m, long item, long location, decimal qty)
+    {
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        return await connection.ExecuteScalarAsync<long>(
+            """
+            WITH p AS (INSERT INTO mm_pallet (pallet_no, item_id, lot_id, warehouse_id, location_id, qty, created_by, updated_by)
+                       SELECT @No, @Item, id, @Main, @Location, @Qty, 't', 't' FROM mm_lot WHERE item_id = @Item AND lot_no = '*'
+                       RETURNING id),
+                 e AS (INSERT INTO mm_pallet_event (pallet_id, event_type, event_dt, qty, created_by, updated_by)
+                       SELECT id, 'CREATE', @Date, @Qty, 't', 't' FROM p)
+            SELECT id FROM p
+            """,
+            new { No = "P" + m.Key, Item = item, m.Main, Location = location, Qty = qty, Date = ShipDt });
+    }
+
+    private async Task<(string Status, decimal Qty)> PalletStateAsync(long id) =>
+        (await QueryAsync<(string, decimal)>("SELECT status, qty FROM mm_pallet WHERE id = @Id", new { Id = id })).Single();
 
     private static SaveShipmentRequest Request(Masters m, params SaveShipmentLineRequest[] lines) =>
         new(m.Customer, ShipDt, null, null, null, null, "Ship " + m.Key, "1 Main St", null, "Dallas", "TX", "75001", "USA", null, null, lines, null);
@@ -560,7 +689,7 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
     {
         await using var connection = new NpgsqlConnection(db.ConnectionString);
         var id = await connection.ExecuteScalarAsync<long>(
-            "INSERT INTO bc_item (item_cd, item_name, type, created_by, updated_by) VALUES (@Code, 'Kit', 'SET', 't', 't') RETURNING id",
+            "INSERT INTO bc_item (item_cd, item_name, type, created_by, updated_by) VALUES (@Code, 'Kit', 'KIT', 't', 't') RETURNING id",
             new { Code = "K" + key });
         foreach (var (component, seq) in components.Select((c, i) => (c, i + 1)))
         {
@@ -605,15 +734,17 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
     {
         var dnNo = "DN" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
         await using var connection = new NpgsqlConnection(db.ConnectionString);
+        await connection.ExecuteAsync(StarKeys.Ensure("@Main", "@Item"), new { m.Main, Item = item });
         var ids = await connection.QuerySingleAsync<(long Id, long Line)>(
-            """
+            $"""
             WITH d AS (INSERT INTO sd_sales_invoice (dn_no, customer_id, dn_dt, tot_dn_amt, bal_amt, type, status, currency_code, exchange_rate,
                                                      warehouse_id, business_place_id, billing_flow, created_by, updated_by)
                        SELECT @DnNo, @Customer, @DnDt, @Qty * @Price, @Qty * @Price, 'IV', 'OP', 'USD', 1, @Main, id, 'BILL_THEN_SHIP', 't', 't'
                        FROM bc_business_place WHERE is_default RETURNING id),
                  l AS (INSERT INTO sd_sales_invoice_line (sales_invoice_id, seq, item_id, dn_qty, dn_prc, dn_amt, sales_order_line_id, warehouse_id,
-                                                          tax_code_id, created_by, updated_by)
-                       SELECT id, 1, @Item, @Qty, @Price, @Qty * @Price, @OrderLine, @Main, @NoTax, 't', 't' FROM d RETURNING id)
+                                                          location_id, lot_id, tax_code_id, created_by, updated_by)
+                       SELECT id, 1, @Item, @Qty, @Price, @Qty * @Price, @OrderLine, @Main, {StarKeys.Location("@Main")}, {StarKeys.Lot("@Item")},
+                              @NoTax, 't', 't' FROM d RETURNING id)
             SELECT (SELECT id FROM d), (SELECT id FROM l)
             """,
             new { DnNo = dnNo, m.Customer, DnDt = ShipDt, Qty = qty, Price = price, m.Main, Item = item, OrderLine = orderLineId, m.NoTax });
@@ -622,10 +753,13 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
     }
 
     // Receives stock at a cost of 50 on the ship date (or the date given)
-    private async Task ReceiveAsync(long item, long warehouse, decimal qty, string? lotNo = null, DateOnly? date = null, decimal price = 50m)
+    private async Task ReceiveAsync(
+        long item, long warehouse, decimal qty, string? lotNo = null, DateOnly? date = null, decimal price = 50m, long? location = null)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        await Inventory.PostAsync([new StockMovementRequest("GR", date ?? ShipDt, item, warehouse, qty, price, "GR-TEST", 1, LotNo: lotNo)], "kim", uow.Transaction, None);
+        await Inventory.PostAsync(
+            [new StockMovementRequest("GR", date ?? ShipDt, item, warehouse, qty, price, "GR-TEST", 1, LotNo: lotNo, LocationId: location)],
+            "kim", uow.Transaction, None);
         await uow.CommitAsync(None);
     }
 
@@ -637,7 +771,7 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
 
     private async Task<decimal> OnHandAsync(long item, long warehouse) =>
         (await QueryAsync<decimal?>(
-            "SELECT onhand_qty FROM mm_onhand WHERE item_id = @Item AND warehouse_id = @Warehouse", new { Item = item, Warehouse = warehouse }))
+            "SELECT sum(onhand_qty) FROM mm_onhand WHERE item_id = @Item AND warehouse_id = @Warehouse", new { Item = item, Warehouse = warehouse }))
         .SingleOrDefault() ?? 0m;
 
     private async Task<(decimal ShipQty, decimal DnQty)> OrderLineAsync(long id) =>

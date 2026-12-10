@@ -3,6 +3,7 @@ using FluentAssertions;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.I18n;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Contracts.Common;
@@ -24,7 +25,7 @@ public class CurrencyServiceTests
 
     public CurrencyServiceTests()
     {
-        _service = new CurrencyService(_currencies, _currencies, _localization, _uow);
+        _service = new CurrencyService(_currencies, _currencies, _localization, _uow, new FixedCompanyContext());
         _currencies.Add(1, "KRW", 0, "KR", new() { ["en"] = "Korean Won", ["ko"] = "대한민국 원" });
         _currencies.Add(2, "USD", 2, "US", new() { ["en"] = "US Dollar" });
         _currencies.Add(3, "EUR", 2, null, new() { ["en"] = "Euro" }, useYn: false);
@@ -288,5 +289,19 @@ public class CurrencyServiceTests
             Task.FromResult<IReadOnlyList<TranslationRow>>(ownerIds
                 .SelectMany(id => _names.GetValueOrDefault(id, []).Select(n => new TranslationRow(id, n.Key, n.Value)))
                 .ToList());
+    }
+
+    [Fact, Trait("Id", "CORE-094-UT-05"), Trait("Rule", "BC-BR-312")]
+    public async Task Save_TheBaseCurrencyOfAnotherCompanyNotInUse_IsBcE312()
+    {
+        // The currency master is shared: JPY is another company's base currency
+        _currencies.Add(4, "JPY", 0, null, new() { ["en"] = "Yen" });
+        _localization.BaseCurrencyCodes = ["JPY", "KRW"];
+
+        var off = () => _service.SaveAsync(Batch(updated: [new CurrencySaveRow(4, "JPY", 0, null, false, En("Yen"), Read)]), "en", "kim", None);
+        var delete = () => _service.SaveAsync(Batch(deleted: [new CurrencyKey(4, Read)]), "en", "kim", None);
+
+        (await off.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(CurrencyRules.BaseCurrencyCode);
+        (await delete.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(CurrencyRules.InUseCode);
     }
 }

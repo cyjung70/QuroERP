@@ -13,6 +13,7 @@ using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.PurchaseOrders;
 using QuroErp.Domain.Mm.Warehouses;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.PurchaseOrders;
 
@@ -28,7 +29,8 @@ public sealed class PurchaseOrderService(
     IBusinessPlaceRepository businessPlaces,
     DocumentNumberService numbers,
     IWarehouseRepository warehouseMasters,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The purchase order does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -36,7 +38,7 @@ public sealed class PurchaseOrderService(
     public async Task<IReadOnlyList<PurchaseOrderSummaryDto>> SearchAsync(PurchaseOrderSearchQuery query, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await orders.SearchAsync(query, PurchaseOrderRoutes.MaxListSize, uow.Transaction, cancellationToken);
+        var rows = await orders.SearchAsync(query, PurchaseOrderRoutes.MaxListSize, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows.Select(r => new PurchaseOrderSummaryDto(r.Id, r.PoNo, r.Status, r.PoDt, r.VendorId, r.VendorName, r.CurrencyCode, r.TotPoAmt))
             .ToList();
@@ -61,10 +63,10 @@ public sealed class PurchaseOrderService(
         var write = await PrepareAsync(
             request, previousCurrencyCode: null, PoStatus.Draft, revisionNo: 0, stored: null, user, uow.Transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
-        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(uow.Transaction, cancellationToken)
+        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var poNo = await numbers.NextAsync(DocumentNumberFormat.PurchaseOrder, request.PoDt, user, uow.Transaction, cancellationToken);
-        var id = await orders.InsertAsync(poNo, businessPlaceId, write, user, uow.Transaction, cancellationToken);
+        var id = await orders.InsertAsync(poNo, businessPlaceId, write, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -78,13 +80,13 @@ public sealed class PurchaseOrderService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await LockAsync(id, request.UpdatedAt ?? default, uow.Transaction, cancellationToken);
-        var lines = await orders.FindLinesAsync(id, uow.Transaction, cancellationToken);
+        var lines = await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var po = ToDomain(row, lines, targetStatus: null);
         PoStatusRules.EnsureEditable(po);
         var write = await PrepareAsync(
             request, lines.Count > 0 ? row.CurrencyCode : null, po.Status, PoEntryRules.RevisionAfterSave(po.Status, row.RevisionNo),
             new StoredWarehouses(row.WarehouseId, lines.ToDictionary(l => l.Id, l => l.WarehouseId)), user, uow.Transaction, cancellationToken);
-        if (!await orders.UpdateAsync(id, write, row.UpdatedAt, user, uow.Transaction, cancellationToken))
+        if (!await orders.UpdateAsync(id, write, row.UpdatedAt, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -100,8 +102,8 @@ public sealed class PurchaseOrderService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await LockAsync(id, updatedAt, uow.Transaction, cancellationToken);
-        PoStatusRules.EnsureEditable(ToDomain(row, await orders.FindLinesAsync(id, uow.Transaction, cancellationToken), targetStatus: null));
-        if (!await orders.DeleteAsync(id, updatedAt, uow.Transaction, cancellationToken))
+        PoStatusRules.EnsureEditable(ToDomain(row, await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken), targetStatus: null));
+        if (!await orders.DeleteAsync(id, updatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -128,10 +130,10 @@ public sealed class PurchaseOrderService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await LockAsync(id, updatedAt, uow.Transaction, cancellationToken);
-        var po = ToDomain(row, await orders.FindLinesAsync(id, uow.Transaction, cancellationToken), target.ToCode());
+        var po = ToDomain(row, await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken), target.ToCode());
         ensure(po);
         PoStatusRules.EnsureTransition(po.Status, target);
-        if (!await orders.SetStatusAsync(id, target, updatedAt, user, uow.Transaction, cancellationToken))
+        if (!await orders.SetStatusAsync(id, target, updatedAt, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -142,7 +144,7 @@ public sealed class PurchaseOrderService(
 
     private async Task<PurchaseOrderRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await orders.FindAsync(id, forUpdate: true, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await orders.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
     }
 
@@ -164,13 +166,13 @@ public sealed class PurchaseOrderService(
         SavePurchaseOrderRequest request, string? previousCurrencyCode, PoStatus status, int revisionNo, StoredWarehouses? stored,
         string user, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var vendor = await orders.FindVendorAsync(request.VendorId, transaction, cancellationToken)
+        var vendor = await orders.FindVendorAsync(request.VendorId, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(PoEntryRules.NotFoundCode, request.VendorId);
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         var currencies = (await localization.FindCurrenciesAsync(transaction, cancellationToken)).Where(c => c.UseYn);
         var baseCurrency = company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode;
         // BC-BR-424: amounts and tax use the MM module rounding mode; HALF_UP when the setting row is missing
-        var mm = (await localization.FindDecimalSettingsAsync(transaction, cancellationToken)).FirstOrDefault(d => d.Module == DecimalModule.Mm);
+        var mm = (await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken)).FirstOrDefault(d => d.Module == DecimalModule.Mm);
         var settings = new PurchaseOrderSettings(
             baseCurrency, company?.TaxCalcMode ?? TaxCalcMode.Document, mm is null ? RoundingMode.HalfUp : Rounding.ParseMode(mm.RoundingMode));
 
@@ -182,13 +184,13 @@ public sealed class PurchaseOrderService(
             l.Id, l.ItemId, Clean(l.ItemName), l.PoQty, l.PoPrc, l.DcRate, l.DueDt ?? header.DueDt, l.WarehouseId ?? header.WarehouseId,
             l.TaxCodeId ?? vendor.TaxCodeId ?? 0)).ToList();
 
-        var itemTypes = await orders.FindItemTypesAsync([.. lines.Select(l => l.ItemId).Distinct()], transaction, cancellationToken);
+        var itemTypes = await orders.FindItemTypesAsync([.. lines.Select(l => l.ItemId).Distinct()], companyContext.CompanyId, transaction, cancellationToken);
         var warehouseIds = lines.Select(l => l.WarehouseId).Append(header.WarehouseId).OfType<long>().Distinct().ToList();
         // MM-BR-710: the PO warehouse becomes the receipt warehouse, so users cannot pick the consignment warehouse
         WarehouseRules.EnsureUserSelectable(
-            warehouseIds.Select(id => (long?)id), await warehouseMasters.FindConsignmentAsync(transaction, cancellationToken));
-        var warehouses = await orders.FindUsableWarehousesAsync(warehouseIds, transaction, cancellationToken);
-        var taxCodes = await taxes.FindTaxCodesAsync([.. lines.Select(l => l.TaxCodeId).Distinct()], transaction, cancellationToken);
+            warehouseIds.Select(id => (long?)id), await warehouseMasters.FindConsignmentAsync(companyContext.CompanyId, transaction, cancellationToken));
+        var warehouses = await orders.FindUsableWarehousesAsync(warehouseIds, companyContext.CompanyId, transaction, cancellationToken);
+        var taxCodes = await taxes.FindTaxCodesAsync([.. lines.Select(l => l.TaxCodeId).Distinct()], companyContext.CompanyId, transaction, cancellationToken);
         var rates = new Dictionary<long, TaxCodeRate>();
         foreach (var code in taxCodes.Where(c => c.UseYn))
         {
@@ -213,7 +215,7 @@ public sealed class PurchaseOrderService(
             return;
         }
         var references = await orders.FindVendorPricesAsync(
-            vendorPrice, [.. lines.Select(l => l.ItemId).Distinct()], transaction, cancellationToken);
+            vendorPrice, [.. lines.Select(l => l.ItemId).Distinct()], companyContext.CompanyId, transaction, cancellationToken);
         var changes = PoEntryRules.VendorPriceChanges(
             lines, vendorPrice, currencyCode, baseCurrency, references.ToDictionary(r => r.ItemId));
         if (changes.Count == 0)
@@ -225,13 +227,13 @@ public sealed class PurchaseOrderService(
             throw new ConfirmationRequiredException(
                 PoEntryRules.VendorPriceWarningCode, PoEntryRules.UpdateVendorPriceField, string.Join(", ", changes.Select(c => c.ItemCd)));
         }
-        await orders.UpsertVendorPricesAsync(vendorPrice, changes, user, transaction, cancellationToken);
+        await orders.UpsertVendorPricesAsync(vendorPrice, changes, user, companyContext.CompanyId, transaction, cancellationToken);
     }
 
     private async Task<PurchaseOrderDto> ReadAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var r = await orders.FindAsync(id, forUpdate: false, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        var lines = await orders.FindLinesAsync(id, transaction, cancellationToken);
+        var r = await orders.FindAsync(id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var lines = await orders.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         return new PurchaseOrderDto(
             r.Id, r.PoNo, r.Status, r.VendorId, r.VendorName, r.PoDt, r.CurrencyCode, r.ExchangeRate, r.Incoterms, r.DueDt, r.WarehouseId,
             r.PaymentTerms, r.Buyer, r.Remarks, lines.Sum(l => l.GrossAmt), lines.Sum(l => l.DcAmt), r.SupplyAmt, r.TaxAmt, r.TotPoAmt,

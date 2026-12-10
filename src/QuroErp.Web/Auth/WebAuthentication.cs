@@ -15,6 +15,12 @@ public static class WebAuthClaims
     public const string Name = "name";
     public const string Role = "role";
 
+    /// <summary>The signed-in company's code; the company management area hides Deactivate on its own row (BC-BR-323).</summary>
+    public const string CompanyCode = "company";
+
+    /// <summary>"true" for a system admin (BC-BR-322). It decides only what the screen offers; the API checks the user again.</summary>
+    public const string SystemAdmin = "sysadmin";
+
     /// <summary>Previous sign-in time (ISO 8601) and IP, shown on the main screen (login.md "로그인 처리" 11).</summary>
     public const string LastLoginAt = "last_login_at";
     public const string LastLoginIp = "last_login_ip";
@@ -29,6 +35,14 @@ public static class WebAuthClaims
         if (login.RoleCode is not null)
         {
             claims.Add(new Claim(Role, login.RoleCode));
+        }
+        if (login.CompanyCode is not null)
+        {
+            claims.Add(new Claim(CompanyCode, login.CompanyCode));
+        }
+        if (login.IsSystemAdmin)
+        {
+            claims.Add(new Claim(SystemAdmin, "true"));
         }
         if (login.LastLoginAt is { } lastLoginAt)
         {

@@ -11,10 +11,10 @@ namespace QuroErp.Web.Tests.Bc;
 /// <summary>Login screen /bc/login (BC-UC-001 screen items 1-11, TASK-BC-002) rendered by the real Web host.</summary>
 public class LoginScreenTests(WebFactory factory) : IClassFixture<WebFactory>
 {
-    // Tab order 2 → 3 → 4 → 6 → 7 → 8 → 10 → 1 (spec "화면 항목")
+    // Tab order 2 → 3 → 4 → 6 → 7 → 8 → 10 → 1 (spec "화면 항목"), with the company code first (TASK-CORE-092)
     private static readonly string[] TabOrder =
     [
-        "login-header-user-id", "login-header-password", "login-header-show-password", "login-header-remember-id",
+        "login-header-company-code", "login-header-user-id", "login-header-password", "login-header-show-password", "login-header-remember-id",
         "login-header-keep-signed-in", "login-toolbar-login", "login-forgot-password", "login-language",
     ];
 
@@ -72,6 +72,30 @@ public class LoginScreenTests(WebFactory factory) : IClassFixture<WebFactory>
 
         html.Should().Contain("data-testid=\"login-header-keep-signed-in\"");
         html.Should().MatchRegex("data-testid=\"login-keep-signed-in-warning\"[^>]*hidden[^>]*>공용 PC에서는");
+    }
+
+    [Fact, Trait("Id", "CORE-092-WT-01"), Trait("Rule", "BC-BR-017")]
+    public async Task Page_ShowsTheCompanyCodeField_WithMainAsTheDefault()
+    {
+        factory.LoginOptions = null;
+
+        var html = WebUtility.HtmlDecode(await factory.CreateClient().GetStringAsync(WebAuthentication.LoginPath));
+
+        html.Should().MatchRegex("<label for=\"company-code\"[^>]*>회사 코드</label>")
+            .And.MatchRegex("<input[^>]*id=\"company-code\"[^>]*maxlength=\"10\"[^>]*value=\"MAIN\"");
+    }
+
+    [Fact, Trait("Id", "CORE-092-WT-02"), Trait("Rule", "BC-BR-017")]
+    public async Task Submit_EmptyCompanyCode_ShowsAuth001BelowTheFieldWithoutCallingLogin()
+    {
+        factory.LoginOptions = null;
+        var (browser, token) = await OpenAsync();
+        factory.AuthRequests.Clear();
+
+        var html = WebUtility.HtmlDecode(await (await PostAsync(browser, token, "kim", "pass", companyCode: " ")).Content.ReadAsStringAsync());
+
+        html.Should().MatchRegex("id=\"company-code-error\"[^>]*>회사 코드을\\(를\\) 입력하세요.<");
+        factory.AuthRequests.Should().NotContain(p => p.EndsWith(AuthRoutes.Login, StringComparison.Ordinal));
     }
 
     [Fact, Trait("Id", "BC-UC-001-T01")]
@@ -188,10 +212,12 @@ public class LoginScreenTests(WebFactory factory) : IClassFixture<WebFactory>
         return (browser, token);
     }
 
-    private static Task<HttpResponseMessage> PostAsync(HttpClient browser, string token, string userId, string password, string? returnUrl = null) =>
+    private static Task<HttpResponseMessage> PostAsync(
+        HttpClient browser, string token, string userId, string password, string? returnUrl = null, string companyCode = "MAIN") =>
         browser.PostAsync(LoginPath(returnUrl), new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["_handler"] = "login",
+            ["Input.CompanyCode"] = companyCode,
             ["Input.UserId"] = userId,
             ["Input.Password"] = password,
             ["__RequestVerificationToken"] = token,

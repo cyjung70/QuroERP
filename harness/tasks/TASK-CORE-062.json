@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-062",
   "project": "core",
+  "release": "1.1",
   "title": "커맨드바 표준 버튼 아이콘",
   "module": "CORE",
   "layer": [

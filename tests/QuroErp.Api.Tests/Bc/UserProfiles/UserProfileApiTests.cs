@@ -112,8 +112,8 @@ public class UserProfileApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var client = await SignInAsync(ApiFactory.UserId);
         var now = DateTimeOffset.UtcNow;
-        factory.AutoLoginTokens.Tokens["profile-api-mine"] = new AutoLoginTokenRow(901, 7, now.AddDays(10), null, now);
-        factory.AutoLoginTokens.Tokens["profile-api-other"] = new AutoLoginTokenRow(902, 11, now.AddDays(10), null, now);
+        factory.AutoLoginTokens.Tokens["profile-api-mine"] = new AutoLoginTokenRow(901, 7, ApiFactory.CompanyId, now.AddDays(10), null, now);
+        factory.AutoLoginTokens.Tokens["profile-api-other"] = new AutoLoginTokenRow(902, 11, ApiFactory.CompanyId, now.AddDays(10), null, now);
 
         using var response = await client.PostAsync(UserProfileRoutes.RevokeTokens, null);
         using var refresh = await client.PostAsync(AuthRoutes.Refresh, null);
@@ -143,7 +143,7 @@ public class UserProfileApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private async Task<HttpClient> SignInAsync(string userId)
     {
         var client = factory.CreateClient();
-        using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(userId, ApiFactory.Password));
+        using var response = await client.PostAsJsonAsync(AuthRoutes.Login, new LoginRequest(ApiFactory.CompanyCode, userId, ApiFactory.Password));
         response.EnsureSuccessStatusCode();
         var login = (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);

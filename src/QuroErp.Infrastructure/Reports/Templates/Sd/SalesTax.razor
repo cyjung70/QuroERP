@@ -1,0 +1,76 @@
+@* US Sales Tax report (SD-UC-049, SD-BR-982): the conditions, then per state, tax area and exemption certificate the taxable
+   sales, exempt sales and tax, exactly as the screen shows them, and a total row. Every amount is in the base currency with its
+   decimals. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Contracts.Sd.Reports
+
+<PrintLayout Company="Print.Company" Title="@T("Print.SalesTax.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+            <tr><th>@T("Print.SalesTax.Currency")</th><td class="mono">@Report.BaseCurrencyCode</td></tr>
+        </tbody>
+    </table>
+
+    @if (Report.Rows.Count == 0)
+    {
+        <p>@T("Print.SalesTax.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.SalesTax.StateCode")</th>
+                    <th>@T("Print.SalesTax.TaxAreaCode")</th>
+                    <th>@T("Print.SalesTax.TaxAreaName")</th>
+                    <th>@T("Print.SalesTax.TaxExemptionCertNo")</th>
+                    <th class="num">@T("Print.SalesTax.TaxableAmt")</th>
+                    <th class="num">@T("Print.SalesTax.ExemptAmt")</th>
+                    <th class="num">@T("Print.SalesTax.TaxAmt")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Report.Rows)
+                {
+                    <tr>
+                        <td class="mono">@r.StateCode</td>
+                        <td class="mono">@r.TaxAreaCode</td>
+                        <td>@r.TaxAreaName</td>
+                        <td class="mono">@r.TaxExemptionCertNo</td>
+                        <td class="num">@Amount(r.TaxableAmt)</td>
+                        <td class="num">@Amount(r.ExemptAmt)</td>
+                        <td class="num">@Amount(r.TaxAmt)</td>
+                    </tr>
+                }
+                <tr class="total">
+                    <th colspan="4">@T("Print.SalesTax.Total")</th>
+                    <th class="num">@Amount(Report.Total.TaxableAmt)</th>
+                    <th class="num">@Amount(Report.Total.ExemptAmt)</th>
+                    <th class="num">@Amount(Report.Total.TaxAmt)</th>
+                </tr>
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public SalesTaxPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private SalesTaxReportDto Report => Print.Report;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value) => value.ToString("N" + Print.AmountDecimals, Culture);
+}

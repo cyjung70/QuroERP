@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-008",
   "project": "core",
+  "release": "1.1",
   "title": "Credit Memo (가격 조정) 화면 (SM)",
   "module": "SD",
   "layer": [
@@ -34,10 +35,17 @@
     "BC-BR-543",
     "BC-BR-544",
     "BC-BR-545",
-    "BC-BR-546"
+    "BC-BR-549",
+    "BC-BR-550",
+    "BC-BR-551",
+    "BC-BR-552",
+    "BC-BR-554",
+    "BC-BR-546",
+    "BC-BR-553"
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -53,5 +61,5 @@
     "공통 엔트리 프레임 5단 (docs/architecture/entry-frame.md): 필수 입력 연노란색·일반 입력 흰색·읽기 전용 회색·필수 마커, 상태 칩, 비활성 버튼은 숨기지 않음"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

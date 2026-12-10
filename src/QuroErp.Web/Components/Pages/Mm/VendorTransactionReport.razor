@@ -1,0 +1,193 @@
+@page "/mm/report-vendor-transactions"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Contracts.Mm.Vendors
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Reports
+@using QuroErp.Web.Mm.Vendors
+@inject VendorTransactionApiClient Api
+@inject VendorApiClient VendorApi
+@inject LocalizationApiClient LocalizationApi
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-027 Vendor transactions, screen type M, read only. One vendor (locked; opened with ?vendorId= or picked with the lookup
+   button) and the period (default the last 120 days) give the purchase orders, goods receipts, supplier invoices, vendor
+   returns (Debit Memos, negative) and payments, latest first (MM-BR-976). The Open button opens the row's document screen.
+   Print gives the same rows as PDF. *@
+
+<PageTitle>@L["Mm.VendorTransactionReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-vendor-transactions-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="VendorTransactionRow" Title="@L["Mm.VendorTransactionReport.Title"]" TestId="report-vendor-transactions"
+                   Path="@L["Menu.G4RP"]" Definition="mm.report-vendor-transactions.list" Adjust="Adjust" Load="LoadAsync"
+                   LoadOnStart="_vendor is not null" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync" OnOpen="Open">
+        <SearchContent>
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Mm.VendorTransactionReport.VName"]" Value="@_vendor?.Name" LockMode="LockMode.Always"
+                          Required TestId="report-vendor-transactions-search-vname" />
+                <button type="button" aria-label="@L["Mm.VendorTransactionReport.FindVendor"]"
+                        data-testid="report-vendor-transactions-search-vendor-lookup" @onclick="() => _vendorLookupOpen = true">…</button>
+            </div>
+            <QuroDate Label="@L["Mm.VendorTransactionReport.FromDt"]" @bind-Value="_fromDt" Required TestId="report-vendor-transactions-search-from-dt" />
+            <QuroDate Label="@L["Mm.VendorTransactionReport.ToDt"]" @bind-Value="_toDt" Required TestId="report-vendor-transactions-search-to-dt" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-vendor-transactions-message-print">@_printError</p>
+    }
+
+    <QuroLookupDialog TItem="VendorDto" Title="@L["Mm.VendorTransactionReport.FindVendor"]" TestId="report-vendor-transactions-search-vendor-dialog"
+                      @bind-Visible="_vendorLookupOpen" Search="k => VendorApi.LookupAsync(k, CancellationToken.None)" OnSelected="SelectVendor">
+        <Columns>
+            <QuroColumn TRow="VendorDto" Title="@L["Mm.VendorTransactionReport.VName"]" Value="v => v.VName" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    // MM-BR-976: the default period is the last 120 days up to today
+    private const int DefaultDays = 120;
+
+    /// <summary>The vendor to show, e.g. from the vendor center (MM-BR-977).</summary>
+    [SupplyParameterFromQuery(Name = "vendorId")]
+    public long? VendorId { get; set; }
+
+    private (long Id, string Name)? _vendor;
+    private DateOnly? _fromDt = Today.AddDays(-DefaultDays);
+    private DateOnly? _toDt = Today;
+    private bool _vendorLookupOpen;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private VendorTransactionQuery? _searched;
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+            if (VendorId is { } id)
+            {
+                var vendor = await VendorApi.GetAsync(id, CancellationToken.None);
+                _vendor = (vendor.Id, vendor.VName);
+            }
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef Adjust(GridDef grid) => VendorTransactionGrid.Adjust(grid, _amountDecimals);
+
+    private void SelectVendor(VendorDto vendor)
+    {
+        _vendor = (vendor.Id, vendor.VName);
+        _searched = null;
+        _printError = null;
+    }
+
+    private async Task<IReadOnlyList<VendorTransactionRow>> LoadAsync()
+    {
+        var query = Query();
+        var report = await Api.ReportAsync(query, CancellationToken.None);
+        _searched = query;
+        return VendorTransactionRow.From(report, TypeName);
+    }
+
+    private string TypeName(string transType) => L["Mm.VendorTransactionReport.Type." + transType];
+
+    // MM-BR-976: one vendor and both dates of the period; the API checks the vendor again
+    private VendorTransactionQuery Query()
+    {
+        _searched = null;
+        _printError = null;
+        if (_vendor is not { } vendor)
+        {
+            throw Required("Mm.VendorTransactionReport.VName");
+        }
+        if (_fromDt is null)
+        {
+            throw Required("Mm.VendorTransactionReport.FromDt");
+        }
+        if (_toDt is null)
+        {
+            throw Required("Mm.VendorTransactionReport.ToDt");
+        }
+        return new VendorTransactionQuery { VendorId = vendor.Id, From = _fromDt, To = _toDt };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // MM-BR-976: the number opens the document's screen
+    private void Open(VendorTransactionRow row)
+    {
+        if (VendorTransactionGrid.DocumentPath(row.TransType, row.TransNo) is { } path)
+        {
+            Navigation.NavigateTo(path);
+        }
+    }
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Mm.VendorTransactionReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    // The vendor stays: it is the subject of the screen (opened from the vendor center)
+    private void ResetSearch()
+    {
+        _fromDt = Today.AddDays(-DefaultDays);
+        _toDt = Today;
+        _searched = null;
+        _printError = null;
+    }
+}

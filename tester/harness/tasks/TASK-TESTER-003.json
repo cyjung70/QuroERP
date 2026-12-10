@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-003",
   "project": "tester",
+  "release": "1.1",
   "title": "MM 입고 삭제의 마이너스 재고 모드별 결과와 이동평균원가 테스트",
   "module": "MM",
   "layer": [
@@ -28,7 +29,8 @@
   "dependsOn": [
     "TASK-TESTER-002",
     "TASK-CORE-009",
-    "TASK-SD-063"
+    "TASK-SD-063",
+    "TASK-MM-009"
   ],
   "acceptance": [
     "tests/scenario/MM/test_negative_stock_receipt_cancel.py: MM-TS-005 모드별 기대 결과 표 그대로 (parametrize indirect)",

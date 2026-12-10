@@ -1,0 +1,41 @@
+{
+  "id": "TASK-CORE-098",
+  "project": "core",
+  "release": "1.1",
+  "title": "회사 반영 (MM 재고 확장): 창고 이동, Pallet, 라벨 형식·출력, PDA 입고·이동, Lot 추적",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/MM/stock-transfer.md",
+    "docs/specifications/MM/pallet.md",
+    "docs/specifications/MM/label-format.md",
+    "docs/specifications/MM/label-print.md",
+    "docs/specifications/MM/pda-receipt.md",
+    "docs/specifications/MM/pda-move.md",
+    "docs/specifications/MM/lot-trace.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-089",
+    "TASK-CORE-096"
+  ],
+  "acceptance": [
+    "끝난 TASK-MM-027·053~063의 저장소·서비스·리포트 SQL을 회사별로 바꾼다. 창고 이동·Pallet 번호는 회사별 채번, 라벨 형식 코드 UNIQUE `(company_id, 코드)`",
+    "바코드 스캔(PDA)은 로그인한 회사의 품목·Pallet·Location만 찾는다. Lot 추적 리포트는 그 회사 데이터만",
+    "저장소를 TASK-CORE-088 허용 목록에서 뺀다. 명세 테스트 시나리오와 기존 테스트가 통과한다",
+    "테스트: 다른 회사 Pallet 번호·Location 바코드 스캔은 \"없음\", 두 회사의 같은 달 창고 이동 번호가 각자 1부터"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

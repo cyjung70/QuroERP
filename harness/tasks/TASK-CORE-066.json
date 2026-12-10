@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-066",
   "project": "core",
+  "release": "1.1",
   "title": "SM 행 명령을 라인 패널 제목 줄로 옮김",
   "module": "CORE",
   "layer": [

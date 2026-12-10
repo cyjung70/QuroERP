@@ -1,4 +1,5 @@
 using System.Data;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 
@@ -14,8 +15,11 @@ public interface ITaxRateProvider
     Task<TaxCodeRate> GetRateAsync(TaxCodeRow taxCode, DateOnly documentDate, IDbTransaction transaction, CancellationToken cancellationToken);
 }
 
-/// <summary>Default provider: the code's own rate, or the tax area table for SALES_TAX (BC-BR-503, BC-BR-513).</summary>
-public sealed class TaxAreaRateProvider(ITaxRepository taxes) : ITaxRateProvider
+/// <summary>
+/// Default provider: the code's own rate, or the signed-in company's tax area table for SALES_TAX (BC-BR-503, BC-BR-513,
+/// TASK-CORE-094).
+/// </summary>
+public sealed class TaxAreaRateProvider(ITaxRepository taxes, ICompanyContext companyContext) : ITaxRateProvider
 {
     public async Task<TaxCodeRate> GetRateAsync(
         TaxCodeRow taxCode, DateOnly documentDate, IDbTransaction transaction, CancellationToken cancellationToken)
@@ -26,7 +30,7 @@ public sealed class TaxAreaRateProvider(ITaxRepository taxes) : ITaxRateProvider
             // A SALES_TAX code without a tax area has no rate either
             TaxKind.SalesTax => TaxAreaRate.EffectiveOn(
                 taxCode.TaxAreaId is { } areaId
-                    ? (await taxes.FindTaxAreaRatesAsync(areaId, transaction, cancellationToken)).Select(r => new TaxAreaRate(r.EffectiveFrom, r.Rate))
+                    ? (await taxes.FindTaxAreaRatesAsync(areaId, companyContext.CompanyId, transaction, cancellationToken)).Select(r => new TaxAreaRate(r.EffectiveFrom, r.Rate))
                     : [],
                 documentDate, taxCode.TaxCode),
             _ => 0m,

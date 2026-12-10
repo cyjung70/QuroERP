@@ -8,6 +8,7 @@ using QuroErp.Application.Mm.PurchaseOrders;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Domain.Bc.Localization;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Sd.SalesOrders;
 
@@ -47,7 +48,8 @@ public sealed class SalesOrderPrintService(
     ICompanyRepository companies,
     ILocalizationRepository localization,
     ISalesOrderDocument document,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     public const string PdfType = "application/pdf";
 
@@ -63,7 +65,7 @@ public sealed class SalesOrderPrintService(
     public async Task<PrintFile> PickingListPdfAsync(long id, CultureInfo culture, CancellationToken cancellationToken)
     {
         var (print, country) = await LoadAsync(id, cancellationToken);
-        var lines = await ReadAsync((tx, ct) => repository.FindPickingAsync(id, tx, ct), cancellationToken);
+        var lines = await ReadAsync((tx, ct) => repository.FindPickingAsync(id, companyContext.CompanyId, tx, ct), cancellationToken);
         var pdf = await document.PickingListPdfAsync(new SalesOrderPickingPrint(print, lines), PrintPaper.ForCountry(country), culture, cancellationToken);
         return new PrintFile(pdf, print.Order.SoNo + "-picking.pdf", PdfType);
     }
@@ -72,13 +74,14 @@ public sealed class SalesOrderPrintService(
     public async Task<PrintFile> SetComponentListPdfAsync(long id, CultureInfo culture, CancellationToken cancellationToken)
     {
         var (print, country) = await LoadAsync(id, cancellationToken);
-        var components = await ReadAsync((tx, ct) => repository.FindSetComponentsAsync(id, tx, ct), cancellationToken);
+        var components = await ReadAsync((tx, ct) => repository.FindSetComponentsAsync(id, companyContext.CompanyId, tx, ct), cancellationToken);
         var pdf = await document.SetComponentListPdfAsync(
             new SalesOrderSetComponentPrint(print, components), PrintPaper.ForCountry(country), culture, cancellationToken);
         return new PrintFile(pdf, print.Order.SoNo + "-set-components.pdf", PdfType);
     }
 
-    private async Task<T> ReadAsync<T>(Func<System.Data.IDbTransaction, CancellationToken, Task<T>> read, CancellationToken cancellationToken)
+    private async Task<T> ReadAsync<T>(
+        Func<System.Data.IDbTransaction, CancellationToken, Task<T>> read, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var result = await read(uow.Transaction, cancellationToken);
@@ -91,12 +94,12 @@ public sealed class SalesOrderPrintService(
         var order = await orders.GetAsync(id, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var company = await companies.FindAsync(forUpdate: false, tx, cancellationToken);
-        var logo = await companies.FindLogoAsync(tx, cancellationToken);
-        var customer = await customers.FindAsync(order.CustomerId, forUpdate: false, tx, cancellationToken);
-        var place = await localization.FindCompanyAsync(tx, cancellationToken);
+        var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
+        var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
+        var customer = await customers.FindAsync(order.CustomerId, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
+        var place = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
         var currencies = await localization.FindCurrenciesAsync(tx, cancellationToken);
-        var settings = await localization.FindDecimalSettingsAsync(tx, cancellationToken);
+        var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken);
         var countryDecimals = await localization.FindCountryDecimalsAsync(tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 

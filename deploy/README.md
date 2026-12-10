@@ -63,7 +63,7 @@ sudo -u "$runner_user" -H docker info
 - 이미지: `quroerp-dev-api`, `quroerp-dev-web`, `quroerp-dev-migrate`. 태그는 커밋 SHA·실행 ID·재시도 번호입니다. 서버에 직접 빌드하므로 이미지 레지스트리 인증은 필요 없습니다.
 - Compose 프로젝트: `quroerp-dev`. API는 내부 HTTP 8080으로만 통신하며 호스트 포트를 공개하지 않습니다. Web 키는 별도 영속 볼륨에 보관합니다.
 - 실제 DB 컨테이너를 만들지 않습니다. 외부 개발 DB에 Schema/Seed만 적용합니다. DB·계정 생성, Demo 데이터, 회사 국가 및 관리자 초기 설정은 자동 실행하지 않습니다.
-- 최초 회사 설정과 관리자 생성은 Database 콘솔의 `--set-country`, `--create-admin`으로 별도 실행합니다. 수동 Compose 실행 시 GitHub Secrets가 터미널에 자동 주입되지 않으므로 필요한 환경변수를 별도로 안전하게 설정해야 합니다.
+- 최초 회사 설정과 관리자 생성은 Database 콘솔의 `--set-country <US|KR> --company-code <회사 코드> --company-name "<회사 이름>"`, `--create-admin <userid> --company-code <회사 코드>`로 별도 실행합니다. 회사를 더 만들 때는 다른 회사 코드로 `--set-country`를 다시 실행합니다. 수동 Compose 실행 시 GitHub Secrets가 터미널에 자동 주입되지 않으므로 필요한 환경변수를 별도로 안전하게 설정해야 합니다.
 - 마이그레이션 실패 시 API/Web 교체 전에 중단합니다. `up --wait` 상태 검사 실패 시 배포는 실패하지만 새 컨테이너가 실행 중일 수 있습니다. DB 자동 롤백은 없습니다.
 - 개발 Web의 ASP.NET 환경은 `DevelopmentHttp`, API는 `Production`입니다. 기본 HTTPS 정책의 예외는 개발 Web 컨테이너에만 적용합니다.
 - Web 교체 시 Blazor 연결과 메모리 로그인 세션이 끊어집니다. 무중단 배포는 아닙니다.

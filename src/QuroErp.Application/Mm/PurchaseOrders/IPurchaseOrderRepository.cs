@@ -35,50 +35,50 @@ public interface IPurchaseOrderRepository
 {
     /// <summary>Newest first (po_dt, po_no), at most <paramref name="limit"/> rows.</summary>
     Task<IReadOnlyList<PurchaseOrderRow>> SearchAsync(
-        PurchaseOrderSearchQuery query, int limit, IDbTransaction transaction, CancellationToken cancellationToken);
+        PurchaseOrderSearchQuery query, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <param name="forUpdate">Locks the header row until the transaction ends.</param>
-    Task<PurchaseOrderRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<PurchaseOrderRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Lines in seq order.</summary>
-    Task<IReadOnlyList<PurchaseOrderLineRow>> FindLinesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PurchaseOrderLineRow>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task<PurchaseOrderVendorRow?> FindVendorAsync(long vendorId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<PurchaseOrderVendorRow?> FindVendorAsync(long vendorId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task<PurchaseOrderPrintVendorRow?> FindPrintVendorAsync(long vendorId, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<PurchaseOrderPrintVendorRow?> FindPrintVendorAsync(long vendorId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>bc_item.item_type of the items that exist.</summary>
     Task<IReadOnlyDictionary<long, string>> FindItemTypesAsync(
-        IReadOnlyCollection<long> itemIds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Items that exist with their standard purchase price and price in <paramref name="vendorPrice"/> (MM-BR-016).</summary>
     Task<IReadOnlyList<VendorPriceReference>> FindVendorPricesAsync(
-        string vendorPrice, IReadOnlyCollection<long> itemIds, IDbTransaction transaction, CancellationToken cancellationToken);
+        string vendorPrice, IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Adds or changes the prices of the price group (bc_purchase_price, MM-BR-016).</summary>
     Task UpsertVendorPricesAsync(
-        string vendorPrice, IReadOnlyList<VendorPriceChange> prices, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        string vendorPrice, IReadOnlyList<VendorPriceChange> prices, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>The warehouses among <paramref name="warehouseIds"/> that are in use.</summary>
     Task<IReadOnlySet<long>> FindUsableWarehousesAsync(
-        IReadOnlyCollection<long> warehouseIds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<long> warehouseIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>The new id.</returns>
     /// <param name="businessPlaceId">bc_business_place.id of the order (BC-BR-321). It does not change after creation.</param>
     Task<long> InsertAsync(
-        string poNo, long businessPlaceId, PurchaseOrderWrite order, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        string poNo, long businessPlaceId, PurchaseOrderWrite order, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Replaces the header and the lines: lines with an Id are updated, others added, missing ones deleted.</summary>
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
     Task<bool> UpdateAsync(
-        long id, PurchaseOrderWrite order, DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        long id, PurchaseOrderWrite order, DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Sets the status and its audit pair (approved_*, closed_* or cancelled_*).</summary>
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
     Task<bool> SetStatusAsync(
-        long id, PoStatus status, DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        long id, PoStatus status, DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Deletes the order and its lines.</summary>
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
-    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

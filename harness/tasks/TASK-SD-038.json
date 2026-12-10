@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-038",
   "project": "core",
+  "release": "1.1",
   "title": "Credit Memo 적용 (송장) 화면 (SM)",
   "module": "SD",
   "layer": [
@@ -27,6 +28,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -46,5 +48,5 @@
     "bUnit: 상태별 버튼 활성, 적용 저장 뒤 송장 화면의 적용 합계·잔액·사용 가능 Credit 갱신"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

@@ -1,6 +1,7 @@
 using DbUp.Engine.Output;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -23,7 +24,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11")]
     public void UpgradeWithDemo_AppliesTheDemoScripts_WithThePurchaseOrderItemsVendorPriceAndLotItem()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -44,28 +45,253 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11")]
     public void UpgradeWithDemo_PostsTheShipmentStock_InTheDefaultWarehouse_WithTheLotBalances()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
         connection.Open();
         Scalar(connection, """
-            SELECT count(*) FROM mm_onhand o JOIN bc_item i ON i.id = o.item_id JOIN bc_warehouse w ON w.id = o.warehouse_id AND w.is_default
-            WHERE (i.item_cd, o.onhand_qty) IN (('DEMO-BOLT-10', 1000), ('DEMO-PANEL-01', 40), ('DEMO-CABLE-LOT', 50))
-              AND i.onhand_qty = o.onhand_qty AND i.mvg_cost = i.usd_prc
-            """).Should().Be(3);
+            SELECT count(*) FROM (SELECT o.item_id, sum(o.onhand_qty) AS qty FROM mm_onhand o
+                                  JOIN bc_warehouse w ON w.id = o.warehouse_id AND w.is_default GROUP BY o.item_id) o
+            JOIN bc_item i ON i.id = o.item_id
+            WHERE (i.item_cd, o.qty) IN (('DEMO-BOLT-10', 1060), ('DEMO-PANEL-01', 42), ('DEMO-CABLE-LOT', 50))
+              AND i.onhand_qty = o.qty AND i.mvg_cost = i.usd_prc
+            """).Should().Be(3, "the opening stock, the supplier invoice and payment demo receipts (0913, 0923) and the inventory statement"
+                + " movements (0924), all at the same prices");
         Scalar(connection, """
-            SELECT count(*) FROM mm_lot_onhand o JOIN mm_lot l ON l.id = o.lot_id
+            SELECT count(*) FROM mm_onhand o JOIN mm_lot l ON l.id = o.lot_id
             WHERE (l.lot_no, o.onhand_qty) IN (('L2611A', 30), ('L2611B', 20))
             """).Should().Be(2);
         Scalar(connection, "SELECT count(*) FROM mm_goods_movement WHERE ref_key = 'DEMO-OPENING' AND mov_type = 'GR'").Should().Be(4);
+    }
+
+    [DatabaseFact, Trait("Id", "DB-IT-11")]
+    public void UpgradeWithDemo_AddsAnOpenAndAPartlyPaidInvoice_WithTheCountersMovedOn()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM sd_sales_invoice d JOIN bc_customer c ON c.id = d.customer_id AND c.c_name = 'MAPLE HILL SUPPLY'
+            WHERE (d.status, d.tot_dn_amt, d.bal_amt) IN (('OP', 95, 95), ('PA', 190, 90))
+              AND (SELECT sum(l.dn_amt) FROM sd_sales_invoice_line l WHERE l.sales_invoice_id = d.id) = d.tot_dn_amt
+            """).Should().Be(2);
+        Scalar(connection, """
+            SELECT count(*) FROM sd_ar_clear a JOIN sd_sales_invoice d ON d.id = a.sales_invoice_id
+            WHERE d.status = 'PA' AND d.remarks = 'Demo partly paid invoice' AND a.cls_amt = d.tot_dn_amt - d.bal_amt
+            """).Should().Be(1, "the paid part is what the demo receipt applied");
+        Scalar(connection, """
+            SELECT count(*) FROM sys_document_number n
+            WHERE (n.trans_type = 'DN' AND n.trans_no = (SELECT max(dn_no) FROM sd_sales_invoice))
+               OR (n.trans_type = 'CR' AND n.period = '2611' AND n.trans_no = (SELECT max(cls_ar_no) FROM sd_ar_receipt))
+            """).Should().Be(2, "the next invoice and receipt numbers come after the demo ones");
+    }
+
+    // 0925 (TASK-SD-036): one receipt of 150.00 applied to two more invoices; the 0910 invoices stay open to import
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-705"), Trait("Rule", "SD-BR-707")]
+    public void UpgradeWithDemo_AddsAReceiptAppliedToTwoInvoices_WithTheirBalancesAndStatus()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM sd_ar_receipt r JOIN bc_customer c ON c.id = r.customer_id AND c.c_name = 'MAPLE HILL SUPPLY'
+            WHERE r.ref_no = 'DEMO-1002' AND r.pay_method = 'CHECK' AND (r.receive_amt, r.total_amt, r.dc_amt) = (150, 148, 2)
+              AND (SELECT sum(a.cls_amt) FROM sd_ar_clear a WHERE a.ar_receipt_id = r.id) = r.total_amt
+              AND (SELECT sum(a.dc_amt) FROM sd_ar_clear a WHERE a.ar_receipt_id = r.id) = r.dc_amt
+            """).Should().Be(1);
+        Scalar(connection, """
+            SELECT count(*) FROM sd_ar_clear a
+            JOIN sd_ar_receipt r ON r.id = a.ar_receipt_id AND r.ref_no = 'DEMO-1002'
+            JOIN sd_sales_invoice d ON d.id = a.sales_invoice_id
+            WHERE (a.seq, d.status, d.tot_dn_amt, d.bal_amt, a.cls_amt, a.dc_amt) IN ((1, 'CL', 120, 0, 118, 2), (2, 'PA', 80, 50, 30, 0))
+              AND d.bal_amt = d.tot_dn_amt - a.cls_amt - a.dc_amt
+              AND (SELECT sum(l.dn_amt) FROM sd_sales_invoice_line l WHERE l.sales_invoice_id = d.id) = d.tot_dn_amt
+            """).Should().Be(2, "each invoice's balance is its total less what the receipt applied");
+        Scalar(connection, """
+            SELECT count(*) FROM sd_sales_invoice d JOIN bc_customer c ON c.id = d.customer_id AND c.c_name = 'MAPLE HILL SUPPLY'
+            WHERE d.type = 'IV' AND d.status <> 'VO' AND d.bal_amt > 0
+            """).Should().Be(3, "the two 0910 invoices and the partly received one can still be imported");
+    }
+
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-763")]
+    public void UpgradeWithDemo_AddsAnOpenSupplierInvoice_AndAReceiptLineNotInvoiced()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM mm_supplier_invoice s JOIN bc_vendor v ON v.id = s.vendor_id
+            JOIN sys_document_number n ON n.trans_type = 'VI' AND n.period = '2611' AND n.trans_no >= s.invoice_no
+            WHERE v.v_name = 'MAPLE LEAF SUPPLY' AND s.invoice_no = 'VI2611000001' AND s.type = 'INV' AND s.status = 'OP'
+              AND s.tot_amt = 45 AND s.bal_amt = 45 AND s.cls_amt = 0
+            """).Should().Be(1, "the API numbers the next invoice after the demo ones");
+        Scalar(connection, """
+            SELECT count(*) FROM mm_goods_receipt g JOIN mm_goods_receipt_line l ON l.goods_receipt_id = g.id
+            JOIN sys_document_number n ON n.trans_type = 'GR' AND n.period = '2611' AND n.trans_no >= g.gr_no
+            LEFT JOIN mm_supplier_invoice_line s ON s.goods_receipt_line_id = l.id
+            WHERE g.ref_no = 'DEMO-PL-2611'
+              AND ((l.seq = 1 AND l.invoiced_qty = l.gr_qty AND s.qty = l.gr_qty) OR (l.seq = 2 AND l.invoiced_qty = 0 AND s.id IS NULL))
+            """).Should().Be(2, "line 1 is invoiced in full, line 2 is left for Import Receipts");
+        Scalar(connection, """
+            SELECT count(*) FROM mm_goods_movement m JOIN mm_goods_receipt g ON g.gr_no = m.ref_key
+            JOIN bc_location c ON c.id = m.location_id AND c.location_code = '*' JOIN mm_lot l ON l.id = m.lot_id AND l.lot_no = '*'
+            WHERE g.ref_no = 'DEMO-PL-2611'
+            """).Should().Be(2, "items without Location or Lot management move on '*'");
+    }
+
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-951"), Trait("Rule", "MM-BR-955"), Trait("Rule", "MM-BR-961")]
+    public void UpgradeWithDemo_AddsAPaymentOfPartOfAnInvoice_AndLeavesTheOtherInvoiceOpen()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM mm_ap_payment p JOIN bc_vendor v ON v.id = p.vendor_id
+            JOIN sys_document_number n ON n.trans_type = 'CP' AND n.period = '2611' AND n.trans_no = p.cls_ap_no
+            JOIN mm_ap_clear c ON c.ap_payment_id = p.id
+            JOIN mm_supplier_invoice s ON s.id = c.supplier_invoice_id
+            WHERE v.v_name = 'MAPLE LEAF SUPPLY' AND p.pay_method = 'WIRE_TRANSFER' AND p.pay_amt = 10 AND p.total_amt = 10
+              AND c.seq = 1 AND c.cls_amt = 10 AND c.fx_diff_base_amt = 0 AND c.cls_dt = p.cls_dt
+              AND s.ref_no = 'MLS-INV-1002' AND s.status = 'PA' AND s.cls_amt = 10 AND s.bal_amt = 12.5 AND s.tot_amt = 22.5
+            """).Should().Be(1, "the API numbers the next payment after the demo one");
+        Scalar(connection, """
+            SELECT count(*) FROM mm_supplier_invoice s JOIN bc_vendor v ON v.id = s.vendor_id
+            WHERE v.v_name = 'MAPLE LEAF SUPPLY' AND s.status IN ('OP', 'PA') AND s.bal_amt > 0
+            """).Should().Be(2, "Import Invoices offers both on a new payment");
+        Scalar(connection, """
+            SELECT count(*) FROM mm_goods_receipt g JOIN mm_goods_receipt_line l ON l.goods_receipt_id = g.id
+            JOIN mm_supplier_invoice_line s ON s.goods_receipt_line_id = l.id
+            WHERE g.ref_no = 'DEMO-PL-2611B' AND l.invoiced_qty = l.gr_qty AND s.qty = l.gr_qty
+            """).Should().Be(1, "the paid invoice matches its receipt in full");
+    }
+
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-657")]
+    public void UpgradeWithDemo_GivesTheDemoItemsAClass_AndTheBoltADeliveryAnUnplannedReceiptAndAVendorReturn()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM sys_code_minor n JOIN sys_code_major m ON m.id = n.major_id
+            JOIN sys_code_minor_translation t ON t.minor_id = n.id
+            WHERE m.major_code = 'ITEM_CLASS' AND n.minor_code IN ('HARDWARE', 'CABLE', 'MATERIAL') AND t.lang_code IN ('ko', 'en')
+            """).Should().Be(6, "the item class select has the codes in both languages");
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item
+            WHERE (item_cd, class) IN (('DEMO-BOLT-10', 'HARDWARE'), ('DEMO-PANEL-01', 'HARDWARE'), ('DEMO-CABLE-LOT', 'CABLE'),
+                                       ('DEMO-KIT-01', 'CABLE'), ('DEMO-SET-01', 'CABLE'), ('DEMO-RESIN-LOT', 'MATERIAL'),
+                                       ('DEMO-RESIN-LOC', 'MATERIAL'))
+            """).Should().Be(7);
+        Scalar(connection, """
+            SELECT count(*) FROM mm_goods_movement g JOIN bc_item i ON i.id = g.item_id
+            WHERE i.item_cd = 'DEMO-BOLT-10' AND g.ref_key = 'DEMO-STATEMENT'
+              AND (g.mov_type, g.qty, g.amount) IN (('DN', -100, -45), ('UR', 20, 9), ('VR', -10, -4.5))
+            """).Should().Be(3, "the report shows Sales and Other for November");
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item i
+            WHERE i.item_cd = 'DEMO-BOLT-10'
+              AND i.onhand_qty = (SELECT sum(qty) FROM mm_goods_movement WHERE item_id = i.id)
+              AND i.stk_val = (SELECT sum(amount) FROM mm_goods_movement WHERE item_id = i.id)
+            """).Should().Be(1, "the closing of the report equals the on-hand stock (MM-BR-659)");
+    }
+
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-201"), Trait("Rule", "SD-BR-206"), Trait("Rule", "SD-BR-209")]
+    public void UpgradeWithDemo_AddsAnOpenCreditMemo_StoredNegative_WithTheCounterMovedOn()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM sd_sales_invoice d JOIN bc_customer c ON c.id = d.customer_id AND c.c_name = 'MAPLE HILL SUPPLY'
+            JOIN sys_document_number n ON n.trans_type = 'CM' AND n.period = '2611' AND n.trans_no = d.dn_no
+            WHERE d.type = 'CM' AND d.status = 'OP' AND d.tot_dn_amt = -20 AND d.bal_amt = d.tot_dn_amt AND d.cm_reason02
+              AND NOT d.cm_reason01
+              AND (SELECT sum(l.dn_amt) FROM sd_sales_invoice_line l WHERE l.sales_invoice_id = d.id) = d.tot_dn_amt
+              AND NOT EXISTS (SELECT 1 FROM sd_sales_invoice_line l WHERE l.sales_invoice_id = d.id AND (l.dn_qty >= 0 OR l.restock))
+            """).Should().Be(1, "the API numbers the next Credit Memo after the demo one");
+    }
+
+    // 0927 (TASK-SD-041): five open invoices of BLUE RIVER MARKET, one per aging bucket on 2026-12-05, the last in KRW
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-802"), Trait("Rule", "SD-BR-821")]
+    public void UpgradeWithDemo_AddsAgingInvoices_InEachBucket_OneInKrw_WithTheCounterMovedOn()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT (string_agg(concat_ws(' ', DATE '2026-12-05' - d.due_dt, d.currency_code, d.bal_amt), ', ' ORDER BY d.due_dt DESC)
+                    = '-26 USD 120, 15 USD 80, 46 USD 150, 76 USD 60, 126 KRW 1350000')::int
+            FROM sd_sales_invoice d JOIN bc_customer c ON c.id = d.customer_id AND c.c_name = 'BLUE RIVER MARKET'
+            WHERE d.type = 'IV' AND d.status = 'OP' AND d.bal_amt = d.tot_dn_amt
+              AND (SELECT sum(l.dn_amt) FROM sd_sales_invoice_line l WHERE l.sales_invoice_id = d.id) = d.tot_dn_amt
+            """).Should().Be(1, "Current, 1–30, 31–60, 61–90 and over 90 days each have one invoice");
+        Scalar(connection, """
+            SELECT count(*) FROM sys_document_number n
+            WHERE n.trans_type = 'DN' AND n.trans_no = (SELECT max(dn_no) FROM sd_sales_invoice WHERE dn_no ~ '^DN[0-9]{7}$')
+            """).Should().Be(1, "the API numbers the next invoice after the demo ones");
+    }
+
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-712")]
+    public void UpgradeWithDemo_AddsLocationsInAndNotInUse_AndEveryWarehouseHasItsStar()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_location l JOIN bc_warehouse w ON w.id = l.warehouse_id
+            WHERE (w.is_default AND (l.location_code, l.use_yn) IN (('A-01', true), ('A-02', true), ('B-01', false)))
+               OR (w.warehouse_code = 'EAST' AND l.location_code = 'E-01')
+            """).Should().Be(4, "the Location screen shows shelves in use and one not in use (0914)");
+        Scalar(connection, """
+            SELECT count(*) FROM bc_warehouse w
+            WHERE NOT EXISTS (SELECT 1 FROM bc_location l WHERE l.warehouse_id = w.id AND l.location_code = '*' AND l.is_system)
+            """).Should().Be(0);
+    }
+
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-916")]
+    public void UpgradeWithDemo_AddsActivePalletsOfTheCableLots_WithinTheirBalances()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM mm_pallet p JOIN mm_lot l ON l.id = p.lot_id
+            JOIN mm_pallet_event e ON e.pallet_id = p.id AND e.event_type = 'CREATE' AND e.qty = p.qty
+            WHERE p.status = 'ACTIVE'
+              AND (p.pallet_no, l.lot_no, p.qty) IN (('PL2611990001', 'L2611A', 4), ('PL2611990002', 'L2611A', 4), ('PL2611990003', 'L2611B', 3))
+            """).Should().Be(3, "the Pallet screen merges two Pallets of one lot and refuses the other lot (0917)");
+        Scalar(connection, """
+            SELECT count(*) FROM (SELECT item_id, warehouse_id, location_id, lot_id, sum(qty) AS qty FROM mm_pallet
+                                  WHERE status = 'ACTIVE' GROUP BY item_id, warehouse_id, location_id, lot_id) p
+            LEFT JOIN mm_onhand o USING (item_id, warehouse_id, location_id, lot_id)
+            WHERE coalesce(o.onhand_qty, 0) < p.qty
+            """).Should().Be(0);
     }
 
     public void Dispose()
     {
         if (_connectionString.Length > 0)
         {
-            Execute(TestDatabase.ConnectionString!, $"DROP SCHEMA {_schema} CASCADE");
+            SchemaLock.DropSchema(TestDatabase.ConnectionString!, _schema);
         }
     }
 

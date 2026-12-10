@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-026",
   "project": "core",
+  "release": "1.1",
   "title": "세트 품목 구성 화면 (M)",
   "module": "BC",
   "layer": [
@@ -20,10 +21,12 @@
     "SD-BR-507",
     "SD-BR-508",
     "SD-BR-509",
-    "MM-BR-361"
+    "MM-BR-361",
+    "SD-BR-511"
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],

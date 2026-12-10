@@ -33,13 +33,18 @@
                     <style>@requiredStyle</style>
                 }
                 <QuroGrid @ref="_dataGrid" TItem="TRow" DataSet="_data" Definition="GridDefinition" Localizer="L" OptionsFor="OptionsFor"
-                          Culture="DisplayCulture.Current" ConfirmLeave="false" AddRowsOnPaste="CanEdit" LookupFor="LookupFor"
+                          Culture="DisplayCulture.Current" ConfirmLeave="false" AddRowsOnPaste="CanChangeRows"LookupFor="LookupFor"
                           ItemsProvider="LoadPage" PageSize="@(_definition.PageSize > 0 ? _definition.PageSize : 100)"
                           OnCellValueChanging="OnCellValueChanging" OnCellValueChanged="OnCellValueChanged"
                           OnRowAdded="OnRowAdded" OnRowDeleting="OnRowDeleting" OnPasting="OnPasting" OnPasted="OnPasted"
-                          OnPopupRequested="OnPopupRequested">
+                          OnPopupRequested="OnPopupRequested" OnCellButtonClick="OnCellButtonClick" RowReadOnly="IsRowReadOnly"
+                          TreeKeyField="@TreeKeyField" TreeParentField="@TreeParentField" TreeColumn="@TreeColumn">
                     @* The package puts declared columns after the definition's: the screen's own, then row state *@
                     @Columns
+                    @if (OnOpen.HasDelegate)
+                    {
+                        <Quro.Grid.QuroColumn Field="@OpenField" HeaderKey="Common.Open" Type="CellType.Button" TextKey="Common.Open" Width="70" />
+                    }
                     @if (Editable)
                     {
                         <Quro.Grid.QuroColumn Field="@StateField" HeaderKey="Common.RowState" Width="60" Compute="StateOf" />
@@ -65,6 +70,9 @@
 
 @code {
     private const string StateField = "rowState";
+
+    /// <summary>Field of the open button column, for <c>ClickButton</c> in tests.</summary>
+    public const string OpenField = "open";
 
     private readonly Dictionary<string, IReadOnlyList<ComboOption>> _options = [];
     private QuroDataSet<TRow> _data = new();
@@ -137,6 +145,20 @@
     [Parameter]
     public Func<bool>? CanAddRow { get; set; }
 
+    /// <summary>
+    /// A saved row nobody may change or delete, e.g. the system Location '*' (MM-BR-712): its cells are read-only and delete-row
+    /// skips it. Without it every row follows <see cref="CanWrite"/>.
+    /// </summary>
+    [Parameter]
+    public Func<TRow, bool>? IsRowLocked { get; set; }
+
+    /// <summary>
+    /// False on a grid whose rows are never deleted, e.g. the four label formats (MM-BR-917): delete-row is disabled and the grid
+    /// refuses a delete.
+    /// </summary>
+    [Parameter]
+    public bool CanDeleteRows { get; set; } = true;
+
     /// <summary>New has emptied the grid: the screen clears its search conditions.</summary>
     [Parameter]
     public EventCallback OnReset { get; set; }
@@ -146,18 +168,46 @@
     public Func<BatchChanges<TRow>, Task>? Save { get; set; }
 
     /// <summary>
+    /// The definition's editable columns take input although nothing is saved, e.g. the rows and copies picked for a label print:
+    /// no new, save or row commands, rows are neither added nor deleted, and the input is not a change to confirm before a search
+    /// or leaving the screen. <see cref="CanWrite"/> still locks the cells.
+    /// </summary>
+    [Parameter]
+    public bool EditWithoutSave { get; set; }
+
+    /// <summary>
     /// Permission: false for a user without Full Access (BC-BR-214). New, save, the row commands and the grid are disabled, not hidden.
     /// Whether the grid edits at all stays the screen's function (a list without save has no new or save at all).
     /// </summary>
     [Parameter]
     public bool CanWrite { get; set; } = true;
 
+    /// <summary>
+    /// Tree display (QuroGrid tree mode): the row's own key field and its parent's key field, both properties of the row. With
+    /// both the rows show as a tree, all expanded; only with <see cref="Load"/>, not with <see cref="LoadPage"/>.
+    /// </summary>
+    [Parameter]
+    public string? TreeKeyField { get; set; }
+
+    [Parameter]
+    public string? TreeParentField { get; set; }
+
+    /// <summary>The column that draws the indent and the toggle; the first visible column when null.</summary>
+    [Parameter]
+    public string? TreeColumn { get; set; }
     /// <summary>Searches when the screen opens.</summary>
     [Parameter]
     public bool LoadOnStart { get; set; }
 
     [Parameter]
     public EventCallback OnPrint { get; set; }
+
+    /// <summary>
+    /// Opens a row: with it the grid shows an Open button column after the screen's columns, as QuroListGrid does (for example a
+    /// report row that opens its detail view).
+    /// </summary>
+    [Parameter]
+    public EventCallback<TRow> OnOpen { get; set; }
 
     /// <summary>The screen's own commands after the standard buttons and a separator (screen-templates.md 0).</summary>
     [Parameter]
@@ -170,7 +220,7 @@
     [Parameter]
     public EventCallback<GridCellChange> OnCellChanged { get; set; }
 
-    public override bool IsDirty => _data.HasChanges;
+    public override bool IsDirty => !EditWithoutSave && _data.HasChanges;
 
     /// <summary>Rows on the grid that are not marked deleted, including new ones.</summary>
     public IEnumerable<TRow> Items => _data.RowKeys.Where(k => _data.GetState(k) != Quro.Grid.Data.RowState.Deleted).Select(_data.GetItem);
@@ -183,7 +233,10 @@
 
     private bool Editable => Save is not null && (CreateRow is not null || OnAddRequested.HasDelegate);
 
-    private bool CanEdit => Editable && CanWrite;
+    private bool CanEdit => (Editable || EditWithoutSave) && CanWrite;
+
+    // Rows come and go only on a grid that saves them
+    private bool CanChangeRows => Editable && CanWrite;
 
     // A view-only list or a user without Full Access gets every cell read-only; the package has no grid-wide lock yet (TODO(QuroGrid-R4))
     private GridDef? GridDefinition => CanEdit ? _applied : _locked;
@@ -234,7 +287,11 @@
 
     private bool CanAddNow => CanWrite && (CanAddRow?.Invoke() ?? true);
 
-    private bool CanMarkCurrent => CanWrite && _data.CurrentRowKey is not null;
+    private bool CanMarkCurrent => CanWrite && CanDeleteRows && _data.CurrentRowKey is { } key && !RowLocked(_data.GetItem(key));
+
+    private bool RowLocked(TRow item) => IsRowLocked?.Invoke(item) == true;
+
+    private bool IsRowReadOnly(object item) => RowLocked((TRow)item);
 
     private bool CanRestoreCurrent =>
         CanWrite && _data.CurrentRowKey is { } key && _data.GetState(key) != Quro.Grid.Data.RowState.Normal;
@@ -344,7 +401,7 @@
     /// </summary>
     public async Task AddRowsAsync(Func<Task<IEnumerable<TRow>>> read)
     {
-        if (!CanEdit)
+        if (!CanChangeRows)
         {
             return;
         }
@@ -561,6 +618,14 @@
     private Task<IReadOnlyList<string>> LookupFor(string lookupId, string text) => GridLookups.CodesAsync(Lookup, lookupId, text);
 
     // Several matches or F4: the lookup's dialog opens and the grid waits for the picked code (null keeps the cell as it is)
+    private async Task OnCellButtonClick(CellButtonClickArgs<TRow> args)
+    {
+        if (!Busy && args.Field == OpenField)
+        {
+            await OnOpen.InvokeAsync(args.Item);
+        }
+    }
+
     private async Task OnPopupRequested(PopupRequestedArgs<TRow> args)
     {
         if (Lookup is null || ColumnOf(args.Field)?.Lookup is not { Length: > 0 } lookupId || !CanEdit)
@@ -590,13 +655,13 @@
     // The package cannot cancel adding a row, so a row added to a locked grid is taken out again (TODO(QuroGrid-R4))
     private void OnRowAdded(RowAddedArgs<TRow> args)
     {
-        if (!CanEdit)
+        if (!CanChangeRows)
         {
             _data.DeleteRow(args.RowKey);
         }
     }
 
-    private void OnRowDeleting(RowDeletingArgs<TRow> args) => args.Cancel |= !CanEdit;
+    private void OnRowDeleting(RowDeletingArgs<TRow> args) => args.Cancel |= !CanChangeRows || !CanDeleteRows || RowLocked(args.Item);
 
     private void OnPasting(PastingArgs args)
     {

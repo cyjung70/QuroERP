@@ -1,4 +1,5 @@
 @page "/sd/customer"
+@page "/sd/customer/{CustomerId:long}"
 @rendermode InteractiveServer
 @using System.Globalization
 @using Quro.Grid.Data
@@ -20,6 +21,7 @@
 @inject FieldPolicyCache PolicyCache
 @inject IStringLocalizer<SharedResource> L
 @inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
 
 @* SD-UC-001 customer master, screen type S. Rules are checked by the API (SD-BR-301~335, BC-BR-415, BC-BR-521~524); this
    screen only shows defaults. Country fields follow the field policies of Sd.Customer (field-policy.md 3). The exemption
@@ -37,7 +39,7 @@
     <QuroSingleForm @ref="_form" TModel="CustomerModel" Title="@L["Sd.Customer.Title"]" TestId="customer" ReadOnly="!_canEdit"
                     Path="@L["Menu.G3SD"]" PolicyScreen="@PolicyScreen" RecordCode="customer => customer.CName"
                     Audit="customer => QuroAudit.From(customer.Audit)" SavedNotice="_ => _savedWarning"
-                    Load="LoadAsync" Create="NewCustomer" Save="SaveAsync" Delete="DeleteAsync"
+                    Load="LoadAsync" LoadOnStart="_picked is not null" Create="NewCustomer" Save="SaveAsync" Delete="DeleteAsync"
                     HasSectionChanges="() => _exemptions.HasChanges">
         <SearchContent>
             <div class="quro-lookup-field">
@@ -145,6 +147,8 @@
 }
 
 @code {
+    private const string ScreenPath = "/sd/customer";
+
     private const string PolicyScreen = "Sd.Customer";
     private const string ExemptionsField = "Sd.Customer.TaxExemptions";
     private const string ExemptionDefinition = "sd.customer.tax-exemption";
@@ -155,6 +159,10 @@
 
     // Codes whose first argument is a property name (of the customer or of an exemption certificate)
     private static readonly HashSet<string> FieldCodes = ["SD-E-301", "SD-E-314", "SD-E-331", "SD-E-332", "BC-E-522", "BC-E-524"];
+
+    /// <summary>Customer id from the address /sd/customer/{CustomerId}.</summary>
+    [Parameter]
+    public long? CustomerId { get; set; }
 
     private QuroSingleForm<CustomerModel>? _form;
     private LocalizationDto? _localization;
@@ -183,13 +191,10 @@
 
     private bool _exemptionsShown => !_exemptionsHidden && _exemptionCustomerId is not null;
 
-    [CascadingParameter]
-    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
-
     protected override async Task OnInitializedAsync()
     {
-        // Full Access is the admin role until the menu policy exists, as in CustomerController
-        _canEdit = (await AuthenticationState).User.IsInRole("admin");
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
         _exemptionGrid = ScreenDefinitions.Shared.Get(ExemptionDefinition).Grids[0];
         _taxPartyTypes =
         [
@@ -208,6 +213,12 @@
             // The country pack hides the certificates in KR (field-policy.md 3); the form reads the same cached policies
             _exemptionsHidden = (await PolicyCache.GetAsync(PolicyScreen, CancellationToken.None))
                 .Any(p => p.FieldKey == ExemptionsField && p.State == FieldPolicyStates.Hidden);
+            if (CustomerId is { } customerId)
+            {
+                // Opened from another screen (the customer center, SD-BR-812): that customer is searched when the form starts
+                _picked = await Api.GetAsync(customerId, CancellationToken.None);
+                _searchName = _picked.CName;
+            }
         }
         catch (ApiProblemException e)
         {

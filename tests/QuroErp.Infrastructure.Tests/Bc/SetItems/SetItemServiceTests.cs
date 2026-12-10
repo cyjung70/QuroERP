@@ -4,6 +4,7 @@ using Npgsql;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.SetItems;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
@@ -12,7 +13,6 @@ using QuroErp.Contracts.Common;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.SetItems;
 using QuroErp.Domain.Common;
-using QuroErp.Domain.Mm.Lots;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 
@@ -34,7 +34,7 @@ public class SetItemServiceTests(AuthSchemaFixture db)
 {
     private static readonly CancellationToken None = CancellationToken.None;
 
-    private SetItemService Service => new(db.Get<ISetItemRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>());
+    private SetItemService Service => new(db.Get<ISetItemRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "BC-UC-013-T01"), Trait("Id", "SD-UT-505")]
     public async Task Batch_AddsUpdatesAndDeletes_AndNumbersNewRowsAfterTheLargestSequence()
@@ -53,6 +53,33 @@ public class SetItemServiceTests(AuthSchemaFixture db)
         (saved.ItemCd, saved.ItemName).Should().Be((m.Set, "Kit"));
     }
 
+    // SD-BR-501: a Set has components as well as a Kit; MM-BR-361: a lot-managed item can be one of them
+    [DatabaseFact, Trait("Id", "CORE-095-IT-06")]
+    public async Task AnotherCompany_CannotReadOrChangeTheSet_IsSdE501()
+    {
+        var m = await MastersAsync();
+        await Service.SaveAsync(m.Set, Batch(added: [Row(m.A, 1)]), "kim", None);
+        var other = new SetItemService(
+            db.Get<ISetItemRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(), new FixedCompany(await OtherCompanyAsync()));
+
+        var read = () => other.GetAsync(m.Set, None);
+        var save = () => other.SaveAsync(m.Set, Batch(added: [Row(m.B, 1)]), "kim", None);
+
+        (await read.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(SetItemRules.SetCode);
+        (await save.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(SetItemRules.SetCode);
+        (await Service.GetAsync(m.Set, None)).Components.Select(c => c.ItemCd).Should().Equal(m.A);
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-501"), Trait("Id", "MM-UT-361")]
+    public async Task Batch_ASetToo_AndALotManagedComponent_AreSaved()
+    {
+        var m = await MastersAsync();
+
+        var saved = await Service.SaveAsync(m.Other, Batch(added: [Row(m.A, 1), Row(m.Lot, 2)]), "kim", None);
+
+        saved.Components.Select(c => (c.ItemCd, c.Qty)).Should().Equal((m.A, 1m), (m.Lot, 2m));
+    }
+
     [DatabaseFact, Trait("Id", "BC-UC-013-T02"), Trait("Id", "SD-UT-506"), Trait("Id", "SD-UT-502"), Trait("Id", "SD-UT-503")]
     public async Task Batch_OneBadRow_SavesNothing()
     {
@@ -63,7 +90,6 @@ public class SetItemServiceTests(AuthSchemaFixture db)
             (Row(m.Service, 1), SetItemRules.ComponentCode),
             (Row(m.Unused, 1), SetItemRules.ComponentCode),
             (Row(m.Other, 1), SetItemRules.ComponentCode),
-            (Row(m.Lot, 1), LotRules.SetComponentCode),
             (Row(m.B, 0), SetItemRules.QtyCode),
             (Row(m.B, 1.23456m), DecimalPolicy.TooManyDecimalsCode),
         })
@@ -195,14 +221,14 @@ public class SetItemServiceTests(AuthSchemaFixture db)
         await connection.ExecuteAsync(
             """
             INSERT INTO bc_item (item_cd, item_name, type, unit, valid_flag, lot_managed, created_by, updated_by) VALUES
-                (@Set, 'Kit', 'SET', 'EA', 'Y', false, 't', 't'),
-                (@OffSet, 'Old kit', 'SET', 'EA', 'N', false, 't', 't'),
+                (@Set, 'Kit', 'KIT', 'EA', 'Y', false, 't', 't'),
+                (@OffSet, 'Old kit', 'KIT', 'EA', 'N', false, 't', 't'),
                 (@A, 'Bolt', 'INVENTORY', 'EA', 'Y', false, 't', 't'),
                 (@B, 'Nut', 'INVENTORY', 'EA', NULL, false, 't', 't'),
                 (@C, 'Washer', 'INVENTORY', 'EA', 'Y', false, 't', 't'),
                 (@Service, 'Freight', 'SERVICE', 'EA', 'Y', false, 't', 't'),
                 (@Unused, 'Old bolt', 'INVENTORY', 'EA', 'N', false, 't', 't'),
-                (@Other, 'Other kit', 'SET', 'EA', 'Y', false, 't', 't'),
+                (@Other, 'Other set', 'SET', 'EA', 'Y', false, 't', 't'),
                 (@Lot, 'Lot bolt', 'INVENTORY', 'EA', 'Y', true, 't', 't')
             """,
             m);
@@ -220,7 +246,7 @@ public class SetItemServiceTests(AuthSchemaFixture db)
                 db.Get<IInventoryRepository>(),
                 db.Get<IInventorySettingRepository>(),
                 db.Get<ISetComponentRepository>(),
-                new DocumentNumberService(db.Get<IDocumentNumberRepository>()))
+                new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company)
             .PostAsync(requests, "kim", uow.Transaction, None);
         await uow.CommitAsync(None);
     }
@@ -229,5 +255,23 @@ public class SetItemServiceTests(AuthSchemaFixture db)
     {
         await using var connection = new NpgsqlConnection(db.ConnectionString);
         return (await connection.QueryAsync<T>(sql, args)).ToList();
+    }
+
+    // A second company, committed like the service's own writes; the items of MastersAsync belong to the fixture company
+    private async Task<long> OtherCompanyAsync()
+    {
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        return await connection.QuerySingleAsync<long>(
+            """
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, tax_calc_mode,
+                                    created_by, updated_by)
+            VALUES (@Code, 'Other company', 'US', 'USD', 'en', 'America/New_York', 'DOCUMENT', 't', 't') RETURNING id
+            """,
+            new { Code = "OC-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant() });
+    }
+
+    private sealed class FixedCompany(long companyId) : ICompanyContext
+    {
+        public long CompanyId { get; } = companyId;
     }
 }

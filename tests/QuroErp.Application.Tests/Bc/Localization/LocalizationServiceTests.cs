@@ -2,6 +2,7 @@ using System.Data;
 using FluentAssertions;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common.I18n;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.Localization;
 
@@ -14,7 +15,7 @@ public class LocalizationServiceTests
     private readonly FakeLocalizationRepository _localization = new();
 
     private LocalizationService Service =>
-        new(_localization, new TranslationService(new CurrencyNames(), _localization), _unitOfWork);
+        new(_localization, new TranslationService(new CurrencyNames(), _localization, new FixedCompanyContext()), _unitOfWork, new FixedCompanyContext());
 
     [Fact, Trait("Id", "CORE-014-T01")]
     public async Task GetAsync_NoCompany_UsesUsProfileDefaults()

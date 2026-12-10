@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-040",
   "project": "core",
+  "release": "1.1",
   "title": "Credit Memo 적용 (입금) 화면 (SM)",
   "module": "SD",
   "layer": [
@@ -27,6 +28,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -45,5 +47,5 @@
     "버튼 상태 (숨기지 않고 비활성): 새 입금 ×, 저장한 입금 ○. 조회 전용 권한은 창을 조회만 (BC-BR-214)"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

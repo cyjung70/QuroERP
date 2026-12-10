@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-051",
   "project": "core",
+  "release": "1.1",
   "title": "일일 리포트 리포트 조회·PDF·화면",
   "module": "SD",
   "layer": [
@@ -20,6 +21,7 @@
     "quro-api",
     "quro-dapper",
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -36,5 +38,5 @@
     "PDF 출력: HTML 템플릿(`Reports/Templates/<module>/<Document>.razor`) → `IPdfRenderer` (TASK-CORE-033, reports.md)"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

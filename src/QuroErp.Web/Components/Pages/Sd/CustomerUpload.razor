@@ -1,0 +1,223 @@
+@page "/sd/customer-upload"
+@rendermode InteractiveServer
+@using System.Globalization
+@using System.Net
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Customers
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Customers
+@inject CustomerUploadApiClient Api
+@inject IQuroConfirm Confirm
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* SD-UC-048 customer upload, screen type M, read only grid. Download the empty CSV file (SD-BR-315), pick the filled file and check
+   it: the API checks every row as a new customer on the customer screen (SD-BR-316, SD-BR-314, SD-BR-334) and gives the number of
+   rows and the wrong rows, which the grid lists (SD-BR-317). Register is enabled only after a check without a wrong row; the API
+   checks the file again and saves all rows in one transaction or none. Checking and registering need Full Access on the customer
+   master screen (SD-BR-318). This screen only checks that a file of at most 2 MB is picked. *@
+
+<PageTitle>@L["Sd.CustomerUpload.Title"]</PageTitle>
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="CustomerUploadErrorRow" Title="@L["Sd.CustomerUpload.Title"]" TestId="customer-upload"
+                   Path="@L["Menu.G3SD"]" Definition="sd.customer-upload.list" Load="LoadAsync" CanWrite="false" OnReset="Reset">
+        <SearchContent>
+            <div class="quro-field">
+                <label for="customer-upload-file">@L["Sd.CustomerUpload.File"]</label>
+                @* A new InputFile after a save or new, so the same file can be picked again *@
+                <InputFile @key="_fileVersion" id="customer-upload-file" accept=".csv,text/csv,text/plain" OnChange="PickFileAsync"
+                           disabled="@(!_canEdit)" data-testid="customer-upload-search-file" />
+                <small>@L["Sd.CustomerUpload.Hint", MaxBytes, MaxRows]</small>
+            </div>
+            <QuroNumber Label="@L["Sd.CustomerUpload.RowCount"]" Value="_checked?.RowCount" Decimals="0" LockMode="LockMode.Always"
+                        TestId="customer-upload-search-row-count" />
+        </SearchContent>
+        <ExtraCommands>
+            <button type="button" data-testid="customer-upload-toolbar-template" @onclick="DownloadTemplateAsync">
+                @L["Sd.CustomerUpload.Template"]
+            </button>
+            <button type="button" disabled="@(!_canEdit || _fileName is null)" data-testid="customer-upload-toolbar-check"
+                    @onclick="CheckAsync">@L["Sd.CustomerUpload.Check"]</button>
+            @* SD-BR-317: only a checked file without a wrong row can be registered *@
+            <button type="button" disabled="@(!CanRegister)" data-testid="customer-upload-toolbar-register"
+                    @onclick="RegisterAsync">@L["Sd.CustomerUpload.Register"]</button>
+        </ExtraCommands>
+    </QuroMultiGrid>
+
+    @if (_templateError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="customer-upload-message-template">@_templateError</p>
+    }
+}
+
+@code {
+    /// <summary>The customer master screen: its Full Access allows checking and registering a file (SD-BR-318, BC-BR-214).</summary>
+    private const string CustomerScreenPath = "/sd/customer";
+
+    private const string UnavailableCode = "BC-E-003";
+    private const string RequiredCode = "Common-E-005";
+
+    /// <summary>The file cannot be used (SD-BR-315); also the reason of a row that cannot be read. Args: the problem and a detail.</summary>
+    private const string FileCode = "SD-E-315";
+
+    private const string SizeProblem = "SIZE";
+
+    /// <summary>2 MB and 5,000 rows (SD-BR-315); the API checks both again.</summary>
+    private const int MaxBytes = 2 * 1024 * 1024;
+    private const int MaxRows = 5000;
+
+    private QuroMultiGrid<CustomerUploadErrorRow>? _grid;
+    private string? _fileName;
+    private byte[]? _content;
+    private bool _tooLarge;
+    private int _fileVersion;
+    private CustomerUploadCheckDto? _checked;
+    private IReadOnlyList<CustomerUploadErrorRow> _rows = [];
+    private bool _canEdit;
+    private bool _ready;
+    private string? _templateError;
+
+    private bool CanRegister => _canEdit && _content is not null && _checked is { RowCount: > 0, Errors.Count: 0 };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of the customer master screen (security.md "화면 쓰기 권한", SD-BR-318)
+        _canEdit = await ScreenAccess.CanWriteAsync(CustomerScreenPath);
+        _ready = true;
+    }
+
+    // The grid shows the wrong rows of the last check; checking is its own command, so a search reads nothing
+    private Task<IReadOnlyList<CustomerUploadErrorRow>> LoadAsync() => Task.FromResult(_rows);
+
+    // A new file replaces the last check: it has to be checked before it can be registered
+    private async Task PickFileAsync(InputFileChangeEventArgs e)
+    {
+        ClearCheck();
+        _fileName = e.File.Name;
+        _content = null;
+        _tooLarge = e.File.Size > MaxBytes;
+        if (_tooLarge)
+        {
+            return;
+        }
+        using var buffer = new MemoryStream();
+        await using (var stream = e.File.OpenReadStream(MaxBytes))
+        {
+            await stream.CopyToAsync(buffer);
+        }
+        _content = buffer.ToArray();
+    }
+
+    // SD-BR-316, SD-BR-317: the API checks every row and saves nothing
+    private Task CheckAsync() => _grid!.RunActionAsync(async () =>
+    {
+        ClearCheck();
+        var content = FileContent();
+        try
+        {
+            _checked = await Api.ValidateAsync(content, _fileName!, CancellationToken.None);
+        }
+        catch (ApiProblemException e)
+        {
+            throw new ApiProblemException(Localized(e.Problem));
+        }
+        _rows = [.. _checked.Errors.Select((error, index) => CustomerUploadErrorRow.From(error, index, Reason))];
+        var wrongRows = _checked.Errors.Select(r => r.Row).Distinct().Count();
+        return wrongRows == 0
+            ? L["Sd.CustomerUpload.CheckedOk", _checked.RowCount]
+            : L["Sd.CustomerUpload.CheckedWithErrors", _checked.RowCount, wrongRows];
+    });
+
+    // SD-BR-317: the API checks the file again and saves all rows in one transaction, or none (400 SD-E-317)
+    private async Task RegisterAsync()
+    {
+        if (!CanRegister || !await Confirm.ConfirmAsync(L["Sd.CustomerUpload.ConfirmRegister", _checked!.RowCount]))
+        {
+            return;
+        }
+        await _grid!.RunActionAsync(async () =>
+        {
+            CustomerUploadResultDto result;
+            try
+            {
+                result = await Api.SaveAsync(_content!, _fileName!, CancellationToken.None);
+            }
+            catch (ApiProblemException e)
+            {
+                throw new ApiProblemException(Localized(e.Problem));
+            }
+            ClearFile();
+            return L["Sd.CustomerUpload.Created", result.CreatedCount];
+        });
+    }
+
+    private async Task DownloadTemplateAsync()
+    {
+        _templateError = null;
+        try
+        {
+            await QuroExcel.DownloadAsync(JS, "customer-upload.csv", await Api.TemplateAsync(CancellationToken.None));
+        }
+        catch (ApiProblemException e)
+        {
+            _templateError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _templateError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    // No file, or larger than 2 MB, is told before anything is sent
+    private byte[] FileContent()
+    {
+        if (_fileName is null)
+        {
+            throw new ApiProblemException(new ApiProblem((int)HttpStatusCode.BadRequest, RequiredCode, [L["Sd.CustomerUpload.File"].Value]));
+        }
+        if (_tooLarge || _content is null)
+        {
+            throw new ApiProblemException(Localized(new ApiProblem((int)HttpStatusCode.UnprocessableEntity, FileCode, [SizeProblem, Text(MaxBytes)])));
+        }
+        return _content;
+    }
+
+    // New empties the grid: the file and its check go too
+    private void Reset() => ClearFile();
+
+    private void ClearFile()
+    {
+        ClearCheck();
+        _fileName = null;
+        _content = null;
+        _tooLarge = false;
+        _fileVersion++;
+    }
+
+    private void ClearCheck()
+    {
+        _checked = null;
+        _rows = [];
+    }
+
+    private string Reason(CustomerUploadErrorDto error) => Messages.Get(Localized(new ApiProblem((int)HttpStatusCode.UnprocessableEntity, error.Reason, error.Args)));
+
+    // SD-E-315 names its problem by a code (SIZE, UNKNOWN_COLUMN, ...); the message gets the problem in the user's language
+    private ApiProblem Localized(ApiProblem problem)
+    {
+        if (problem.Code != FileCode || problem.Args.Count == 0)
+        {
+            return problem;
+        }
+        var kind = problem.Args[0];
+        var text = L[$"Sd.CustomerUpload.Problem.{kind}", [.. problem.Args.Skip(1)]];
+        return problem with { Args = [text.ResourceNotFound ? string.Join(' ', problem.Args) : text.Value] };
+    }
+
+    private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
+}

@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-002",
   "project": "tester",
+  "release": "1.1",
   "title": "MM 발주 → 입고 → 출고 기본 흐름·분할 입고·입고 삭제·수정 차단 테스트",
   "module": "MM",
   "layer": [

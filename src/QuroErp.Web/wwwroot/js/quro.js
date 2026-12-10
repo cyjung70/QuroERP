@@ -16,10 +16,12 @@ window.quroDownload = async (fileName, streamReference) => {
 window.quroSubmit = (form) => form.requestSubmit();
 
 // Login screen (BC-UC-001 items 2-8). The page is static SSR, so these are plain DOM handlers on document.
-// Remember ID keeps only the user ID in localStorage, and only after a successful sign-in (item 6).
+// Remember ID keeps the company code and the user ID in localStorage, and only after a successful sign-in (item 6, BC-BR-017).
 (() => {
     const savedIdKey = "quro.login.userId";
     const pendingIdKey = "quro.login.pendingUserId";
+    const savedCompanyKey = "quro.login.companyCode";
+    const pendingCompanyKey = "quro.login.pendingCompanyCode";
     const loginPath = "/bc/login";
     const storage = (area) => { try { return window[area]; } catch { return null; } };
 
@@ -28,10 +30,18 @@ window.quroSubmit = (form) => form.requestSubmit();
         const session = storage("sessionStorage");
         const pending = session?.getItem(pendingIdKey);
         if (pending === null || pending === undefined) return;
+        const pendingCompany = session.getItem(pendingCompanyKey) ?? "";
         session.removeItem(pendingIdKey);
+        session.removeItem(pendingCompanyKey);
         if (location.pathname.toLowerCase() === loginPath) return;
         const local = storage("localStorage");
-        if (pending === "") local?.removeItem(savedIdKey); else local?.setItem(savedIdKey, pending);
+        if (pending === "") {
+            local?.removeItem(savedIdKey);
+            local?.removeItem(savedCompanyKey);
+        } else {
+            local?.setItem(savedIdKey, pending);
+            local?.setItem(savedCompanyKey, pendingCompany);
+        }
     };
 
     const initLoginForm = () => {
@@ -39,15 +49,21 @@ window.quroSubmit = (form) => form.requestSubmit();
         const form = document.querySelector("[data-login-form]");
         if (!form || form.dataset.loginReady) return;
         form.dataset.loginReady = "1";
+        const companyCode = form.querySelector("[data-login-company-code]");
         const userId = form.querySelector("[data-login-user-id]");
         const password = form.querySelector("[data-login-password]");
         const remember = form.querySelector("[data-login-remember]");
         const saved = storage("localStorage")?.getItem(savedIdKey);
         if (saved && remember) {
             remember.checked = true;
-            if (!userId.value) userId.value = saved;
+            // Only on a fresh form: after a failed sign-in the page keeps what was typed
+            if (!userId.value) {
+                userId.value = saved;
+                const savedCompany = storage("localStorage")?.getItem(savedCompanyKey);
+                if (savedCompany && companyCode) companyCode.value = savedCompany;
+            }
         }
-        (userId.value ? password : userId).focus();
+        (companyCode && !companyCode.value ? companyCode : userId.value ? password : userId).focus();
     };
 
     document.addEventListener("click", (e) => {
@@ -98,7 +114,9 @@ window.quroSubmit = (form) => form.requestSubmit();
         form.querySelector("[data-login-toggle]")?.setAttribute("aria-pressed", "false");
         const remember = form.querySelector("[data-login-remember]");
         const userId = form.querySelector("[data-login-user-id]").value.trim().toLowerCase();
+        const companyCode = form.querySelector("[data-login-company-code]")?.value.trim().toUpperCase() ?? "";
         storage("sessionStorage")?.setItem(pendingIdKey, remember?.checked ? userId : "");
+        storage("sessionStorage")?.setItem(pendingCompanyKey, remember?.checked ? companyCode : "");
         const button = form.querySelector("[type=submit]");
         if (button) {
             // Disabled after the submit event so the form still posts
@@ -358,8 +376,9 @@ window.quroEntryShortcuts = (frame, root) => {
     const onKeyDown = (e) => {
         const command = commands(e);
         if (!command || !isVisible(root)) return;
-        // A dialog left open in a hidden tab does not block this one
-        if ([...document.querySelectorAll(".quro-dialog-backdrop")].some(isVisible)) return;
+        // A dialog left open in a hidden tab does not block this one. A frame inside an open window (the Credit Memo apply
+        // window) acts; the frame under the window and a dialog over the window's frame block it
+        if ([...document.querySelectorAll(".quro-dialog-backdrop")].some((b) => isVisible(b) && !b.contains(root))) return;
         e.preventDefault();
         // An edited input commits its value on change, so let it fire before the command runs
         const input = document.activeElement;
@@ -385,3 +404,38 @@ window.quroListRowDoubleClick = (host, list) => {
     // A plain object: the caller asks for an IJSObjectReference, so Blazor makes the reference itself
     return { dispose: () => host.removeEventListener("dblclick", onDoubleClick) };
 };
+
+// PDA screens (screens.md "PDA 화면"): the scan input keeps the focus, and a rejected scan beeps and vibrates (MM-BR-923).
+window.quroPda = (() => {
+    let audio = null;
+    const editable = (element) => element?.matches?.("input:not([type=hidden]), select, textarea") ?? false;
+    return {
+        // Focuses the input now and again whenever it loses the focus to something that is not another input,
+        // e.g. a tap on a card or a button. A plain object: the caller disposes the returned reference when it goes.
+        keepFocus: (input) => {
+            const refocus = () => setTimeout(() => {
+                if (input.isConnected && !input.disabled && !editable(document.activeElement)) input.focus({ preventScroll: true });
+            }, 0);
+            input.addEventListener("focusout", refocus);
+            input.focus({ preventScroll: true });
+            return { dispose: () => input.removeEventListener("focusout", refocus) };
+        },
+        // A short low double beep and a vibration. Either may be missing on a device; the red message still shows.
+        reject: () => {
+            try { navigator.vibrate?.([200, 100, 200]); } catch { }
+            try {
+                audio ??= new (window.AudioContext || window.webkitAudioContext)();
+                [0, 0.3].forEach((start) => {
+                    const tone = audio.createOscillator();
+                    const gain = audio.createGain();
+                    tone.type = "square";
+                    tone.frequency.value = 440;
+                    gain.gain.value = 0.2;
+                    tone.connect(gain).connect(audio.destination);
+                    tone.start(audio.currentTime + start);
+                    tone.stop(audio.currentTime + start + 0.2);
+                });
+            } catch { }
+        },
+    };
+})();

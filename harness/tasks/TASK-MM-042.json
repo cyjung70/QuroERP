@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-042",
   "project": "core",
+  "release": "1.1",
   "title": "매입 부가세 집계 (KR) 리포트 조회·PDF·화면",
   "module": "MM",
   "layer": [
@@ -20,6 +21,7 @@
     "quro-api",
     "quro-dapper",
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -37,5 +39,5 @@
     "PDF 출력: HTML 템플릿(`Reports/Templates/<module>/<Document>.razor`) → `IPdfRenderer` (TASK-CORE-033, reports.md)"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

@@ -1,0 +1,32 @@
+@page "/sd/credit-memo-apply"
+@rendermode InteractiveServer
+@using QuroErp.Web.Sd.CreditApplications
+@inject IStringLocalizer<SharedResource> L
+
+@* SD-UC-030 Credit Memo apply (invoice), path I. The invoice screen's Apply Credit button shows this page in a window with the
+   invoice id; from the menu the invoice is picked with the find dialog. The screen is the shared CreditMemoApplyForm. *@
+
+@if (!InWindow)
+{
+    <PageTitle>@L["Sd.CreditMemoApply.Title"]</PageTitle>
+}
+
+<CreditMemoApplyForm @ref="_form" ApplyFlag="@CreditApplicationApiClient.FromInvoice" ScreenPath="@ScreenPath" Prefix="Sd.CreditMemoApply"
+                     TestId="credit-memo-apply" Definition="sd.credit-memo-apply.entry" SalesInvoiceId="SalesInvoiceId" />
+
+@code {
+    private const string ScreenPath = "/sd/credit-memo-apply";
+
+    private CreditMemoApplyForm? _form;
+
+    /// <summary>The sales invoice to open, given by the invoice screen's window.</summary>
+    [Parameter]
+    public long? SalesInvoiceId { get; set; }
+
+    /// <summary>Drawn in the invoice screen's window: the browser title stays the invoice screen's.</summary>
+    [Parameter]
+    public bool InWindow { get; set; }
+
+    /// <summary>The window asks before it closes with changes that are not saved.</summary>
+    public bool IsDirty => _form?.IsDirty == true;
+}

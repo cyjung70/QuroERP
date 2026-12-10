@@ -9,10 +9,28 @@ public sealed class AppUser
     /// <summary>Longest user ID after normalization (login.md).</summary>
     public const int MaxUserIdLength = 50;
 
+    /// <summary>Longest company code people type at login (login.md "로그인 처리" 3).</summary>
+    public const int MaxCompanyCodeLength = 10;
+
+    /// <summary>The company code as stored: trimmed, upper case (BC-BR-017).</summary>
+    public static string NormalizeCompanyCode(string companyCode) => companyCode.Trim().ToUpperInvariant();
+
     /// <summary>Longest password (login.md). Passwords are not trimmed.</summary>
     public const int MaxPasswordLength = 128;
 
     public long Id { get; init; }
+
+    /// <summary>
+    /// The user's company (bc_company.id), carried in the token's company claim (security.md "회사 격리").
+    /// Null when the database has no company yet (country not set): such a user cannot sign in.
+    /// </summary>
+    public long? CompanyId { get; init; }
+
+    /// <summary>The company code people type at login (bc_company.company_code), returned with the token (BC-BR-017).</summary>
+    public string? CompanyCode { get; init; }
+
+    /// <summary>The company name the shell shows (bc_company.name).</summary>
+    public string? CompanyName { get; init; }
 
     public string UserId { get; init; } = "";
 
@@ -43,6 +61,12 @@ public sealed class AppUser
     /// Token refresh fails for a token that carries an older version (BC-BR-058, BC-BR-130).
     /// </summary>
     public int TokenVersion { get; init; }
+
+    /// <summary>System admin: saves the shared security settings and deactivates companies (BC-BR-322).</summary>
+    public bool IsSystemAdmin { get; init; }
+
+    /// <summary>The user's company is in use. Nobody signs in to a company not in use (BC-BR-323).</summary>
+    public bool CompanyActive { get; init; } = true;
 
     /// <summary>Consecutive failed logins. Reset to 0 on success.</summary>
     public int FailedCount { get; private set; }

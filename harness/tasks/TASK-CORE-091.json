@@ -1,0 +1,35 @@
+{
+  "id": "TASK-CORE-091",
+  "project": "core",
+  "release": "1.1",
+  "title": "회사 반영 (공통): 재고 서비스·현재고·Lot·코드 검사·설정·자릿수·화면 설정",
+  "module": "CORE",
+  "layer": [
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/inventory.md",
+    "docs/architecture/codes.md",
+    "docs/architecture/localization.md",
+    "docs/architecture/database.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-088"
+  ],
+  "acceptance": [
+    "끝난 공통 서비스가 회사 조건을 쓴다: `InventoryService`(재고 이동·`mm_onhand`·품목 재고 금액·Lot·Pallet 잠금), FIFO 추천, 재고 대사, `ICodeValidator`·코드 목록 API(캐시 키에 회사 id), 재고 설정·모듈 자릿수·화면 설정(`sys_ui_setting`) 조회, 업무 일자·시간대(`IBusinessClock`, 로그인한 회사)",
+    "한 재고 이동의 품목·창고·Location·Lot·Pallet이 같은 회사인지 검사한다 (inventory.md). 원가·월 재고는 회사+품목 단위",
+    "저장소를 TASK-CORE-088 허용 목록에서 뺀다",
+    "테스트: 두 회사의 같은 코드 품목·창고에서 재고·원가가 섞이지 않는다. 코드 이름을 한 회사에서 바꿔도 다른 회사 목록은 그대로다. 기존 테스트가 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

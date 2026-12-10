@@ -10,6 +10,7 @@ using QuroErp.Application.Bc.Roles;
 using QuroErp.Contracts.Bc.Roles;
 using QuroErp.Contracts.Common.Auth;
 using static QuroErp.Api.Tests.Bc.Roles.InMemoryRoleRepository;
+using System.Globalization;
 
 namespace QuroErp.Api.Tests.Bc.Roles;
 
@@ -94,7 +95,10 @@ public class RoleApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var authorization = factory.Services.GetRequiredService<IAuthorizationService>();
         var policy = (await policies.GetPolicyAsync(ScreenPolicy.Prefix + screenPath))!;
         var user = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(AuthClaims.Name, "someone"), new Claim(AuthClaims.Role, role), new Claim(AuthClaims.MustChangePassword, "false")], "test",
+            [
+                new Claim(AuthClaims.Name, "someone"), new Claim(AuthClaims.Role, role), new Claim(AuthClaims.MustChangePassword, "false"),
+                new Claim(AuthClaims.Company, ApiFactory.CompanyId.ToString(CultureInfo.InvariantCulture)),
+            ], "test",
             AuthClaims.Name, AuthClaims.Role));
         var http = new DefaultHttpContext { Request = { Method = method } };
 
@@ -103,10 +107,27 @@ public class RoleApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         result.Succeeded.Should().Be(allowed);
     }
 
+    [Fact, Trait("Id", "CORE-093-AT-01"), Trait("Rule", "BC-BR-214")]
+    public async Task ScreenPolicy_WithoutACompanyClaim_IsDenied()
+    {
+        // Roles and menus are per company: a principal without the company has no role to look up
+        var policies = factory.Services.GetRequiredService<IAuthorizationPolicyProvider>();
+        var authorization = factory.Services.GetRequiredService<IAuthorizationService>();
+        var policy = (await policies.GetPolicyAsync(ScreenPolicy.Prefix + "/bc/role-menu"))!;
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(AuthClaims.Name, "someone"), new Claim(AuthClaims.Role, "admin"), new Claim(AuthClaims.MustChangePassword, "false")], "test",
+            AuthClaims.Name, AuthClaims.Role));
+
+        var result = await authorization.AuthorizeAsync(user, new DefaultHttpContext { Request = { Method = "GET" } }, policy);
+
+        result.Succeeded.Should().BeFalse();
+    }
+
     [Fact, Trait("Id", "BC-UT-214")]
     public async Task ScreenPolicy_ForAPathWithoutAMenu_IsDenied()
     {
-        var access = await factory.Services.GetRequiredService<MenuPermissionService>().GetAccessAsync("admin", "/zz/none", CancellationToken.None);
+        var access = await factory.Services.GetRequiredService<MenuPermissionService>()
+            .GetAccessAsync(ApiFactory.CompanyId, "admin", "/zz/none", CancellationToken.None);
 
         access.Should().Be(MenuAccess.None);
     }

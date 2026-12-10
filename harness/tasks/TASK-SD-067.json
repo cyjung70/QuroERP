@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-067",
   "project": "core",
+  "release": "1.1",
   "title": "견적 API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [
@@ -29,7 +30,12 @@
     "SD-BR-031",
     "SD-BR-032",
     "SD-BR-033",
-    "SD-BR-034"
+    "SD-BR-034",
+    "BC-BR-549",
+    "BC-BR-550",
+    "BC-BR-551",
+    "BC-BR-552",
+    "BC-BR-554"
   ],
   "skills": [
     "quro-api",
@@ -58,5 +64,5 @@
     "수주 줄에 견적 줄 연결(마이그레이션), 수주 저장·줄 삭제·수주 삭제 때 견적 줄 전환 수량 갱신, 남은 수량 초과 차단 (SD-BR-658). 기존 수주 API 테스트가 통과한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

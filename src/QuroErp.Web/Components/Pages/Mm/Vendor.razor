@@ -1,4 +1,5 @@
 @page "/mm/vendor"
+@page "/mm/vendor/{VendorId:long}"
 @rendermode InteractiveServer
 @using System.Globalization
 @using QuroErp.Contracts.Bc.Localization
@@ -15,6 +16,7 @@
 @inject TaxCodeApiClient TaxCodeApi
 @inject IStringLocalizer<SharedResource> L
 @inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
 
 @* MM-UC-001 vendor master, screen type S. Rules are checked by the API (MM-BR-851~872, BC-BR-415, BC-BR-521~523); this
    screen only shows defaults. Country fields follow the field policies of Mm.Vendor (field-policy.md 3). *@
@@ -31,7 +33,7 @@
     <QuroSingleForm @ref="_form" TModel="VendorModel" Title="@L["Mm.Vendor.Title"]" TestId="vendor" ReadOnly="!_canEdit"
                     Path="@L["Menu.G1BA"]" PolicyScreen="Mm.Vendor" RecordCode="vendor => vendor.VName"
                     Audit="vendor => QuroAudit.From(vendor.Audit)" SavedNotice="_ => _savedWarning"
-                    Load="LoadAsync" Create="() => new VendorModel()" Save="SaveAsync" Delete="DeleteAsync"
+                    Load="LoadAsync" LoadOnStart="_picked is not null" Create="() => new VendorModel()" Save="SaveAsync" Delete="DeleteAsync"
                     LoadPrevious="vendor => LoadAdjacentAsync(vendor, forward: false)" LoadNext="vendor => LoadAdjacentAsync(vendor, forward: true)">
         <SearchContent>
             <div class="quro-lookup-field">
@@ -94,11 +96,17 @@
 }
 
 @code {
+    private const string ScreenPath = "/mm/vendor";
+
     private const string VatMethod = "VAT";
     private const string UnavailableCode = "BC-E-003";
 
     // These messages name the field by its property name; the screen shows its label instead
     private static readonly HashSet<string> FieldCodes = ["MM-E-851", "MM-E-859", "MM-E-872", "BC-E-522"];
+
+    /// <summary>Vendor id from the address /mm/vendor/{VendorId}.</summary>
+    [Parameter]
+    public long? VendorId { get; set; }
 
     private QuroSingleForm<VendorModel>? _form;
     private LocalizationDto? _localization;
@@ -115,13 +123,10 @@
     private VendorDto? _picked;
     private string? _loadError;
 
-    [CascadingParameter]
-    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
-
     protected override async Task OnInitializedAsync()
     {
-        // Full Access is the admin role until the menu policy exists, as in VendorController
-        _canEdit = (await AuthenticationState).User.IsInRole("admin");
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
         _taxPartyTypes =
         [
             new(VendorModel.Business, L[$"Mm.Vendor.TaxPartyType.{VendorModel.Business}"]),
@@ -135,6 +140,12 @@
             _currencies = [.. _localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, $"{c.CurrencyCode} {c.Name}"))];
             _taxCodeRows = await TaxCodeApi.InUseAsync(lang, CancellationToken.None);
             _taxCodes = [.. _taxCodeRows.Select(t => new CodeItemDto(t.TaxCode, $"{t.TaxCode} {t.Name}"))];
+            if (VendorId is { } vendorId)
+            {
+                // Opened from another screen (the vendor center, MM-BR-977): that vendor is searched when the form starts
+                _picked = await Api.GetAsync(vendorId, CancellationToken.None);
+                _searchName = _picked.VName;
+            }
         }
         catch (ApiProblemException e)
         {

@@ -1,0 +1,77 @@
+@page "/sd/sales-order-closing"
+@rendermode InteractiveServer
+@using QuroErp.Contracts.Sd.SalesOrders
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.SalesOrders
+@inject SalesOrderClosingApiClient Api
+@inject IQuroConfirm Confirm
+@inject IStringLocalizer<SharedResource> L
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* SD-UC-005 sales order closing, screen type S. The form opens with the last closing period and the next start date; save
+   closes the orders dated from the start date to the closing date (SD-BR-013) and cancel closing reopens the last closing
+   (SD-BR-014). The API checks both periods; this screen only checks that the closing date is filled. *@
+
+<PageTitle>@L["Sd.SalesOrderClosing.Title"]</PageTitle>
+
+@if (_ready)
+{
+    <QuroSingleForm @ref="_form" TModel="SalesOrderClosingModel" Title="@L["Sd.SalesOrderClosing.Title"]" TestId="sales-order-closing"
+                    ReadOnly="!_canEdit" Path="@L["Menu.G3SD"]" CanCreate="false" LoadOnStart="true"
+                    SavedNotice="_ => _closedNotice" Load="LoadAsync" Create="() => new SalesOrderClosingModel()" Save="CloseAsync">
+        <Fields>
+            <QuroDate Label="@L["Sd.SalesOrderClosing.LastFromDt"]" Field="LastFromDt" LockMode="LockMode.Always" TestId="sales-order-closing-header-last-from-dt" />
+            <QuroDate Label="@L["Sd.SalesOrderClosing.LastCloseDt"]" Field="LastCloseDt" LockMode="LockMode.Always" TestId="sales-order-closing-header-last-close-dt" />
+            <QuroDate Label="@L["Sd.SalesOrderClosing.StartDt"]" Field="StartDt" LockMode="LockMode.Always" TestId="sales-order-closing-header-start-dt" />
+            <QuroDate Label="@L["Sd.SalesOrderClosing.EndDt"]" Field="EndDt" Required TestId="sales-order-closing-header-end-dt" />
+        </Fields>
+        <ExtraCommands Context="closing">
+            @* Only the last closing can be cancelled (SD-BR-014); before the first closing there is none *@
+            <button type="button" disabled="@(!_canEdit || closing.LastClosingId is null)" data-testid="sales-order-closing-toolbar-cancel-closing"
+                    @onclick="CancelClosingAsync">@L["Sd.SalesOrderClosing.CancelClosing"]</button>
+        </ExtraCommands>
+    </QuroSingleForm>
+}
+
+@code {
+    private const string ScreenPath = "/sd/sales-order-closing";
+
+    private QuroSingleForm<SalesOrderClosingModel>? _form;
+    private bool _canEdit;
+    private bool _ready;
+    private string? _closedNotice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한", BC-BR-214)
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        _ready = true;
+    }
+
+    // The form is always the next closing: there is no search key
+    private async Task<SalesOrderClosingModel?> LoadAsync() =>
+        SalesOrderClosingModel.From(await Api.ListAsync(CancellationToken.None));
+
+    // Save closes the period (SD-BR-013) and shows the next one
+    private async Task<SalesOrderClosingModel> CloseAsync(SalesOrderClosingModel closing, bool isNew)
+    {
+        var result = await Api.CloseAsync(closing.ToCloseRequest(), CancellationToken.None);
+        _closedNotice = L["Sd.SalesOrderClosing.Closed", result.ClosedCount];
+        return SalesOrderClosingModel.From(await Api.ListAsync(CancellationToken.None));
+    }
+
+    private async Task CancelClosingAsync()
+    {
+        if (!await Confirm.ConfirmAsync(L["Sd.SalesOrderClosing.ConfirmCancelClosing"]))
+        {
+            return;
+        }
+        // The orders go back to SO or RE by their shipped qty (SD-BR-014); the form then shows the closing before it
+        await _form!.RunActionAsync(async closing =>
+        {
+            await Api.CancelAsync(new CancelSalesOrderClosingRequest(closing.LastClosingId), CancellationToken.None);
+            return SalesOrderClosingModel.From(await Api.ListAsync(CancellationToken.None));
+        }, L["Sd.SalesOrderClosing.Cancelled"]);
+    }
+}

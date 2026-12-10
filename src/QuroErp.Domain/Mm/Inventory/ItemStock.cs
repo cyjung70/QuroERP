@@ -6,10 +6,15 @@ namespace QuroErp.Domain.Mm.Inventory;
 /// </summary>
 public sealed class ItemStock(
     long itemId, string itemCd, string? type, decimal onHandQty, decimal stockValue, decimal movingAverageCost,
-    bool lotManaged = false, DateOnly? lotManagedFrom = null)
+    bool lotManaged = false, DateOnly? lotManagedFrom = null, bool locationManaged = false)
 {
     /// <summary>ITEM_TYPE codes.</summary>
     public const string Inventory = "INVENTORY";
+
+    /// <summary>A sales BOM: no stock of its own, movements expand into its components (SD-BR-511, MM-BR-007).</summary>
+    public const string Kit = "KIT";
+
+    /// <summary>An assembled item with stock of its own (SD-BR-511, SD-BR-513).</summary>
     public const string Set = "SET";
     public const string Service = "SERVICE";
 
@@ -28,16 +33,23 @@ public sealed class ItemStock(
     /// <summary>bc_item.mvg_cost.</summary>
     public decimal MovingAverageCost { get; private set; } = movingAverageCost;
 
-    /// <summary>Every item type except Service keeps stock; a Set keeps it through its components (MM-BR-008).</summary>
+    /// <summary>
+    /// Every item type except Service keeps stock: a Kit through its components (MM-BR-007), a Set on its own (MM-BR-008,
+    /// SD-BR-513).
+    /// </summary>
     public bool IsStockManaged => Type != Service;
 
-    public bool IsSet => Type == Set;
+    /// <summary>Movements of a Kit expand into its components (MM-BR-007).</summary>
+    public bool IsKit => Type == Kit;
 
-    /// <summary>bc_item.lot_managed: stock is kept per lot as well (MM-BR-351).</summary>
+    /// <summary>bc_item.lot_managed: stock may use lots other than '*' (MM-BR-351).</summary>
     public bool LotManaged { get; } = lotManaged;
 
     /// <summary>bc_item.lot_managed_from: movements dated before it are blocked (MM-BR-356).</summary>
     public DateOnly? LotManagedFrom { get; } = lotManagedFrom;
+
+    /// <summary>bc_item.location_managed: stock may use Locations other than '*' (MM-BR-713).</summary>
+    public bool LocationManaged { get; } = locationManaged;
 
     /// <summary>
     /// Applies one movement. A receipt or receipt reversal recalculates the moving average cost (MM-BR-005):

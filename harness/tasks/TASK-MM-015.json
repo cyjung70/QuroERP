@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-015",
   "project": "core",
+  "release": "1.1",
   "title": "재고 월 마감 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [
@@ -50,6 +51,10 @@
     "MM-BR-604",
     "MM-BR-606",
     "MM-BR-607",
+    "MM-BR-713",
+    "MM-BR-714",
+    "MM-BR-716",
+    "MM-BR-363",
     "MM-BR-353",
     "MM-BR-354",
     "MM-BR-355",

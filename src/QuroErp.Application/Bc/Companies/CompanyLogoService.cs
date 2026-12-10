@@ -1,6 +1,7 @@
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Domain.Bc.Companies;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Companies;
 
@@ -8,7 +9,8 @@ namespace QuroErp.Application.Bc.Companies;
 public sealed record CompanyLogoFile(byte[] Content, string ContentType);
 
 /// <summary>Company logo for printed documents (BC-UC-007, docs/architecture/print-documents.md).</summary>
-public sealed class CompanyLogoService(ICompanyRepository companies, IUnitOfWorkFactory unitOfWork)
+public sealed class CompanyLogoService(ICompanyRepository companies, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     /// <summary>The company does not exist yet.</summary>
     public const string CompanyNotFoundCode = "BC-E-006";
@@ -20,7 +22,7 @@ public sealed class CompanyLogoService(ICompanyRepository companies, IUnitOfWork
     public async Task<CompanyLogoFile> GetLogoAsync(CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var row = await companies.FindLogoAsync(uow.Transaction, cancellationToken)
+        var row = await companies.FindLogoAsync(companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new NotFoundException(LogoNotFoundCode);
         await uow.CommitAsync(cancellationToken);
         return new CompanyLogoFile(row.LogoImage, row.LogoContentType);
@@ -34,7 +36,7 @@ public sealed class CompanyLogoService(ICompanyRepository companies, IUnitOfWork
         var logo = CompanyLogo.Create(image);
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        if (!await companies.UpdateLogoAsync(logo.Image, logo.ContentType, updatedBy, uow.Transaction, cancellationToken))
+        if (!await companies.UpdateLogoAsync(logo.Image, logo.ContentType, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new NotFoundException(CompanyNotFoundCode);
         }
@@ -46,7 +48,7 @@ public sealed class CompanyLogoService(ICompanyRepository companies, IUnitOfWork
     public async Task DeleteLogoAsync(string updatedBy, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        if (!await companies.DeleteLogoAsync(updatedBy, uow.Transaction, cancellationToken))
+        if (!await companies.DeleteLogoAsync(updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new NotFoundException(CompanyNotFoundCode);
         }

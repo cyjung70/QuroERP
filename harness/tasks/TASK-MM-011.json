@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-011",
   "project": "core",
+  "release": "1.1",
   "title": "재고 실사 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [
@@ -40,6 +41,10 @@
     "MM-BR-606",
     "MM-BR-607",
     "MM-BR-703",
+    "MM-BR-713",
+    "MM-BR-714",
+    "MM-BR-716",
+    "MM-BR-363",
     "MM-BR-353",
     "MM-BR-354",
     "MM-BR-355",
@@ -63,6 +68,7 @@
     "TASK-CORE-009",
     "TASK-CORE-011",
     "TASK-CORE-027",
+    "TASK-CORE-068",
     "TASK-MM-025"
   ],
   "acceptance": [
@@ -71,8 +77,8 @@
     "관련 BR마다 테스트",
     "마이너스 재고 모드 2개 테스트 (현재고·시점별·월말)",
     "로트 관리 품목 줄: 로트 입력·선택, 로트 잔고 검사 (MM-BR-353~356)",
-    "줄 창고별 재고 이동, 줄 변경·삭제는 반대 부호 이동 (MM-BR-703·601)"
+    "헤더 창고 하나로 차이 이동, 저장 뒤 수정은 비고만, 문서 삭제는 반대 부호 이동 (MM-BR-703·307·601)"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

@@ -18,12 +18,15 @@ public class LocalizationRepositoryTests(AuthSchemaFixture db)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var repository = db.Get<ILocalizationRepository>();
+        // The seed module decimals belong to the fixture's first company (TASK-CORE-094)
+        var decimals = await repository.FindDecimalSettingsAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
 
         var languages = await repository.FindLanguagesAsync(uow.Transaction, CancellationToken.None);
         var currencies = await repository.FindCurrenciesAsync(uow.Transaction, CancellationToken.None);
-        var decimals = await repository.FindDecimalSettingsAsync(uow.Transaction, CancellationToken.None);
         var countryDecimals = await repository.FindCountryDecimalsAsync(uow.Transaction, CancellationToken.None);
-        var company = await repository.FindCompanyAsync(uow.Transaction, CancellationToken.None);
+        var company = await repository.FindCompanyAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         languages.Should().Equal(new LanguageRow("en", 1, true), new LanguageRow("ko", 2, true), new LanguageRow("sw", 3, false));
         currencies.Select(c => (c.CurrencyCode, c.Decimals, c.UseYn, c.CountryCode)).Should().Equal(("KRW", 0, true, "KR"), ("USD", 2, true, "US"));
@@ -38,17 +41,19 @@ public class LocalizationRepositoryTests(AuthSchemaFixture db)
     public async Task FindCompanyAsync_ReturnsLowestIdCountryValues_AndCurrencyNamesFallBack()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
         var repository = db.Get<ILocalizationRepository>();
         await uow.Transaction.Connection!.ExecuteAsync(
             """
-            INSERT INTO bc_company (id, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-            VALUES (1, 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 's', 's'), (2, 'Other', 'US', 'USD', 'en', 'America/New_York', 's', 's')
+            INSERT INTO bc_company (id, company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            VALUES (1, 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 's', 's'), (2, 'OTHER', 'Other', 'US', 'USD', 'en', 'America/New_York', 's', 's')
             """,
             transaction: uow.Transaction);
 
-        var company = await repository.FindCompanyAsync(uow.Transaction, CancellationToken.None);
+        var company = await repository.FindCompanyAsync(db.Company.CompanyId, uow.Transaction, CancellationToken.None);
         var currencies = await repository.FindCurrenciesAsync(uow.Transaction, CancellationToken.None);
-        var names = await new TranslationService(db.Get<ITranslationRepository>(), repository).GetNamesAsync(
+        var names = await new TranslationService(db.Get<ITranslationRepository>(), repository, db.Company).GetNamesAsync(
             TranslationTarget.CurrencyName, currencies.Select(c => c.Id).ToList(), "sw", uow.Transaction, CancellationToken.None);
 
         company.Should().Be(new CompanyLocalizationRow("KR", "KRW", "ko", "DOCUMENT", "Asia/Seoul"));
@@ -64,11 +69,13 @@ public class LocalizationRepositoryTests(AuthSchemaFixture db)
         string countryCode, string baseCurrencyCode, string defaultLangCode, string taxCalcMode, string sqlState)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
+        // The fixture has a first company (TASK-CORE-091); this test starts before it, and the rollback brings it back
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
 
         var act = () => uow.Transaction.Connection!.ExecuteAsync(
             """
-            INSERT INTO bc_company (name, country_code, base_currency_code, default_lang_code, time_zone, tax_calc_mode, created_by, updated_by)
-            VALUES ('Quro', @CountryCode, @BaseCurrencyCode, @DefaultLangCode, 'Asia/Seoul', @TaxCalcMode, 's', 's')
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, tax_calc_mode, created_by, updated_by)
+            VALUES ('MAIN', 'Quro', @CountryCode, @BaseCurrencyCode, @DefaultLangCode, 'Asia/Seoul', @TaxCalcMode, 's', 's')
             """,
             new { CountryCode = countryCode, BaseCurrencyCode = baseCurrencyCode, DefaultLangCode = defaultLangCode, TaxCalcMode = taxCalcMode },
             uow.Transaction);

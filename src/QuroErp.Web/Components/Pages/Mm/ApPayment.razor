@@ -1,0 +1,404 @@
+@page "/mm/ap-payment"
+@page "/mm/ap-payment/{ClsApNo}"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Bc.Localization
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.ApPayments
+@using QuroErp.Contracts.Mm.Vendors
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.ApPayments
+@using QuroErp.Web.Mm.Vendors
+@inject ApPaymentApiClient Api
+@inject VendorApiClient VendorApi
+@inject ExchangeRateApiClient RateApi
+@inject LocalizationApiClient LocalizationApi
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-020 AP payment, screen type SM on the entry frame (entry-frame.md). The API checks every rule, stores the line total
+   and the exchange differences and writes the invoices' paid amounts and status (MM-BR-951~966); this screen shows defaults,
+   locks and display totals with the document decimals. Lines come only from the vendor's open invoices (MM-BR-961). *@
+
+<PageTitle>@L["Mm.ApPayment.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="ap-payment-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="ApPaymentHeader" TLine="ApPaymentLine" Title="@L["Mm.ApPayment.Title"]"
+                      TestId="ap-payment" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
+                      FindKeywordLabel="@L["Mm.ApPayment.ClsApNo"]"
+                      DocumentNo="p => p.ClsApNo" Audit="p => p.ToAudit()"
+                      Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="_ => new ApPaymentLine()"
+                      Save="SaveAsync" CanAddLine="false"
+                      Definition="mm.ap-payment.entry" OnHeaderChanged="HeaderChanged"
+                      ColumnFormats="ApPaymentFormats.Of(_decimals.Amount)" IsLineReadOnly="l => l.IsSaved()"
+                      CanDelete="_ => _canEdit" Delete="DeleteAsync" DeleteText="@L["Mm.ApPayment.Delete"]" LinesHint="LinesHint">
+        @* Find conditions: number (the keyword), vendor and period *@
+        <FindFilters>
+            <QuroText Label="@L["Mm.ApPayment.VendorId"]" @bind-Value="_findVendor" TestId="ap-payment-find-vendor" />
+            <QuroDate Label="@L["Mm.ApPayment.FindFrom"]" @bind-Value="_findFrom" TestId="ap-payment-find-from" />
+            <QuroDate Label="@L["Mm.ApPayment.FindTo"]" @bind-Value="_findTo" TestId="ap-payment-find-to" />
+        </FindFilters>
+        <FindColumns>
+            <QuroColumn TRow="ApPaymentHeader" Title="@L["Mm.ApPayment.ClsApNo"]" Value="p => p.ClsApNo" />
+            <QuroColumn TRow="ApPaymentHeader" Title="@L["Mm.ApPayment.ClsDt"]" Value="p => p.ClsDt" />
+            <QuroColumn TRow="ApPaymentHeader" Title="@L["Mm.ApPayment.VendorId"]" Value="p => p.VendorName" />
+            <QuroColumn TRow="ApPaymentHeader" Title="@L["Mm.ApPayment.PayMethod"]" Value="p => p.PayMethod" />
+            <QuroColumn TRow="ApPaymentHeader" Title="@L["Mm.ApPayment.PayAmt"]" Value="p => Money(p.PayAmt ?? 0m, p.CurrencyCode)" />
+            <QuroColumn TRow="ApPaymentHeader" Title="@L["Mm.ApPayment.TotalAmt"]" Value="p => Money(p.TotalAmt, p.CurrencyCode)" />
+        </FindColumns>
+        <RowCommands Context="payment">
+            <button type="button" disabled="@(!CanImport(payment))" data-testid="ap-payment-line-import-invoices"
+                    @onclick="() => _importOpen = true">@L["Mm.ApPayment.ImportInvoices"]</button>
+            @* TODO(QuroGrid-request): a link column type would open the invoice from the invoice number cell *@
+            <button type="button" disabled="@(CurrentLine() is not { InvoiceNo.Length: > 0 })" data-testid="ap-payment-line-open-invoice"
+                    @onclick="OpenInvoice">@L["Mm.ApPayment.OpenInvoice"]</button>
+        </RowCommands>
+        <HeaderFields Context="payment">
+            @* 1: vendor (2), payment date, payment method *@
+            <div class="quro-lookup-field quro-span-2">
+                <QuroText Label="@L["Mm.ApPayment.VendorId"]" Field="VendorName" Required TextCase="TextCase.Upper"
+                          LockMode="@(payment.Id != 0 ? LockMode.Always : LockMode.None)" TestId="ap-payment-header-vendor-name" />
+                <button type="button" aria-label="@L["Mm.ApPayment.FindVendor"]" disabled="@(!CanChangeVendor(payment))"
+                        data-testid="ap-payment-header-vendor-lookup" @onclick="() => _vendorLookupOpen = true">…</button>
+            </div>
+            <QuroDate Label="@L["Mm.ApPayment.ClsDt"]" Field="ClsDt" Required TestId="ap-payment-header-cls-dt" />
+            <QuroCodeSelect Major="AP_PAYMENT_METHOD" Label="@L["Mm.ApPayment.PayMethod"]" Field="PayMethod" Required
+                            TestId="ap-payment-header-pay-method" />
+            @* 2: currency (locked while the payment has lines, MM-BR-964), rate, reference number, payment amount *@
+            <QuroSelect Label="@L["Mm.ApPayment.CurrencyCode"]" Field="CurrencyCode" Options="_currencies" Required
+                        LockMode="@(payment.HasSavedLines || HasLines ? LockMode.Always : LockMode.None)" TestId="ap-payment-header-currency-code" />
+            <QuroNumber Label="@L["Mm.ApPayment.ExchangeRate"]" Field="ExchangeRate" TestId="ap-payment-header-exchange-rate" />
+            <QuroText Label="@L["Mm.ApPayment.RefNo"]" Field="RefNo" MaxLength="50" TextCase="TextCase.Upper" TestId="ap-payment-header-ref-no" />
+            <QuroNumber Label="@L["Mm.ApPayment.PayAmt"]" Field="PayAmt" Required Decimals="_decimals.Amount" TestId="ap-payment-header-pay-amt" />
+            @* 3: remarks *@
+            <QuroText Label="@L["Mm.ApPayment.Remarks"]" Field="Remarks" Rows="3" Span="4" TestId="ap-payment-header-remarks" />
+        </HeaderFields>
+        <Totals Context="lines">
+            @* The line sum and what is left of the payment amount (MM-BR-957, MM-BR-958); a negative amount is shown in danger *@
+            @{ var totals = ApPaymentTotals.Of(_frame is null ? 0m : Header().PayAmt, lines); }
+            <div class="quro-totals-row@(totals.Total < 0 ? " quro-totals-danger" : "")" data-testid="ap-payment-totals-total">
+                <span>@L["Mm.ApPayment.TotalAmt"]</span><b>@Money(totals.Total, _decimals.CurrencyCode)</b>
+            </div>
+            <div class="quro-totals-total@(totals.Unapplied < 0 ? " quro-totals-danger" : "")" data-testid="ap-payment-totals-unapplied">
+                <span>@L["Mm.ApPayment.UnappliedAmt"]</span>
+                <span><b>@Amount(totals.Unapplied)</b><small>@_decimals.CurrencyCode</small></span>
+            </div>
+        </Totals>
+    </QuroHeaderDetail>
+
+    <QuroLookupDialog TItem="VendorDto" Title="@L["Mm.ApPayment.FindVendor"]" TestId="ap-payment-vendor-lookup"
+                      @bind-Visible="_vendorLookupOpen" Search="k => VendorApi.LookupAsync(k, CancellationToken.None)" OnSelected="SelectVendorAsync">
+        <Columns>
+            <QuroColumn TRow="VendorDto" Title="@L["Mm.ApPayment.VendorId"]" Value="v => v.VName" />
+            <QuroColumn TRow="VendorDto" Title="@L["Mm.ApPayment.CurrencyCode"]" Value="v => v.CurrencyCode" />
+        </Columns>
+    </QuroLookupDialog>
+
+    @* Import invoices (MM-BR-961): one picked invoice is added at a time, from the vendor's open invoices in the payment
+       currency; invoices already on the payment are not offered again *@
+    <QuroLookupDialog TItem="OpenSupplierInvoiceDto" Title="@L["Mm.ApPayment.ImportInvoices"]" TestId="ap-payment-invoice-lookup"
+                      @bind-Visible="_importOpen" Search="OpenInvoicesAsync" OnSelected="ImportAsync">
+        <Columns>
+            <QuroColumn TRow="OpenSupplierInvoiceDto" Title="@L["Mm.ApPayment.InvoiceNo"]" Value="i => i.InvoiceNo" />
+            <QuroColumn TRow="OpenSupplierInvoiceDto" Title="@L["Mm.ApPayment.Type"]" Value="i => TypeText(i.Type)" />
+            <QuroColumn TRow="OpenSupplierInvoiceDto" Title="@L["Mm.ApPayment.InvoiceDt"]" Value="i => i.InvoiceDt" />
+            <QuroColumn TRow="OpenSupplierInvoiceDto" Title="@L["Mm.ApPayment.DueDt"]" Value="i => i.DueDt" />
+            <QuroColumn TRow="OpenSupplierInvoiceDto" Title="@L["Mm.ApPayment.InvoiceRefNo"]" Value="i => i.RefNo" />
+            <QuroColumn TRow="OpenSupplierInvoiceDto" Title="@L["Mm.ApPayment.TotAmt"]" Value="i => i.TotAmt" Format="@AmountFormat" />
+            <QuroColumn TRow="OpenSupplierInvoiceDto" Title="@L["Mm.ApPayment.BalAmt"]" Value="i => i.BalAmt" Format="@AmountFormat" />
+            <QuroColumn TRow="OpenSupplierInvoiceDto" Title="@L["Mm.ApPayment.CurrencyCode"]" Value="i => i.CurrencyCode" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string ScreenPath = "/mm/ap-payment";
+    private const string SupplierInvoicePath = "/mm/supplier-invoice/";
+    private const string DefaultPayMethod = "WIRE_TRANSFER";
+
+    private const string UnavailableCode = "BC-E-003";
+    private const string NotFoundCode = "Common-E-006";
+
+    private QuroHeaderDetail<ApPaymentHeader, ApPaymentLine>? _frame;
+    private LocalizationDto? _localization;
+    private PurchaseOrderDecimals _decimals = new("USD", 2, 2, 2, PurchaseOrderCalculator.HalfUp, PurchaseOrderCalculator.LineMode, "USD", 2);
+    private IReadOnlyList<CodeItemDto> _currencies = [];
+    private bool _canEdit;
+    private bool _ready;
+    private bool _vendorLookupOpen;
+    private bool _importOpen;
+    private bool _applying;
+    private string? _loadError;
+    private string? _findVendor;
+    private DateOnly? _findFrom;
+    private DateOnly? _findTo;
+
+    /// <summary>Payment number from the address /mm/ap-payment/{ClsApNo}.</summary>
+    [Parameter]
+    public string? ClsApNo { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        try
+        {
+            _localization = await LocalizationApi.GetAsync(lang, CancellationToken.None);
+            _decimals = PurchaseOrderDecimals.Of(_localization, null);
+            _currencies = [.. _localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, $"{c.CurrencyCode} {c.Name}"))];
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // A new payment is dated today, paid by wire transfer, in the base currency until a vendor is picked (MM-BR-952)
+    private ApPaymentHeader CreateHeader()
+    {
+        UseDecimals(_localization?.BaseCurrencyCode);
+        return new ApPaymentHeader
+        {
+            ClsDt = DateOnly.FromDateTime(DateTime.Today),
+            PayMethod = DefaultPayMethod,
+            CurrencyCode = _localization?.BaseCurrencyCode,
+            ExchangeRate = 1m,
+            PayAmt = 0m,
+        };
+    }
+
+    private Func<Task<HeaderLines<ApPaymentHeader, ApPaymentLine>?>>? Initial => ClsApNo is null
+        ? null
+        : async () => await Api.FindByNoAsync(ClsApNo, CancellationToken.None) is { } payment ? Document(payment) : null;
+
+    // The find dialog (F3): the keyword is the start of a payment number; the period goes to the API. A vendor name that
+    // matches a vendor exactly searches by that vendor, any other text keeps the payments whose vendor name contains it
+    private async Task<IReadOnlyList<ApPaymentHeader>> FindAsync(string? keyword)
+    {
+        var number = keyword?.Trim().ToUpperInvariant();
+        var vendorText = _findVendor?.Trim();
+        var vendor = string.IsNullOrEmpty(vendorText) ? null : await VendorApi.FindByNameAsync(vendorText, CancellationToken.None);
+        var payments = await Api.SearchAsync(
+            new ApPaymentSearchQuery(string.IsNullOrEmpty(number) ? null : number, vendor?.Id, _findFrom, _findTo), CancellationToken.None);
+        return [.. payments
+            .Where(p => vendor is not null || string.IsNullOrEmpty(vendorText)
+                        || (p.VendorName?.Contains(vendorText, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Select(ApPaymentHeader.From)];
+    }
+
+    private async Task<HeaderLines<ApPaymentHeader, ApPaymentLine>?> LoadAsync(ApPaymentHeader picked) =>
+        Document(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    private HeaderLines<ApPaymentHeader, ApPaymentLine> Document(ApPaymentDto payment)
+    {
+        UseDecimals(payment.CurrencyCode);
+        return new HeaderLines<ApPaymentHeader, ApPaymentLine>(
+            ApPaymentHeader.From(payment), [.. payment.Lines.OrderBy(l => l.Seq).Select(ApPaymentLine.From)]);
+    }
+
+    // The kept lines, in screen order, go in one request (saved lines left out are deleted, MM-BR-956)
+    private async Task<HeaderLines<ApPaymentHeader, ApPaymentLine>> SaveAsync(
+        ApPaymentHeader payment, bool isNew, BatchChanges<ApPaymentLine> changes)
+    {
+        var request = payment.ToRequest(isNew, ActiveLines());
+        var saved = isNew
+            ? await Api.CreateAsync(request, CancellationToken.None)
+            : await Api.UpdateAsync(payment.Id, request, CancellationToken.None);
+        return Document(saved);
+    }
+
+    private Task DeleteAsync(ApPaymentHeader payment) => Api.DeleteAsync(payment.Id, payment.UpdatedAt!.Value, CancellationToken.None);
+
+    private string? LinesHint(ApPaymentHeader payment) => payment.VendorId is null
+        ? L["Common.SelectPartnerFirst"].Value
+        : L["Mm.ApPayment.ImportHint"].Value;
+
+    private string TypeText(string? type) => type is null ? "" : L[$"Mm.SupplierInvoice.Type.{type}"];
+
+    private string AmountFormat => "N" + _decimals.Amount.ToString(CultureInfo.InvariantCulture);
+
+    private string Amount(decimal amount) => amount.ToString(AmountFormat, CultureInfo.CurrentCulture);
+
+    private string Money(decimal amount, string? currencyCode) =>
+        amount.ToString("N" + DecimalsOf(currencyCode).Amount.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture)
+        + " " + currencyCode;
+
+    private bool HasLines => _frame is not null && ActiveLines().Count > 0;
+
+    // The vendor is picked on a new payment before any invoice is imported (MM-BR-966)
+    private bool CanChangeVendor(ApPaymentHeader payment) => _canEdit && payment.Id == 0 && !HasLines;
+
+    private bool CanImport(ApPaymentHeader payment) => _canEdit && payment.VendorId is not null;
+
+    // The invoice of the current line opens on the supplier invoice screen
+    private void OpenInvoice()
+    {
+        if (CurrentLine() is { InvoiceNo.Length: > 0 } line)
+        {
+            Navigation.NavigateTo(SupplierInvoicePath + Uri.EscapeDataString(line.InvoiceNo));
+        }
+    }
+
+    private ApPaymentLine? CurrentLine()
+    {
+        if (_frame is null)
+        {
+            return null;
+        }
+        var lines = _frame.Lines;
+        return lines.CurrentRowKey is { } key && lines.RowKeys.Contains(key) ? lines.GetItem(key) : null;
+    }
+
+    // A typed vendor name is matched exactly. The payment date and the currency set the rate (BC-BR-412)
+    private void HeaderChanged(string field)
+    {
+        if (_applying)
+        {
+            return;
+        }
+        if (Is(field, nameof(ApPaymentHeader.VendorName)))
+        {
+            var name = Header().VendorName;
+            _ = InvokeAsync(() => _frame!.RunCommandAsync(() => FindVendorAsync(name)));
+        }
+        else if (Is(field, nameof(ApPaymentHeader.ClsDt)) || Is(field, nameof(ApPaymentHeader.CurrencyCode)))
+        {
+            _ = InvokeAsync(async () =>
+            {
+                UseDecimals(Header().CurrencyCode);
+                await RefreshRateAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private async Task FindVendorAsync(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            SetHeader(nameof(ApPaymentHeader.VendorId), null);
+            return;
+        }
+        if (await VendorApi.FindByNameAsync(name, CancellationToken.None) is { } vendor)
+        {
+            await ApplyVendorAsync(vendor);
+            return;
+        }
+        SetHeader(nameof(ApPaymentHeader.VendorId), null);
+        throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [name]));
+    }
+
+    private Task SelectVendorAsync(VendorDto vendor) => _frame!.RunCommandAsync(() => ApplyVendorAsync(vendor));
+
+    // The payment takes the vendor's currency, or the base currency when the vendor has none
+    private async Task ApplyVendorAsync(VendorDto vendor)
+    {
+        SetHeader(nameof(ApPaymentHeader.VendorName), vendor.VName);
+        SetHeader(nameof(ApPaymentHeader.VendorId), vendor.Id);
+        if (!HasLines)
+        {
+            var currency = vendor.CurrencyCode ?? _localization?.BaseCurrencyCode;
+            SetHeader(nameof(ApPaymentHeader.CurrencyCode), currency);
+            UseDecimals(currency);
+            await RefreshRateAsync();
+        }
+        StateHasChanged();
+    }
+
+    // The rate of the payment date, 1 for the base currency (BC-BR-412); empty when no rate is entered for that day
+    private async Task RefreshRateAsync()
+    {
+        var payment = Header();
+        if (payment.CurrencyCode is not { Length: > 0 } currency || _localization is null)
+        {
+            return;
+        }
+        var rate = currency == _localization.BaseCurrencyCode
+            ? 1m
+            : await RateApi.RateOnAsync(currency, payment.ClsDt ?? DateOnly.FromDateTime(DateTime.Today), CancellationToken.None);
+        SetHeader(nameof(ApPaymentHeader.ExchangeRate), rate);
+    }
+
+    // Header values the page sets itself do not run the vendor and rate lookups again
+    private void SetHeader(string field, object? value)
+    {
+        var applying = _applying;
+        _applying = true;
+        try
+        {
+            _frame!.SetHeaderValue(field, value);
+        }
+        finally
+        {
+            _applying = applying;
+        }
+    }
+
+    // The vendor's open invoices in the payment currency (MM-BR-961), less the invoices already on screen
+    private async Task<IReadOnlyList<OpenSupplierInvoiceDto>> OpenInvoicesAsync(string? keyword)
+    {
+        var payment = Header();
+        if (payment.VendorId is not { } vendorId)
+        {
+            return [];
+        }
+        var taken = ActiveLines().Select(l => l.SupplierInvoiceId).OfType<long>().ToHashSet();
+        var text = keyword?.Trim();
+        return [.. (await Api.OpenInvoicesAsync(vendorId, payment.CurrencyCode, payment.Id == 0 ? null : payment.Id, CancellationToken.None))
+            .Where(i => !taken.Contains(i.SupplierInvoiceId))
+            .Where(i => string.IsNullOrEmpty(text)
+                        || i.InvoiceNo.Contains(text, StringComparison.OrdinalIgnoreCase)
+                        || i.RefNo.Contains(text, StringComparison.OrdinalIgnoreCase))];
+    }
+
+    // The picked invoice becomes a new line that pays its balance (MM-BR-954)
+    private Task ImportAsync(OpenSupplierInvoiceDto invoice) => _frame!.RunCommandAsync(() =>
+    {
+        var lines = _frame.Lines;
+        lines.MoveTo(lines.AddRow(ApPaymentLine.From(invoice), lines.CurrentRowKey));
+        return Task.CompletedTask;
+    });
+
+    // The line formats are a frame parameter, so the page draws again when the currency changes
+    private void UseDecimals(string? currencyCode)
+    {
+        var decimals = DecimalsOf(currencyCode);
+        if (decimals != _decimals)
+        {
+            _decimals = decimals;
+            StateHasChanged();
+        }
+    }
+
+    private PurchaseOrderDecimals DecimalsOf(string? currencyCode) =>
+        _localization is null ? _decimals : PurchaseOrderDecimals.Of(_localization, currencyCode);
+
+    private List<ApPaymentLine> ActiveLines()
+    {
+        var lines = _frame!.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).Select(lines.GetItem)];
+    }
+
+    // The header as the frame holds it (the inputs write to this object)
+    private ApPaymentHeader Header() => _frame!.Header;
+}

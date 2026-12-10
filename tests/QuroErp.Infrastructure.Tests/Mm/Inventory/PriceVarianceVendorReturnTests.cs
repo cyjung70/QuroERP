@@ -36,10 +36,10 @@ public class PriceVarianceVendorReturnTests(AuthSchemaFixture db)
     private static readonly DateOnly Day = new(2026, 10, 10);
 
     private ItemService Items => new(
-        db.Get<IItemRepository>(), db.Get<ILotRepository>(), new AnyCode(), db.Get<IUnitOfWorkFactory>(), new FixedClock());
+        db.Get<IItemRepository>(), db.Get<ILotRepository>(), new AnyCode(), db.Get<IUnitOfWorkFactory>(), new FixedClock(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UT-759"), Trait("Rule", "MM-BR-759"), Trait("Rule", "MM-BR-005")]
-    public async Task PriceVariance_ChangesTheValueAndCost_NotTheStock_AndHasNoLot()
+    public async Task PriceVariance_ChangesTheValueAndCost_NotTheStock_OnLotStar()
     {
         var main = await MainAsync();
         var item = await CreateAsync(lotManaged: true);
@@ -49,10 +49,12 @@ public class PriceVarianceVendorReturnTests(AuthSchemaFixture db)
 
         (await StockAsync(item.Id)).Should().Be((10m, 170m, 17m));
         (await OnHandAsync(item.Id, main)).Should().Be(10m);
-        (await QueryAsync<(decimal Qty, decimal Prc, decimal Amount, long? LotId)>(
-            "SELECT qty, prc, amount, lot_id FROM mm_goods_movement WHERE id = @Id", new { posted.Single().Id }))
-            .Single().Should().Be((0m, 0m, 20m, (long?)null));
-        (await QueryAsync<long>("SELECT count(*) FROM mm_lot WHERE item_id = @Id", new { item.Id })).Single().Should().Be(1, "only lot A");
+        // A price difference has no lot of its own: the system lot '*' (MM-BR-360, MM-BR-363)
+        (await QueryAsync<(decimal Qty, decimal Prc, decimal Amount, string LotNo)>(
+            "SELECT g.qty, g.prc, g.amount, l.lot_no FROM mm_goods_movement g JOIN mm_lot l ON l.id = g.lot_id WHERE g.id = @Id",
+            new { posted.Single().Id }))
+            .Single().Should().Be((0m, 0m, 20m, "*"));
+        (await QueryAsync<string>("SELECT lot_no FROM mm_lot WHERE item_id = @Id ORDER BY lot_no", new { item.Id })).Should().Equal("*", "A");
     }
 
     [DatabaseFact, Trait("Id", "MM-UT-005"), Trait("Rule", "MM-BR-005")]
@@ -76,8 +78,8 @@ public class PriceVarianceVendorReturnTests(AuthSchemaFixture db)
         await PostAsync(new StockMovementRequest("GR", Day, item.Id, main, 5, Price: 10));
         // The test schema has no company row until one is set up; this class owns its schema
         await ExecuteAsync("""
-            INSERT INTO bc_company (name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-            SELECT 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            SELECT 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
             UPDATE bc_company SET close_year_month = '202601';
             """, null);
         try
@@ -193,7 +195,7 @@ public class PriceVarianceVendorReturnTests(AuthSchemaFixture db)
         db.Get<IInventoryRepository>(),
         db.Get<IInventorySettingRepository>(),
         db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     // MAIN from the migration, with the DENY mode these tests expect
     private async Task<long> MainAsync()
@@ -207,7 +209,7 @@ public class PriceVarianceVendorReturnTests(AuthSchemaFixture db)
 
     private async Task<decimal> OnHandAsync(long itemId, long warehouseId) =>
         (await QueryAsync<decimal>(
-            "SELECT onhand_qty FROM mm_onhand WHERE item_id = @itemId AND warehouse_id = @warehouseId", new { itemId, warehouseId })).Single();
+            "SELECT sum(onhand_qty) FROM mm_onhand WHERE item_id = @itemId AND warehouse_id = @warehouseId", new { itemId, warehouseId })).Single();
 
     private async Task<IReadOnlyList<T>> QueryAsync<T>(string sql, object? args)
     {

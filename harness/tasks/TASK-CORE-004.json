@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-004",
   "project": "core",
+  "release": "1.1",
   "title": "다국어 기반 (resx, 번역 테이블 조회)",
   "module": "CORE",
   "layer": [

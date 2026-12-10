@@ -20,15 +20,15 @@ public class PasswordRepositoryTests(AuthSchemaFixture db)
 
         await using (var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None))
         {
-            var before = (await users.LockByIdAsync(id, uow.Transaction, CancellationToken.None))!;
+            var before = (await users.LockByIdAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None))!;
             before.TokenVersion.Should().Be(0);
-            await users.ChangePasswordAsync(id, "new-hash", Now, "pwd1", uow.Transaction, CancellationToken.None);
-            await users.ChangePasswordAsync(id, "newer-hash", Now.AddMinutes(1), "pwd1", uow.Transaction, CancellationToken.None);
+            await users.ChangePasswordAsync(id, "new-hash", Now, "pwd1", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+            await users.ChangePasswordAsync(id, "newer-hash", Now.AddMinutes(1), "pwd1", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
             await uow.CommitAsync(CancellationToken.None);
         }
 
         await using var check = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        var saved = (await users.FindByIdAsync(id, check.Transaction, CancellationToken.None))!;
+        var saved = (await users.FindByIdAsync(id, db.Company.CompanyId, check.Transaction, CancellationToken.None))!;
         saved.PasswordHash.Should().Be("newer-hash");
         saved.PasswordChangedAt.Should().Be(Now.AddMinutes(1));
         saved.MustChangePassword.Should().BeFalse();
@@ -46,19 +46,19 @@ public class PasswordRepositoryTests(AuthSchemaFixture db)
         {
             foreach (var hash in new[] { "h1", "h2", "h3" })
             {
-                await history.InsertAsync(id, hash, "pwd2", uow.Transaction, CancellationToken.None);
+                await history.InsertAsync(id, hash, "pwd2", db.Company.CompanyId, uow.Transaction, CancellationToken.None);
             }
             await uow.CommitAsync(CancellationToken.None);
         }
 
         await using var check = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        (await history.FindRecentAsync(id, 2, check.Transaction, CancellationToken.None)).Should().Equal("h3", "h2");
+        (await history.FindRecentAsync(id, 2, db.Company.CompanyId, check.Transaction, CancellationToken.None)).Should().Equal("h3", "h2");
     }
 
     private async Task<long> CreateUserAsync(string userId)
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, userId, "Pass-1", "MAIN", CancellationToken.None);
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        return (await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, uow.Transaction, CancellationToken.None))!.Id;
+        return (await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, db.Company.CompanyId, uow.Transaction, CancellationToken.None))!.Id;
     }
 }

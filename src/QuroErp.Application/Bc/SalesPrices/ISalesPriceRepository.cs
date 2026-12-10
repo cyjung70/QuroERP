@@ -14,21 +14,21 @@ public sealed record SalesPriceWrite(long? Id, long ItemId, decimal SalesPrc);
 public interface ISalesPriceRepository
 {
     /// <summary>Serializes saves of one price level until the transaction ends, so two saves cannot add the same item.</summary>
-    Task LockLevelAsync(string priceLevel, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task LockLevelAsync(string priceLevel, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Rows of the price level in item code order.</summary>
-    Task<IReadOnlyList<SalesPriceRow>> FindByLevelAsync(string priceLevel, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SalesPriceRow>> FindByLevelAsync(string priceLevel, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Items with these codes; codes that do not exist are left out.</summary>
     Task<IReadOnlyList<SalesPriceItem>> FindItemsAsync(
-        IReadOnlyCollection<string> itemCds, IDbTransaction transaction, CancellationToken cancellationToken);
+        IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task InsertAsync(string priceLevel, SalesPriceWrite row, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task InsertAsync(string priceLevel, SalesPriceWrite row, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
     Task<bool> UpdateAsync(
-        SalesPriceWrite row, DateTimeOffset updatedAt, string user, IDbTransaction transaction, CancellationToken cancellationToken);
+        SalesPriceWrite row, DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/>.</returns>
-    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken);
+    Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

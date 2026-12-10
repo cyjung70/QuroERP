@@ -6,18 +6,20 @@ using QuroErp.Contracts.Bc.Menus;
 using QuroErp.Domain.Bc.Menus;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Menus;
 
 /// <summary>Company menus (BC-UC-006, BC-BR-201~207).</summary>
 public sealed class MenuService(
-    IMenuRepository menus, ICodeValidator codes, MenuPermissionService permissions, IUnitOfWorkFactory unitOfWork)
+    IMenuRepository menus, ICodeValidator codes, MenuPermissionService permissions, IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     public async Task<IReadOnlyList<MenuDto>> SearchAsync(string? menuCode, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var list = await menus.SearchAsync(
-            string.IsNullOrWhiteSpace(menuCode) ? null : menuCode.Trim().ToUpperInvariant(), uow.Transaction, cancellationToken);
+            string.IsNullOrWhiteSpace(menuCode) ? null : menuCode.Trim().ToUpperInvariant(), companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return list;
     }
@@ -33,7 +35,7 @@ public sealed class MenuService(
         IReadOnlyList<MenuDelete> deleted = request.Deleted ?? [];
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var stored = (await menus.LockAllAsync(uow.Transaction, cancellationToken)).ToDictionary(m => m.Id);
+        var stored = (await menus.LockAllAsync(companyContext.CompanyId, uow.Transaction, cancellationToken)).ToDictionary(m => m.Id);
         var codeOf = stored.Values.ToDictionary(m => m.Id, m => m.MenuCode);
 
         // Rows the save names must still be there as they were read; otherwise someone else saved first
@@ -81,7 +83,7 @@ public sealed class MenuService(
         MenuRules.EnsureParents(
             tree, tree.Where(n => changedCodes.Contains(n.MenuCode) || n.ParentMenuCode is { } p && changedCodes.Contains(p)).Select(n => n.MenuCode));
 
-        var assigned = await menus.FindAssignedAsync(deletedIds, uow.Transaction, cancellationToken);
+        var assigned = await menus.FindAssignedAsync(deletedIds, companyContext.CompanyId, uow.Transaction, cancellationToken);
         foreach (var id in deletedIds)
         {
             MenuRules.EnsureDeletable(codeOf[id], assigned.Contains(id), tree);
@@ -91,31 +93,31 @@ public sealed class MenuService(
         // A changed menu moving out of a deleted group is detached first; its update sets the new parent afterwards.
         foreach (var row in changedRows.Where(r => stored[r.Id].ParentMenuId is { } p && deletedIds.Contains(p)))
         {
-            await menus.SetParentAsync(row.Id, null, uow.Transaction, cancellationToken);
+            await menus.SetParentAsync(row.Id, null, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
-        await menus.DeleteAsync(deletedIds, uow.Transaction, cancellationToken);
+        await menus.DeleteAsync(deletedIds, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var idOf = stored.Values.Where(m => !deletedIds.Contains(m.Id)).ToDictionary(m => m.MenuCode, m => m.Id, StringComparer.Ordinal);
         foreach (var (code, fields) in newRows)
         {
-            idOf[code] = await menus.InsertAsync(code, fields, updatedBy, uow.Transaction, cancellationToken);
+            idOf[code] = await menus.InsertAsync(code, fields, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
         foreach (var (code, fields) in newRows.Where(r => r.Fields.ParentMenuCode is not null))
         {
-            await menus.SetParentAsync(idOf[code], idOf[fields.ParentMenuCode!], uow.Transaction, cancellationToken);
+            await menus.SetParentAsync(idOf[code], idOf[fields.ParentMenuCode!], companyContext.CompanyId, uow.Transaction, cancellationToken);
         }
         foreach (var row in changedRows)
         {
             var parentId = row.Fields.ParentMenuCode is { } parent ? idOf[parent] : (long?)null;
-            if (!await menus.UpdateAsync(row.Id, row.Fields, parentId, stored[row.Id].UpdatedAt, updatedBy, uow.Transaction, cancellationToken))
+            if (!await menus.UpdateAsync(row.Id, row.Fields, parentId, stored[row.Id].UpdatedAt, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
             {
                 throw new ConcurrencyException();
             }
         }
 
-        var after = await menus.SearchAsync(null, uow.Transaction, cancellationToken);
+        var after = await menus.SearchAsync(null, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         // BC-BR-206, BC-BR-215: a menu set not in use or deleted changes every role's permissions
-        permissions.InvalidateAll();
+        permissions.InvalidateCompany(companyContext.CompanyId);
         return after;
     }
 }

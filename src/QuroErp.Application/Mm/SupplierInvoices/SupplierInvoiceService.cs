@@ -5,6 +5,7 @@ using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Contracts.Mm.SupplierInvoices;
 using QuroErp.Domain.Bc.BusinessPlaces;
@@ -14,6 +15,7 @@ using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.GoodsReceipts;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.SupplierInvoices;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Mm.SupplierInvoices;
 
@@ -32,7 +34,9 @@ public sealed class SupplierInvoiceService(
     InventoryService inventory,
     DocumentNumberService numbers,
     IBusinessClock clock,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext,
+    IPostingEventPublisher posting)
 {
     /// <summary>The supplier invoice does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -40,7 +44,7 @@ public sealed class SupplierInvoiceService(
     public async Task<IReadOnlyList<SupplierInvoiceSummaryDto>> SearchAsync(SupplierInvoiceSearchQuery query, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var rows = await invoices.SearchAsync(query, SupplierInvoiceRoutes.MaxListSize, uow.Transaction, cancellationToken);
+        var rows = await invoices.SearchAsync(query, SupplierInvoiceRoutes.MaxListSize, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return rows;
     }
@@ -63,7 +67,7 @@ public sealed class SupplierInvoiceService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var rows = await invoices.FindOpenReceiptLinesAsync(
-            vendorId, Clean(currencyCode)?.ToUpperInvariant(), excludeInvoiceId, uow.Transaction, cancellationToken);
+            vendorId, Clean(currencyCode)?.ToUpperInvariant(), excludeInvoiceId, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var context = rows.Any(r => r.PoPrc is not null) ? await ContextAsync(uow.Transaction, cancellationToken) : null;
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(r => new OpenReceiptLineDto(
@@ -87,12 +91,15 @@ public sealed class SupplierInvoiceService(
         var save = await PrepareAsync(request, stored: null, storedLines: [], transaction, cancellationToken);
         await EnsureUniqueRefNoAsync(save.Write.Header, null, transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
-        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(transaction, cancellationToken)
+        var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var invoiceNo = await numbers.NextAsync(DocumentNumberFormat.SupplierInvoice, request.InvoiceDt, user, transaction, cancellationToken);
-        var id = await invoices.InsertAsync(invoiceNo, businessPlaceId, save.Write, user, transaction, cancellationToken);
-        await ApplyAsync(invoiceNo, save, user, transaction, cancellationToken);
+        var id = await invoices.InsertAsync(invoiceNo, businessPlaceId, save.Write, user, companyContext.CompanyId, transaction, cancellationToken);
+        await ApplyAsync(invoiceNo, save, edit: false, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        await posting.PublishAllAsync(
+            [SupplierInvoicePosting.Event(PostingEventTypes.SupplierInvoicePosted, dto, dto.InvoiceDt, inventory.TakeWritten(transaction).Posted)],
+            user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -113,16 +120,25 @@ public sealed class SupplierInvoiceService(
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
         SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
-        var lines = await invoices.FindLinesAsync(id, transaction, cancellationToken);
+        var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
         var save = await PrepareAsync(request, row, lines, transaction, cancellationToken);
         await EnsureUniqueRefNoAsync(save.Write.Header, id, transaction, cancellationToken);
         if (!await invoices.UpdateAsync(
-                id, save.Write, [.. save.Deleted.Select(l => l.Id)], row.UpdatedAt, user, transaction, cancellationToken))
+                id, save.Write, [.. save.Deleted.Select(l => l.Id)], row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
-        await ApplyAsync(row.InvoiceNo, save, user, transaction, cancellationToken);
+        await ApplyAsync(row.InvoiceNo, save, edit: true, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        // posting-events.md: the invoice as it was is reversed, then the invoice as saved is posted
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [
+                SupplierInvoicePosting.Event(
+                    PostingEventTypes.SupplierInvoiceReversed, before, PostingEvents.ReversalDt(moved.Reversals, before.InvoiceDt), moved.Reversals),
+                SupplierInvoicePosting.Event(PostingEventTypes.SupplierInvoicePosted, dto, dto.InvoiceDt, moved.Posted),
+            ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -137,29 +153,35 @@ public sealed class SupplierInvoiceService(
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
         SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
-        var lines = await invoices.FindLinesAsync(id, transaction, cancellationToken);
+        var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
         // Lock the receipts before giving their qty back, as a save does
         await invoices.LockReceiptLinesAsync(
-            [.. lines.Select(l => l.GoodsReceiptLineId).OfType<long>().Distinct()], transaction, cancellationToken);
+            [.. lines.Select(l => l.GoodsReceiptLineId).OfType<long>().Distinct()], companyContext.CompanyId, transaction, cancellationToken);
         var save = new PreparedSave(new SupplierInvoiceWrite(Header(row), new(0, 0, 0, 0), 0, SupplierInvoiceStatus.Void, []), [], lines, new Dictionary<long, InvoiceReceiptLine>());
-        await ApplyAsync(row.InvoiceNo, save, user, transaction, cancellationToken);
-        if (!await invoices.DeleteAsync(id, updatedAt, transaction, cancellationToken))
+        await ApplyAsync(row.InvoiceNo, save, edit: false, user, transaction, cancellationToken);
+        if (!await invoices.DeleteAsync(id, updatedAt, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
+        var reversals = inventory.TakeWritten(transaction).Reversals;
+        await posting.PublishAllAsync(
+            [SupplierInvoicePosting.Event(
+                PostingEventTypes.SupplierInvoiceReversed, before, PostingEvents.ReversalDt(reversals, before.InvoiceDt), reversals)],
+            user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 
     private async Task<SupplierInvoiceRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await invoices.FindAsync(id, forUpdate: true, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var row = await invoices.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
     }
 
     // MM-BR-764: one vendor invoice number per vendor among invoices that are not void
     private async Task EnsureUniqueRefNoAsync(SupplierInvoiceHeader header, long? exceptId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        if (await invoices.RefNoExistsAsync(header.VendorId, header.RefNo!, exceptId, transaction, cancellationToken))
+        if (await invoices.RefNoExistsAsync(header.VendorId, header.RefNo!, exceptId, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new DomainException(SupplierInvoiceRules.DuplicateRefNoCode, header.RefNo!);
         }
@@ -171,7 +193,7 @@ public sealed class SupplierInvoiceService(
         SaveSupplierInvoiceRequest request, SupplierInvoiceRow? stored, IReadOnlyList<SupplierInvoiceLineRow> storedLines,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var vendor = await invoices.FindVendorAsync(request.VendorId, transaction, cancellationToken)
+        var vendor = await invoices.FindVendorAsync(request.VendorId, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(SupplierInvoiceRules.NotFoundCode, request.VendorId);
         var context = await ContextAsync(transaction, cancellationToken);
         var invoiceNo = stored?.InvoiceNo ?? "";
@@ -197,7 +219,7 @@ public sealed class SupplierInvoiceService(
         // Lock the receipts before reading their invoiced qty, so two invoices of one receipt line see each other's (MM-BR-753)
         var receiptLines = (await invoices.LockReceiptLinesAsync(
                 [.. addedRequests.Select(l => l.GoodsReceiptLineId).Concat(deleted.Select(l => l.GoodsReceiptLineId).OfType<long>()).Distinct()],
-                transaction, cancellationToken))
+                companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(l => l.Id);
         var added = addedRequests.Select(l => receiptLines.GetValueOrDefault(l.GoodsReceiptLineId) is { } r
                 ? Input(l, r.GrPrc, r.TaxCodeId, r.Deductible)
@@ -249,7 +271,7 @@ public sealed class SupplierInvoiceService(
     {
         var latest = currencyCode == settings.BaseCurrencyCode
             ? null
-            : await exchangeRates.FindLatestAsync(currencyCode, invoiceDt, transaction, cancellationToken);
+            : await exchangeRates.FindLatestAsync(currencyCode, invoiceDt, companyContext.CompanyId, transaction, cancellationToken);
         return ExchangeRateRules.DefaultRate(currencyCode, settings.BaseCurrencyCode, latest)
             ?? throw new DomainException(
                 ExchangeRateRules.InvalidCode, invoiceDt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), currencyCode);
@@ -258,7 +280,7 @@ public sealed class SupplierInvoiceService(
     private async Task<IReadOnlyDictionary<long, ReceiptTaxCode>> TaxCodesAsync(
         IEnumerable<long> taxCodeIds, DateOnly invoiceDt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var codes = await taxes.FindTaxCodesAsync([.. taxCodeIds.Distinct()], transaction, cancellationToken);
+        var codes = await taxes.FindTaxCodesAsync([.. taxCodeIds.Distinct()], companyContext.CompanyId, transaction, cancellationToken);
         var result = new Dictionary<long, ReceiptTaxCode>();
         foreach (var code in codes.Where(c => c.UseYn))
         {
@@ -271,9 +293,9 @@ public sealed class SupplierInvoiceService(
     // (BC-BR-425); without a company the base currency is USD
     private async Task<AmountContext> ContextAsync(IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var company = await localization.FindCompanyAsync(transaction, cancellationToken);
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
         var currencies = await localization.FindCurrenciesAsync(transaction, cancellationToken);
-        var decimalSettings = await localization.FindDecimalSettingsAsync(transaction, cancellationToken);
+        var decimalSettings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken);
         var countryDecimals = await localization.FindCountryDecimalsAsync(transaction, cancellationToken);
         var baseCurrency = company?.BaseCurrencyCode ?? CountryProfiles.Get(CountryProfiles.Us).BaseCurrencyCode;
         var mm = decimalSettings.FirstOrDefault(d => d.Module == DecimalModule.Mm);
@@ -290,15 +312,21 @@ public sealed class SupplierInvoiceService(
 
     // The side effects of a save in the invoice's transaction: price variances (MM-BR-758~760, MM-BR-601) and the receipt lines'
     // invoiced qty (MM-BR-757). The receipt status is computed from that qty when it is read (MM-BR-105)
-    private async Task ApplyAsync(string invoiceNo, PreparedSave save, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+    private async Task ApplyAsync(
+        string invoiceNo, PreparedSave save, bool edit, string user, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var header = save.Write.Header;
         var movementIds = save.Deleted.Count == 0
             ? []
-            : await invoices.FindOpenMovementIdsAsync(invoiceNo, [.. save.Deleted.Select(l => l.Seq)], transaction, cancellationToken);
-        if (movementIds.Count > 0)
+            : await invoices.FindOpenMovementIdsAsync(invoiceNo, [.. save.Deleted.Select(l => l.Seq)], companyContext.CompanyId, transaction, cancellationToken);
+        if (edit)
         {
-            // MM-BR-601: the reversal is dated the day it is made, never before the invoice; a closed month moves it on (MM-BR-759)
+            // MM-BR-601: an edit reverses on the original variance's date; a closed month moves it on (MM-BR-759)
+            await inventory.ReverseOnOriginalDatesAsync(movementIds, ReversalSide.All, user, transaction, cancellationToken);
+        }
+        else if (movementIds.Count > 0)
+        {
+            // MM-BR-601: a delete is reversed on the day it is made, never before the invoice; a closed month moves it on (MM-BR-759)
             var today = clock.Today();
             await inventory.ReverseAsync(movementIds, today < header.InvoiceDt ? header.InvoiceDt : today, user, transaction, cancellationToken);
         }
@@ -322,14 +350,14 @@ public sealed class SupplierInvoiceService(
             .GroupBy(x => x.Line).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
         if (qtyByReceiptLine.Count > 0)
         {
-            await invoices.AddInvoicedQtyAsync(qtyByReceiptLine, user, transaction, cancellationToken);
+            await invoices.AddInvoicedQtyAsync(qtyByReceiptLine, user, companyContext.CompanyId, transaction, cancellationToken);
         }
     }
 
     private async Task<SupplierInvoiceDto> ReadAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var r = await invoices.FindAsync(id, forUpdate: false, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        var lines = await invoices.FindLinesAsync(id, transaction, cancellationToken);
+        var r = await invoices.FindAsync(id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         return new SupplierInvoiceDto(
             r.Id, r.InvoiceNo, r.Type, r.Status, r.VendorId, r.VendorName, r.RefNo, r.InvoiceDt, r.DueDt, r.Terms, r.CurrencyCode,
             r.ExchangeRate, r.TaxInvoiceReceived, r.Remarks, r.SupplyAmt, r.TaxAmt, r.TotAmt, r.TotBaseAmt, r.ClsAmt, r.BalAmt,

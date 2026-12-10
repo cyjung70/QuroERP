@@ -23,26 +23,26 @@ public class CodeMinorRepositoryTests(AuthSchemaFixture db)
         new(new Dictionary<string, string?> { ["en"] = "Piece", ["ko"] = "낱개" }, 900, true, "P", null);
 
     private CodeMinorService Service =>
-        new(db.Get<ICodeMinorRepository>(), db.Get<ITranslationRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>());
+        new(db.Get<ICodeMinorRepository>(), db.Get<ITranslationRepository>(), db.Get<ILocalizationRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
 
     [DatabaseFact, Trait("Id", "BC-UC-008-IT-01")]
     public async Task InsertUpdateNamesAndDelete_RoundTrip()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<ICodeMinorRepository>();
-        var unitId = (await repository.FindMajorIdAsync(CodeMajors.Unit, forUpdate: true, uow.Transaction, None))!.Value;
+        var unitId = (await repository.FindMajorIdAsync(CodeMajors.Unit, forUpdate: true, db.Company.CompanyId, uow.Transaction, None))!.Value;
 
-        var id = await repository.InsertAsync(unitId, "PC", Piece, "kim", uow.Transaction, None);
+        var id = await repository.InsertAsync(unitId, "PC", Piece, "kim", db.Company.CompanyId, uow.Transaction, None);
         await repository.SaveNamesAsync(id, Piece.Names, "kim", uow.Transaction, None);
-        var inserted = (await repository.FindByMajorAsync(unitId, uow.Transaction, None)).Single(m => m.Id == id);
-        var stale = await repository.UpdateAsync(id, Piece with { SortOrder = 901 }, inserted.UpdatedAt.AddSeconds(-1), "lee", uow.Transaction, None);
-        var updated = await repository.UpdateAsync(id, Piece with { UseYn = false, Attr1 = null }, inserted.UpdatedAt, "lee", uow.Transaction, None);
+        var inserted = (await repository.FindByMajorAsync(unitId, db.Company.CompanyId, uow.Transaction, None)).Single(m => m.Id == id);
+        var stale = await repository.UpdateAsync(id, Piece with { SortOrder = 901 }, inserted.UpdatedAt.AddSeconds(-1), "lee", db.Company.CompanyId, uow.Transaction, None);
+        var updated = await repository.UpdateAsync(id, Piece with { UseYn = false, Attr1 = null }, inserted.UpdatedAt, "lee", db.Company.CompanyId, uow.Transaction, None);
         await repository.SaveNamesAsync(id, new Dictionary<string, string?> { ["en"] = "Each piece" }, "lee", uow.Transaction, None);
         var merged = await db.Get<ITranslationRepository>().FindAsync(TranslationTarget.CodeMinor, [id], uow.Transaction, None);
         await repository.SaveNamesAsync(id, new Dictionary<string, string?> { ["en"] = "Each piece", ["ko"] = null }, "lee", uow.Transaction, None);
         var names = await db.Get<ITranslationRepository>().FindAsync(TranslationTarget.CodeMinor, [id], uow.Transaction, None);
-        var after = (await repository.FindByMajorAsync(unitId, uow.Transaction, None)).Single(m => m.Id == id);
-        await repository.DeleteAsync([id], uow.Transaction, None);
+        var after = (await repository.FindByMajorAsync(unitId, db.Company.CompanyId, uow.Transaction, None)).Single(m => m.Id == id);
+        await repository.DeleteAsync([id], db.Company.CompanyId, uow.Transaction, None);
         var translationsLeft = await uow.Transaction.Connection!.ExecuteScalarAsync<int>(
             "SELECT count(*) FROM sys_code_minor_translation WHERE minor_id = @Id", new { Id = id }, uow.Transaction);
 
@@ -53,7 +53,7 @@ public class CodeMinorRepositoryTests(AuthSchemaFixture db)
         merged.Select(n => (n.LangCode, n.Name)).Should().BeEquivalentTo([("en", "Each piece"), ("ko", "낱개")]);
         names.Select(n => (n.LangCode, n.Name)).Should().Equal(("en", "Each piece"));
         translationsLeft.Should().Be(0);
-        (await repository.FindByMajorAsync(unitId, uow.Transaction, None)).Should().NotContain(m => m.Id == id);
+        (await repository.FindByMajorAsync(unitId, db.Company.CompanyId, uow.Transaction, None)).Should().NotContain(m => m.Id == id);
     }
 
     [DatabaseFact, Trait("Id", "SD-UT-910")]
@@ -63,8 +63,8 @@ public class CodeMinorRepositoryTests(AuthSchemaFixture db)
         var repository = db.Get<ICodeMinorRepository>();
         await uow.Transaction.Connection!.ExecuteAsync("UPDATE sys_code_major SET use_yn = false WHERE major_code = 'TERMS'", transaction: uow.Transaction);
 
-        (await repository.FindMajorIdAsync("TERMS", forUpdate: false, uow.Transaction, None)).Should().NotBeNull();
-        (await repository.FindMajorIdAsync("NO_SUCH_MAJOR", forUpdate: false, uow.Transaction, None)).Should().BeNull();
+        (await repository.FindMajorIdAsync("TERMS", forUpdate: false, db.Company.CompanyId, uow.Transaction, None)).Should().NotBeNull();
+        (await repository.FindMajorIdAsync("NO_SUCH_MAJOR", forUpdate: false, db.Company.CompanyId, uow.Transaction, None)).Should().BeNull();
     }
 
     [DatabaseFact, Trait("Id", "SD-UT-914")]
@@ -78,7 +78,7 @@ public class CodeMinorRepositoryTests(AuthSchemaFixture db)
             """,
             transaction: uow.Transaction);
 
-        var used = await db.Get<ICodeMinorRepository>().FindUsedAsync(CodeMajors.ValidFlag, ["S", "X"], uow.Transaction, None);
+        var used = await db.Get<ICodeMinorRepository>().FindUsedAsync(CodeMajors.ValidFlag, ["S", "X"], db.Company.CompanyId, uow.Transaction, None);
 
         used.Should().BeEquivalentTo(["S"]);
     }
@@ -91,7 +91,7 @@ public class CodeMinorRepositoryTests(AuthSchemaFixture db)
 
         foreach (var major in CodeUsages.Columns.Keys)
         {
-            var used = await repository.FindUsedAsync(major, ["NO_SUCH_CODE"], uow.Transaction, None);
+            var used = await repository.FindUsedAsync(major, ["NO_SUCH_CODE"], db.Company.CompanyId, uow.Transaction, None);
             used.Should().BeEmpty(major);
         }
     }
@@ -102,13 +102,13 @@ public class CodeMinorRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var minors = db.Get<ICodeMinorRepository>();
         var codes = db.Get<ICodeRepository>();
-        var termsId = (await minors.FindMajorIdAsync("TERMS", forUpdate: true, uow.Transaction, None))!.Value;
-        var term = (await minors.FindByMajorAsync(termsId, uow.Transaction, None))[0];
+        var termsId = (await minors.FindMajorIdAsync("TERMS", forUpdate: true, db.Company.CompanyId, uow.Transaction, None))!.Value;
+        var term = (await minors.FindByMajorAsync(termsId, db.Company.CompanyId, uow.Transaction, None))[0];
         await minors.UpdateAsync(term.Id, new(new Dictionary<string, string?> { ["en"] = "x" }, term.SortOrder, false, null, null), term.UpdatedAt,
-            "kim", uow.Transaction, None);
+            "kim", db.Company.CompanyId, uow.Transaction, None);
 
-        (await codes.FindActiveMinorsAsync("TERMS", uow.Transaction, None))!.Should().NotContain(m => m.MinorCode == term.MinorCode);
-        (await codes.ExistsActiveAsync("TERMS", term.MinorCode, uow.Transaction, None)).Should().BeFalse();
+        (await codes.FindActiveMinorsAsync("TERMS", db.Company.CompanyId, uow.Transaction, None))!.Should().NotContain(m => m.MinorCode == term.MinorCode);
+        (await codes.ExistsActiveAsync("TERMS", term.MinorCode, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-008-T02")]

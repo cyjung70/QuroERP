@@ -1,0 +1,16 @@
+# Items a Credit Memo line can take (TASK-SD-008): Inventory and Service items in use (SD-BR-207). The Credit Memo screen answers
+# it from the item API; the API checks the item type again on save (SD-E-207).
+lookup:
+  id: sdCmItem
+  title: Sd.CreditMemo.FindItem
+  version: 1
+  api: /api/bc/items
+  key: itemCd
+  text: itemName
+  minChars: 1
+queries[1]{id,params}:
+  all,""
+columns[3]{id,label,type,width,fmt}:
+  itemCd,Sd.CreditMemo.ItemCd,text,130,""
+  itemName,Sd.CreditMemo.ItemName,text,220,""
+  stdPrc,Sd.CreditMemo.StdPrc,number,100,""

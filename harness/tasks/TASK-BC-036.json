@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-036",
   "project": "core",
+  "release": "1.1",
   "title": "세트 품목 구성 내려받기 화면 (M)",
   "module": "BC",
   "layer": [
@@ -15,6 +16,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],

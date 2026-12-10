@@ -16,17 +16,22 @@ public sealed class FakeAlternateItemRepository : IAlternateItemRepository
 
     public List<bool> GroupLocks { get; } = [];
 
-    public Task<AlternateItemGroupRecord?> FindGroupByCodeAsync(string groupCode, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        Task.FromResult(Groups.Values.FirstOrDefault(g => g.AltItemGroupCd == groupCode));
+    /// <summary>The company of every call (TASK-CORE-095).</summary>
+    public List<long> CompanyIds { get; } = [];
 
-    public Task<AlternateItemGroupRecord?> FindGroupAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<AlternateItemGroupRecord?> FindGroupByCodeAsync(string groupCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        Track(companyId, Groups.Values.FirstOrDefault(g => g.AltItemGroupCd == groupCode));
+
+    public Task<AlternateItemGroupRecord?> FindGroupAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
+        CompanyIds.Add(companyId);
         GroupLocks.Add(forUpdate);
         return Task.FromResult(Groups.GetValueOrDefault(id));
     }
 
-    public Task<IReadOnlyList<AlternateItemMemberRecord>> FindMembersAsync(long groupId, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<AlternateItemMemberRecord>> FindMembersAsync(long groupId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
+        CompanyIds.Add(companyId);
         IReadOnlyList<AlternateItemMemberRecord> rows = Items.Values
             .Where(i => i.GroupId == groupId)
             .OrderBy(i => i.ItemCd, StringComparer.Ordinal)
@@ -36,16 +41,18 @@ public sealed class FakeAlternateItemRepository : IAlternateItemRepository
     }
 
     public Task<IReadOnlyList<AlternateItemCandidate>> FindCandidatesAsync(
-        IReadOnlyCollection<string> itemCds, IDbTransaction transaction, CancellationToken cancellationToken)
+        IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
+        CompanyIds.Add(companyId);
         IReadOnlyList<AlternateItemCandidate> rows = itemCds.Where(Items.ContainsKey).Select(c => Items[c]).ToList();
         return Task.FromResult(rows);
     }
 
     public Task SaveAsync(
-        long groupId, IReadOnlyCollection<long> joinIds, IReadOnlyCollection<long> leaveIds, string updatedBy, IDbTransaction transaction,
+        long groupId, IReadOnlyCollection<long> joinIds, IReadOnlyCollection<long> leaveIds, string updatedBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken)
     {
+        CompanyIds.Add(companyId);
         Saves.Add((groupId, joinIds, leaveIds, updatedBy));
         var group = Groups[groupId];
         foreach (var item in Items.Values.ToList())
@@ -61,5 +68,11 @@ public sealed class FakeAlternateItemRepository : IAlternateItemRepository
         }
         Groups[groupId] = group with { UpdatedAt = group.UpdatedAt.AddSeconds(1) };
         return Task.CompletedTask;
+    }
+
+    private Task<T> Track<T>(long companyId, T value)
+    {
+        CompanyIds.Add(companyId);
+        return Task.FromResult(value);
     }
 }

@@ -2,6 +2,7 @@ using System.Data;
 using FluentAssertions;
 using QuroErp.Application.Bc.Companies;
 using QuroErp.Application.Common;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.Companies;
 using QuroErp.Domain.Bc.Companies;
@@ -16,7 +17,7 @@ public class CompanyLogoServiceTests
     private readonly FakeUnitOfWorkFactory _unitOfWork = new();
     private readonly FakeCompanyRepository _companies = new();
 
-    private CompanyLogoService Service => new(_companies, _unitOfWork);
+    private CompanyLogoService Service => new(_companies, _unitOfWork, new FixedCompanyContext());
 
     [Fact, Trait("Id", "BC-007-T10")]
     public async Task UploadLogoAsync_Png_StoresDetectedTypeAndCommits()
@@ -81,11 +82,11 @@ public class CompanyLogoServiceTests
 
         public string? UpdatedBy { get; private set; }
 
-        public Task<CompanyLogoRow?> FindLogoAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<CompanyLogoRow?> FindLogoAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(HasCompany ? Logo : null);
 
         public Task<bool> UpdateLogoAsync(
-            byte[] image, string contentType, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+            byte[] image, string contentType, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (HasCompany)
             {
@@ -95,7 +96,7 @@ public class CompanyLogoServiceTests
             return Task.FromResult(HasCompany);
         }
 
-        public Task<bool> DeleteLogoAsync(string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task<bool> DeleteLogoAsync(string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (HasCompany)
             {
@@ -105,15 +106,15 @@ public class CompanyLogoServiceTests
             return Task.FromResult(HasCompany);
         }
 
-        public Task<CompanyDto?> FindAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<CompanyDto?> FindAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task<bool> UpdateAsync(
-            CompanyFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            CompanyFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<bool> HasTransactionsAsync(IDbTransaction transaction, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> HasTransactionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<bool> HasUnbilledShipmentsAsync(IDbTransaction transaction, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<bool> HasUnbilledShipmentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

@@ -1,6 +1,7 @@
 {
   "id": "TASK-TESTER-010",
   "project": "tester",
+  "release": "1.1",
   "title": "입력값 데이터 처리·품목 사용 안 함 보안 회귀와 고객 이름 변경·합치기 테스트",
   "module": "SD",
   "layer": [

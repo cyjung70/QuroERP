@@ -1,0 +1,36 @@
+{
+  "id": "TASK-CORE-090",
+  "project": "core",
+  "release": "1.1",
+  "title": "다중 회사 5: 회사 만들기(회사 기초 자료)와 설치 명령 회사별 동작",
+  "module": "CORE",
+  "layer": [
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/database.md",
+    "docs/architecture/codes.md",
+    "docs/architecture/localization.md",
+    "docs/architecture/tax.md",
+    "docs/business-rules/BC/company.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-089"
+  ],
+  "acceptance": [
+    "회사 기초 자료 서비스: 새 회사에 기본 사업장, 기본 창고·`*` Location, 기초 코드(Major·Minor·번역), 메뉴·역할·역할별 메뉴, 문서 번호 규칙, 재고 설정, 모듈 수량 자릿수, 회사 국가의 기본 세금 코드, 첫 관리자 계정(임시 비밀번호, 첫 로그인 변경 강제)을 한 트랜잭션에서 만든다 (BC-BR-301)",
+    "Seed의 코드·메뉴 값과 회사 기초 자료가 같은 원본을 쓴다. 새 Seed 스크립트가 코드·메뉴를 더하면 그때 있는 모든 회사에 넣는다 (codes.md)",
+    "설치 `--set-country US|KR --company-code <코드> [--company-name]`: 그 회사가 없으면 만들고, 있으면 그 회사의 국가만 바꾼다 (그 회사에 거래가 있으면 멈춤). `--create-admin <userid> --company-code <코드>` (database.md \"마이그레이션\")",
+    "테스트: 두 회사를 US·KR로 만들면 회사마다 기준 통화·언어·시간대·세금 코드가 다르다. 한 회사의 국가 변경이 다른 회사에 영향이 없다. 설치 순서(마이그레이션 → `--set-country` → `--create-admin`)가 Tester 테스트 DB 준비와 같게 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

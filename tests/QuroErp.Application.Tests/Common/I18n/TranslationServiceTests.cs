@@ -3,6 +3,7 @@ using FluentAssertions;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common.I18n;
 using QuroErp.Application.Tests.Bc.Localization;
+using QuroErp.Application.Tests.Common;
 
 namespace QuroErp.Application.Tests.Common.I18n;
 
@@ -18,7 +19,7 @@ public class TranslationServiceTests
 
     private readonly FakeLocalizationRepository _localization = new();
 
-    private TranslationService Service => new(_repository, _localization);
+    private TranslationService Service => new(_repository, _localization, new FixedCompanyContext());
 
     [Fact, Trait("Id", "CORE-004-T06")]
     public async Task GetNamesAsync_En_ReturnsEnOrFallbackAndSkipsNoName()

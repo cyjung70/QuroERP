@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-035",
   "project": "core",
+  "release": "1.1",
   "title": "예외 입고 줄 파일 올리기 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [
@@ -39,5 +40,5 @@
     "관련 BR마다 테스트"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

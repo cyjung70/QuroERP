@@ -25,10 +25,10 @@ public sealed class InMemoryTaxAreaRepository : ITaxAreaRepository
     private readonly HashSet<long> _usedByTaxCodes = [LaId];
     private long _nextId = 410;
 
-    public Task LockAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task LockAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<IReadOnlyList<TaxAreaSummaryRecord>> SearchAsync(
-        string? keyword, string? stateCode, DateOnly today, int limit, IDbTransaction transaction, CancellationToken cancellationToken)
+        string? keyword, string? stateCode, DateOnly today, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -46,7 +46,7 @@ public sealed class InMemoryTaxAreaRepository : ITaxAreaRepository
         }
     }
 
-    public Task<TaxAreaRecord?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<TaxAreaRecord?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -54,7 +54,7 @@ public sealed class InMemoryTaxAreaRepository : ITaxAreaRepository
         }
     }
 
-    public Task<IReadOnlyList<TaxAreaRate>> FindRatesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<TaxAreaRate>> FindRatesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -62,7 +62,7 @@ public sealed class InMemoryTaxAreaRepository : ITaxAreaRepository
         }
     }
 
-    public Task<long?> FindIdByCodeAsync(string taxAreaCode, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<long?> FindIdByCodeAsync(string taxAreaCode, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -70,10 +70,10 @@ public sealed class InMemoryTaxAreaRepository : ITaxAreaRepository
         }
     }
 
-    public Task<bool> IsUsedByTaxCodesAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> IsUsedByTaxCodesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(_usedByTaxCodes.Contains(id));
 
-    public Task<long> InsertAsync(TaxAreaFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<long> InsertAsync(TaxAreaFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -84,7 +84,7 @@ public sealed class InMemoryTaxAreaRepository : ITaxAreaRepository
     }
 
     public Task<bool> UpdateAsync(
-        long id, TaxAreaFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        long id, TaxAreaFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -97,7 +97,7 @@ public sealed class InMemoryTaxAreaRepository : ITaxAreaRepository
         }
     }
 
-    public Task SaveRatesAsync(long id, TaxAreaFields fields, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task SaveRatesAsync(long id, TaxAreaFields fields, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -106,7 +106,7 @@ public sealed class InMemoryTaxAreaRepository : ITaxAreaRepository
         }
     }
 
-    public Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {

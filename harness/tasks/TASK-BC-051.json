@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-051",
   "project": "core",
+  "release": "1.1",
   "title": "통화 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [

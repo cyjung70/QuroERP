@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-041",
   "project": "core",
+  "release": "1.1",
   "title": "매출채권 연령 분석 리포트 조회·PDF·화면",
   "module": "SD",
   "layer": [
@@ -23,6 +24,7 @@
     "quro-api",
     "quro-dapper",
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -46,5 +48,5 @@
     "단위 테스트: N을 바꾼 구간 경계값, 통화 조건·통화별 합계"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

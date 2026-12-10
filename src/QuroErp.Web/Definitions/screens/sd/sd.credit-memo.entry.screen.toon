@@ -1,0 +1,47 @@
+# SD-UC-004 Credit Memo, price adjustment (TASK-SD-008), screen type SM on the entry frame. Lines are entered directly for
+# Inventory or Service items (SD-BR-207) with a positive qty and a price that is not 0 (SD-BR-201, SD-BR-202); no stock moves
+# (SD-BR-205). Saved lines keep their item and can change qty, price and tax code until the Credit Memo is applied (SD-BR-211).
+# Amounts are display values; the API calculates the stored ones.
+screen:
+  id: sd.credit-memo.entry
+  module: SD
+  title: Sd.CreditMemo.Title
+  version: 1
+  api: /api/sd/credit-memos
+  key: id
+  layout: form-grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[4]: query,new,save,delete
+# The page draws the header (customer lookup, address, rep, reasons, amounts); these are the fields the frame binds by id
+form:
+  cols: 4
+  fields[8]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    customerId,"",hidden,ro,"","","","",0,""
+    dnNo,Sd.CreditMemo.DnNo,text,auto,"",upper,"","",1,""
+    customerName,Sd.CreditMemo.CustomerId,text,req,"",upper,"","",2,""
+    dnDt,Sd.CreditMemo.DnDt,date,req,"","","","",1,""
+    remarks,Sd.CreditMemo.Remarks,textarea,opt,"","","","",4,""
+    status,"",hidden,ro,"","","","",0,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[8]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      seq,Sd.CreditMemo.Seq,number,50,false,false,N0,"",false,false
+      itemCd,Sd.CreditMemo.ItemCd,text,130,true,true,"",sdCmItem,false,false
+      itemName,Sd.CreditMemo.ItemName,text,220,true,false,"","",false,false
+      dnQty,Sd.CreditMemo.DnQty,number,90,true,true,N2,"",false,false
+      dnPrc,Sd.CreditMemo.DnPrc,number,110,true,true,N2,"",false,false
+      dnAmt,Sd.CreditMemo.DnAmt,number,120,false,false,N2,"",false,false
+      stdPrc,Sd.CreditMemo.StdPrc,number,110,false,false,N2,"",false,false
+      taxCode,Sd.CreditMemo.TaxCode,text,90,true,false,"",sdSoTaxCode,false,false
+    rules[2]{on,action,target,expr}:
+      itemCd.change,lookup,"itemName|stdPrc","sdCmItem.all()"
+      taxCode.change,lookup,"","sdSoTaxCode.all()"
+    validate[1]{target,rule,msg}:
+      itemCd,requires customerId,Common.SelectPartnerFirst

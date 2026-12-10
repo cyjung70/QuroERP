@@ -1,0 +1,37 @@
+{
+  "id": "TASK-CORE-102",
+  "project": "core",
+  "release": "1.1",
+  "title": "다중 회사 6: 전환 기본값 제거와 회사 격리 통합 테스트",
+  "module": "CORE",
+  "layer": [
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/database.md",
+    "docs/architecture/security.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-092",
+    "TASK-CORE-093",
+    "TASK-CORE-094",
+    "TASK-CORE-100",
+    "TASK-CORE-101",
+    "TASK-CORE-103"
+  ],
+  "acceptance": [
+    "새 마이그레이션 스크립트로 `company_id` 전환 기본값과 그 함수를 지운다. 그 뒤 회사 id를 넣지 않은 INSERT는 실패한다",
+    "TASK-CORE-088의 회사 조건 검사 허용 목록이 비어 있고 지운다. 이후 회사 조건이 없는 SQL은 테스트가 실패한다",
+    "통합 테스트: 두 회사를 만들고, 끝난 모든 API의 목록·1건 조회·수정·삭제가 다른 회사 데이터를 보지도 바꾸지도 않는지 확인한다 (다른 회사 id는 404·400)",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

@@ -9,11 +9,13 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Domain.Bc.Localization;
+using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Sd.Shipments;
 
 /// <summary>
-/// What the delivery note prints: the stored shipment as read by the API, its lines with warehouse and lot, the company head,
+/// What the delivery note prints: the stored shipment as read by the API, its lines with warehouse, Location and lot and the
+/// component rows of Kit and Set lines whose item shows them (SD-BR-517), the company head,
 /// bill-to and ship-to and the SD quantity decimals. It has no amounts, like the picking list.
 /// </summary>
 public sealed record ShipmentPrint(
@@ -34,7 +36,8 @@ public sealed class ShipmentPrintService(
     ICompanyRepository companies,
     ILocalizationRepository localization,
     IShipmentDocument document,
-    IUnitOfWorkFactory unitOfWork)
+    IUnitOfWorkFactory unitOfWork,
+    ICompanyContext companyContext)
 {
     public const string PdfType = "application/pdf";
 
@@ -44,13 +47,17 @@ public sealed class ShipmentPrintService(
         var shipment = await shipments.GetAsync(id, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
-        var lines = await repository.FindPrintLinesAsync(id, tx, cancellationToken);
-        var company = await companies.FindAsync(forUpdate: false, tx, cancellationToken);
-        var logo = await companies.FindLogoAsync(tx, cancellationToken);
-        var customer = await customers.FindAsync(shipment.CustomerId, forUpdate: false, tx, cancellationToken);
-        var place = await localization.FindCompanyAsync(tx, cancellationToken);
-        var settings = await localization.FindDecimalSettingsAsync(tx, cancellationToken);
+        var lines = await repository.FindPrintLinesAsync(id, companyContext.CompanyId, tx, cancellationToken);
+        var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
+        var logo = await companies.FindLogoAsync(companyContext.CompanyId, tx, cancellationToken);
+        var customer = await customers.FindAsync(shipment.CustomerId, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
+        var place = await localization.FindCompanyAsync(companyContext.CompanyId, tx, cancellationToken);
+        var settings = await localization.FindDecimalSettingsAsync(companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
+
+        // SD-BR-517: a Kit or Set line prints its components when its item shows them
+        var shown = shipment.Lines.Where(l => l.ShowComponents && l.Components is { Count: > 0 }).ToDictionary(l => l.Seq, l => l.Components!);
+        lines = [.. lines.Select(l => shown.TryGetValue(l.Seq, out var components) ? l with { Components = components } : l)];
 
         var c = customer?.Fields;
         var print = new ShipmentPrint(

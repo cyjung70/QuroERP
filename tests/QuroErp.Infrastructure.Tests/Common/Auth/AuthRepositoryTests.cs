@@ -16,7 +16,7 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     [DatabaseFact, Trait("Id", "CORE-003-IT-01")]
     public async Task CreateOrResetAsync_NewAdmin_StoresOnlyPbkdf2HashAndForcesPasswordChange()
     {
-        var created = await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin1", "Init-Pass-1", CancellationToken.None);
+        var created = await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin1", "Init-Pass-1", "MAIN", CancellationToken.None);
 
         var user = await FindAsync("admin1");
         created.Should().BeTrue();
@@ -31,9 +31,9 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     [DatabaseFact, Trait("Id", "CORE-003-IT-02")]
     public async Task CreateOrResetAsync_ExistingUser_ResetsPassword()
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin2", "First-Pass-1", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin2", "First-Pass-1", "MAIN", CancellationToken.None);
 
-        var created = await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin2", "Second-Pass-2", CancellationToken.None);
+        var created = await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin2", "Second-Pass-2", "MAIN", CancellationToken.None);
 
         var user = await FindAsync("admin2");
         created.Should().BeFalse();
@@ -45,11 +45,11 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     [DatabaseFact, Trait("Id", "CORE-003-IT-03")]
     public async Task FindByIdAsync_ExistingUser_MapsColumns()
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin3", "Pass-3", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin3", "Pass-3", "MAIN", CancellationToken.None);
         var id = (await FindAsync("admin3"))!.Id;
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        var user = await db.Get<IAppUserRepository>().FindByIdAsync(id, uow.Transaction, CancellationToken.None);
+        var user = await db.Get<IAppUserRepository>().FindByIdAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
 
         user.Should().BeEquivalentTo(new { Id = id, UserId = "admin3", UserName = "admin3", ValidFlag = "Y" });
     }
@@ -57,15 +57,15 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     [DatabaseFact, Trait("Id", "CORE-003-IT-04")]
     public async Task InsertAsync_SuccessAndFailureAtSameTime_StoresBoth()
     {
-        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin4", "Pass-4", CancellationToken.None);
+        await AdminAccount.CreateOrResetAsync(db.ConnectionString, "admin4", "Pass-4", "MAIN", CancellationToken.None);
         var userId = (await FindAsync("admin4"))!.Id;
         var logDt = new DateTimeOffset(2026, 10, 25, 9, 0, 0, TimeSpan.Zero);
 
         await using (var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None))
         {
             var logs = db.Get<IUserLoginLogRepository>();
-            await logs.InsertAsync(new UserLoginLog(logDt, userId, "admin4", "10.0.0.1", true, LoginEvents.LoginOk, null, "Mozilla/5.0"), uow.Transaction, CancellationToken.None);
-            await logs.InsertAsync(new UserLoginLog(logDt, null, "ghost", "", false, LoginEvents.LoginFail, AuthCodes.InvalidCredentials, ""), uow.Transaction, CancellationToken.None);
+            await logs.InsertAsync(new UserLoginLog(logDt, userId, "admin4", "10.0.0.1", true, LoginEvents.LoginOk, null, "Mozilla/5.0"), db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+            await logs.InsertAsync(new UserLoginLog(logDt, null, "ghost", "", false, LoginEvents.LoginFail, AuthCodes.InvalidCredentials, ""), db.Company.CompanyId, uow.Transaction, CancellationToken.None);
             await uow.CommitAsync(CancellationToken.None);
         }
 
@@ -81,25 +81,33 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
     public async Task FindByKeyHashAsync_RevokedClient_ReturnsClientWithRevokedAt()
     {
         var revokedAt = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
+        long companyId;
         await using (var connection = await db.Get<IDbConnectionFactory>().OpenAsync(CancellationToken.None))
         {
+            companyId = await connection.ExecuteScalarAsync<long>(
+                """
+                INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+                SELECT 'MAIN', 'Quro', 'US', 'USD', 'en', 'UTC', 'test', 'test' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+                SELECT min(id) FROM bc_company;
+                """);
             await connection.ExecuteAsync(
                 """
-                INSERT INTO sys_api_client (client_code, key_hash, role_id, revoked_at, created_by, updated_by)
-                SELECT @ClientCode, @KeyHash, id, @RevokedAt, 'test', 'test' FROM sys_role WHERE role_code = 'manager'
+                INSERT INTO sys_api_client (company_id, client_code, key_hash, role_id, revoked_at, created_by, updated_by)
+                SELECT @CompanyId, @ClientCode, @KeyHash, id, @RevokedAt, 'test', 'test' FROM sys_role WHERE role_code = 'manager'
                 """,
-                new { ClientCode = "edi", KeyHash = ApiKeyHash.Compute("edi-key"), RevokedAt = revokedAt });
+                new { CompanyId = companyId, ClientCode = "edi", KeyHash = ApiKeyHash.Compute("edi-key"), RevokedAt = revokedAt });
         }
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var client = await db.Get<IApiClientRepository>().FindByKeyHashAsync(ApiKeyHash.Compute("edi-key"), uow.Transaction, CancellationToken.None);
 
-        client.Should().BeEquivalentTo(new { ClientCode = "edi", RoleCode = "manager", RevokedAt = (DateTimeOffset?)revokedAt });
+        // The key's company becomes the request's company (TASK-CORE-083)
+        client.Should().BeEquivalentTo(new { CompanyId = companyId, ClientCode = "edi", RoleCode = "manager", RevokedAt = (DateTimeOffset?)revokedAt });
     }
 
     private async Task<AppUser?> FindAsync(string userId)
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
-        return await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, uow.Transaction, CancellationToken.None);
+        return await db.Get<IAppUserRepository>().FindByUserIdAsync(userId, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
     }
 }

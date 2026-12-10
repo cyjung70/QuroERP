@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-048",
   "project": "core",
+  "release": "1.1",
   "title": "환율 관리 화면 (M)",
   "module": "BC",
   "layer": [
@@ -19,6 +20,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],

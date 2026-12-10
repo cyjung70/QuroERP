@@ -53,7 +53,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
             WHERE item_id = @itemId ORDER BY id
             """, new { itemId }, tx)).ToList();
         var onHand = await tx.Connection!.QuerySingleAsync<decimal>(
-            "SELECT onhand_qty FROM mm_onhand WHERE item_id = @itemId AND warehouse_id = @warehouseId", new { itemId, warehouseId }, tx);
+            "SELECT sum(onhand_qty) FROM mm_onhand WHERE item_id = @itemId AND warehouse_id = @warehouseId", new { itemId, warehouseId }, tx);
         var item = await tx.Connection!.QuerySingleAsync<(decimal OnhandQty, decimal StkVal, decimal MvgCost)>(
             "SELECT onhand_qty, stk_val, mvg_cost FROM bc_item WHERE id = @itemId", new { itemId }, tx);
 
@@ -133,7 +133,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         }
 
         var (opening, balances) = await db.Get<IInventoryRepository>().GetDailyBalancesAsync(
-            itemId, warehouseId, new DateOnly(2026, 9, 30), new DateOnly(2026, 10, 10), tx, CancellationToken.None);
+            itemId, warehouseId, new DateOnly(2026, 9, 30), new DateOnly(2026, 10, 10), db.Company.CompanyId, tx, CancellationToken.None);
 
         // 9/15 is in the closed month and is already in the 202609 closing balance
         opening.Should().Be(3);
@@ -151,7 +151,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         var itemId = await InsertItemAsync(tx, onHand: 0, cost: 0);
 
         var (opening, balances) = await db.Get<IInventoryRepository>().GetDailyBalancesAsync(
-            itemId, await DefaultWarehouseAsync(tx), null, new DateOnly(2026, 10, 10), tx, CancellationToken.None);
+            itemId, await DefaultWarehouseAsync(tx), null, new DateOnly(2026, 10, 10), db.Company.CompanyId, tx, CancellationToken.None);
 
         opening.Should().Be(0);
         balances.Should().BeEmpty();
@@ -186,12 +186,17 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         error.Args.Should().Equal($"IT-{itemId}", "MAIN", "2026-10-09", -2m, "");
     }
 
-    private static Task<int> InsertMovementAsync(IDbTransaction tx, long itemId, long warehouseId, DateOnly date, decimal qty) =>
-        tx.Connection!.ExecuteAsync(
-            """
-            INSERT INTO mm_goods_movement (document_no, document_dt, mov_type, item_id, warehouse_id, qty, prc, amount, created_by, updated_by)
-            VALUES (gen_random_uuid()::text, @date, CASE WHEN @qty > 0 THEN 'UR' ELSE 'GI' END, @itemId, @warehouseId, @qty, 1, @qty, 't', 't')
+    private static async Task InsertMovementAsync(IDbTransaction tx, long itemId, long warehouseId, DateOnly date, decimal qty)
+    {
+        await tx.Connection!.ExecuteAsync(StarKeys.Ensure("@warehouseId", "@itemId"), new { itemId, warehouseId }, tx);
+        await tx.Connection!.ExecuteAsync(
+            $"""
+            INSERT INTO mm_goods_movement (document_no, document_dt, mov_type, item_id, warehouse_id, location_id, lot_id, qty, prc, amount,
+                                           created_by, updated_by)
+            VALUES (gen_random_uuid()::text, @date, CASE WHEN @qty > 0 THEN 'UR' ELSE 'GI' END, @itemId, @warehouseId,
+                    {StarKeys.Location("@warehouseId")}, {StarKeys.Lot("@itemId")}, @qty, 1, @qty, 't', 't')
             """, new { itemId, warehouseId, date, qty }, tx);
+    }
 
     [DatabaseFact, Trait("Id", "CORE-011-IT-01")]
     public async Task PostAndReverse_SetLine_MovesComponentsFromSdBomWithTheSet()
@@ -199,7 +204,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
         var tx = uow.Transaction;
         var warehouseId = await DefaultWarehouseAsync(tx);
-        var setId = await InsertItemAsync(tx, onHand: 0, cost: 0, type: "SET");
+        var setId = await InsertItemAsync(tx, onHand: 0, cost: 0, type: "KIT");
         var first = await InsertItemAsync(tx, onHand: 0, cost: 0);
         var second = await InsertItemAsync(tx, onHand: 0, cost: 0);
         await InsertComponentAsync(tx, setId, 1, second, 0.5m);
@@ -226,7 +231,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         await using (var setup = await units.BeginAsync(CancellationToken.None))
         {
             warehouseId = await DefaultWarehouseAsync(setup.Transaction);
-            setId = await InsertItemAsync(setup.Transaction, onHand: 0, cost: 0, type: "SET");
+            setId = await InsertItemAsync(setup.Transaction, onHand: 0, cost: 0, type: "KIT");
             first = await InsertItemAsync(setup.Transaction, onHand: 0, cost: 0);
             second = await InsertItemAsync(setup.Transaction, onHand: 0, cost: 0);
             await InsertComponentAsync(setup.Transaction, setId, 1, first, 1);
@@ -245,7 +250,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
 
         await using var check = await units.BeginAsync(CancellationToken.None);
         (await check.Transaction.Connection!.QuerySingleAsync<decimal>(
-            "SELECT onhand_qty FROM mm_onhand WHERE item_id = @first AND warehouse_id = @warehouseId", new { first, warehouseId }, check.Transaction))
+            "SELECT sum(onhand_qty) FROM mm_onhand WHERE item_id = @first AND warehouse_id = @warehouseId", new { first, warehouseId }, check.Transaction))
             .Should().Be(5, "the first component's issue is rolled back with the document");
     }
 
@@ -259,7 +264,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         var tx = uow.Transaction;
         // The duplicate key is checked at commit since 0405 (TASK-BC-025); this test rolls back, so check it now
         await tx.Connection!.ExecuteAsync("SET CONSTRAINTS ALL IMMEDIATE", transaction: tx);
-        var setId = await InsertItemAsync(tx, onHand: 0, cost: 0, type: "SET");
+        var setId = await InsertItemAsync(tx, onHand: 0, cost: 0, type: "KIT");
         var part = await InsertItemAsync(tx, onHand: 0, cost: 0);
         var other = await InsertItemAsync(tx, onHand: 0, cost: 0);
         await InsertComponentAsync(tx, setId, 1, part, 1);
@@ -278,7 +283,7 @@ public class InventoryRepositoryTests(AuthSchemaFixture db)
         db.Get<IInventoryRepository>(),
         db.Get<IInventorySettingRepository>(),
         db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     private static Task<long> DefaultWarehouseAsync(IDbTransaction tx) =>
         tx.Connection!.QuerySingleAsync<long>("SELECT id FROM bc_warehouse WHERE is_default", transaction: tx);

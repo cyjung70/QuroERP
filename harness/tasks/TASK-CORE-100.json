@@ -1,0 +1,39 @@
+{
+  "id": "TASK-CORE-100",
+  "project": "core",
+  "release": "1.1",
+  "title": "회사 반영 (SD 출하·청구·조립): 매출 송장, 출하, PDA 출고, Set 조립·해체",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/SD/sales-invoice.md",
+    "docs/specifications/SD/shipment.md",
+    "docs/specifications/SD/pda-issue.md",
+    "docs/specifications/SD/assembly.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-097",
+    "TASK-CORE-098",
+    "TASK-CORE-099"
+  ],
+  "acceptance": [
+    "끝난 TASK-SD-005·006·063·064·070~073의 저장소·서비스를 회사별로 바꾼다. 송장·출하·조립 번호는 회사별 채번, 출하로 만드는 송장·재고 이동·위탁 창고 이동은 같은 회사",
+    "출력 문서(PDF)의 회사 이름·로고·세금계산서 공급자(사업장)는 문서의 회사다",
+    "저장소를 TASK-CORE-088 허용 목록에서 뺀다. 명세 테스트 시나리오와 기존 테스트가 통과한다",
+    "테스트: 다른 회사 수주·송장 줄 참조 400, 두 회사의 출하·송장 번호 독립"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

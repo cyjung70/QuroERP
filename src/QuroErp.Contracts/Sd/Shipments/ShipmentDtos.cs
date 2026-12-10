@@ -9,17 +9,26 @@ public static class ShipmentRoutes
     /// <summary>POST {Base}/{id}/void with <see cref="VoidShipmentRequest"/> (SD-BR-169).</summary>
     public const string Void = "void";
 
-    /// <summary>GET {Base}/open-order-lines?customerId: order lines left to ship (SD-BR-172).</summary>
+    /// <summary>
+    /// GET {Base}/open-order-lines?customerId or ?soNo[&amp;itemId]: order lines left to ship (SD-BR-172), of the customer or of the
+    /// order scanned on the PDA, only the scanned item's lines with itemId (MM-BR-921, MM-BR-923).
+    /// </summary>
     public const string OpenOrderLines = "open-order-lines";
 
     /// <summary>GET {Base}/unbilled-lines?customerId&amp;currencyCode: SHIP_THEN_BILL lines left to bill (SD-BR-115).</summary>
     public const string UnbilledLines = "unbilled-lines";
 
-    /// <summary>GET {Base}/unshipped-invoice-lines?customerId: BILL_THEN_SHIP invoice lines left to ship (SD-BR-175).</summary>
+    /// <summary>
+    /// GET {Base}/unshipped-invoice-lines?customerId or ?dnNo[&amp;itemId]: BILL_THEN_SHIP invoice lines left to ship (SD-BR-175), of the
+    /// customer or of the invoice scanned on the PDA (MM-BR-921, MM-BR-923).
+    /// </summary>
     public const string UnshippedInvoiceLines = "unshipped-invoice-lines";
 
     /// <summary>GET {Base}/{id}/print.pdf: the delivery note.</summary>
     public const string Print = "print.pdf";
+
+    /// <summary>GET {Base}/pallets (query <see cref="ShipmentPalletQuery"/>): ACTIVE Pallets a line can ship (MM-BR-913).</summary>
+    public const string Pallets = "pallets";
 
     /// <summary>Most rows the list returns, newest first.</summary>
     public const int MaxListSize = 200;
@@ -76,6 +85,10 @@ public sealed record ShipmentDto(
 /// One line. ShipPrc, DcCd, DcRate and TaxCodeId come from the order or invoice line (SD-BR-167, SD-BR-175), or as entered for a
 /// direct line (SD-BR-173). BilledQty is billed (SD-BR-108). OnhandQty is the line warehouse's on-hand qty now. SoNo/SoSeq and
 /// DnNo/DnSeq name the source line. RemainingQty is what the source line still has to ship; null for a direct line.
+/// LocationId/LocationCode and LotId/LotNo are the stock key the line issued (MM-BR-713, MM-BR-716); PalletId/PalletNo the Pallet
+/// it shipped (MM-BR-913). Components are the rows shown under a Kit or Set line (SD-BR-517, SD-BR-518): a Kit line's components
+/// with the Locations and Lots the save assigned, a Set line's components when ShowComponents is on. ShowComponents is the item's
+/// setting, which the delivery note follows.
 /// </summary>
 public sealed record ShipmentLineDto(
     long Id,
@@ -101,7 +114,28 @@ public sealed record ShipmentLineDto(
     long? SalesInvoiceLineId,
     string? DnNo,
     int? DnSeq,
-    decimal? RemainingQty = null);
+    decimal? RemainingQty = null,
+    long? LocationId = null,
+    string? LocationCode = null,
+    long? PalletId = null,
+    string? PalletNo = null,
+    bool ShowComponents = false,
+    IReadOnlyList<ShipmentComponentDto>? Components = null);
+
+/// <summary>
+/// A component row under a Kit or Set line, without amounts (SD-BR-517). Qty is what the component shipped. LocationCode and LotNo
+/// are the FIFO assignment of a Kit component (SD-BR-518); null for a Set's components, which do not move.
+/// </summary>
+public sealed record ShipmentComponentDto(
+    long ItemId, string? ItemCd, string? ItemName, string? Unit, decimal Qty, string? LocationCode = null, string? LotNo = null);
+
+/// <summary>Pallet lookup of a shipment line: the warehouse's ACTIVE Pallets, by number start or item.</summary>
+public sealed record ShipmentPalletQuery(long? WarehouseId, string? PalletNo, long? ItemId);
+
+/// <summary>An ACTIVE Pallet a shipment line can ship whole (MM-BR-913).</summary>
+public sealed record ShipmentPalletDto(
+    long Id, string PalletNo, long ItemId, string ItemCd, string? ItemName, string? Unit, long WarehouseId, string WarehouseCode,
+    long LocationId, string LocationCode, long LotId, string LotNo, decimal Qty);
 
 /// <summary>
 /// New or changed shipment. Lines are the whole list: saved lines come back unchanged with their Id (SD-BR-171), lines left out
@@ -133,17 +167,21 @@ public sealed record SaveShipmentRequest(
 /// <summary>
 /// One line. SalesOrderLineId ships an order line (SD-BR-172), SalesInvoiceLineId a BILL_THEN_SHIP invoice line (SD-BR-175);
 /// neither is a direct line, whose ShipPrc and TaxCodeId are required (SD-BR-173). WarehouseId defaults to the header warehouse.
-/// LotId or LotNo picks the lot of a lot-managed item (MM-BR-355).
+/// LotId or LotNo picks the lot of a lot-managed item (MM-BR-355); LocationId the Location of a Location-managed item, null is '*'
+/// (MM-BR-713). The screen fills both from the FIFO suggestion (MM-BR-716). PalletId ships one whole ACTIVE Pallet: the line takes
+/// its warehouse, Location and Lot, and the qty must be the Pallet qty (MM-BR-913). A Kit line names none of them: the save assigns
+/// its components' Locations and Lots (SD-BR-518).
 /// </summary>
 public sealed record SaveShipmentLineRequest(
     long? Id, long ItemId, string? ItemName, long? WarehouseId, decimal ShipQty, decimal? ShipPrc, long? TaxCodeId, long? LotId, string? LotNo,
-    long? SalesOrderLineId, long? SalesInvoiceLineId);
+    long? SalesOrderLineId, long? SalesInvoiceLineId, long? LocationId = null, long? PalletId = null);
 
 /// <summary>Void with the updatedAt the screen read.</summary>
 public sealed record VoidShipmentRequest(DateTimeOffset UpdatedAt);
 
 /// <summary>
-/// An order the shipment can import (SD-BR-172) with the header values a shipment copies and its lines left to ship.
+/// An order the shipment can import (SD-BR-172) with the header values a shipment copies and its lines left to ship. CustomerId and
+/// CustomerName are the order's customer, for the PDA that starts from a scanned order number (MM-BR-921).
 /// </summary>
 public sealed record OpenSalesOrderDto(
     long SalesOrderId,
@@ -162,12 +200,17 @@ public sealed record OpenSalesOrderDto(
     string? ShipZipCode,
     string? ShipCountry,
     string? ShipPhone,
-    IReadOnlyList<OpenSalesOrderLineDto> Lines);
+    IReadOnlyList<OpenSalesOrderLineDto> Lines,
+    long? CustomerId = null,
+    string? CustomerName = null);
 
-/// <summary>An order line left to ship: RemainingQty = SoQty − ShipQty, the default ship qty (SD-BR-172).</summary>
+/// <summary>
+/// An order line left to ship: RemainingQty = SoQty − ShipQty, the default ship qty (SD-BR-172). LotManaged and LocationManaged tell
+/// the PDA which stock keys the line scans (MM-BR-921).
+/// </summary>
 public sealed record OpenSalesOrderLineDto(
     long SalesOrderLineId, int Seq, long ItemId, string? ItemCd, string? ItemName, string? Unit, decimal SoQty, decimal ShipQty,
-    decimal RemainingQty, decimal SoPrc, string? DcCd, decimal DcRate, long TaxCodeId);
+    decimal RemainingQty, decimal SoPrc, string? DcCd, decimal DcRate, long TaxCodeId, bool LotManaged = false, bool LocationManaged = false);
 
 /// <summary>A SHIP_THEN_BILL shipment line left to bill (SD-BR-115): UnbilledQty = ShipQty − BilledQty.</summary>
 public sealed record UnbilledShipmentLineDto(
@@ -177,8 +220,10 @@ public sealed record UnbilledShipmentLineDto(
 
 /// <summary>
 /// A BILL_THEN_SHIP invoice line left to ship (SD-BR-175): UnshippedQty = InvoicedQty − ShippedQty − CancelledQty (SD-BR-143).
+/// LotManaged, LocationManaged and the invoice's customer are for the PDA that starts from a scanned invoice number (MM-BR-921).
 /// </summary>
 public sealed record UnshippedInvoiceLineDto(
     long SalesInvoiceLineId, long SalesInvoiceId, string DnNo, int Seq, long ItemId, string? ItemCd, string? ItemName, decimal InvoicedQty,
     decimal ShippedQty, decimal CancelledQty, decimal UnshippedQty, decimal Prc, string? DcCd, decimal DcRate, long TaxCodeId,
-    string CurrencyCode, decimal ExchangeRate, string? Unit = null);
+    string CurrencyCode, decimal ExchangeRate, string? Unit = null, bool LotManaged = false, bool LocationManaged = false, long? CustomerId = null,
+    string? CustomerName = null);

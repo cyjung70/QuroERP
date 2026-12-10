@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Dapper;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Domain.Bc.Tax;
+using QuroErp.Infrastructure.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Bc.Tax;
 
@@ -11,17 +12,18 @@ internal sealed partial class TaxCodeRepository : ITaxCodeRepository
     private const string SelectAll = """
         SELECT t.id, t.tax_code, t.tax_kind, t.rate, t.tax_area_id, a.tax_area_code, t.price_included, t.use_yn, t.updated_at
         FROM bc_tax_code t
-        LEFT JOIN bc_tax_area a ON a.id = t.tax_area_id
+        LEFT JOIN bc_tax_area a ON a.id = t.tax_area_id AND a.company_id = @CompanyId
+        WHERE t.company_id = @CompanyId
         ORDER BY t.tax_code
         """;
 
     private const string LockAll = SelectAll + " FOR UPDATE OF t";
 
-    private const string SelectTaxAreas = "SELECT id FROM bc_tax_area WHERE id = ANY(@Ids)";
+    private const string SelectTaxAreas = "SELECT id FROM bc_tax_area WHERE company_id = @CompanyId AND id = ANY(@Ids)";
 
     private const string Insert = """
-        INSERT INTO bc_tax_code (tax_code, tax_kind, rate, tax_area_id, price_included, use_yn, created_by, updated_by)
-        VALUES (@TaxCode, @TaxKind, @Rate, @TaxAreaId, @PriceIncluded, @UseYn, @By, @By)
+        INSERT INTO bc_tax_code (company_id, tax_code, tax_kind, rate, tax_area_id, price_included, use_yn, created_by, updated_by)
+        VALUES (@CompanyId, @TaxCode, @TaxKind, @Rate, @TaxAreaId, @PriceIncluded, @UseYn, @By, @By)
         RETURNING id
         """;
 
@@ -29,7 +31,7 @@ internal sealed partial class TaxCodeRepository : ITaxCodeRepository
         UPDATE bc_tax_code
         SET tax_code = @TaxCode, tax_kind = @TaxKind, rate = @Rate, tax_area_id = @TaxAreaId, price_included = @PriceIncluded,
             use_yn = @UseYn, updated_at = now(), updated_by = @By
-        WHERE id = @Id AND updated_at = @ExpectedUpdatedAt
+        WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt
         """;
 
     private const string DeleteNames = "DELETE FROM bc_tax_code_translation WHERE tax_code_id = @TaxCodeId AND lang_code = ANY(@LangCodes)";
@@ -42,12 +44,13 @@ internal sealed partial class TaxCodeRepository : ITaxCodeRepository
         WHERE bc_tax_code_translation.name <> EXCLUDED.name
         """;
 
-    private const string Delete = "DELETE FROM bc_tax_code WHERE id = ANY(@Ids)";
+    private const string Delete = "DELETE FROM bc_tax_code WHERE company_id = @CompanyId AND id = ANY(@Ids)";
 
-    public async Task<IReadOnlyList<TaxCodeRecord>> FindAllAsync(bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<TaxCodeRecord>> FindAllAsync(
+        bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         (await transaction.Connection!.QueryAsync<(
             long Id, string TaxCode, string TaxKind, decimal Rate, long? TaxAreaId, string? TaxAreaCode, bool PriceIncluded, bool UseYn,
-            DateTime UpdatedAt)>(new CommandDefinition(forUpdate ? LockAll : SelectAll, transaction: transaction, cancellationToken: cancellationToken)))
+            DateTime UpdatedAt)>(CompanySql.Command(forUpdate ? LockAll : SelectAll, companyId, null, transaction, cancellationToken)))
         .Select(r => new TaxCodeRecord(
             r.Id, r.TaxCode, r.TaxKind, r.Rate, r.TaxAreaId, r.TaxAreaCode, r.PriceIncluded, r.UseYn,
             new DateTimeOffset(DateTime.SpecifyKind(r.UpdatedAt, DateTimeKind.Utc))))
@@ -59,24 +62,28 @@ internal sealed partial class TaxCodeRepository : ITaxCodeRepository
     public Task<IReadOnlySet<long>> FindUsedByPartnersAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
         FindUsedAsync(ids, TaxCodeRules.PartnerColumns, transaction, cancellationToken);
 
-    public async Task<IReadOnlySet<long>> FindTaxAreasAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlySet<long>> FindTaxAreasAsync(
+        IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         ids.Count == 0
             ? new HashSet<long>()
-            : (await transaction.Connection!.QueryAsync<long>(new CommandDefinition(
-                SelectTaxAreas, new { Ids = ids.ToArray() }, transaction, cancellationToken: cancellationToken))).ToHashSet();
+            : (await transaction.Connection!.QueryAsync<long>(CompanySql.Command(
+                SelectTaxAreas, companyId, new { Ids = ids.ToArray() }, transaction, cancellationToken))).ToHashSet();
 
-    public Task<long> InsertAsync(string taxCode, TaxCodeFields fields, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteScalarAsync<long>(new CommandDefinition(
+    public Task<long> InsertAsync(
+        string taxCode, TaxCodeFields fields, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
             Insert,
+            companyId,
             new { TaxCode = taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, fields.PriceIncluded, fields.UseYn, By = createdBy },
             transaction,
-            cancellationToken: cancellationToken));
+            cancellationToken));
 
     public async Task<bool> UpdateAsync(
-        long id, string taxCode, TaxCodeFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction,
-        CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
+        long id, string taxCode, TaxCodeFields fields, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId,
+        IDbTransaction transaction, CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
             Update,
+            companyId,
             new
             {
                 Id = id,
@@ -90,7 +97,7 @@ internal sealed partial class TaxCodeRepository : ITaxCodeRepository
                 ExpectedUpdatedAt = expectedUpdatedAt.UtcDateTime,
             },
             transaction,
-            cancellationToken: cancellationToken)) == 1;
+            cancellationToken)) == 1;
 
     public async Task SaveNamesAsync(
         long taxCodeId, IReadOnlyDictionary<string, string?> names, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
@@ -108,10 +115,10 @@ internal sealed partial class TaxCodeRepository : ITaxCodeRepository
         }
     }
 
-    public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         ids.Count == 0
             ? Task.CompletedTask
-            : transaction.Connection!.ExecuteAsync(new CommandDefinition(Delete, new { Ids = ids.ToArray() }, transaction, cancellationToken: cancellationToken));
+            : transaction.Connection!.ExecuteAsync(CompanySql.Command(Delete, companyId, new { Ids = ids.ToArray() }, transaction, cancellationToken));
 
     private static async Task<IReadOnlySet<long>> FindUsedAsync(
         IReadOnlyCollection<long> ids, IReadOnlyList<TaxCodeColumn> columns, IDbTransaction transaction, CancellationToken cancellationToken)

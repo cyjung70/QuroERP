@@ -1,0 +1,36 @@
+# SD-UC-033 AR aging detail (TASK-SD-042, merged into SD-041): the "Show detail" view of the AR aging screen. Read only: one row
+# per invoice or Credit Memo with a balance on the as-of date, by currency, customer and document date, with its age in days
+# (SD-BR-802, SD-BR-803); then a total row per currency and the total in the base currency (SD-BR-821). A Credit Memo's amounts
+# are negative.
+screen:
+  id: sd.report-ar-aging-detail.list
+  module: SD
+  title: Sd.ArAgingDetailReport.Title
+  version: 1
+  api: /api/sd/reports/ar-aging-detail
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[10]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      currencyCode,Sd.ArAgingDetailReport.CurrencyCode,text,70,false,false,"","",false,false
+      cName,Sd.ArAgingDetailReport.CName,text,200,false,false,"","",false,false
+      typeName,Sd.ArAgingDetailReport.Type,text,100,false,false,"","",false,false
+      dnDt,Sd.ArAgingDetailReport.DnDt,date,100,false,false,"","",false,false
+      dnNo,Sd.ArAgingDetailReport.DnNo,text,120,false,false,"","",false,false
+      dueDt,Sd.ArAgingDetailReport.DueDt,date,100,false,false,"","",false,false
+      days,Sd.ArAgingDetailReport.Days,number,80,false,false,N0,"",false,false
+      arAmt,Sd.ArAgingDetailReport.ArAmt,number,120,false,false,N2,"",false,false
+      closedAmt,Sd.ArAgingDetailReport.ClosedAmt,number,120,false,false,N2,"",false,false
+      balAmt,Sd.ArAgingDetailReport.BalAmt,number,120,false,false,N2,"",false,false

@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-059",
   "project": "core",
+  "release": "1.1",
   "title": "고객 일괄 등록 API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [
@@ -39,5 +40,5 @@
     "관련 BR마다 테스트"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

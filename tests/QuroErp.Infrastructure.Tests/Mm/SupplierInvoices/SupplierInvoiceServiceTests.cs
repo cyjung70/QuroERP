@@ -10,6 +10,7 @@ using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.GoodsReceipts;
 using QuroErp.Application.Mm.Inventory;
+using QuroErp.Application.Mm.Pallets;
 using QuroErp.Application.Mm.SupplierInvoices;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Contracts.Mm.GoodsReceipts;
@@ -20,6 +21,7 @@ using QuroErp.Domain.Mm.GoodsReceipts;
 using QuroErp.Domain.Mm.SupplierInvoices;
 using QuroErp.Infrastructure.Tests.Common.Auth;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 
 namespace QuroErp.Infrastructure.Tests.Mm.SupplierInvoices;
 
@@ -44,19 +46,19 @@ public partial class SupplierInvoiceServiceTests(AuthSchemaFixture db)
     private static readonly DateOnly Today = new(2026, 11, 25);
 
     private SupplierInvoiceService Service => new(
-        db.Get<ISupplierInvoiceRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
+        db.Get<ISupplierInvoiceRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(), db.Get<IBusinessPlaceRepository>(), Inventory,
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()), new FixedClock(), db.Get<IUnitOfWorkFactory>());
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher());
 
     private GoodsReceiptService Receipts => new(
-        db.Get<IGoodsReceiptRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>()),
+        db.Get<IGoodsReceiptRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(), db.Get<IBusinessPlaceRepository>(),
-        db.Get<IWarehouseRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>()), new FixedClock(),
-        db.Get<IUnitOfWorkFactory>());
+        db.Get<IWarehouseRepository>(), db.Get<IPalletRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
+        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher());
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>()));
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company);
 
     [DatabaseFact, Trait("Id", "MM-UC-032-T01"), Trait("Id", "MM-UT-751"), Trait("Id", "MM-UT-752"), Trait("Id", "MM-UT-755"),
      Trait("Id", "MM-UT-757"), Trait("Id", "MM-UT-761")]
@@ -192,7 +194,8 @@ public partial class SupplierInvoiceServiceTests(AuthSchemaFixture db)
         saved.Lines.Select(l => (l.Seq, l.Qty, l.PvAmt)).Should().Equal((2, 2m, 0m), (3, 10m, 0m));
         (saved.DueDt, saved.TotAmt).Should().Be((InvoiceDt.AddDays(30), 1320m));
         (await Receipts.GetAsync(gr.Id, None)).Lines.Select(l => l.InvoicedQty).Should().Equal(10m, 2m);
-        (await MovementsAsync(invoice.InvoiceNo)).Should().Equal(("PV", 1, 0m, 40m, InvoiceDt, false), ("PV", 1, 0m, -40m, Today, true));
+        // MM-BR-601: an edit reverses the variance on its own date
+        (await MovementsAsync(invoice.InvoiceNo)).Should().Equal(("PV", 1, 0m, 40m, InvoiceDt, false), ("PV", 1, 0m, -40m, InvoiceDt, true));
     }
 
     [DatabaseFact, Trait("Id", "MM-UT-760")]
@@ -295,7 +298,7 @@ public partial class SupplierInvoiceServiceTests(AuthSchemaFixture db)
         }
 
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
-        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Mm, uow.Transaction, None))
+        (await db.Get<ILocalizationSettingRepository>().FindDocumentCurrenciesAsync(DecimalModule.Mm, false, db.Company.CompanyId, uow.Transaction, None))
             .Should().Contain("EUR");
     }
 
@@ -316,7 +319,7 @@ public partial class SupplierInvoiceServiceTests(AuthSchemaFixture db)
         Receipts.CreateAsync(
             new SaveGoodsReceiptRequest(
                 m.Vendor, GrDt, m.Main, "dn", null, null, null,
-                [.. lines.Select(l => new SaveGoodsReceiptLineRequest(null, l.Item, null, null, null, null, l.Qty, 100m, null))], null),
+                [.. lines.Select(l => new SaveGoodsReceiptLineRequest(null, l.Item, null, null, l.Qty, 100m, null))], null),
             "kim", None);
 
     private sealed record Masters(long Vendor, long Item, long Service, long Main, long Vat10);
@@ -350,8 +353,8 @@ public partial class SupplierInvoiceServiceTests(AuthSchemaFixture db)
         await using var connection = new NpgsqlConnection(db.ConnectionString);
         await connection.ExecuteAsync(
             """
-            INSERT INTO bc_company (name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-            SELECT 'Quro', 'US', 'USD', 'en', 'UTC', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            SELECT 'MAIN', 'Quro', 'US', 'USD', 'en', 'UTC', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
             UPDATE bc_company SET close_year_month = @Close;
             """, new { Close = closeYearMonth });
     }

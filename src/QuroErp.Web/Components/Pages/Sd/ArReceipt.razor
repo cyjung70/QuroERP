@@ -1,0 +1,452 @@
+@page "/sd/ar-receipt"
+@page "/sd/ar-receipt/{ClsArNo}"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Bc.Localization
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Sd.ArReceipts
+@using QuroErp.Contracts.Sd.Customers
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.ArReceipts
+@using QuroErp.Web.Sd.CreditApplications
+@using QuroErp.Web.Sd.Customers
+@inject ArReceiptApiClient Api
+@inject CustomerApiClient CustomerApi
+@inject ExchangeRateApiClient RateApi
+@inject LocalizationApiClient LocalizationApi
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* SD-UC-029 AR receipt, screen type SM on the entry frame (entry-frame.md). The API checks every rule, stores the totals
+   and the exchange differences and writes the invoices' balances and status (SD-BR-701~714, SD-BR-721, SD-BR-722); this screen
+   shows defaults, locks and display totals with the document decimals. Lines come only from the customer's open invoices
+   (SD-BR-711). *@
+
+<PageTitle>@L["Sd.ArReceipt.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="ar-receipt-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="ArReceiptHeader" TLine="ArReceiptLine" Title="@L["Sd.ArReceipt.Title"]"
+                      TestId="ar-receipt" Path="@L["Menu.G3SD"]" ReadOnly="!_canEdit"
+                      FindKeywordLabel="@L["Sd.ArReceipt.ClsArNo"]"
+                      DocumentNo="p => p.ClsArNo" Audit="p => p.ToAudit()"
+                      Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="_ => new ArReceiptLine()"
+                      Save="SaveAsync" CanAddLine="false"
+                      Definition="sd.ar-receipt.entry" OnHeaderChanged="HeaderChanged"
+                      ColumnFormats="ArReceiptFormats.Of(_decimals.Amount)" IsLineReadOnly="l => l.IsSaved()"
+                      CanDelete="_ => _canEdit" Delete="DeleteAsync" DeleteText="@L["Sd.ArReceipt.Delete"]" LinesHint="LinesHint">
+        @* Find conditions: number (the keyword), customer and period *@
+        <FindFilters>
+            <QuroText Label="@L["Sd.ArReceipt.CustomerId"]" @bind-Value="_findCustomer" TestId="ar-receipt-find-customer" />
+            <QuroDate Label="@L["Sd.ArReceipt.FindFrom"]" @bind-Value="_findFrom" TestId="ar-receipt-find-from" />
+            <QuroDate Label="@L["Sd.ArReceipt.FindTo"]" @bind-Value="_findTo" TestId="ar-receipt-find-to" />
+        </FindFilters>
+        <FindColumns>
+            <QuroColumn TRow="ArReceiptHeader" Title="@L["Sd.ArReceipt.ClsArNo"]" Value="p => p.ClsArNo" />
+            <QuroColumn TRow="ArReceiptHeader" Title="@L["Sd.ArReceipt.ClsDt"]" Value="p => p.ClsDt" />
+            <QuroColumn TRow="ArReceiptHeader" Title="@L["Sd.ArReceipt.CustomerId"]" Value="p => p.CustomerName" />
+            <QuroColumn TRow="ArReceiptHeader" Title="@L["Sd.ArReceipt.PayMethod"]" Value="p => p.PayMethod" />
+            <QuroColumn TRow="ArReceiptHeader" Title="@L["Sd.ArReceipt.ReceiveAmt"]" Value="p => Money(p.ReceiveAmt ?? 0m, p.CurrencyCode)" />
+            <QuroColumn TRow="ArReceiptHeader" Title="@L["Sd.ArReceipt.TotalAmt"]" Value="p => Money(p.TotalAmt, p.CurrencyCode)" />
+        </FindColumns>
+        <StatusCommands Context="receipt">
+            @* Apply Credit (SD-UC-031, SD-BR-260): the Credit Memo apply window for the picked line's invoice, on a saved receipt.
+               A user without Full Access opens it too and only looks (BC-BR-214) *@
+            <button type="button" disabled="@(receipt.Id == 0)" data-testid="ar-receipt-toolbar-apply-credit"
+                    @onclick="OpenApply">@L["Sd.ArReceipt.ApplyCredit"]</button>
+        </StatusCommands>
+        <RowCommands Context="receipt">
+            <button type="button" disabled="@(!CanImport(receipt))" data-testid="ar-receipt-line-import-invoices"
+                    @onclick="() => _importOpen = true">@L["Sd.ArReceipt.ImportInvoices"]</button>
+            @* TODO(QuroGrid-request): a link column type would open the invoice from the invoice number cell *@
+            <button type="button" disabled="@(CurrentLine() is not { DnNo.Length: > 0 })" data-testid="ar-receipt-line-open-invoice"
+                    @onclick="OpenInvoice">@L["Sd.ArReceipt.OpenInvoice"]</button>
+        </RowCommands>
+        <HeaderFields Context="receipt">
+            @* 1: customer (2), receipt date, payment method *@
+            <div class="quro-lookup-field quro-span-2">
+                <QuroText Label="@L["Sd.ArReceipt.CustomerId"]" Field="CustomerName" Required TextCase="TextCase.Upper"
+                          LockMode="@(receipt.Id != 0 ? LockMode.Always : LockMode.None)" TestId="ar-receipt-header-customer-name" />
+                <button type="button" aria-label="@L["Sd.ArReceipt.FindCustomer"]" disabled="@(!CanChangeCustomer(receipt))"
+                        data-testid="ar-receipt-header-customer-lookup" @onclick="() => _customerLookupOpen = true">…</button>
+            </div>
+            <QuroDate Label="@L["Sd.ArReceipt.ClsDt"]" Field="ClsDt" Required TestId="ar-receipt-header-cls-dt" />
+            <QuroCodeSelect Major="AR_PAYMENT_METHOD" Label="@L["Sd.ArReceipt.PayMethod"]" Field="PayMethod" Required
+                            TestId="ar-receipt-header-pay-method" />
+            @* 2: currency (locked while the receipt has lines, SD-BR-721), rate, reference number, received amount *@
+            <QuroSelect Label="@L["Sd.ArReceipt.CurrencyCode"]" Field="CurrencyCode" Options="_currencies" Required
+                        LockMode="@(receipt.HasSavedLines || HasLines ? LockMode.Always : LockMode.None)" TestId="ar-receipt-header-currency-code" />
+            <QuroNumber Label="@L["Sd.ArReceipt.ExchangeRate"]" Field="ExchangeRate" TestId="ar-receipt-header-exchange-rate" />
+            <QuroText Label="@L["Sd.ArReceipt.RefNo"]" Field="RefNo" MaxLength="50" TextCase="TextCase.Upper" TestId="ar-receipt-header-ref-no" />
+            <QuroNumber Label="@L["Sd.ArReceipt.ReceiveAmt"]" Field="ReceiveAmt" Required Decimals="_decimals.Amount"
+                        TestId="ar-receipt-header-receive-amt" />
+            @* 3: remarks *@
+            <QuroText Label="@L["Sd.ArReceipt.Remarks"]" Field="Remarks" Rows="3" Span="4" TestId="ar-receipt-header-remarks" />
+        </HeaderFields>
+        <Totals Context="lines">
+            @* The line sum, the discounts and what is left of the received amount, without marked-deleted lines (SD-BR-707,
+               SD-BR-708); a negative amount is shown in danger *@
+            @{ var totals = ArReceiptTotals.Of(_frame is null ? 0m : Header().ReceiveAmt, lines); }
+            <div class="quro-totals-row@(totals.Total < 0 ? " quro-totals-danger" : "")" data-testid="ar-receipt-totals-total">
+                <span>@L["Sd.ArReceipt.TotalAmt"]</span><b>@Money(totals.Total, _decimals.CurrencyCode)</b>
+            </div>
+            <div class="quro-totals-row" data-testid="ar-receipt-totals-discount">
+                <span>@L["Sd.ArReceipt.DcTotal"]</span><b>@Money(totals.Discount, _decimals.CurrencyCode)</b>
+            </div>
+            <div class="quro-totals-total@(totals.Unapplied < 0 ? " quro-totals-danger" : "")" data-testid="ar-receipt-totals-unapplied">
+                <span>@L["Sd.ArReceipt.UnappliedAmt"]</span>
+                <span><b>@Amount(totals.Unapplied)</b><small>@_decimals.CurrencyCode</small></span>
+            </div>
+        </Totals>
+    </QuroHeaderDetail>
+
+    <QuroLookupDialog TItem="CustomerDto" Title="@L["Sd.ArReceipt.FindCustomer"]" TestId="ar-receipt-customer-lookup"
+                      @bind-Visible="_customerLookupOpen" Search="k => CustomerApi.LookupAsync(k, CancellationToken.None)"
+                      OnSelected="SelectCustomerAsync">
+        <Columns>
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.ArReceipt.CustomerId"]" Value="c => c.CName" />
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.ArReceipt.CurrencyCode"]" Value="c => c.CurrencyCode" />
+        </Columns>
+    </QuroLookupDialog>
+
+    <CreditMemoApplyWindow Visible="_applyOpen" ApplyFlag="@CreditApplicationApiClient.FromReceipt" SalesInvoiceId="_applyInvoiceId"
+                           HistoryInvoiceIds="_applyHistoryIds" OnClosed="CloseApplyAsync" TestId="ar-receipt-apply-window" />
+
+    @* Import invoices (SD-BR-711): one picked invoice is added at a time, from the customer's open invoices in the receipt
+       currency; invoices already on the receipt are not offered again *@
+    <QuroLookupDialog TItem="OpenSalesInvoiceDto" Title="@L["Sd.ArReceipt.ImportInvoices"]" TestId="ar-receipt-invoice-lookup"
+                      @bind-Visible="_importOpen" Search="OpenInvoicesAsync" OnSelected="ImportAsync">
+        <Columns>
+            <QuroColumn TRow="OpenSalesInvoiceDto" Title="@L["Sd.ArReceipt.DnNo"]" Value="i => i.DnNo" />
+            <QuroColumn TRow="OpenSalesInvoiceDto" Title="@L["Sd.ArReceipt.DnDt"]" Value="i => i.DnDt" />
+            <QuroColumn TRow="OpenSalesInvoiceDto" Title="@L["Sd.ArReceipt.DueDt"]" Value="i => i.DueDt" />
+            <QuroColumn TRow="OpenSalesInvoiceDto" Title="@L["Sd.ArReceipt.TotDnAmt"]" Value="i => i.TotDnAmt" Format="@AmountFormat" />
+            <QuroColumn TRow="OpenSalesInvoiceDto" Title="@L["Sd.ArReceipt.BalAmt"]" Value="i => i.BalAmt" Format="@AmountFormat" />
+            <QuroColumn TRow="OpenSalesInvoiceDto" Title="@L["Sd.ArReceipt.CreditAmt"]" Value="i => i.CreditAmt" Format="@AmountFormat" />
+            <QuroColumn TRow="OpenSalesInvoiceDto" Title="@L["Sd.ArReceipt.CurrencyCode"]" Value="i => i.CurrencyCode" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string ScreenPath = "/sd/ar-receipt";
+    private const string SalesInvoicePath = "/sd/sales-invoice/";
+
+    private const string UnavailableCode = "BC-E-003";
+    private const string NotFoundCode = "Common-E-006";
+    private const string ReceiveAmtCode = "SD-E-708";
+
+    private QuroHeaderDetail<ArReceiptHeader, ArReceiptLine>? _frame;
+    private LocalizationDto? _localization;
+    private SalesOrderDecimals _decimals = new("USD", 2, 2, 2, PurchaseOrderCalculator.HalfUp, PurchaseOrderCalculator.LineMode, "USD", 2);
+    private IReadOnlyList<CodeItemDto> _currencies = [];
+    private bool _canEdit;
+    private bool _ready;
+    private bool _customerLookupOpen;
+    private bool _importOpen;
+    private bool _applying;
+    private bool _applyOpen;
+    private long _applyInvoiceId;
+    private IReadOnlyList<long> _applyHistoryIds = [];
+    private string? _loadError;
+    private string? _findCustomer;
+    private DateOnly? _findFrom;
+    private DateOnly? _findTo;
+
+    /// <summary>Payment number from the address /mm/ar-receipt/{ClsArNo}.</summary>
+    [Parameter]
+    public string? ClsArNo { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        try
+        {
+            _localization = await LocalizationApi.GetAsync(lang, CancellationToken.None);
+            _decimals = SalesOrderDecimals.Of(_localization, null);
+            _currencies = [.. _localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, $"{c.CurrencyCode} {c.Name}"))];
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // A new receipt is dated today, in the base currency until a customer is picked; the payment method is picked (SD-BR-702)
+    private ArReceiptHeader CreateHeader()
+    {
+        UseDecimals(_localization?.BaseCurrencyCode);
+        return new ArReceiptHeader
+        {
+            ClsDt = DateOnly.FromDateTime(DateTime.Today),
+            CurrencyCode = _localization?.BaseCurrencyCode,
+            ExchangeRate = 1m,
+            ReceiveAmt = 0m,
+        };
+    }
+
+    private Func<Task<HeaderLines<ArReceiptHeader, ArReceiptLine>?>>? Initial => ClsArNo is null
+        ? null
+        : async () => await Api.FindByNoAsync(ClsArNo, CancellationToken.None) is { } receipt ? Document(receipt) : null;
+
+    // The find dialog (F3): the keyword is the start of a receipt number; the period goes to the API. A customer name that
+    // matches a customer exactly searches by that customer, any other text keeps the receipts whose customer name contains it
+    private async Task<IReadOnlyList<ArReceiptHeader>> FindAsync(string? keyword)
+    {
+        var number = keyword?.Trim().ToUpperInvariant();
+        var customerText = _findCustomer?.Trim();
+        var customer = string.IsNullOrEmpty(customerText) ? null : await CustomerApi.FindByNameAsync(customerText, CancellationToken.None);
+        var receipts = await Api.SearchAsync(
+            new ArReceiptSearchQuery(string.IsNullOrEmpty(number) ? null : number, customer?.Id, _findFrom, _findTo), CancellationToken.None);
+        return [.. receipts
+            .Where(p => customer is not null || string.IsNullOrEmpty(customerText)
+                        || (p.CustomerName?.Contains(customerText, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Select(ArReceiptHeader.From)];
+    }
+
+    private async Task<HeaderLines<ArReceiptHeader, ArReceiptLine>?> LoadAsync(ArReceiptHeader picked) =>
+        Document(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    private HeaderLines<ArReceiptHeader, ArReceiptLine> Document(ArReceiptDto receipt)
+    {
+        UseDecimals(receipt.CurrencyCode);
+        return new HeaderLines<ArReceiptHeader, ArReceiptLine>(
+            ArReceiptHeader.From(receipt), [.. receipt.Lines.OrderBy(l => l.Seq).Select(ArReceiptLine.From)]);
+    }
+
+    // The kept lines, in screen order, go in one request (saved lines left out are deleted, SD-BR-709)
+    private async Task<HeaderLines<ArReceiptHeader, ArReceiptLine>> SaveAsync(
+        ArReceiptHeader receipt, bool isNew, BatchChanges<ArReceiptLine> changes)
+    {
+        // The received amount covers the receipt total (SD-BR-708); the API checks it again
+        var lines = ActiveLines();
+        var totals = ArReceiptTotals.Of(receipt.ReceiveAmt, lines);
+        if (receipt.ReceiveAmt is < 0m || totals.Unapplied < 0m)
+        {
+            throw new ApiProblemException(new ApiProblem(422, ReceiveAmtCode, [Amount(receipt.ReceiveAmt ?? 0m), Amount(totals.Total)]));
+        }
+        var request = receipt.ToRequest(isNew, lines);
+        var saved = isNew
+            ? await Api.CreateAsync(request, CancellationToken.None)
+            : await Api.UpdateAsync(receipt.Id, request, CancellationToken.None);
+        return Document(saved);
+    }
+
+    private Task DeleteAsync(ArReceiptHeader receipt) => Api.DeleteAsync(receipt.Id, receipt.UpdatedAt!.Value, CancellationToken.None);
+
+    private string? LinesHint(ArReceiptHeader receipt) => receipt.CustomerId is null
+        ? L["Common.SelectPartnerFirst"].Value
+        : L["Sd.ArReceipt.ImportHint"].Value;
+
+    private string AmountFormat => "N" + _decimals.Amount.ToString(CultureInfo.InvariantCulture);
+
+    private string Amount(decimal amount) => amount.ToString(AmountFormat, CultureInfo.CurrentCulture);
+
+    private string Money(decimal amount, string? currencyCode) =>
+        amount.ToString("N" + DecimalsOf(currencyCode).Amount.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture)
+        + " " + currencyCode;
+
+    private bool HasLines => _frame is not null && ActiveLines().Count > 0;
+
+    // The customer is picked on a new receipt before any invoice is imported (SD-BR-714)
+    private bool CanChangeCustomer(ArReceiptHeader receipt) => _canEdit && receipt.Id == 0 && !HasLines;
+
+    private bool CanImport(ArReceiptHeader receipt) => _canEdit && receipt.CustomerId is not null;
+
+    // The invoice of the current line opens on the sales invoice screen
+    private void OpenInvoice()
+    {
+        if (CurrentLine() is { DnNo.Length: > 0 } line)
+        {
+            Navigation.NavigateTo(SalesInvoicePath + Uri.EscapeDataString(line.DnNo));
+        }
+    }
+
+    // SD-UC-031 flow 1: the window opens for the picked line's invoice; the history covers every invoice of the receipt
+    private void OpenApply()
+    {
+        if (_frame!.IsDirty)
+        {
+            _frame.ShowMessage(L["Common.SaveFirst"], isError: true);
+            return;
+        }
+        if (CurrentLine() is not { SalesInvoiceId: { } invoiceId })
+        {
+            _frame.ShowMessage(L["Sd.ArReceipt.SelectInvoiceLine"], isError: true);
+            return;
+        }
+        _applyInvoiceId = invoiceId;
+        _applyHistoryIds = [.. ActiveLines().Select(l => l.SalesInvoiceId).OfType<long>().Distinct()];
+        _applyOpen = true;
+    }
+
+    // SD-UC-031 flow 4: closing the window reads the receipt again for the lines' Credit column and balances (SD-BR-260)
+    private Task CloseApplyAsync()
+    {
+        _applyOpen = false;
+        return _frame!.RunStatusAsync(async r => Document(await Api.GetAsync(r.Id, CancellationToken.None)));
+    }
+
+    private ArReceiptLine? CurrentLine()
+    {
+        if (_frame is null)
+        {
+            return null;
+        }
+        var lines = _frame.Lines;
+        return lines.CurrentRowKey is { } key && lines.RowKeys.Contains(key) ? lines.GetItem(key) : null;
+    }
+
+    // A typed customer name is matched exactly. The receipt date and the currency set the rate (BC-BR-412)
+    private void HeaderChanged(string field)
+    {
+        if (_applying)
+        {
+            return;
+        }
+        if (Is(field, nameof(ArReceiptHeader.CustomerName)))
+        {
+            var name = Header().CustomerName;
+            _ = InvokeAsync(() => _frame!.RunCommandAsync(() => FindCustomerAsync(name)));
+        }
+        else if (Is(field, nameof(ArReceiptHeader.ClsDt)) || Is(field, nameof(ArReceiptHeader.CurrencyCode)))
+        {
+            _ = InvokeAsync(async () =>
+            {
+                UseDecimals(Header().CurrencyCode);
+                await RefreshRateAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private async Task FindCustomerAsync(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            SetHeader(nameof(ArReceiptHeader.CustomerId), null);
+            return;
+        }
+        if (await CustomerApi.FindByNameAsync(name, CancellationToken.None) is { } customer)
+        {
+            await ApplyCustomerAsync(customer);
+            return;
+        }
+        SetHeader(nameof(ArReceiptHeader.CustomerId), null);
+        throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [name]));
+    }
+
+    private Task SelectCustomerAsync(CustomerDto customer) => _frame!.RunCommandAsync(() => ApplyCustomerAsync(customer));
+
+    // The receipt takes the customer's currency, or the base currency when the customer has none
+    private async Task ApplyCustomerAsync(CustomerDto customer)
+    {
+        SetHeader(nameof(ArReceiptHeader.CustomerName), customer.CName);
+        SetHeader(nameof(ArReceiptHeader.CustomerId), customer.Id);
+        if (!HasLines)
+        {
+            var currency = customer.CurrencyCode ?? _localization?.BaseCurrencyCode;
+            SetHeader(nameof(ArReceiptHeader.CurrencyCode), currency);
+            UseDecimals(currency);
+            await RefreshRateAsync();
+        }
+        StateHasChanged();
+    }
+
+    // The rate of the receipt date, 1 for the base currency (BC-BR-412); empty when no rate is entered for that day
+    private async Task RefreshRateAsync()
+    {
+        var receipt = Header();
+        if (receipt.CurrencyCode is not { Length: > 0 } currency || _localization is null)
+        {
+            return;
+        }
+        var rate = currency == _localization.BaseCurrencyCode
+            ? 1m
+            : await RateApi.RateOnAsync(currency, receipt.ClsDt ?? DateOnly.FromDateTime(DateTime.Today), CancellationToken.None);
+        SetHeader(nameof(ArReceiptHeader.ExchangeRate), rate);
+    }
+
+    // Header values the page sets itself do not run the customer and rate lookups again
+    private void SetHeader(string field, object? value)
+    {
+        var applying = _applying;
+        _applying = true;
+        try
+        {
+            _frame!.SetHeaderValue(field, value);
+        }
+        finally
+        {
+            _applying = applying;
+        }
+    }
+
+    // The customer's open invoices in the receipt currency (SD-BR-711, SD-BR-721), less the invoices already on screen
+    private async Task<IReadOnlyList<OpenSalesInvoiceDto>> OpenInvoicesAsync(string? keyword)
+    {
+        var receipt = Header();
+        if (receipt.CustomerId is not { } customerId)
+        {
+            return [];
+        }
+        var taken = ActiveLines().Select(l => l.SalesInvoiceId).OfType<long>().ToHashSet();
+        var text = keyword?.Trim();
+        return [.. (await Api.OpenInvoicesAsync(customerId, receipt.CurrencyCode, receipt.Id == 0 ? null : receipt.Id, CancellationToken.None))
+            .Where(i => !taken.Contains(i.SalesInvoiceId))
+            .Where(i => string.IsNullOrEmpty(text)
+                        || i.DnNo.Contains(text, StringComparison.OrdinalIgnoreCase))];
+    }
+
+    // The picked invoice becomes a new line that receives its balance with no discount (SD-BR-711)
+    private Task ImportAsync(OpenSalesInvoiceDto invoice) => _frame!.RunCommandAsync(() =>
+    {
+        var lines = _frame.Lines;
+        lines.MoveTo(lines.AddRow(ArReceiptLine.From(invoice), lines.CurrentRowKey));
+        return Task.CompletedTask;
+    });
+
+    // The line formats are a frame parameter, so the page draws again when the currency changes
+    private void UseDecimals(string? currencyCode)
+    {
+        var decimals = DecimalsOf(currencyCode);
+        if (decimals != _decimals)
+        {
+            _decimals = decimals;
+            StateHasChanged();
+        }
+    }
+
+    private SalesOrderDecimals DecimalsOf(string? currencyCode) =>
+        _localization is null ? _decimals : SalesOrderDecimals.Of(_localization, currencyCode);
+
+    private List<ArReceiptLine> ActiveLines()
+    {
+        var lines = _frame!.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).Select(lines.GetItem)];
+    }
+
+    // The header as the frame holds it (the inputs write to this object)
+    private ArReceiptHeader Header() => _frame!.Header;
+}

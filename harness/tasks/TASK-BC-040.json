@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-040",
   "project": "core",
+  "release": "1.1",
   "title": "장바구니 내용 화면 (M)",
   "module": "BC",
   "layer": [
@@ -16,6 +17,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],

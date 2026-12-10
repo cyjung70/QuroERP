@@ -37,6 +37,30 @@ public class GoodsReceiptApiTests(ApiFactory factory) : IClassFixture<ApiFactory
         (await client.GetAsync($"{GoodsReceiptRoutes.Base}/1")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await client.GetAsync($"{GoodsReceiptRoutes.Base}/{GoodsReceiptRoutes.OpenPoLines}?vendorId=1")).StatusCode
             .Should().Be(HttpStatusCode.Forbidden);
+        (await client.GetAsync($"{GoodsReceiptRoutes.Base}/1/{GoodsReceiptRoutes.PalletLabels}")).StatusCode
+            .Should().Be(HttpStatusCode.Forbidden);
         (await factory.CreateClient().GetAsync(GoodsReceiptRoutes.Base)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact, Trait("Id", "BC-UT-214"), Trait("Id", "MM-UT-920")]
+    public async Task PdaPoLookup_WithoutTheScreen_Returns403_AndWithoutSignIn_Returns401()
+    {
+        var path = $"{GoodsReceiptRoutes.Base}/{GoodsReceiptRoutes.OpenPoLines}?poNo=PO-1&itemId=1";
+
+        (await factory.NonAdmin().GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await factory.CreateClient().GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory, Trait("Id", "MM-UC-038-T02"), Trait("Id", "MM-UT-920")]
+    [InlineData("")]
+    [InlineData("?poNo=%20&itemId=1")]
+    public async Task OpenPoLines_WithoutVendorOrPoNumber_Returns400(string query)
+    {
+        var client = await factory.AdminAsync();
+
+        using var response = await client.GetAsync($"{GoodsReceiptRoutes.Base}/{GoodsReceiptRoutes.OpenPoLines}{query}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.ReadProblemAsync()).GetProperty("code").GetString().Should().Be("Common-E-005");
     }
 }

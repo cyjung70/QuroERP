@@ -26,6 +26,7 @@ public class ChangePasswordTests
         _clock.SetLocalTimeZone(TimeZoneInfo.Utc);
         _users.Users.Add(new AppUser
         {
+            CompanyId = 1,
             Id = 7,
             UserId = "kim",
             PasswordHash = "hash:" + Current,
@@ -44,7 +45,7 @@ public class ChangePasswordTests
             new FakeAccessTokenIssuer(), _unitOfWork, _clock, new BusinessClock(_clock, () => "UTC"));
 
     private Task<LoginResponse> ChangeAsync(string? current, string? next) =>
-        Service.ChangePasswordAsync(7, new ChangePasswordRequest(current, next), CancellationToken.None);
+        Service.ChangePasswordAsync(7, 1, new ChangePasswordRequest(current, next), CancellationToken.None);
 
     private async Task<AuthException> FailAsync(string? current, string? next) =>
         (await FluentActions.Awaiting(() => ChangeAsync(current, next)).Should().ThrowAsync<AuthException>()).Which;
@@ -66,8 +67,8 @@ public class ChangePasswordTests
     [Fact, Trait("Id", "BC-UT-058")]
     public async Task Change_AddsOldHashToHistory_BumpsVersion_AndRevokesEveryAutoLoginToken()
     {
-        await _autoLoginTokens.InsertAsync(7, "a", Now.AddDays(14), null, Now, null!, CancellationToken.None);
-        await _autoLoginTokens.InsertAsync(7, "b", Now.AddDays(14), null, Now, null!, CancellationToken.None);
+        await _autoLoginTokens.InsertAsync(7, "a", Now.AddDays(14), null, Now, 1, null!, CancellationToken.None);
+        await _autoLoginTokens.InsertAsync(7, "b", Now.AddDays(14), null, Now, 1, null!, CancellationToken.None);
 
         await ChangeAsync(Current, "Spring-2026");
 
@@ -126,9 +127,9 @@ public class ChangePasswordTests
     [Fact, Trait("Id", "BC-UT-055")]
     public async Task Change_CurrentOrTwoPrevious_IsAuth013_ButTheThirdPreviousIsAllowed()
     {
-        _history.Rows.Add((7, "hash:Third-Ago-1", "kim"));
-        _history.Rows.Add((7, "hash:Second-Ago-1", "kim"));
-        _history.Rows.Add((7, "hash:Last-Pass-1", "kim"));
+        await _history.InsertAsync(7, "hash:Third-Ago-1", "kim", 1, null!, CancellationToken.None);
+        await _history.InsertAsync(7, "hash:Second-Ago-1", "kim", 1, null!, CancellationToken.None);
+        await _history.InsertAsync(7, "hash:Last-Pass-1", "kim", 1, null!, CancellationToken.None);
 
         (await FailAsync(Current, Current)).Code.Should().Be(AuthCodes.PasswordReused);
         (await FailAsync(Current, "Last-Pass-1")).Code.Should().Be(AuthCodes.PasswordReused);
@@ -139,7 +140,7 @@ public class ChangePasswordTests
     [Fact, Trait("Id", "BC-UT-056")]
     public async Task Change_SameAsUserId_IsAuth014()
     {
-        _users.Users[0] = new AppUser { Id = 7, UserId = "kim.user1", PasswordHash = "hash:" + Current, ValidFlag = "Y" };
+        _users.Users[0] = new AppUser { CompanyId = 1, Id = 7, UserId = "kim.user1", PasswordHash = "hash:" + Current, ValidFlag = "Y" };
 
         (await FailAsync(Current, "KIM.USER1")).Code.Should().Be(AuthCodes.PasswordSameAsUserId);
     }
@@ -147,7 +148,7 @@ public class ChangePasswordTests
     [Fact, Trait("Id", "BC-UT-051")]
     public async Task Change_UserNoLongerActive_IsAuth006()
     {
-        _users.Users[0] = new AppUser { Id = 7, UserId = "kim", PasswordHash = "hash:" + Current, ValidFlag = "N" };
+        _users.Users[0] = new AppUser { CompanyId = 1, Id = 7, UserId = "kim", PasswordHash = "hash:" + Current, ValidFlag = "N" };
 
         (await FailAsync(Current, "Spring-2026")).Code.Should().Be(AuthCodes.SessionExpired);
     }
@@ -157,7 +158,7 @@ public class ChangePasswordTests
     {
         await ChangeAsync(Current, "Spring-2026");
 
-        (await Service.RefreshAsync(7, 0, CancellationToken.None)).Should().BeNull();
-        (await Service.RefreshAsync(7, 1, CancellationToken.None))!.AccessToken.Should().Be("token-7-v1");
+        (await Service.RefreshAsync(7, 0, 1, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(7, 1, 1, CancellationToken.None))!.AccessToken.Should().Be("token-7-v1");
     }
 }

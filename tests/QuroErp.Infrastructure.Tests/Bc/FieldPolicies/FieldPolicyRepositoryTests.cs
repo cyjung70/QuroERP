@@ -20,19 +20,19 @@ public class FieldPolicyRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var policies = db.Get<IFieldPolicyRepository>();
 
-        await policies.UpsertAsync("Sd.Customer.State", new FieldPolicyEntry("OPTIONAL", null, "Company.Label.Region"), "kim", uow.Transaction, None);
-        await policies.UpsertAsync("Sd.Customer.Email", new FieldPolicyEntry("HIDDEN", null, null), "kim", uow.Transaction, None);
-        await policies.UpsertAsync("Sd.Customer.State", new FieldPolicyEntry(null, "NY", null), "lee", uow.Transaction, None);
+        await policies.UpsertAsync("Sd.Customer.State", new FieldPolicyEntry("OPTIONAL", null, "Company.Label.Region"), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await policies.UpsertAsync("Sd.Customer.Email", new FieldPolicyEntry("HIDDEN", null, null), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await policies.UpsertAsync("Sd.Customer.State", new FieldPolicyEntry(null, "NY", null), "lee", db.Company.CompanyId, uow.Transaction, None);
 
-        var rows = await policies.FindAllAsync(uow.Transaction, None);
+        var rows = await policies.FindAllAsync(db.Company.CompanyId, uow.Transaction, None);
         rows.Select(r => (r.FieldKey, r.State, r.DefaultValue, r.LabelKey, r.UpdatedBy)).Should().Equal(
             ("Sd.Customer.Email", "HIDDEN", null, null, "kim"),
             ("Sd.Customer.State", null, "NY", null, "lee"));
 
-        await policies.DeleteAsync(["Sd.Customer.Email"], uow.Transaction, None);
-        await policies.DeleteAsync([], uow.Transaction, None);
+        await policies.DeleteAsync(["Sd.Customer.Email"], db.Company.CompanyId, uow.Transaction, None);
+        await policies.DeleteAsync([], db.Company.CompanyId, uow.Transaction, None);
 
-        (await policies.FindAllAsync(uow.Transaction, None)).Should().ContainSingle().Which.FieldKey.Should().Be("Sd.Customer.State");
+        (await policies.FindAllAsync(db.Company.CompanyId, uow.Transaction, None)).Should().ContainSingle().Which.FieldKey.Should().Be("Sd.Customer.State");
     }
 
     [Fact, Trait("Id", "CORE-047-IT-02")]

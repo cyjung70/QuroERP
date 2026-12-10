@@ -1,0 +1,145 @@
+@page "/mm/report-ap-status"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Reports
+@inject ApStatusApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-022 AP status, screen type M, read only. The as-of date (default today) and the bucket days N (default 30) give one row
+   per supplier invoice or Debit Memo with a balance on the as-of date, by currency, age past the due date and vendor, with its
+   aging bucket (MM-BR-971, MM-BR-972, MM-BR-974), then a total per currency and in the base currency (MM-BR-981). Print gives the
+   same rows as PDF. *@
+
+<PageTitle>@L["Mm.ApStatusReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-ap-status-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="ApStatusRow" Title="@L["Mm.ApStatusReport.Title"]" TestId="report-ap-status" Path="@L["Menu.G4RP"]"
+                   Definition="mm.report-ap-status.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
+                   OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroDate Label="@L["Mm.ApStatusReport.CurDt"]" @bind-Value="_curDt" Required TestId="report-ap-status-search-cur-dt" />
+            <QuroNumber Label="@L["Mm.ApStatusReport.Days"]" @bind-Value="_days" Decimals="0" Required TestId="report-ap-status-search-days" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-ap-status-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const string DaysCode = "SD-E-802";
+    private const int DefaultDays = 30;
+
+    private DateOnly? _curDt = DateOnly.FromDateTime(DateTime.Today);
+    private decimal? _days = DefaultDays;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private ApStatusQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef AdjustGrid(GridDef grid) => ApStatusGrid.Adjust(grid, _amountDecimals);
+
+    private async Task<IReadOnlyList<ApStatusRow>> LoadAsync()
+    {
+        var query = Query();
+        var report = await Api.LinesAsync(query, CancellationToken.None);
+        _searched = query;
+        return ApStatusRow.From(report,
+            b => ApStatusGrid.BucketTitle(b, report.Days, L["Mm.ApStatusReport.Current"], n => L["Mm.ApStatusReport.Over", n]),
+            c => L["Mm.ApStatusReport.CurrencyTotal", c], c => L["Mm.ApStatusReport.BaseTotal", c]);
+    }
+
+    // MM-BR-972: the as-of date and whole bucket days from 1 to 365; the API checks the range again
+    private ApStatusQuery Query()
+    {
+        _searched = null;
+        _printError = null;
+        if (_curDt is null)
+        {
+            throw Required("Mm.ApStatusReport.CurDt");
+        }
+        if (_days is null)
+        {
+            throw Required("Mm.ApStatusReport.Days");
+        }
+        if (_days is not { } days || days != decimal.Truncate(days) || days < 1 || days > 365)
+        {
+            throw new ApiProblemException(new ApiProblem(400, DaysCode, ["1", "365"]));
+        }
+        return new ApStatusQuery { CurDt = _curDt, Days = (int)days };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Mm.ApStatusReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _curDt = DateOnly.FromDateTime(DateTime.Today);
+        _days = DefaultDays;
+        _searched = null;
+        _printError = null;
+    }
+}

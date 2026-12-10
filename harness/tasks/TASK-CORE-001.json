@@ -1,6 +1,7 @@
 {
   "id": "TASK-CORE-001",
   "project": "core",
+  "release": "1.1",
   "title": "솔루션 구조와 프로젝트 참조",
   "module": "CORE",
   "layer": [

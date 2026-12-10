@@ -48,6 +48,8 @@ public class VendorScreenTests : BunitContext
         Services.AddHttpClient<TaxCodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<FieldPolicyApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
+        // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
+        Services.AddScoped<IScreenAccess, ScreenAccess>();
     }
 
     [Fact, Trait("Id", "MM-UT-851"), Trait("Rule", "MM-BR-851")]
@@ -219,6 +221,22 @@ public class VendorScreenTests : BunitContext
         _api.Requests.Should().Contain(r => r.RequestUri!.AbsolutePath == "/api/mm/vendors/701");
     }
 
+    // TASK-MM-038: the vendor center opens /mm/vendor/{id} (MM-BR-977)
+    [Fact, Trait("Id", "MM-UT-977"), Trait("Rule", "MM-BR-977")]
+    public void OpenedWithAVendorId_LoadsThatVendor()
+    {
+        var store = Services.GetRequiredService<AccessTokenStore>();
+        var sessionId = store.Add(new LoginResponse("token-admin", DateTimeOffset.UtcNow.AddHours(24), "kim", "Kim", "admin", false, "ko"));
+        _auth.SetAuthorized("kim");
+        _auth.SetRoles("admin");
+        _auth.SetClaims(new Claim(WebAuthClaims.SessionId, sessionId));
+
+        var page = Render<Vendor>(p => p.Add(v => v.VendorId, 701L));
+
+        page.WaitForAssertion(() => page.Field("vendor-header-v-name").Value.Should().Be("ACME"));
+        page.Field("vendor-search-v-name").Value.Should().Be("ACME");
+        page.Field("vendor-header-phone1").Value.Should().Be("555-0100");
+    }
     [Fact, Trait("Id", "BC-UT-214")]
     public void UserWithoutFullAccess_SeesSearchAndMoveOnly_AndLockedInputs()
     {

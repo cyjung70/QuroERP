@@ -3,6 +3,7 @@ using FluentAssertions;
 using QuroErp.Application.Bc.FieldPolicies;
 using QuroErp.Application.Common;
 using QuroErp.Application.Tests.Bc.Localization;
+using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.FieldPolicies;
 using QuroErp.Domain.Bc.FieldPolicies;
@@ -26,7 +27,7 @@ public class FieldPolicyServiceTests
     private readonly FakeUnitOfWorkFactory _uow = new();
     private readonly FieldPolicyService _service;
 
-    public FieldPolicyServiceTests() => _service = new FieldPolicyService(_overrides, _packs, _localization, _uow);
+    public FieldPolicyServiceTests() => _service = new FieldPolicyService(_overrides, _packs, _localization, _uow, new FixedCompanyContext());
 
     [Fact, Trait("Id", "BC-UT-430"), Trait("Rule", "BC-BR-430")]
     public async Task Get_UsesThePackOfTheCompanyCountry()
@@ -189,10 +190,10 @@ public class FieldPolicyServiceTests
 
         public int Writes { get; private set; }
 
-        public Task<IReadOnlyList<FieldPolicyOverrideDto>> FindAllAsync(IDbTransaction transaction, CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<FieldPolicyOverrideDto>> FindAllAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<FieldPolicyOverrideDto>>([.. Rows.OrderBy(r => r.FieldKey, StringComparer.Ordinal)]);
 
-        public Task UpsertAsync(string fieldKey, FieldPolicyEntry entry, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task UpsertAsync(string fieldKey, FieldPolicyEntry entry, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Writes++;
             Rows.RemoveAll(r => r.FieldKey == fieldKey);
@@ -200,7 +201,7 @@ public class FieldPolicyServiceTests
             return Task.CompletedTask;
         }
 
-        public Task DeleteAsync(IReadOnlyCollection<string> fieldKeys, IDbTransaction transaction, CancellationToken cancellationToken)
+        public Task DeleteAsync(IReadOnlyCollection<string> fieldKeys, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             if (fieldKeys.Count > 0)
             {

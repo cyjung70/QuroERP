@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-045",
   "project": "core",
+  "release": "1.1",
   "title": "구매 요청 API (Application·Domain·Infrastructure)",
   "module": "MM",
   "layer": [
@@ -32,13 +33,15 @@
     "TASK-BC-017",
     "TASK-CORE-003",
     "TASK-CORE-005",
-    "TASK-CORE-007"
+    "TASK-CORE-007",
+    "TASK-CORE-049"
   ],
   "acceptance": [
     "명세 REST API 구현",
     "명세 테스트 시나리오 통과",
     "관련 BR마다 테스트",
-    "발주 '요청 가져오기' `GET /api/mm/purchase-orders/open-request-lines?vendorId` (purchase-order.md REST API). TASK-MM-005에서 넘어옴"
+    "발주 '요청 가져오기' `GET /api/mm/purchase-orders/open-request-lines?vendorId` (purchase-order.md REST API). TASK-MM-005에서 넘어옴",
+    "필드 정책: `FieldCatalog`에 `Mm.PurchaseRequest` 헤더·줄 필드 키를 더하고(리소스 라벨 키, 국가 차이가 없어 모두 `OPTIONAL`/명세 값), 저장 API가 `FieldPolicyService.Validate`를 부른다. TASK-CORE-049에서 넘어옴 (field-policy.md)"
   ],
   "estimateHours": 3,
   "status": "todo"

@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-022",
   "project": "core",
+  "release": "1.1",
   "title": "품목 바코드 화면 (M)",
   "module": "BC",
   "layer": [
@@ -18,6 +19,7 @@
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],

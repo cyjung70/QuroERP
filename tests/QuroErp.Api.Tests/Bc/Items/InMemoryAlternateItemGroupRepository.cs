@@ -25,10 +25,10 @@ public sealed class InMemoryAlternateItemGroupRepository : IAlternateItemGroupRe
         [603] = new(603, "GEAR", "Gears", "ZZBC1", 0, Created),
     };
 
-    public Task LockAsync(IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task LockAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task<IReadOnlyList<AlternateItemGroupRow>> SearchAsync(
-        string? itemClass, string? keyword, int limit, IDbTransaction transaction, CancellationToken cancellationToken)
+        string? itemClass, string? keyword, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -44,7 +44,7 @@ public sealed class InMemoryAlternateItemGroupRepository : IAlternateItemGroupRe
     }
 
     public Task<IReadOnlyList<AlternateItemGroupRow>> FindForUpdateAsync(
-        IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+        IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -53,7 +53,7 @@ public sealed class InMemoryAlternateItemGroupRepository : IAlternateItemGroupRe
     }
 
     public Task<IReadOnlyList<(long Id, string Code)>> FindCodeOwnersAsync(
-        IReadOnlyCollection<string> codes, IDbTransaction transaction, CancellationToken cancellationToken)
+        IReadOnlyCollection<string> codes, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -62,7 +62,7 @@ public sealed class InMemoryAlternateItemGroupRepository : IAlternateItemGroupRe
         }
     }
 
-    public Task DeleteAsync(IReadOnlyCollection<long> ids, IDbTransaction transaction, CancellationToken cancellationToken)
+    public Task DeleteAsync(IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -75,7 +75,7 @@ public sealed class InMemoryAlternateItemGroupRepository : IAlternateItemGroupRe
     }
 
     public Task UpdateAsync(
-        IReadOnlyList<(long Id, AlternateItemGroupFields Fields)> rows, string updatedBy, IDbTransaction transaction,
+        IReadOnlyList<(long Id, AlternateItemGroupFields Fields)> rows, string updatedBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken)
     {
         lock (_lock)
@@ -94,7 +94,7 @@ public sealed class InMemoryAlternateItemGroupRepository : IAlternateItemGroupRe
     }
 
     public Task InsertAsync(
-        IReadOnlyList<AlternateItemGroupFields> rows, string itemClass, string createdBy, IDbTransaction transaction,
+        IReadOnlyList<AlternateItemGroupFields> rows, string itemClass, string createdBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken)
     {
         lock (_lock)

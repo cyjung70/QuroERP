@@ -1,6 +1,7 @@
 {
   "id": "TASK-BC-025",
   "project": "core",
+  "release": "1.1",
   "title": "세트 품목 구성 API (Application·Domain·Infrastructure)",
   "module": "BC",
   "layer": [
@@ -23,7 +24,8 @@
     "SD-BR-507",
     "SD-BR-508",
     "SD-BR-509",
-    "MM-BR-361"
+    "MM-BR-361",
+    "SD-BR-511"
   ],
   "skills": [
     "quro-api",

@@ -1,6 +1,7 @@
 {
   "id": "TASK-SD-037",
   "project": "core",
+  "release": "1.1",
   "title": "Credit Memo 적용 (송장) API (Application·Domain·Infrastructure)",
   "module": "SD",
   "layer": [
@@ -50,5 +51,5 @@
     "관련 BR마다 테스트"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

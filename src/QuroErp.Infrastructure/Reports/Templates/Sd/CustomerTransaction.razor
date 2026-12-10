@@ -1,0 +1,74 @@
+@* Customer transaction report (SD-UC-040): the customer and period, then the documents exactly as the screen shows them, oldest
+   first: sales order, invoice and receipt amounts, the balance of an invoice or Credit Memo, the Credit applied and the discount
+   of a receipt (SD-BR-808). A void invoice shows 0, a Credit Memo is negative. Each amount uses its currency's decimals. Values
+   use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T("Print.CustomerTransaction.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.Report.Rows.Count == 0)
+    {
+        <p>@T("Print.CustomerTransaction.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.CustomerTransaction.TransDt")</th>
+                    <th>@T("Print.CustomerTransaction.TransNo")</th>
+                    <th>@T("Print.CustomerTransaction.TransType")</th>
+                    <th>@T("Print.CustomerTransaction.CurrencyCode")</th>
+                    <th class="num">@T("Print.CustomerTransaction.SoAmt")</th>
+                    <th class="num">@T("Print.CustomerTransaction.InvoiceAmt")</th>
+                    <th class="num">@T("Print.CustomerTransaction.PaymentAmt")</th>
+                    <th class="num">@T("Print.CustomerTransaction.BalAmt")</th>
+                    <th class="num">@T("Print.CustomerTransaction.ApplyCreditAmt")</th>
+                    <th class="num">@T("Print.CustomerTransaction.DcAmt")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Report.Rows)
+                {
+                    var decimals = Print.DecimalsOf(r.CurrencyCode);
+                    <tr>
+                        <td>@r.TransDt.ToString("d", Culture)</td>
+                        <td class="mono">@r.TransNo</td>
+                        <td>@CustomerTransactionText.TypeOf(r.TransType, Culture)</td>
+                        <td class="mono">@r.CurrencyCode</td>
+                        <td class="num">@Amount(r.SoAmt, decimals)</td>
+                        <td class="num">@Amount(r.InvoiceAmt, decimals)</td>
+                        <td class="num">@Amount(r.PaymentAmt, decimals)</td>
+                        <td class="num">@Amount(r.BalAmt, decimals)</td>
+                        <td class="num">@Amount(r.ApplyCreditAmt, decimals)</td>
+                        <td class="num">@Amount(r.DcAmt, decimals)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public CustomerTransactionPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal? value, int decimals) => value?.ToString("N" + decimals, Culture) ?? string.Empty;
+}

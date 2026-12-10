@@ -1,6 +1,7 @@
 {
   "id": "TASK-MM-048",
   "project": "core",
+  "release": "1.1",
   "title": "공급자 송장 화면 (SM)",
   "module": "MM",
   "layer": [
@@ -33,10 +34,17 @@
     "MM-BR-004",
     "MM-BR-005",
     "MM-BR-601",
-    "MM-BR-606"
+    "MM-BR-606",
+    "BC-BR-549",
+    "BC-BR-550",
+    "BC-BR-551",
+    "BC-BR-552",
+    "BC-BR-553",
+    "BC-BR-554"
   ],
   "skills": [
     "quro-blazor",
+    "quro-grid",
     "quro-unit-test",
     "quro-code-review"
   ],
@@ -59,5 +67,5 @@
     "메뉴 시드(`/mm/supplier-invoice`)는 이미 있으므로 더하지 않는다. 시연 데이터(`--demo`)에 `OP` 송장 1건과 대사하지 않은 입고 줄을 더한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

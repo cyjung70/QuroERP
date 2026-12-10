@@ -2,9 +2,11 @@ using System.Data;
 using Dapper;
 using QuroErp.Application.Mm.Vendors;
 using QuroErp.Domain.Mm.Vendors;
+using QuroErp.Infrastructure.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Mm.Vendors;
 
+/// <summary>Vendors of the signed-in company (TASK-CORE-096): the name, which is the vendor code, is unique per company.</summary>
 internal sealed class VendorRepository : IVendorRepository
 {
     // MM-BR-858: the unpaid balance. Goods receipts no longer carry one (TASK-MM-007, MM-BR-112); it is 0 until supplier
@@ -18,36 +20,38 @@ internal sealed class VendorRepository : IVendorRepository
         t.tax_code
         """;
 
-    private const string From = " FROM bc_vendor v LEFT JOIN bc_tax_code t ON t.id = v.tax_code_id";
+    // The company's vendors; the statements add their conditions with AND
+    private const string From = " FROM bc_vendor v LEFT JOIN bc_tax_code t ON t.id = v.tax_code_id WHERE v.company_id = @CompanyId";
 
-    private const string SelectById = "SELECT " + Columns + From + " WHERE v.id = @Id";
+    private const string SelectById = "SELECT " + Columns + From + " AND v.id = @Id";
 
     private const string SelectByIdForUpdate = SelectById + " FOR UPDATE OF v";
 
-    private const string SelectNameExists = "SELECT EXISTS (SELECT 1 FROM bc_vendor WHERE v_name = @VName)";
+    private const string SelectNameExists =
+        "SELECT EXISTS (SELECT 1 FROM bc_vendor WHERE company_id = @CompanyId AND v_name = @VName)";
 
     private const string SelectNamesByBusinessRegNo = """
         SELECT v_name FROM bc_vendor
-        WHERE business_reg_no = @BusinessRegNo AND (@ExceptId::bigint IS NULL OR id <> @ExceptId)
+        WHERE company_id = @CompanyId AND business_reg_no = @BusinessRegNo AND (@ExceptId::bigint IS NULL OR id <> @ExceptId)
         ORDER BY v_name
         """;
 
     private const string SelectNext = "SELECT " + Columns + From + """
 
-        WHERE v.v_name > (SELECT v_name FROM bc_vendor WHERE id = @Id)
+          AND v.v_name > (SELECT v_name FROM bc_vendor WHERE company_id = @CompanyId AND id = @Id)
         ORDER BY v.v_name
         LIMIT 1
         """;
 
     private const string SelectPrevious = "SELECT " + Columns + From + """
 
-        WHERE v.v_name < (SELECT v_name FROM bc_vendor WHERE id = @Id)
+          AND v.v_name < (SELECT v_name FROM bc_vendor WHERE company_id = @CompanyId AND id = @Id)
         ORDER BY v.v_name DESC
         LIMIT 1
         """;
 
     private const string SearchCondition = """
-        WHERE (@NamePattern::text IS NULL OR v.v_name ILIKE @NamePattern ESCAPE '\')
+          AND (@NamePattern::text IS NULL OR v.v_name ILIKE @NamePattern ESCAPE '\')
           AND (@ValidFlag::text IS NULL OR v.valid_flag = @ValidFlag)
         """;
 
@@ -57,15 +61,15 @@ internal sealed class VendorRepository : IVendorRepository
         LIMIT @Limit OFFSET @Offset
         """;
 
-    private const string Count = "SELECT count(*) FROM bc_vendor v " + SearchCondition;
+    private const string Count = "SELECT count(*) FROM bc_vendor v WHERE v.company_id = @CompanyId " + SearchCondition;
 
     private const string Insert = """
-        INSERT INTO bc_vendor (v_name, contact, contact2, phone1, phone2, phone3, fax_no, email, terms, valid_flag, remarks, addr1, addr2,
-                               city, state, country, zip_code, ship_addr1, ship_addr2, ship_city, ship_state, ship_country,
+        INSERT INTO bc_vendor (company_id, v_name, contact, contact2, phone1, phone2, phone3, fax_no, email, terms, valid_flag,
+                               remarks, addr1, addr2, city, state, country, zip_code, ship_addr1, ship_addr2, ship_city, ship_state, ship_country,
                                ship_zip_code, vendor_price, currency_code, tax_code_id, tax_party_type, business_reg_no, ceo_name,
                                business_type, business_item, created_by, updated_by)
-        VALUES (@VName, @Contact, @Contact2, @Phone1, @Phone2, @Phone3, @FaxNo, @Email, @Terms, @ValidFlag, @Remarks, @Addr1, @Addr2,
-                @City, @State, @Country, @ZipCode, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipCountry,
+        VALUES (@CompanyId, @VName, @Contact, @Contact2, @Phone1, @Phone2, @Phone3, @FaxNo, @Email, @Terms, @ValidFlag,
+                @Remarks, @Addr1, @Addr2, @City, @State, @Country, @ZipCode, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipCountry,
                 @ShipZipCode, @VendorPrice, @CurrencyCode, @TaxCodeId, @TaxPartyType, @BusinessRegNo, @CeoName,
                 @BusinessType, @BusinessItem, @UserId, @UserId)
         RETURNING id
@@ -81,39 +85,43 @@ internal sealed class VendorRepository : IVendorRepository
             vendor_price = @VendorPrice, currency_code = @CurrencyCode, tax_code_id = @TaxCodeId, tax_party_type = @TaxPartyType,
             business_reg_no = @BusinessRegNo, ceo_name = @CeoName, business_type = @BusinessType, business_item = @BusinessItem,
             updated_at = now(), updated_by = @UserId
-        WHERE id = @Id AND updated_at = @ExpectedUpdatedAt
+        WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt
         """;
 
-    private const string Delete = "DELETE FROM bc_vendor WHERE id = @Id AND updated_at = @ExpectedUpdatedAt";
+    private const string Delete =
+        "DELETE FROM bc_vendor WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt";
 
-    // MM-BR-857. Purchase prices are kept per price group: they block only when no other vendor uses the group
+    // MM-BR-857. Purchase prices are kept per price group: they block only when no other vendor of the company uses the group.
+    // Documents and prices of the company's vendor belong to the company
     private const string SelectInUse = """
-        SELECT EXISTS (SELECT 1 FROM mm_purchase_order WHERE vendor_id = @Id)
-            OR EXISTS (SELECT 1 FROM mm_goods_receipt WHERE vendor_id = @Id)
-            OR EXISTS (SELECT 1 FROM mm_ap_payment WHERE vendor_id = @Id)
-            OR EXISTS (SELECT 1
-                       FROM bc_vendor v
-                       JOIN bc_purchase_price p ON p.vendor_price = v.vendor_price
-                       WHERE v.id = @Id
-                         AND NOT EXISTS (SELECT 1 FROM bc_vendor o WHERE o.vendor_price = v.vendor_price AND o.id <> v.id))
+        SELECT EXISTS (SELECT 1 FROM mm_purchase_order WHERE vendor_id = v.id)
+            OR EXISTS (SELECT 1 FROM mm_goods_receipt WHERE vendor_id = v.id)
+            OR EXISTS (SELECT 1 FROM mm_ap_payment WHERE vendor_id = v.id)
+            OR (EXISTS (SELECT 1 FROM bc_purchase_price p WHERE p.company_id = v.company_id AND p.vendor_price = v.vendor_price)
+                AND NOT EXISTS (SELECT 1 FROM bc_vendor o
+                                WHERE o.company_id = v.company_id AND o.vendor_price = v.vendor_price AND o.id <> v.id))
+        FROM bc_vendor v
+        WHERE v.company_id = @CompanyId AND v.id = @Id
         """;
 
-    public async Task<VendorRow?> FindAsync(long id, bool forUpdate, IDbTransaction transaction, CancellationToken cancellationToken)
+    public async Task<VendorRow?> FindAsync(
+        long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(
-            forUpdate ? SelectByIdForUpdate : SelectById, new { Id = id }, transaction, cancellationToken: cancellationToken));
+        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(CompanySql.Command(
+            forUpdate ? SelectByIdForUpdate : SelectById, companyId, new { Id = id }, transaction, cancellationToken));
         return row?.ToVendorRow();
     }
 
-    public async Task<VendorRow?> FindAdjacentAsync(long id, bool forward, IDbTransaction transaction, CancellationToken cancellationToken)
+    public async Task<VendorRow?> FindAdjacentAsync(
+        long id, bool forward, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(new CommandDefinition(
-            forward ? SelectNext : SelectPrevious, new { Id = id }, transaction, cancellationToken: cancellationToken));
+        var row = await transaction.Connection!.QuerySingleOrDefaultAsync<Row>(CompanySql.Command(
+            forward ? SelectNext : SelectPrevious, companyId, new { Id = id }, transaction, cancellationToken));
         return row?.ToVendorRow();
     }
 
     public async Task<(IReadOnlyList<VendorRow> Items, int Total)> SearchAsync(
-        VendorSearch search, IDbTransaction transaction, CancellationToken cancellationToken)
+        VendorSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var parameters = new
         {
@@ -123,44 +131,46 @@ internal sealed class VendorRepository : IVendorRepository
             search.Offset,
         };
         var rows = await transaction.Connection!.QueryAsync<Row>(
-            new CommandDefinition(Search, parameters, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Search, companyId, parameters, transaction, cancellationToken));
         var total = await transaction.Connection!.ExecuteScalarAsync<int>(
-            new CommandDefinition(Count, parameters, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Count, companyId, parameters, transaction, cancellationToken));
         return (rows.Select(r => r.ToVendorRow()).ToList(), total);
     }
 
-    public Task<bool> NameExistsAsync(string vName, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> NameExistsAsync(string vName, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
-            new CommandDefinition(SelectNameExists, new { VName = vName }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(SelectNameExists, companyId, new { VName = vName }, transaction, cancellationToken));
 
     public async Task<IReadOnlyList<string>> FindNamesByBusinessRegNoAsync(
-        string businessRegNo, long? exceptId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        (await transaction.Connection!.QueryAsync<string>(new CommandDefinition(
-            SelectNamesByBusinessRegNo,
-            new { BusinessRegNo = businessRegNo, ExceptId = exceptId },
-            transaction,
-            cancellationToken: cancellationToken))).ToList();
+        string businessRegNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<string>(CompanySql.Command(
+            SelectNamesByBusinessRegNo, companyId, new { BusinessRegNo = businessRegNo, ExceptId = exceptId }, transaction,
+            cancellationToken))).ToList();
 
-    public Task<long> InsertAsync(Vendor vendor, string createdBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<long> InsertAsync(
+        Vendor vendor, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<long>(
-            new CommandDefinition(Insert, Parameters(vendor, createdBy, null), transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(Insert, companyId, Parameters(vendor, createdBy, null), transaction, cancellationToken));
 
     public async Task<bool> UpdateAsync(
-        Vendor vendor, DateTimeOffset expectedUpdatedAt, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
-            Update, Parameters(vendor, updatedBy, expectedUpdatedAt), transaction, cancellationToken: cancellationToken)) == 1;
+        Vendor vendor, DateTimeOffset expectedUpdatedAt, string updatedBy, long companyId, IDbTransaction transaction,
+        CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            Update, companyId, Parameters(vendor, updatedBy, expectedUpdatedAt), transaction, cancellationToken)) == 1;
 
-    public Task<bool> IsInUseAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken) =>
+    public Task<bool> IsInUseAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
-            new CommandDefinition(SelectInUse, new { Id = id }, transaction, cancellationToken: cancellationToken));
+            CompanySql.Command(SelectInUse, companyId, new { Id = id }, transaction, cancellationToken));
 
-    public async Task<bool> DeleteAsync(long id, DateTimeOffset expectedUpdatedAt, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        await transaction.Connection!.ExecuteAsync(new CommandDefinition(
+    public async Task<bool> DeleteAsync(
+        long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
             Delete,
+            companyId,
             // Npgsql only accepts UTC values for timestamptz parameters
             new { Id = id, ExpectedUpdatedAt = expectedUpdatedAt.UtcDateTime },
             transaction,
-            cancellationToken: cancellationToken)) == 1;
+            cancellationToken)) == 1;
 
     private static string EscapeLike(string value) => value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 
