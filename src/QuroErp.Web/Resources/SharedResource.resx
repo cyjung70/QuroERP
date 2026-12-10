@@ -2360,4 +2360,27 @@
   <data name="Sd.ItemCatalog.Count" xml:space="preserve"><value>품목 그룹 {0}개</value></data>
   <data name="Sd.ItemCatalog.NotInUse" xml:space="preserve"><value>사용 안 함</value></data>
   <data name="Menu.G3SD12" xml:space="preserve"><value>품목 카탈로그</value></data>
+  <data name="Sd.SalesOrderLineUpload.Title" xml:space="preserve"><value>수주 줄 파일 올리기</value></data>
+  <data name="Sd.SalesOrderLineUpload.CustomerId" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.SalesOrderLineUpload.CName" xml:space="preserve"><value>고객 이름</value></data>
+  <data name="Sd.SalesOrderLineUpload.ShipName" xml:space="preserve"><value>배송지 이름</value></data>
+  <data name="Sd.SalesOrderLineUpload.File" xml:space="preserve"><value>줄 파일 (CSV)</value></data>
+  <data name="Sd.SalesOrderLineUpload.Hint" xml:space="preserve"><value>한 줄에 품목 코드,수량. 머리글 없이 {0}바이트, {1}줄 이하. 수량이 .인 줄은 건너뜁니다. 저장하면 파일을 읽기만 하고 수주는 저장하지 않습니다.</value></data>
+  <data name="Sd.SalesOrderLineUpload.Lines" xml:space="preserve"><value>읽은 줄</value></data>
+  <data name="Sd.SalesOrderLineUpload.Errors" xml:space="preserve"><value>쓸 수 없는 줄</value></data>
+  <data name="Sd.SalesOrderLineUpload.LineNo" xml:space="preserve"><value>줄 번호</value></data>
+  <data name="Sd.SalesOrderLineUpload.Value" xml:space="preserve"><value>값</value></data>
+  <data name="Sd.SalesOrderLineUpload.Reason" xml:space="preserve"><value>사유</value></data>
+  <data name="Sd.SalesOrderLineUpload.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.SalesOrderLineUpload.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Sd.SalesOrderLineUpload.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Sd.SalesOrderLineUpload.SoQty" xml:space="preserve"><value>수량</value></data>
+  <data name="Sd.SalesOrderLineUpload.SoPrc" xml:space="preserve"><value>단가</value></data>
+  <data name="Sd.SalesOrderLineUpload.SoAmt" xml:space="preserve"><value>금액</value></data>
+  <data name="Sd.SalesOrderLineUpload.Warning" xml:space="preserve"><value>알림</value></data>
+  <data name="Sd.SalesOrderLineUpload.LinesRead" xml:space="preserve"><value>파일에서 {0}줄을 읽었습니다. 수주 그리드 끝에 추가되며, 수주를 저장해야 반영됩니다.</value></data>
+  <data name="Sd.SalesOrderLineUpload.Reason.FORMAT" xml:space="preserve"><value>열이 품목 코드,수량 2개가 아닙니다</value></data>
+  <data name="Sd.SalesOrderLineUpload.Reason.QTY" xml:space="preserve"><value>수량이 0보다 큰 숫자가 아닙니다</value></data>
+  <data name="Sd.SalesOrderLineUpload.Reason.NOT_FOUND" xml:space="preserve"><value>품목이 없습니다</value></data>
+  <data name="Sd.SalesOrderLineUpload.Reason.NOT_IN_USE" xml:space="preserve"><value>사용하지 않는 품목입니다</value></data>
 </root>

@@ -2360,4 +2360,27 @@
   <data name="Sd.ItemCatalog.Count" xml:space="preserve"><value>{0} item groups</value></data>
   <data name="Sd.ItemCatalog.NotInUse" xml:space="preserve"><value>Not in use</value></data>
   <data name="Menu.G3SD12" xml:space="preserve"><value>Item Catalog</value></data>
+  <data name="Sd.SalesOrderLineUpload.Title" xml:space="preserve"><value>Upload Sales Order Lines</value></data>
+  <data name="Sd.SalesOrderLineUpload.CustomerId" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.SalesOrderLineUpload.CName" xml:space="preserve"><value>Customer Name</value></data>
+  <data name="Sd.SalesOrderLineUpload.ShipName" xml:space="preserve"><value>Ship-to Name</value></data>
+  <data name="Sd.SalesOrderLineUpload.File" xml:space="preserve"><value>Line File (CSV)</value></data>
+  <data name="Sd.SalesOrderLineUpload.Hint" xml:space="preserve"><value>One line per item: item code,qty. No header, at most {0} bytes and {1} lines. Lines with qty . are skipped. Save only reads the file; it does not save the sales order.</value></data>
+  <data name="Sd.SalesOrderLineUpload.Lines" xml:space="preserve"><value>Lines Read</value></data>
+  <data name="Sd.SalesOrderLineUpload.Errors" xml:space="preserve"><value>Rows That Cannot Be Used</value></data>
+  <data name="Sd.SalesOrderLineUpload.LineNo" xml:space="preserve"><value>Line No.</value></data>
+  <data name="Sd.SalesOrderLineUpload.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Sd.SalesOrderLineUpload.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Sd.SalesOrderLineUpload.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Sd.SalesOrderLineUpload.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Sd.SalesOrderLineUpload.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Sd.SalesOrderLineUpload.SoQty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Sd.SalesOrderLineUpload.SoPrc" xml:space="preserve"><value>Price</value></data>
+  <data name="Sd.SalesOrderLineUpload.SoAmt" xml:space="preserve"><value>Amount</value></data>
+  <data name="Sd.SalesOrderLineUpload.Warning" xml:space="preserve"><value>Notice</value></data>
+  <data name="Sd.SalesOrderLineUpload.LinesRead" xml:space="preserve"><value>{0} lines were read from the file. They go to the end of the sales order grid; save the sales order to keep them.</value></data>
+  <data name="Sd.SalesOrderLineUpload.Reason.FORMAT" xml:space="preserve"><value>The row does not have the two columns item code,qty</value></data>
+  <data name="Sd.SalesOrderLineUpload.Reason.QTY" xml:space="preserve"><value>The qty is not a number greater than 0</value></data>
+  <data name="Sd.SalesOrderLineUpload.Reason.NOT_FOUND" xml:space="preserve"><value>The item does not exist</value></data>
+  <data name="Sd.SalesOrderLineUpload.Reason.NOT_IN_USE" xml:space="preserve"><value>The item is not in use</value></data>
 </root>
