@@ -135,6 +135,8 @@ public class ScreenPolicyCoverageTests
             "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
             // TASK-MM-042: the KR purchase VAT report guards its reads with its menu
             "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",
+            // TASK-SD-062: the KR sales VAT report guards its reads with its menu
+            "VatSalesController.Get", "VatSalesController.Csv", "VatSalesController.Pdf",
             // TASK-SD-009: the closing list is for the users the closing menu is assigned to (SD-UC-005)
             "SalesOrderClosingController.List",
             // TASK-SD-047: the statements are a view of the customer statement screen

@@ -2436,5 +2436,29 @@
   <data name="Sd.SalesTaxReport.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Sd.SalesTaxReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Menu.G4RP33" xml:space="preserve"><value>Sales Tax Report</value></data>
+  <data name="Sd.VatSalesReport.Title" xml:space="preserve"><value>Sales VAT Summary</value></data>
+  <data name="Sd.VatSalesReport.FromDt" xml:space="preserve"><value>From Date</value></data>
+  <data name="Sd.VatSalesReport.ToDt" xml:space="preserve"><value>To Date</value></data>
+  <data name="Sd.VatSalesReport.CustomerId" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.VatSalesReport.FindCustomer" xml:space="preserve"><value>Find Customer</value></data>
+  <data name="Sd.VatSalesReport.ByCustomer" xml:space="preserve"><value>By Customer</value></data>
+  <data name="Sd.VatSalesReport.Csv" xml:space="preserve"><value>Tax Invoice CSV</value></data>
+  <data name="Sd.VatSalesReport.BusinessPlace" xml:space="preserve"><value>Business Place</value></data>
+  <data name="Sd.VatSalesReport.BusinessRegNo" xml:space="preserve"><value>Business Reg. No.</value></data>
+  <data name="Sd.VatSalesReport.TaxKind" xml:space="preserve"><value>Tax Type</value></data>
+  <data name="Sd.VatSalesReport.Kind.Standard" xml:space="preserve"><value>Taxable</value></data>
+  <data name="Sd.VatSalesReport.Kind.Zero" xml:space="preserve"><value>Zero Rate</value></data>
+  <data name="Sd.VatSalesReport.Kind.Exempt" xml:space="preserve"><value>Exempt</value></data>
+  <data name="Sd.VatSalesReport.SupplyAmt" xml:space="preserve"><value>Supply Amount</value></data>
+  <data name="Sd.VatSalesReport.TaxAmt" xml:space="preserve"><value>Tax</value></data>
+  <data name="Sd.VatSalesReport.BusinessSupplyAmt" xml:space="preserve"><value>Business Supply Amount</value></data>
+  <data name="Sd.VatSalesReport.BusinessTaxAmt" xml:space="preserve"><value>Business Tax</value></data>
+  <data name="Sd.VatSalesReport.IndividualSupplyAmt" xml:space="preserve"><value>Individual Supply Amount</value></data>
+  <data name="Sd.VatSalesReport.IndividualTaxAmt" xml:space="preserve"><value>Individual Tax</value></data>
+  <data name="Sd.VatSalesReport.CName" xml:space="preserve"><value>Customer Name</value></data>
+  <data name="Sd.VatSalesReport.InvoiceCount" xml:space="preserve"><value>Count</value></data>
+  <data name="Sd.VatSalesReport.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Sd.VatSalesReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Menu.G4RP34" xml:space="preserve"><value>Sales VAT Summary</value></data>
   <data name="Menu.G3SD14" xml:space="preserve"><value>Sales Return</value></data>
 </root>

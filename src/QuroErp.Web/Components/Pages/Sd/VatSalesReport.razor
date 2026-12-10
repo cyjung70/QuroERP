@@ -1,0 +1,235 @@
+@page "/sd/report-vat-sales"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Contracts.Sd.Customers
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Mm.PurchaseOrders
+@using QuroErp.Web.Sd.Reports
+@using QuroErp.Web.Sd.Customers
+@inject VatSalesApiClient Api
+@inject CustomerApiClient CustomerApi
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-050 KR sales VAT summary, screen type M, read only. The invoice date period (default this quarter) and the customer (all
+   or one) give per business place the taxable, zero rate and exempt supply amount and tax, split into sales to businesses and to
+   individuals, then a total (SD-BR-983). "By customer" shows the business customer tax invoice rows instead. Amounts are in the
+   base currency; a Credit Memo counts negative. Print gives the report as PDF, CSV a row per tax invoice (SD-BR-984). *@
+
+<PageTitle>@L["Sd.VatSalesReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-vat-sales-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @if (_byCustomer)
+    {
+        <QuroMultiGrid @key="@("customers")" TRow="VatSalesCustomerRow" Title="@L["Sd.VatSalesReport.Title"]" TestId="report-vat-sales"
+                       Path="@L["Menu.G4RP"]" Definition="sd.report-vat-sales-customer.list" Adjust="Adjust" Load="LoadCustomersAsync"
+                       LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+            <ExtraCommands>@CsvCommand</ExtraCommands>
+        </QuroMultiGrid>
+    }
+    else
+    {
+        <QuroMultiGrid @key="@("kinds")" TRow="VatSalesKindRow" Title="@L["Sd.VatSalesReport.Title"]" TestId="report-vat-sales"
+                       Path="@L["Menu.G4RP"]" Definition="sd.report-vat-sales.list" Adjust="Adjust" Load="LoadKindsAsync"
+                       LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+            <ExtraCommands>@CsvCommand</ExtraCommands>
+        </QuroMultiGrid>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-vat-sales-message-print">@_printError</p>
+    }
+
+    <QuroLookupDialog TItem="CustomerDto" Title="@L["Sd.VatSalesReport.FindCustomer"]" TestId="report-vat-sales-search-customer-lookup"
+                      @bind-Visible="_customerLookupOpen" Search="k => CustomerApi.LookupAsync(k, CancellationToken.None)" OnSelected="SelectCustomer">
+        <Columns>
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.VatSalesReport.CustomerId"]" Value="c => c.CName" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string UnavailableCode = "BC-E-003";
+    private const string NotFoundCode = "Common-E-006";
+
+    private DateOnly? _fromDt;
+    private DateOnly? _toDt;
+    private string? _customerText;
+    private (long Id, string Name)? _customer;
+    private bool _customerLookupOpen;
+    private bool _byCustomer;
+    private bool _loadOnShow;
+    private int _amountDecimals;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print and CSV send the same ones
+    private VatSalesQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ResetSearch();
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.FirstOrDefault(c => c.CurrencyCode == localization.BaseCurrencyCode)?.Decimals ?? 0;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The conditions of both views (spec "화면 필드"): the period and the customer, typed or picked
+    private RenderFragment Conditions => @<text>
+        <QuroDate Label="@L["Sd.VatSalesReport.FromDt"]" @bind-Value="_fromDt" TestId="report-vat-sales-search-from-dt" />
+        <QuroDate Label="@L["Sd.VatSalesReport.ToDt"]" @bind-Value="_toDt" TestId="report-vat-sales-search-to-dt" />
+        <QuroText Label="@L["Sd.VatSalesReport.CustomerId"]" Value="@_customerText" ValueChanged="SetCustomerText" TextCase="TextCase.Upper"
+                  TestId="report-vat-sales-search-customer" />
+        <button type="button" aria-label="@L["Sd.VatSalesReport.FindCustomer"]" data-testid="report-vat-sales-search-customer-find"
+                @onclick="() => _customerLookupOpen = true">…</button>
+        <QuroCheckbox Label="@L["Sd.VatSalesReport.ByCustomer"]" Value="_byCustomer" ValueChanged="SetByCustomer"
+                      TestId="report-vat-sales-search-by-customer" />
+    </text>;
+
+    private RenderFragment CsvCommand => @<text>
+        <button type="button" data-testid="report-vat-sales-toolbar-csv" @onclick="CsvAsync">@L["Sd.VatSalesReport.Csv"]</button>
+    </text>;
+
+    private GridDef Adjust(GridDef grid) => VatSalesGrid.Adjust(grid, _amountDecimals);
+
+    private void SetCustomerText(string? text)
+    {
+        _customerText = text;
+        if (_customer is { } customer && !string.Equals(customer.Name, text?.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            _customer = null;
+        }
+    }
+
+    private void SelectCustomer(CustomerDto customer)
+    {
+        _customer = (customer.Id, customer.CName);
+        _customerText = customer.CName;
+        _customerLookupOpen = false;
+    }
+
+    // "By customer" on: the customer tax invoice rows of the same conditions; off: back to the tax kinds
+    private void SetByCustomer(bool byCustomer)
+    {
+        _byCustomer = byCustomer;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    private async Task<IReadOnlyList<VatSalesKindRow>> LoadKindsAsync()
+    {
+        var report = await LoadAsync();
+        return VatSalesKindRow.From(report, KindName, L["Sd.VatSalesReport.Total"]);
+    }
+
+    private async Task<IReadOnlyList<VatSalesCustomerRow>> LoadCustomersAsync()
+    {
+        var report = await LoadAsync();
+        return VatSalesCustomerRow.From(report, L["Sd.VatSalesReport.Total"]);
+    }
+
+    private async Task<VatSalesReportDto> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        var query = await QueryAsync();
+        var report = await Api.GetAsync(query, CancellationToken.None);
+        _fromDt = report.FromDt;
+        _toDt = report.ToDt;
+        _searched = new VatSalesQuery { FromDt = report.FromDt, ToDt = report.ToDt, CustomerId = query.CustomerId };
+        return report;
+    }
+
+    private string KindName(string taxKind) => L[taxKind switch
+    {
+        "VAT_ZERO" => "Sd.VatSalesReport.Kind.Zero",
+        "VAT_EXEMPT" => "Sd.VatSalesReport.Kind.Exempt",
+        _ => "Sd.VatSalesReport.Kind.Standard",
+    }];
+
+    // A typed customer name is looked up by its exact name; a name no customer has stops the search with Common-E-006
+    private async Task<VatSalesQuery> QueryAsync()
+    {
+        var text = _customerText?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            _customer = null;
+        }
+        else if (_customer is null)
+        {
+            var customer = await CustomerApi.FindByNameAsync(text, CancellationToken.None)
+                ?? throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [L["Sd.VatSalesReport.CustomerId"]]));
+            _customer = (customer.Id, customer.CName);
+        }
+        return new VatSalesQuery { FromDt = _fromDt, ToDt = _toDt, CustomerId = _customer?.Id };
+    }
+
+    private Task PrintAsync() => DownloadAsync(q => Api.PdfAsync(q, CancellationToken.None));
+
+    private Task CsvAsync() => DownloadAsync(q => Api.CsvAsync(q, CancellationToken.None));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task DownloadAsync(Func<VatSalesQuery, Task<DownloadedFile>> download)
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.VatSalesReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await download(searched);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    // This quarter (SD-BR-983) and every customer
+    private void ResetSearch()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        _fromDt = new DateOnly(today.Year, ((today.Month - 1) / 3 * 3) + 1, 1);
+        _toDt = _fromDt.Value.AddMonths(3).AddDays(-1);
+        _customerText = null;
+        _customer = null;
+        _searched = null;
+        _printError = null;
+    }
+}
