@@ -336,6 +336,10 @@
   <data name="Bc.SalesPrice.SalesPrc" xml:space="preserve"><value>판매 단가</value></data>
   <data name="Bc.SalesPrice.StdPrc" xml:space="preserve"><value>표준 판매가</value></data>
   <data name="Bc.SalesPrice.FindItem" xml:space="preserve"><value>품목 찾기</value></data>
+  <data name="Bc.AlternateItemGroup.Title" xml:space="preserve"><value>대체 품목 그룹</value></data>
+  <data name="Bc.AlternateItemGroup.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Bc.AlternateItemGroup.AltItemGroupCd" xml:space="preserve"><value>대체 품목 그룹 코드</value></data>
+  <data name="Bc.AlternateItemGroup.AltItemGroupName" xml:space="preserve"><value>대체 품목 그룹 이름</value></data>
   <data name="Bc.ItemBarcode.ItemClass" xml:space="preserve"><value>품목군</value></data>
   <data name="Bc.ItemBarcode.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
   <data name="Bc.ItemBarcode.StartNo" xml:space="preserve"><value>시작 번호</value></data>
