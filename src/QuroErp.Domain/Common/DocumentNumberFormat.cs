@@ -15,6 +15,9 @@ public sealed record DocumentNumberFormat(string Prefix, int Digits, bool Restar
     /// <summary>SD-BR-006: SO + yymm + 6 digits. Migrated orders keep their 5-digit numbers and the counter continues after them.</summary>
     public static readonly DocumentNumberFormat SalesOrder = new("SO", 6, RestartsMonthly: true);
 
+    /// <summary>SD-BR-652: quotations, QT + yymm of the quotation date + 6 digits.</summary>
+    public static readonly DocumentNumberFormat Quotation = new("QT", 6, RestartsMonthly: true);
+
     /// <summary>SD-BR-106: DN + 7 digits, no month.</summary>
     public static readonly DocumentNumberFormat SalesInvoice = new("DN", 7, RestartsMonthly: false);
 
@@ -32,6 +35,12 @@ public sealed record DocumentNumberFormat(string Prefix, int Digits, bool Restar
 
     /// <summary>MM-BR-752: VI + yymm + 6 digits.</summary>
     public static readonly DocumentNumberFormat SupplierInvoice = new("VI", 6, RestartsMonthly: true);
+
+    /// <summary>MM-BR-782: vendor returns, VR + yymm of the return date + 6 digits.</summary>
+    public static readonly DocumentNumberFormat VendorReturn = new("VR", 6, RestartsMonthly: true);
+
+    /// <summary>SD-BR-552: sales returns, SR + yymm of the return date + 6 digits.</summary>
+    public static readonly DocumentNumberFormat SalesReturn = new("SR", 6, RestartsMonthly: true);
 
     /// <summary>MM-BR-951: AP payments, CP + yymm of the payment date + 6 digits (the legacy 5 digits are continued after).</summary>
     public static readonly DocumentNumberFormat ApPayment = new("CP", 6, RestartsMonthly: true);

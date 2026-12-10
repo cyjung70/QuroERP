@@ -34,7 +34,7 @@ public class LineGridTests : ScreenContext
             .Add(x => x.FindColumns, (RenderFragment)(_ => { }))
             .Add(x => x.Find, _ => Task.FromResult<IReadOnlyList<SamplePo>>([]))
             .Add(x => x.Load, _ => Task.FromResult<HeaderLines<SamplePo, SamplePoLine>?>(null))
-            .Add(x => x.Initial, () => Task.FromResult(PoStore.FindPo("PO261000001") is { } po
+            .Add(x => x.Initial, () => Task.FromResult(PoStore.FindPo("PO2610000001") is { } po
                 ? new HeaderLines<SamplePo, SamplePoLine>(po.Po, po.Lines) : null))
             .Add(x => x.Create, () => new SamplePo())
             .Add(x => x.CreateLine, _ => new SamplePoLine())

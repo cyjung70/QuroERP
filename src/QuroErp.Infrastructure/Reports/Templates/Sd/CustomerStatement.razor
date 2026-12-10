@@ -1,0 +1,210 @@
+@* Customer statement report (SD-UC-038) and its statements (SD-UC-039): the conditions, then the rows exactly as the screen shows
+   them. The list has a balance per currency and customer, a total row per currency and the total in the base currency (SD-BR-821).
+   The statements print one customer and currency per page: the opening balance, the period's lines with the running balance, the
+   period total and the closing balance by age (SD-BR-807); after them the totals per currency and in the base currency. Each amount
+   uses its currency's decimals. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T(CustomerStatementText.Title(Print))" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.DetailReport is { } detail)
+    {
+        @if (detail.Statements.Count == 0)
+        {
+            <p>@T("Print.CustomerStatement.None")</p>
+        }
+        else
+        {
+            var first = true;
+            @foreach (var s in detail.Statements)
+            {
+                <section class="@(first ? "statement" : "statement next")">
+                    <h2>@s.CName <span class="mono">(@s.CurrencyCode)</span></h2>
+                    <p class="period">@T("Print.CustomerStatement.Period") @detail.FromDt.ToString("d", Culture) – @detail.ToDt.ToString("d", Culture)</p>
+                    <table class="lines">
+                        <thead>
+                            <tr>
+                                @foreach (var key in CustomerStatementText.LineTextKeys)
+                                {
+                                    <th>@T(key)</th>
+                                }
+                                @foreach (var key in CustomerStatementText.LineAmountKeys)
+                                {
+                                    <th class="num">@T(key)</th>
+                                }
+                                <th class="num">@T("Print.CustomerStatement.BalAmt")</th>
+                                <th>@T("Print.CustomerStatement.PayMethod")</th>
+                                <th>@T("Print.CustomerStatement.RefNo")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="balance">
+                                <td>@detail.FromDt.ToString("d", Culture)</td>
+                                <td colspan="@(CustomerStatementText.LineTextKeys.Count + CustomerStatementText.LineAmountKeys.Count - 1)">@T("Print.CustomerStatement.Opening")</td>
+                                <td class="num">@Amount(s.Amounts.OpeningAmt, s.CurrencyCode)</td>
+                                <td></td>
+                                <td></td>
+                            </tr>
+                            @foreach (var l in s.Lines)
+                            {
+                                <tr>
+                                    @foreach (var text in CustomerStatementText.Texts(l, Culture))
+                                    {
+                                        <td>@text</td>
+                                    }
+                                    @foreach (var value in CustomerStatementText.Amounts(l))
+                                    {
+                                        <td class="num">@Amount(value, s.CurrencyCode)</td>
+                                    }
+                                    <td class="num">@Amount(l.BalAmt, s.CurrencyCode)</td>
+                                    <td>@l.PayMethod</td>
+                                    <td>@l.RefNo</td>
+                                </tr>
+                            }
+                            <tr class="total">
+                                <th colspan="@CustomerStatementText.LineTextKeys.Count">@T("Print.CustomerStatement.Closing")</th>
+                                @foreach (var value in CustomerStatementText.Amounts(s.Amounts))
+                                {
+                                    <th class="num">@Amount(value, s.CurrencyCode)</th>
+                                }
+                                <th class="num">@Amount(s.Amounts.ClosingAmt, s.CurrencyCode)</th>
+                                <th></th>
+                                <th></th>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <table class="aging">
+                        <thead>
+                            <tr>
+                                @foreach (var key in CustomerStatementText.AgingKeys)
+                                {
+                                    <th class="num">@T(key)</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                @foreach (var value in CustomerStatementText.Aging(s))
+                                {
+                                    <td class="num">@Amount(value, s.CurrencyCode)</td>
+                                }
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+                first = false;
+            }
+            <section class="statement next">
+                <table class="lines">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th class="num">@T("Print.CustomerStatement.OpeningAmt")</th>
+                            @foreach (var key in CustomerStatementText.LineAmountKeys.Where(k => k != "Print.CustomerStatement.AmtDue"))
+                            {
+                                <th class="num">@T(key)</th>
+                            }
+                            <th class="num">@T("Print.CustomerStatement.ClosingAmt")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var t in detail.CurrencyTotals)
+                        {
+                            <tr class="total">
+                                <th>@TotalOf(t.CurrencyCode)</th>
+                                @foreach (var value in Totals(t.Amounts))
+                                {
+                                    <th class="num">@Amount(value, t.CurrencyCode)</th>
+                                }
+                            </tr>
+                        }
+                        <tr class="total">
+                            <th>@BaseTotalTitle</th>
+                            @foreach (var value in Totals(detail.BaseTotal))
+                            {
+                                <th class="num">@Amount(value, detail.BaseCurrencyCode)</th>
+                            }
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        }
+    }
+    else if (Print.Summary is not { Rows.Count: > 0 } summary)
+    {
+        <p>@T("Print.CustomerStatement.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.CustomerStatement.CurrencyCode")</th>
+                    <th>@T("Print.CustomerStatement.CName")</th>
+                    <th class="num">@T("Print.CustomerStatement.AmtDue")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in summary.Rows)
+                {
+                    <tr>
+                        <td class="mono">@r.CurrencyCode</td>
+                        <td>@r.CName</td>
+                        <td class="num">@Amount(r.BalAmt, r.CurrencyCode)</td>
+                    </tr>
+                }
+                @foreach (var t in summary.CurrencyTotals)
+                {
+                    <tr class="total">
+                        <th colspan="2">@TotalOf(t.CurrencyCode)</th>
+                        <th class="num">@Amount(t.Amounts.ClosingAmt, t.CurrencyCode)</th>
+                    </tr>
+                }
+                <tr class="total">
+                    <th colspan="2">@BaseTotalTitle</th>
+                    <th class="num">@Amount(summary.BaseTotal.ClosingAmt, summary.BaseCurrencyCode)</th>
+                </tr>
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        tr.total th { text-align: right; }
+        section.next { break-before: page; page-break-before: always; }
+        section h2 { margin: 8px 0 2px; font-size: 12pt; }
+        section p.period { margin: 0 0 6px; }
+        table.lines { font-size: 8.5pt; }
+        table.aging { width: auto; margin-top: 10px; }
+        tr.balance td { font-weight: 700; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public CustomerStatementPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal? value, string currencyCode) =>
+        value is { } v ? v.ToString("N" + Print.DecimalsOf(currencyCode), Culture) : string.Empty;
+
+    private static IReadOnlyList<decimal> Totals(CustomerStatementAmountsDto a) =>
+        [a.OpeningAmt, a.InvAmt, a.RcptAmt, a.DcAmt, a.CreditAmt, a.PayAmt, a.ClosingAmt];
+
+    private string TotalOf(string currencyCode) => string.Format(Culture, T("Print.CustomerStatement.CurrencyTotal"), currencyCode);
+
+    private string BaseTotalTitle => string.Format(Culture, T("Print.CustomerStatement.BaseTotal"), Print.BaseCurrencyCode);
+}

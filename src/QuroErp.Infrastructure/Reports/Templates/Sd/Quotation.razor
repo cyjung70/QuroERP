@@ -1,0 +1,107 @@
+@* Quotation form (SD-BR-659, print-documents.md "quotation"): bill-to, ship-to, quotation date and valid to, lines with item name,
+   unit price and amount, and the stored supply, tax and total. Language and layout follow the sales order form. Values use Razor
+   output only. *@
+@using QuroErp.Application.Sd.Quotations
+
+<PrintLayout Company="Print.Company" Title="@T("Print.Quotation.Title")" DocumentNo="@Print.Quotation.QuotationNo" Culture="Culture">
+    <section class="parties">
+        <div class="party">
+            <div class="label">@T("Print.SalesOrder.BillTo")</div>
+            <div class="name">@Print.BillTo.Name</div>
+            @foreach (var line in Print.BillTo.AddressLines)
+            {
+                <div>@line</div>
+            }
+        </div>
+        <div class="party">
+            <div class="label">@T("Print.SalesOrder.ShipTo")</div>
+            <div class="name">@Print.ShipTo.Name</div>
+            @foreach (var line in Print.ShipTo.AddressLines)
+            {
+                <div>@line</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Print.ShipTo.Phone))
+            {
+                <div>@T("Print.Phone") @Print.ShipTo.Phone</div>
+            }
+        </div>
+        <table class="fields">
+            <tbody>
+                <tr><th>@T("Print.Quotation.QuotationDt")</th><td>@Date(Print.Quotation.QuotationDt)</td></tr>
+                <tr><th>@T("Print.Quotation.ValidTo")</th><td>@Date(Print.Quotation.ValidTo)</td></tr>
+                <tr><th>@T("Print.SalesOrder.Currency")</th><td>@Print.Quotation.CurrencyCode</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <table class="lines">
+        <thead>
+            <tr>
+                <th class="num">@T("Print.SalesOrder.Seq")</th>
+                <th>@T("Print.SalesOrder.ItemCode")</th>
+                <th>@T("Print.SalesOrder.ItemName")</th>
+                <th>@T("Print.SalesOrder.Unit")</th>
+                <th class="num">@T("Print.SalesOrder.Qty")</th>
+                <th class="num">@T("Print.SalesOrder.UnitPrice")</th>
+                <th class="num">@T("Print.SalesOrder.DcRate")</th>
+                <th class="num">@T("Print.SalesOrder.Amount")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Print.Quotation.Lines.OrderBy(l => l.Seq))
+            {
+                <tr>
+                    <td class="num">@line.Seq</td>
+                    <td class="mono">@line.ItemCd</td>
+                    <td>@line.ItemName</td>
+                    <td>@line.Unit</td>
+                    <td class="num">@N(line.Qty, Print.QtyDecimals)</td>
+                    <td class="num">@N(line.Prc, Print.PriceDecimals)</td>
+                    <td class="num">@(line.DcRate == 0 ? "" : N(line.DcRate, 2))</td>
+                    <td class="num">@N(line.Amt, Print.AmountDecimals)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <table class="totals">
+        <tbody>
+            <tr><th>@T("Print.SalesOrder.Subtotal")</th><td class="num">@N(Print.Quotation.SupplyAmt, Print.AmountDecimals)</td></tr>
+            <tr><th>@T("Print.SalesOrder.Tax")</th><td class="num">@N(Print.Quotation.TaxAmt, Print.AmountDecimals)</td></tr>
+            <tr class="total"><th>@T("Print.SalesOrder.Total") (@Print.Quotation.CurrencyCode)</th><td class="num">@N(Print.Quotation.TotAmt, Print.AmountDecimals)</td></tr>
+        </tbody>
+    </table>
+
+    @if (!string.IsNullOrWhiteSpace(Print.Quotation.Remarks))
+    {
+        <section class="remarks">
+            <div class="label">@T("Print.SalesOrder.Remarks")</div>
+            <div class="text">@Print.Quotation.Remarks</div>
+        </section>
+    }
+
+    <style>
+        .parties { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 12px; }
+        .parties .label, .remarks .label { font-size: 8.5pt; color: #555; }
+        .parties .name { font-weight: 700; font-size: 11pt; }
+        table.fields { width: auto; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        table.totals { width: 45%; margin: 12px 0 0 auto; }
+        table.totals th { background: none; text-align: right; }
+        table.totals tr.total th, table.totals tr.total td { font-weight: 700; border-top: 2px solid #333; }
+        .remarks { margin-top: 16px; }
+        .remarks .text { white-space: pre-wrap; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public QuotationPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string N(decimal value, int decimals) => value.ToString("N" + decimals, Culture);
+
+    private string? Date(DateOnly? value) => value?.ToString("d", Culture);
+}
