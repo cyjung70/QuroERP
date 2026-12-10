@@ -1,0 +1,175 @@
+@page "/sd/report-customer-center"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject CustomerCenterApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-046 customer center, screen type M, read only. The start of the customer name, a part of the phone or address, the use
+   flag (default Used) and the most rows (default 200) give one row per customer by customer name with its current AR balance
+   (SD-BR-812, SD-BR-308) and contacts; a customer with nothing due shows with 0. The Open button picks the row's customer; the
+   toolbar then opens its customer master, open balance or customer transactions. Print gives the same rows as PDF; Excel
+   writes the grid's rows. *@
+
+<PageTitle>@L["Sd.CustomerCenterReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-customer-center-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="CustomerCenterRow" Title="@L["Sd.CustomerCenterReport.Title"]" TestId="report-customer-center" Path="@L["Menu.G4RP"]"
+                   Definition="sd.report-customer-center.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
+                   OnPrint="PrintAsync" OnOpen="Open">
+        <SearchContent>
+            <QuroText Label="@L["Sd.CustomerCenterReport.CName"]" @bind-Value="_customerName" TextCase="TextCase.Upper"
+                      TestId="report-customer-center-search-c-name" />
+            <QuroText Label="@L["Sd.CustomerCenterReport.Phone"]" @bind-Value="_phone" TextCase="TextCase.Upper"
+                      TestId="report-customer-center-search-phone" />
+            <QuroText Label="@L["Sd.CustomerCenterReport.Addr1"]" @bind-Value="_address" TextCase="TextCase.Upper"
+                      TestId="report-customer-center-search-addr1" />
+            <QuroCodeSelect Major="DISPLAY_OPTIONS" Label="@L["Sd.CustomerCenterReport.CvalidFlag"]" @bind-Value="_validFlag" Radio
+                            TestId="report-customer-center-search-valid-flag" />
+            <QuroNumber Label="@L["Sd.CustomerCenterReport.Rows"]" @bind-Value="_rows" Decimals="0" TestId="report-customer-center-search-rows" />
+        </SearchContent>
+        <ExtraCommands>
+            @* SD-BR-812: the customer picked with Open opens its customer master, open balance or customer transactions *@
+            <button type="button" disabled="@(_opened is null)" data-testid="report-customer-center-toolbar-open-customer"
+                    @onclick="() => Go(CustomerPath)">@L["Sd.CustomerCenterReport.OpenCustomer"]</button>
+            <button type="button" disabled="@(_opened is null)" data-testid="report-customer-center-toolbar-open-balance"
+                    @onclick="() => Go(OpenBalancePath)">@L["Sd.CustomerCenterReport.OpenBalance"]</button>
+            <button type="button" disabled="@(_opened is null)" data-testid="report-customer-center-toolbar-open-transactions"
+                    @onclick="() => Go(TransactionsPath)">@L["Sd.CustomerCenterReport.OpenTransactions"]</button>
+        </ExtraCommands>
+    </QuroMultiGrid>
+
+    @if (_opened is { } opened)
+    {
+        <p class="page-notice" role="status" data-testid="report-customer-center-message-opened">@L["Sd.CustomerCenterReport.Opened", opened.Name]</p>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-customer-center-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string UnavailableCode = "BC-E-003";
+    private const int DefaultRows = 200;
+    private const string CustomerPath = "/sd/customer/{0}";
+    private const string OpenBalancePath = "/sd/report-open-balance?customerId={0}";
+    private const string TransactionsPath = "/sd/report-customer-transactions?customerId={0}";
+
+    private string? _customerName;
+    private string? _phone;
+    private string? _address;
+    private string? _validFlag = "Y";
+    private decimal? _rows = DefaultRows;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+    private (long Id, string Name)? _opened;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private CustomerCenterQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // One grid shows every currency, so the amount takes the most decimals in use (BC-BR-421)
+    private GridDef AdjustGrid(GridDef grid) => CustomerCenterGrid.Adjust(grid, _amountDecimals);
+
+    private async Task<IReadOnlyList<CustomerCenterRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        _opened = null;
+        var query = new CustomerCenterQuery
+        {
+            CustomerName = Trimmed(_customerName)?.ToUpperInvariant(),
+            Phone = Trimmed(_phone),
+            Address = Trimmed(_address),
+            ValidFlag = _validFlag,
+            Rows = _rows is { } limit && limit >= 1 ? (int)decimal.Truncate(limit) : null,
+        };
+        var rows = await Api.RowsAsync(query, CancellationToken.None);
+        _searched = query;
+        return [.. rows.Select(CustomerCenterRow.From)];
+    }
+
+    private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private void Open(CustomerCenterRow row) => _opened = (row.CustomerId, row.CName);
+
+    private void Go(string pathFormat)
+    {
+        if (_opened is { } opened)
+        {
+            Navigation.NavigateTo(string.Format(CultureInfo.InvariantCulture, pathFormat, opened.Id));
+        }
+    }
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.CustomerCenterReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.FileAsync(searched, pdf: true, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _customerName = null;
+        _phone = null;
+        _address = null;
+        _validFlag = "Y";
+        _rows = DefaultRows;
+        _searched = null;
+        _printError = null;
+        _opened = null;
+    }
+}

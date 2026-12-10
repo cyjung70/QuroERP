@@ -135,6 +135,9 @@ public interface IShipmentRepository
         IReadOnlyCollection<string> refKeys, IReadOnlyCollection<int> seqs,
         long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>Whether the shipment has a sales return that is not void (SD-BR-561).</summary>
+    Task<bool> HasOpenReturnAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>Inserts the header and lines.</summary>
     /// <param name="businessPlaceId">bc_business_place.id of the shipment (BC-BR-321).</param>
     /// <returns>The new id and the new line ids by seq.</returns>

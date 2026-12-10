@@ -1,0 +1,104 @@
+@* Period sales report (SD-UC-019 and the reports merged into it): the year and the row basis, then per row its text columns and two
+   lines, sales and credit per month with the year's total, and the net sales (sales − credit) over both; a total row at the end
+   (SD-BR-965). Amounts are supply amounts in the base currency (SD-BR-981). The 12 months stay on a portrait page because each row
+   prints sales and credit on two lines. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T("Print.PeriodSales.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+            <tr><th>@T("Print.PeriodSales.View")</th><td>@T(PeriodSalesText.ViewKey(Print.View))</td></tr>
+        </tbody>
+    </table>
+
+    @if (Print.Rows.Count == 0)
+    {
+        <p>@T("Print.PeriodSales.None")</p>
+    }
+    else
+    {
+        <table class="lines period">
+            <thead>
+                <tr>
+                    @foreach (var column in Columns)
+                    {
+                        <th>@T(PeriodSalesText.ColumnKey(column))</th>
+                    }
+                    <th></th>
+                    @for (var m = 1; m <= 12; m++)
+                    {
+                        <th class="num">@T(PeriodSalesText.MonthKey(m))</th>
+                    }
+                    <th class="num">@T("Print.PeriodSales.Total")</th>
+                    <th class="num">@T("Print.PeriodSales.NetAmt")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Rows)
+                {
+                    @Row(r, false)
+                }
+                @Row(PeriodSalesText.Total(Print.Rows), true)
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        table.period { font-size: 6.5pt; }
+        table.period td, table.period th { padding: 2px 3px; }
+        table.period tr.credit td { border-top: none; color: #444; }
+        tr.total td, tr.total th { font-weight: 700; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public PeriodSalesPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private IReadOnlyList<PeriodSalesColumn> Columns => PeriodSalesColumns.Of(Print.View);
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value) => value.ToString("N" + Print.AmountDecimals, Culture);
+
+    // A row's sales line and credit line; the total row prints its label over the text columns
+    private RenderFragment Row(PeriodSalesRowDto r, bool total) => @<text>
+        <tr class="@(total ? "total" : null)">
+            @if (total)
+            {
+                <th rowspan="2" colspan="@Columns.Count">@T("Print.PeriodSales.Total")</th>
+            }
+            else
+            {
+                @foreach (var column in Columns)
+                {
+                    <td rowspan="2">@PeriodSalesText.Text(Print, r, column, Culture)</td>
+                }
+            }
+            <td>@T("Print.PeriodSales.SalesAmt")</td>
+            @foreach (var value in r.MonthSalesAmts)
+            {
+                <td class="num">@Amount(value)</td>
+            }
+            <td class="num">@Amount(r.SalesAmt)</td>
+            <td class="num" rowspan="2">@Amount(r.NetAmt)</td>
+        </tr>
+        <tr class="credit @(total ? "total" : null)">
+            <td>@T("Print.PeriodSales.CreditAmt")</td>
+            @foreach (var value in r.MonthCreditAmts)
+            {
+                <td class="num">@Amount(value)</td>
+            }
+            <td class="num">@Amount(r.CreditAmt)</td>
+        </tr>
+    </text>;
+}

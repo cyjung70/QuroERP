@@ -7,7 +7,7 @@ namespace QuroErp.Domain.Tests.Mm.PurchaseOrders;
 /// <summary>Status and button rules of a purchase order (MM-BR-013, MM-BR-019, MM-BR-020, MM-BR-022, MM-BR-023).</summary>
 public class PoStatusRulesTests
 {
-    private const string PoNo = "PO261000012";
+    private const string PoNo = "PO2610000012";
 
     private static PurchaseOrder Po(PoStatus status, decimal received = 0, string? poNo = PoNo, int lines = 1) =>
         new(poNo, status, Enumerable.Range(1, lines).Select(i => new PoLine(i, 10m, 100m, ReceivedQty: i == 1 ? received : 0)).ToList());

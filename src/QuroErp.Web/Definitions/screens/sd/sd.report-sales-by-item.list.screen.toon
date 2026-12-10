@@ -1,0 +1,32 @@
+# SD-UC-013 sales by item (TASK-SD-018, merged into SD-016): the item view of the sales analysis screen. Read only: one row per
+# item class with the order, net sales and difference qty and amount (SD-BR-956). The page adds an Open button that shows the
+# item class in the item 2 view.
+screen:
+  id: sd.report-sales-by-item.list
+  module: SD
+  title: Sd.SalesByCustomerReport.Title
+  version: 1
+  api: /api/sd/reports/sales-by-item
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[7]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Sd.SalesByCustomerReport.ItemClass,text,140,false,false,"","",false,false
+      soQty,Sd.SalesByCustomerReport.SoQty,number,110,false,false,N2,"",true,false
+      soAmt,Sd.SalesByCustomerReport.SoAmt,number,130,false,false,N2,"",true,false
+      salesQty,Sd.SalesByCustomerReport.SalesQty,number,110,false,false,N2,"",true,false
+      salesAmt,Sd.SalesByCustomerReport.SalesAmt,number,130,false,false,N2,"",true,false
+      diffQty,Sd.SalesByCustomerReport.DiffQty,number,110,false,false,N2,"",true,false
+      diffAmt,Sd.SalesByCustomerReport.DiffAmt,number,130,false,false,N2,"",true,false
