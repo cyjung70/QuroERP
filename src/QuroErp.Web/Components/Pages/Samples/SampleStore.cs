@@ -85,7 +85,7 @@ public sealed class SampleStore
         new() { Id = 1, Code = "A100", Name = "Apple", ValidFrom = new DateOnly(2026, 1, 1), Qty = 10 },
         new() { Id = 2, Code = "B200", Name = "Banana", ValidFrom = new DateOnly(2026, 2, 1), Qty = 20 },
     ];
-    private readonly List<SampleOrder> _orders = [new() { Id = 1, OrderNo = "SO261000001", OrderDt = new DateOnly(2026, 10, 1) }];
+    private readonly List<SampleOrder> _orders = [new() { Id = 1, OrderNo = "SO2610000001", OrderDt = new DateOnly(2026, 10, 1) }];
     private readonly List<SampleLine> _lines =
     [
         new() { Id = 1, OwnerId = 1, ItemCode = "A100", Qty = 3 },
@@ -100,7 +100,7 @@ public sealed class SampleStore
     };
     private readonly Dictionary<string, SampleTransaction[]> _transactions = new()
     {
-        ["A100"] = [new("PO261000001", new DateOnly(2026, 10, 1), 15), new("SO261000001", new DateOnly(2026, 10, 2), -3)],
+        ["A100"] = [new("PO2610000001", new DateOnly(2026, 10, 1), 15), new("SO2610000001", new DateOnly(2026, 10, 2), -3)],
     };
     private const string SampleUser = "sample";
     private long _nextId = 100;
