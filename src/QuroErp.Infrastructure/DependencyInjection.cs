@@ -233,6 +233,7 @@ public static class DependencyInjection
         services.AddSingleton<PdfRenderer>();
         services.AddSingleton<IPdfRenderer>(sp => sp.GetRequiredService<PdfRenderer>());
         services.AddSingleton<IExcelWriter, ExcelWriter>();
+        services.AddSingleton<IListExcel, ListExcel>();
         services.AddSingleton<IPurchaseOrderDocument, PurchaseOrderDocument>();
         services.AddSingleton<ILotTraceDocument, LotTraceDocument>();
         services.AddSingleton<IInventoryStatementDocument, InventoryStatementDocument>();

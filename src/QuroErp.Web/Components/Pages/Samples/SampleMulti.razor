@@ -1,25 +1,56 @@
 @page "/samples/multi"
 @rendermode InteractiveServer
+@using QuroErp.Contracts.Common
+@using QuroErp.Web.Mm.PurchaseOrders
 @inject IServiceProvider Services
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> L
 
-@* Screen type M sample (TASK-CORE-006, frame TASK-CORE-040). Development only, in-memory data. *@
+@* Screen type M sample (TASK-CORE-006, frame TASK-CORE-040, list TASK-CORE-042). Development only, in-memory data. *@
 
-<PageTitle>@L["Samples.Multi.Title"]</PageTitle>
+<PageTitle>@L[IsList ? "Samples.MultiList.Title" : "Samples.Multi.Title"]</PageTitle>
 
-@if (_store is not null)
+@if (_store is not null && !IsList)
 {
     @* Columns and rules come from Definitions/screens/samples/samples.item.multi.screen.toon (TASK-CORE-055) *@
     <QuroMultiGrid TRow="SampleItem" Title="@L["Samples.Multi.Title"]" TestId="multi" Path="@L["Samples.Menu"]" LoadOnStart="true"
                    Definition="samples.item.multi" UpperCaseFields="UpperCase"
                    Load="() => Task.FromResult(_store.Items())" CreateRow="() => new SampleItem()" Save="SaveAsync" CanWrite="CanWrite" />
 }
+else if (_store is not null)
+{
+    @* The list kind, /samples/multi?kind=list (screen-templates.md 2): status chips with the server's counts, double-click or
+       Enter opens the document's SM screen, new opens it empty, Excel asks the list API's .xlsx with the same conditions *@
+    <QuroMultiGrid TRow="SampleDocument" Title="@L["Samples.MultiList.Title"]" TestId="multi-list" Path="@L["Samples.Menu"]" LoadOnStart="true"
+                   Definition="samples.document.list" ReadOnly="true" LoadList="LoadDocumentsAsync" StatusOf="d => d.Status"
+                   StatusText="StatusName" OpenRow="OpenDocument" OnNewDocument="NewDocument" ExportFile="ExportDocumentsAsync"
+                   OnResetSearch="ResetDocumentSearch" CanWrite="CanWrite">
+        <SearchContent>
+            <QuroDateRange Label="@L["Samples.Period"]" @bind-From="_from" @bind-To="_to" TestId="multi-list-search-period" />
+            <QuroText Label="@L["Samples.Customer"]" @bind-Value="_customer" TestId="multi-list-search-customer" />
+        </SearchContent>
+    </QuroMultiGrid>
+}
 
 @code {
     private static readonly string[] UpperCase = ["code"];
 
+    // The SM screen a list row opens (/{module}/{screen}/{number})
+    private const string DocumentScreen = "/samples/po-entry";
+
     private SampleStore? _store;
+    private DateOnly? _from;
+    private DateOnly? _to;
+    private string? _customer;
+
+    // The conditions of the rows shown: Excel sends the same ones
+    private SampleDocumentQuery? _searched;
+
+    /// <summary><c>list</c> shows the list kind (TASK-CORE-042); otherwise the editable grid.</summary>
+    [SupplyParameterFromQuery(Name = "kind")]
+    public string? Kind { get; set; }
+
+    private bool IsList => string.Equals(Kind, "list", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Full Access of the user; false shows the read-only state (TASK-CORE-051).</summary>
     [Parameter]
@@ -32,6 +63,7 @@
         {
             Navigation.NotFound();
         }
+        ResetDocumentSearch();
     }
 
     // A real screen sends changes.ToRequest(r => r.Id) to POST /api/{module}/{resource}/batch
@@ -40,5 +72,41 @@
         var request = changes.ToRequest(r => r.Id);
         _store!.SaveItems(request.Added, request.Updated, request.Deleted);
         return Task.CompletedTask;
+    }
+
+    private string StatusName(string status) => L[$"Samples.Status.{status}"];
+
+    // A real screen calls GET /api/{module}/{resource}?conditions, which answers the rows and the status counts
+    private Task<QuroListResult<SampleDocument>> LoadDocumentsAsync()
+    {
+        var query = new SampleDocumentQuery(_from, _to, _customer);
+        var (rows, counts) = _store!.FindDocuments(query);
+        foreach (var row in rows)
+        {
+            row.StatusName = StatusName(row.Status);
+        }
+        _searched = query;
+        return Task.FromResult(new QuroListResult<SampleDocument>(rows, [.. counts.Select(c => new StatusCountDto(c.Status, c.Count))]));
+    }
+
+    // A real screen calls GET /api/{module}/{resource}.xlsx?conditions; before a search it sends the conditions on the screen
+    private Task<DownloadedFile> ExportDocumentsAsync()
+    {
+        var query = _searched ?? new SampleDocumentQuery(_from, _to, _customer);
+        string[] titles = [L["Samples.DocNo"], L["Samples.DocDt"], L["Samples.Customer"], L["Samples.Amount"], L["Samples.Status"]];
+        return Task.FromResult(new DownloadedFile(_store!.DocumentsXlsx(query, L["Samples.MultiList.Title"], titles), "sample-documents.xlsx"));
+    }
+
+    private void OpenDocument(SampleDocument row) => Navigation.NavigateTo($"{DocumentScreen}/{Uri.EscapeDataString(row.DocNo)}");
+
+    private void NewDocument() => Navigation.NavigateTo(DocumentScreen);
+
+    // The defaults: the last 30 days, every customer
+    private void ResetDocumentSearch()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        _from = today.AddDays(-30);
+        _to = today;
+        _customer = null;
     }
 }
