@@ -2484,4 +2484,53 @@
   <data name="Sd.SalesOrderLineUpload.Reason.NOT_FOUND" xml:space="preserve"><value>품목이 없습니다</value></data>
   <data name="Sd.SalesOrderLineUpload.Reason.NOT_IN_USE" xml:space="preserve"><value>사용하지 않는 품목입니다</value></data>
   <data name="Menu.G3SD14" xml:space="preserve"><value>매출 반품</value></data>
+  <data name="Sd.SalesReturn.Title" xml:space="preserve"><value>매출 반품</value></data>
+  <data name="Sd.SalesReturn.ReturnNo" xml:space="preserve"><value>반품 번호</value></data>
+  <data name="Sd.SalesReturn.ShipmentId" xml:space="preserve"><value>원 출하</value></data>
+  <data name="Sd.SalesReturn.CustomerId" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.SalesReturn.ReturnDt" xml:space="preserve"><value>반품일</value></data>
+  <data name="Sd.SalesReturn.WarehouseId" xml:space="preserve"><value>창고</value></data>
+  <data name="Sd.SalesReturn.LineWarehouseId" xml:space="preserve"><value>반입 창고</value></data>
+  <data name="Sd.SalesReturn.WarehouseName" xml:space="preserve"><value>창고명</value></data>
+  <data name="Sd.SalesReturn.CreditMemoNo" xml:space="preserve"><value>Credit Memo</value></data>
+  <data name="Sd.SalesReturn.CreditMemoBalAmt" xml:space="preserve"><value>Credit Memo 잔액</value></data>
+  <data name="Sd.SalesReturn.VoidDt" xml:space="preserve"><value>Void 일자</value></data>
+  <data name="Sd.SalesReturn.Remarks" xml:space="preserve"><value>비고</value></data>
+  <data name="Sd.SalesReturn.Reasons" xml:space="preserve"><value>반품 사유</value></data>
+  <data name="Sd.SalesReturn.CmReason01" xml:space="preserve"><value>파손</value></data>
+  <data name="Sd.SalesReturn.CmReason02" xml:space="preserve"><value>가격 조정</value></data>
+  <data name="Sd.SalesReturn.CmReason03" xml:space="preserve"><value>불량품</value></data>
+  <data name="Sd.SalesReturn.CmReason04" xml:space="preserve"><value>주문 오류</value></data>
+  <data name="Sd.SalesReturn.CmReason05" xml:space="preserve"><value>출하 오류</value></data>
+  <data name="Sd.SalesReturn.CmReason06" xml:space="preserve"><value>디자인 불만</value></data>
+  <data name="Sd.SalesReturn.CmReason07" xml:space="preserve"><value>가격 불만</value></data>
+  <data name="Sd.SalesReturn.CmReason08" xml:space="preserve"><value>교환</value></data>
+  <data name="Sd.SalesReturn.Seq" xml:space="preserve"><value>순번</value></data>
+  <data name="Sd.SalesReturn.ShipSeq" xml:space="preserve"><value>출하 줄</value></data>
+  <data name="Sd.SalesReturn.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.SalesReturn.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Sd.SalesReturn.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Sd.SalesReturn.LocationCode" xml:space="preserve"><value>Location</value></data>
+  <data name="Sd.SalesReturn.LotNo" xml:space="preserve"><value>로트</value></data>
+  <data name="Sd.SalesReturn.ShipQty" xml:space="preserve"><value>출하 수량</value></data>
+  <data name="Sd.SalesReturn.ReturnableQty" xml:space="preserve"><value>반품 가능 수량</value></data>
+  <data name="Sd.SalesReturn.UnbilledQty" xml:space="preserve"><value>미청구 수량</value></data>
+  <data name="Sd.SalesReturn.ReturnQty" xml:space="preserve"><value>반품 수량</value></data>
+  <data name="Sd.SalesReturn.CreditQty" xml:space="preserve"><value>Credit 수량</value></data>
+  <data name="Sd.SalesReturn.CostPrc" xml:space="preserve"><value>출고 원가</value></data>
+  <data name="Sd.SalesReturn.Amt" xml:space="preserve"><value>반품 금액</value></data>
+  <data name="Sd.SalesReturn.LineCount" xml:space="preserve"><value>반품 줄 수</value></data>
+  <data name="Sd.SalesReturn.FindFrom" xml:space="preserve"><value>반품일부터</value></data>
+  <data name="Sd.SalesReturn.FindTo" xml:space="preserve"><value>반품일까지</value></data>
+  <data name="Sd.SalesReturn.Status" xml:space="preserve"><value>상태</value></data>
+  <data name="Sd.SalesReturn.Status.OP" xml:space="preserve"><value>저장</value></data>
+  <data name="Sd.SalesReturn.Status.VO" xml:space="preserve"><value>Void</value></data>
+  <data name="Sd.SalesReturn.Void" xml:space="preserve"><value>Void</value></data>
+  <data name="Sd.SalesReturn.ConfirmVoid" xml:space="preserve"><value>이 반품을 Void할까요? 재고 반입을 되돌리고 자동 Credit Memo를 Void하며 미청구 수량을 되돌립니다.</value></data>
+  <data name="Sd.SalesReturn.FindShipment" xml:space="preserve"><value>출하 찾기</value></data>
+  <data name="Sd.SalesReturn.FindWarehouse" xml:space="preserve"><value>창고 찾기</value></data>
+  <data name="Sd.SalesReturn.ShipDt" xml:space="preserve"><value>출하일</value></data>
+  <data name="Sd.SalesReturn.SelectShipmentFirst" xml:space="preserve"><value>원 출하를 먼저 고르세요</value></data>
+  <data name="Sd.SalesReturn.EnterReturnQty" xml:space="preserve"><value>반품할 줄에 반품 수량을 넣으세요 (0인 줄은 반품하지 않습니다). 로트를 비우면 원 출하 줄 로트입니다</value></data>
+  <data name="Sd.SalesReturn.NothingToReturn" xml:space="preserve"><value>출하 {0}에는 반품할 수 있는 재고 품목 줄이 없습니다.</value></data>
 </root>
