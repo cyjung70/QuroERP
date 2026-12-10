@@ -1,0 +1,31 @@
+# SD-UC-050 KR sales VAT summary, customer view (TASK-SD-062), screen type M. Read only: per business place and business customer
+# the tax invoices (taxable and zero rate) with the registration number, name, number of documents, supply amount and tax in the
+# base currency (SD-BR-983), then a total row. Individual customers are left out; a Credit Memo counts negative.
+screen:
+  id: sd.report-vat-sales-customer.list
+  module: SD
+  title: Sd.VatSalesReport.Title
+  version: 1
+  api: /api/sd/reports/vat-sales
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: customers
+    rowKey: key
+    columns[6]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      businessPlaceName,Sd.VatSalesReport.BusinessPlace,text,160,false,false,"","",false,false
+      businessRegNo,Sd.VatSalesReport.BusinessRegNo,text,120,false,false,"","",false,false
+      cName,Sd.VatSalesReport.CName,text,220,false,false,"","",false,false
+      invoiceCount,Sd.VatSalesReport.InvoiceCount,number,80,false,false,N0,"",false,false
+      supplyAmt,Sd.VatSalesReport.SupplyAmt,number,140,false,false,N0,"",false,false
+      taxAmt,Sd.VatSalesReport.TaxAmt,number,130,false,false,N0,"",false,false
