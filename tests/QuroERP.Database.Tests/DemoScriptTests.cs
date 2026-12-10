@@ -1,6 +1,7 @@
 using DbUp.Engine.Output;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -23,7 +24,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11")]
     public void UpgradeWithDemo_AppliesTheDemoScripts_WithThePurchaseOrderItemsVendorPriceAndLotItem()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -44,7 +45,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11")]
     public void UpgradeWithDemo_PostsTheShipmentStock_InTheDefaultWarehouse_WithTheLotBalances()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -67,7 +68,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11")]
     public void UpgradeWithDemo_AddsAnOpenAndAPartlyPaidInvoice_WithTheCountersMovedOn()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -92,7 +93,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-705"), Trait("Rule", "SD-BR-707")]
     public void UpgradeWithDemo_AddsAReceiptAppliedToTwoInvoices_WithTheirBalancesAndStatus()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -120,7 +121,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-763")]
     public void UpgradeWithDemo_AddsAnOpenSupplierInvoice_AndAReceiptLineNotInvoiced()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -148,7 +149,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-951"), Trait("Rule", "MM-BR-955"), Trait("Rule", "MM-BR-961")]
     public void UpgradeWithDemo_AddsAPaymentOfPartOfAnInvoice_AndLeavesTheOtherInvoiceOpen()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -176,7 +177,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-657")]
     public void UpgradeWithDemo_GivesTheDemoItemsAClass_AndTheBoltADeliveryAnUnplannedReceiptAndAVendorReturn()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -208,7 +209,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-201"), Trait("Rule", "SD-BR-206"), Trait("Rule", "SD-BR-209")]
     public void UpgradeWithDemo_AddsAnOpenCreditMemo_StoredNegative_WithTheCounterMovedOn()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -227,7 +228,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-802"), Trait("Rule", "SD-BR-821")]
     public void UpgradeWithDemo_AddsAgingInvoices_InEachBucket_OneInKrw_WithTheCounterMovedOn()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -248,7 +249,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-712")]
     public void UpgradeWithDemo_AddsLocationsInAndNotInUse_AndEveryWarehouseHasItsStar()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -267,7 +268,7 @@ public sealed class DemoScriptTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-916")]
     public void UpgradeWithDemo_AddsActivePalletsOfTheCableLots_WithinTheirBalances()
     {
-        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
 
         result.Successful.Should().BeTrue(result.Error?.Message);
         using var connection = new NpgsqlConnection(_connectionString);
@@ -286,11 +287,30 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(0);
     }
 
+    // 0928 (TASK-BC-038): two HARDWARE groups; the bolt is in the first, so the screen refuses to delete it (MM-BR-814)
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-810"), Trait("Rule", "MM-BR-814")]
+    public void UpgradeWithDemo_AddsAlternateItemGroups_OneWithTheBolt()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_alternate_item_group
+            WHERE class = 'HARDWARE' AND alt_item_group_cd IN ('DEMO-FASTENER', 'DEMO-SPARE')
+            """).Should().Be(2);
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item i JOIN bc_alternate_item_group g ON g.id = i.alternate_item_group_id
+            WHERE i.item_cd = 'DEMO-BOLT-10' AND g.alt_item_group_cd = 'DEMO-FASTENER'
+            """).Should().Be(1, "a group with items can't be deleted (0928)");
+    }
+
     public void Dispose()
     {
         if (_connectionString.Length > 0)
         {
-            Execute(TestDatabase.ConnectionString!, $"DROP SCHEMA {_schema} CASCADE");
+            SchemaLock.DropSchema(TestDatabase.ConnectionString!, _schema);
         }
     }
 

@@ -1,0 +1,202 @@
+@page "/mm/report-item-transactions"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Reports
+@inject ItemTransactionApiClient Api
+@inject ItemApiClient ItemApi
+@inject LocalizationApiClient LocalizationApi
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-025 item transactions, screen type M, read only. An item (picked, or given by the inventory statement as ?itemId=) and a
+   period (default the last 120 days) give its purchase orders, receipts, unplanned receipts, stock transfers, sales orders,
+   shipments, invoices, Credit Memos and stock counts, newest first, with the quantity in stock direction (MM-BR-819). The Open
+   button opens the document screen of a row that has one. Print gives the same rows as PDF. The API checks the conditions. *@
+
+<PageTitle>@L["Mm.ItemTransactionReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="item-transactions-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="ItemTransactionRow" Title="@L["Mm.ItemTransactionReport.Title"]" TestId="item-transactions"
+                   Path="@L["Menu.G4RP"]" Definition="mm.report-item-transactions.list" Adjust="AdjustGrid" Load="LoadAsync"
+                   CanWrite="false" LoadOnStart="_itemId is not null" OnReset="ResetSearch" OnPrint="PrintAsync" OnOpen="Open">
+        <SearchContent>
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Mm.ItemTransactionReport.ItemCd"]" Value="@_itemText" LockMode="LockMode.Always" Required
+                          TestId="item-transactions-search-item" />
+                <button type="button" aria-label="@L["Mm.ItemTransactionReport.FindItem"]" data-testid="item-transactions-search-item-lookup"
+                        @onclick="() => _itemLookupOpen = true">…</button>
+            </div>
+            <QuroDate Label="@L["Mm.ItemTransactionReport.FromDt"]" @bind-Value="_from" Required TestId="item-transactions-search-from" />
+            <QuroDate Label="@L["Mm.ItemTransactionReport.ToDt"]" @bind-Value="_to" Required TestId="item-transactions-search-to" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="item-transactions-message-print">@_printError</p>
+    }
+
+    <QuroLookupDialog TItem="ItemDto" Title="@L["Mm.ItemTransactionReport.FindItem"]" TestId="item-transactions-search-item-dialog"
+                      @bind-Visible="_itemLookupOpen" Search="FindItemsAsync" OnSelected="PickItem">
+        <Columns>
+            <QuroColumn TRow="ItemDto" Title="@L["Mm.ItemTransactionReport.ItemCd"]" Value="i => i.ItemCd" />
+            <QuroColumn TRow="ItemDto" Title="@L["Mm.ItemTransactionReport.ItemName"]" Value="i => i.ItemName" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    // MM-BR-819: the default period is the last 120 days
+    private const int DefaultDays = 120;
+
+    private QuroMultiGrid<ItemTransactionRow>? _grid;
+    private long? _itemId;
+    private string? _itemText;
+    private bool _itemLookupOpen;
+    private DateOnly? _from;
+    private DateOnly? _to;
+    private int _qtyDecimals = 2;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private ItemTransactionQuery? _searched;
+
+    /// <summary>The item to show when the screen opens, e.g. from the inventory statement detail.</summary>
+    [SupplyParameterFromQuery(Name = "itemId")]
+    public long? ItemId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        SetDefaultPeriod();
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            var decimals = PurchaseOrderDecimals.Of(localization, null);
+            _qtyDecimals = decimals.Qty;
+            _amountDecimals = decimals.BaseAmount;
+            if (ItemId is { } itemId)
+            {
+                PickItem(await ItemApi.GetAsync(itemId, CancellationToken.None));
+            }
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef AdjustGrid(GridDef grid) => ItemTransactionGrid.Adjust(grid, _qtyDecimals, _amountDecimals);
+
+    private async Task<IReadOnlyList<ItemTransactionRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        var query = Query();
+        var rows = await Api.RowsAsync(query, CancellationToken.None);
+        _searched = query;
+        return [.. rows.Select(r => ItemTransactionRow.From(r, type => L[$"Mm.ItemTransactionReport.DocType.{type}"]))];
+    }
+
+    // MM-BR-819: an item and both days of the period
+    private ItemTransactionQuery Query()
+    {
+        if (_itemId is null)
+        {
+            throw Required("Mm.ItemTransactionReport.ItemCd");
+        }
+        if (_from is null)
+        {
+            throw Required("Mm.ItemTransactionReport.FromDt");
+        }
+        if (_to is null)
+        {
+            throw Required("Mm.ItemTransactionReport.ToDt");
+        }
+        return new ItemTransactionQuery { ItemId = _itemId, From = _from, To = _to };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // MM-UC-025-T09: the document screen of the row, when its type has one
+    private void Open(ItemTransactionRow row)
+    {
+        if (ItemTransactionGrid.DocumentLink(row.DocType, row.DocNo) is { } link)
+        {
+            Navigation.NavigateTo(link);
+        }
+    }
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is null)
+        {
+            _printError = L["Mm.ItemTransactionReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(_searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private Task<IReadOnlyList<ItemDto>> FindItemsAsync(string? keyword) => ItemApi.LookupAsync(keyword, CancellationToken.None);
+
+    private void PickItem(ItemDto item)
+    {
+        _itemId = item.Id;
+        _itemText = $"{item.ItemCd} {item.ItemName}";
+    }
+
+    private void SetDefaultPeriod()
+    {
+        _to = DateOnly.FromDateTime(DateTime.Today);
+        _from = _to.Value.AddDays(-DefaultDays);
+    }
+
+    private void ResetSearch()
+    {
+        _itemId = null;
+        _itemText = null;
+        SetDefaultPeriod();
+        _searched = null;
+        _printError = null;
+    }
+}

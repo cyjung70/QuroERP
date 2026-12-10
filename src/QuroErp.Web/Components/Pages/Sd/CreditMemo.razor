@@ -31,8 +31,8 @@
 
 @* SD-UC-004 Credit Memo (price adjustment), screen type SM on the entry frame (entry-frame.md). The API checks every rule, turns
    the positive qty and amounts negative and keeps the stock as it is (SD-BR-201~212); this screen shows defaults, locks and
-   display amounts. An applied Credit Memo or one a document made is read only (SD-BR-203). There is no void, and an invoice
-   number does not open here (SD-BR-120). *@
+   display amounts. An applied Credit Memo, one a document made or a migrated one that took stock back is read only (SD-BR-203,
+   SD-BR-214). There is no void, and an invoice number does not open here (SD-BR-120). *@
 
 <PageTitle>@L["Sd.CreditMemo.Title"]</PageTitle>
 
@@ -69,7 +69,7 @@
                     @onclick="TaxInvoicePdfAsync">@L["Sd.CreditMemo.TaxInvoice"]</button>
         </OutputCommands>
         <HeaderFields Context="s">
-            @* SD-BR-203, SD-BR-558: why a saved Credit Memo is read only *@
+            @* SD-BR-203, SD-BR-214, SD-BR-558: why a saved Credit Memo is read only *@
             @if (s.IsSaved && !s.IsEditable)
             {
                 <p class="quro-hint quro-span-4" role="note" data-testid="credit-memo-header-locked">@LockedText(s)</p>
@@ -218,15 +218,16 @@
         ? null
         : async () => await Api.FindByNoAsync(DnNo, CancellationToken.None) is { } memo ? Document(memo) : null;
 
-    // The find dialog (F3): a keyword that starts like a Credit Memo number searches by number, any other keyword by customer name
+    // The find dialog (F3): a keyword that starts like a Credit Memo number searches by number, any other keyword by part of the
+    // customer name; the API filters both, so a match older than the newest 200 rows is found too
     private async Task<IReadOnlyList<CreditMemoHeader>> FindAsync(string? keyword)
     {
         var text = keyword?.Trim();
         var byNumber = text is { Length: > 0 } && text.StartsWith("CM", StringComparison.OrdinalIgnoreCase);
-        var memos = await Api.SearchAsync(new CreditMemoSearchQuery(byNumber ? text : null, null, null, null), CancellationToken.None);
-        return [.. memos
-            .Where(s => byNumber || string.IsNullOrEmpty(text) || (s.CustomerName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
-            .Select(CreditMemoHeader.From)];
+        var byName = text is { Length: > 0 } && !byNumber;
+        var memos = await Api.SearchAsync(
+            new CreditMemoSearchQuery(byNumber ? text : null, null, null, null, byName ? text : null), CancellationToken.None);
+        return [.. memos.Select(CreditMemoHeader.From)];
     }
 
     private async Task<HeaderLines<CreditMemoHeader, CreditMemoLine>?> LoadAsync(CreditMemoHeader picked) =>
@@ -286,9 +287,11 @@
 
     private string StatusText(string? status) => status is null ? "" : L["Sd.CreditMemo.Status." + status].Value;
 
-    private string LockedText(CreditMemoHeader s) => s.MadeByDocument
-        ? string.Format(CultureInfo.CurrentCulture, L["Sd.CreditMemo.LockedByDocument"], s.OriginalDnNo)
-        : L["Sd.CreditMemo.LockedApplied"].Value;
+    private string LockedText(CreditMemoHeader s) => s.Restocked
+        ? L["Sd.CreditMemo.LockedRestocked"].Value
+        : s.MadeByDocument
+            ? string.Format(CultureInfo.CurrentCulture, L["Sd.CreditMemo.LockedByDocument"], s.OriginalDnNo)
+            : L["Sd.CreditMemo.LockedApplied"].Value;
 
     private bool IsKr => _localization?.CountryCode == Korea;
 

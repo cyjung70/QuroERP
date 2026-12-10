@@ -1,6 +1,7 @@
 using DbUp.Engine.Output;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -18,7 +19,7 @@ public partial class MigrationTests(MigratedSchemaFixture db)
     [DatabaseFact, Trait("Id", "DB-IT-02")]
     public void Upgrade_SecondRun_AppliesNothing()
     {
-        var second = DatabaseMigrator.Upgrade(db.ConnectionString, includeDemo: false, db.Schema, new NoOpUpgradeLog());
+        var second = SchemaLock.Upgrade(db.ConnectionString, includeDemo: false, db.Schema, new NoOpUpgradeLog());
 
         second.Successful.Should().BeTrue();
         second.Scripts.Should().BeEmpty();
@@ -125,15 +126,16 @@ public partial class MigrationTests(MigratedSchemaFixture db)
     [DatabaseFact, Trait("Id", "DB-IT-09"), Trait("Rule", "MM-BR-015")]
     public void PurchaseOrder_HasEntryColumnsAsDocumented()
     {
-        // database-tables.md mm_purchase_order / mm_purchase_order_line: name, NOT NULL, default
-        var columns = Query<string>("""
+        // database-tables.md mm_purchase_order / mm_purchase_order_line: name, NOT NULL, default. column_default is read under
+        // the test schema lock (SchemaLock)
+        var columns = SchemaLock.Run(TestDatabase.ConnectionString!, () => Query<string>("""
             SELECT table_name || '.' || column_name || ' ' || is_nullable || ' ' || coalesce(column_default, '-')
             FROM information_schema.columns
             WHERE table_schema = @schema AND table_name IN ('mm_purchase_order', 'mm_purchase_order_line')
               AND column_name IN ('incoterms', 'due_dt', 'warehouse_id', 'payment_terms', 'buyer', 'revision_no',
                                   'approved_at', 'approved_by', 'closed_at', 'closed_by', 'cancelled_at', 'cancelled_by',
                                   'gross_amt', 'dc_rate', 'dc_amt', 'purchase_request_line_id')
-            """);
+            """));
         var foreignKeys = Query<string>("""
             SELECT conname::text FROM pg_constraint
             WHERE contype = 'f' AND connamespace = @schema::regnamespace

@@ -2,6 +2,7 @@ using DbUp.Engine.Output;
 using FluentAssertions;
 using Npgsql;
 using QuroErp.Domain.Bc.Localization;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -230,7 +231,7 @@ public class CompanySeedSyncTests(MigratedSchemaFixture db) : IClassFixture<Migr
             WHERE r.company_id = @id AND r.role_code = 'admin';
             """, Companies.Us);
 
-        DatabaseMigrator.Upgrade(db.ConnectionString, includeDemo: false, db.Schema, new NoOpUpgradeLog()).Successful.Should().BeTrue();
+        SchemaLock.Upgrade(db.ConnectionString, includeDemo: false, db.Schema, new NoOpUpgradeLog()).Error.Should().BeNull("the migration succeeds");
 
         Companies.Rows(db, """
             SELECT m.major_code, t.name FROM sys_code_major m JOIN sys_code_major_translation t ON t.major_id = m.id

@@ -203,6 +203,36 @@ public class CreditMemoScreenTests : BunitContext
         page.FindAll("[data-testid=credit-memo-header-original-dn-no]").Should().HaveCount(madeByDocument ? 1 : 0);
     }
 
+    [Fact, Trait("Id", "SD-UT-214"), Trait("Rule", "SD-BR-214")]
+    public void AMigratedCreditMemoThatTookStockBack_IsReadOnly_WithTheReason()
+    {
+        _api.Memo = Memo() with { Restocked = true };
+
+        var page = Open();
+
+        page.Find("[data-testid=credit-memo-header-locked]").TextContent
+            .Should().Be("재고를 반입한 이관 Credit Memo는 읽기 전용이어서 고치거나 지울 수 없습니다.");
+        Enabled(page).Except(["search", "new"]).Should().BeEquivalentTo("pdf");
+        page.Field("credit-memo-header-remarks").IsReadOnly.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("acm", null, "acm")]
+    [InlineData("cm2611", "cm2611", null)]
+    [InlineData("", null, null)]
+    public async Task Find_SendsTheNumberOrTheCustomerName_ToTheApi(string keyword, string? dnNo, string? customerName)
+    {
+        _api.Memo = Memo();
+        var page = RenderAs("admin");
+
+        var found = await page.InvokeAsync(() => Frame(page).Find(keyword));
+
+        found.Should().ContainSingle().Which.DnNo.Should().Be("CM2611000001");
+        var query = System.Web.HttpUtility.ParseQueryString(
+            _api.Requests.Last(r => r.Method == HttpMethod.Get && r.RequestUri!.AbsolutePath == "/api/sd/credit-memos").RequestUri!.Query);
+        (query["dnNo"], query["customerName"]).Should().Be((dnNo, customerName));
+    }
+
     [Fact, Trait("Id", "SD-UC-004-T02")]
     public void Delete_AsksFirst_ThenDeletesWithTheTimestamp()
     {

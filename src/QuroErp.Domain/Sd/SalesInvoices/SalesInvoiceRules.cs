@@ -25,7 +25,10 @@ public sealed record StoredInvoiceLine(
     public decimal UnshippedQty => DnQty - ShippedQty - CancelledQty;
 }
 
-/// <summary>A shipment line an invoice line bills, read with its shipment (locked for the save).</summary>
+/// <summary>
+/// A shipment line an invoice line bills, read with its shipment (locked for the save). BilledQty includes the qty sales returns took
+/// off what is left to bill (SD-BR-556, SD-BR-115).
+/// </summary>
 public sealed record InvoiceShipmentSource(
     long Id, long ShipmentId, string ShipNo, int Seq, long CustomerId, string Status, string BillingFlow, string CurrencyCode,
     decimal ExchangeRate, long ItemId, string? ItemName, long WarehouseId, decimal ShipQty, decimal BilledQty, decimal ShipPrc, string? DcCd,

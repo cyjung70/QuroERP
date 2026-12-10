@@ -1,0 +1,131 @@
+@page "/sd/report-monthly"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject MonthlyReportApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-043 monthly report, screen type M, read only. The as-of date (default today) gives sales, invoices, Credit Memos, applied
+   credit, goods receipts, AP balance, payments, inventory, AR balance and receipts for this year, the month before last, last month
+   and this month up to the as-of date, in the base currency (SD-BR-811). Balances are at each month end. Print gives the same rows
+   as PDF. *@
+
+<PageTitle>@L["Sd.MonthlyReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-monthly-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="MonthlyReportRow" Title="@L["Sd.MonthlyReport.Title"]" TestId="report-monthly" Path="@L["Menu.G4RP"]"
+                   Definition="sd.report-monthly.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
+                   OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroDate Label="@L["Sd.MonthlyReport.CurDt"]" @bind-Value="_curDt" Required TestId="report-monthly-search-cur-dt" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_baseCurrencyCode is not null)
+    {
+        <p class="quro-hint" data-testid="report-monthly-base-currency">@L["Sd.MonthlyReport.BaseCurrency", _baseCurrencyCode]</p>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-monthly-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    private DateOnly? _curDt = DateOnly.FromDateTime(DateTime.Today);
+    private int _amountDecimals = 2;
+    private string? _baseCurrencyCode;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private MonthlyReportQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _baseCurrencyCode = localization.BaseCurrencyCode;
+            _amountDecimals = localization.Currencies.FirstOrDefault(c => c.CurrencyCode == localization.BaseCurrencyCode)?.Decimals ?? 2;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef AdjustGrid(GridDef grid) => MonthlyReportGrid.Adjust(grid, _amountDecimals);
+
+    // SD-BR-811: the as-of date is required
+    private async Task<IReadOnlyList<MonthlyReportRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        if (_curDt is null)
+        {
+            throw new ApiProblemException(new ApiProblem(400, RequiredCode, [L["Sd.MonthlyReport.CurDt"]]));
+        }
+        var query = new MonthlyReportQuery { CurDt = _curDt };
+        var report = await Api.GetAsync(query, CancellationToken.None);
+        _searched = query;
+        _baseCurrencyCode = report.BaseCurrencyCode;
+        return MonthlyReportRow.From(report, i => L[MonthlyReportRow.ItemKey(i)]);
+    }
+
+    // The report of the date on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.MonthlyReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _curDt = DateOnly.FromDateTime(DateTime.Today);
+        _searched = null;
+        _printError = null;
+    }
+}

@@ -32,7 +32,8 @@
   "dependsOn": [
     "TASK-TESTER-002",
     "TASK-MM-005",
-    "TASK-MM-007"
+    "TASK-MM-007",
+    "TASK-MM-045"
   ],
   "acceptance": [
     "tests/scenario/MM/test_purchase_order_status.py: MM-TS-023",
