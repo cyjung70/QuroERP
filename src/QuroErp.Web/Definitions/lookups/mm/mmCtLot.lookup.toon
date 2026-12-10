@@ -1,0 +1,16 @@
+# Lot of a stock count line added by hand (TASK-MM-012, MM-BR-355, MM-BR-362, MM-BR-363): the item's Lots with a balance in the
+# header warehouse at the count date. A count makes no Lot: an empty Lot is '*', and a Lot number that does not exist is MM-E-355.
+lookup:
+  id: mmCtLot
+  title: Mm.StockCount.FindLot
+  version: 1
+  api: /api/mm/lots
+  key: lotNo
+  text: locationCode
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[3]{id,label,type,width,fmt}:
+  lotNo,Mm.StockCount.LotNo,text,140,""
+  locationCode,Mm.StockCount.LocationCode,text,100,""
+  onHandQty,Mm.StockCount.OldQty,number,100,""

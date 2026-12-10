@@ -1,0 +1,271 @@
+@page "/sd/sales-order-line-upload"
+@rendermode InteractiveServer
+@using System.Globalization
+@using System.Net
+@using QuroErp.Contracts.Bc.Localization
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Customers
+@using QuroErp.Contracts.Sd.SalesOrders
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Customers
+@using QuroErp.Web.Sd.SalesOrders
+@inject SalesOrderApiClient Api
+@inject CustomerApiClient CustomerApi
+@inject LocalizationApiClient LocalizationApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* SD-UC-044 sales order line upload, screen type S: the 'upload file' window of the sales order screen. With the order's
+   customer (SD-BR-021) pick a CSV file ("item code,qty", SD-BR-017); save reads it. The API checks every row (SD-BR-018) and
+   gives the line candidates with the customer's price (SD-BR-401) and qty × price (SD-BR-020), or the error rows and no line
+   (SD-BR-019). Nothing is saved: the lines go to the end of the sales order grid, which saves them (SD-BR-021). This screen only
+   checks the size before sending. *@
+
+<PageTitle>@L["Sd.SalesOrderLineUpload.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="sales-order-line-upload-load-error">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroSingleForm @ref="_form" TModel="SalesOrderLineUploadModel" Title="@L["Sd.SalesOrderLineUpload.Title"]"
+                    TestId="sales-order-line-upload" Path="@L["Menu.G3SD"]" ReadOnly="!_canEdit" CanCreate="false"
+                    LoadOnStart="!string.IsNullOrWhiteSpace(_customerName)" Load="LoadAsync" Create="() => new SalesOrderLineUploadModel()"
+                    Save="ReadFileAsync" SavedNotice="LinesReadNotice" RecordCode="m => m.CName">
+        <SearchContent>
+            <QuroText Label="@L["Sd.SalesOrderLineUpload.CustomerId"]" @bind-Value="_customerName" Required TextCase="TextCase.Upper"
+                      TestId="sales-order-line-upload-search-customer-id" />
+        </SearchContent>
+        <Fields Context="upload">
+            <QuroText Label="@L["Sd.SalesOrderLineUpload.CName"]" Field="CName" Required LockMode="LockMode.Always"
+                      TestId="sales-order-line-upload-header-c-name" />
+            <QuroText Label="@L["Sd.SalesOrderLineUpload.ShipName"]" Field="ShipName" LockMode="LockMode.Always"
+                      TestId="sales-order-line-upload-header-ship-name" />
+            @if (_canEdit && upload.CustomerId != 0)
+            {
+                <div class="quro-field">
+                    <label for="sales-order-line-upload-file">@L["Sd.SalesOrderLineUpload.File"]</label>
+                    <InputFile id="sales-order-line-upload-file" accept=".csv,text/csv,text/plain" OnChange="e => PickFile(upload, e)"
+                               data-testid="sales-order-line-upload-header-file" />
+                    <small>@L["Sd.SalesOrderLineUpload.Hint", MaxBytes, MaxLines]</small>
+                </div>
+            }
+            @if (_errors.Count > 0)
+            {
+                @* SD-BR-019: one bad row and no line is added; every bad row is listed with its line number, value and reason *@
+                <table class="quro-table" data-testid="sales-order-line-upload-errors">
+                    <caption>@L["Sd.SalesOrderLineUpload.Errors"]</caption>
+                    <thead>
+                        <tr>
+                            <th class="num">@L["Sd.SalesOrderLineUpload.LineNo"]</th>
+                            <th>@L["Sd.SalesOrderLineUpload.Value"]</th>
+                            <th>@L["Sd.SalesOrderLineUpload.Reason"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var error in _errors)
+                        {
+                            <tr data-row-index="@error.LineNo">
+                                <td class="num">@error.LineNo</td>
+                                <td>@error.Value</td>
+                                <td>@L[$"Sd.SalesOrderLineUpload.Reason.{error.Reason}"]</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            @if (upload.Lines.Count > 0)
+            {
+                @* The line candidates the sales order grid gets: the customer's price (SD-BR-401) and qty × price (SD-BR-020) *@
+                <table class="quro-table" data-testid="sales-order-line-upload-lines">
+                    <caption>@L["Sd.SalesOrderLineUpload.Lines"]</caption>
+                    <thead>
+                        <tr>
+                            <th class="num">@L["Sd.SalesOrderLineUpload.LineNo"]</th>
+                            <th>@L["Sd.SalesOrderLineUpload.ItemCd"]</th>
+                            <th>@L["Sd.SalesOrderLineUpload.ItemName"]</th>
+                            <th>@L["Sd.SalesOrderLineUpload.Unit"]</th>
+                            <th class="num">@L["Sd.SalesOrderLineUpload.SoQty"]</th>
+                            <th class="num">@L["Sd.SalesOrderLineUpload.SoPrc"]</th>
+                            <th class="num">@L["Sd.SalesOrderLineUpload.SoAmt"]</th>
+                            <th>@L["Sd.SalesOrderLineUpload.Warning"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var line in upload.Lines)
+                        {
+                            <tr data-row-index="@line.LineNo">
+                                <td class="num">@line.LineNo</td>
+                                <td>@line.ItemCd</td>
+                                <td>@line.ItemName</td>
+                                <td>@line.Unit</td>
+                                <td class="num">@Format(line.SoQty, _decimals.Qty)</td>
+                                <td class="num">@Format(line.SoPrc, _decimals.Price)</td>
+                                <td class="num">@Format(line.SoAmt, _decimals.Amount)</td>
+                                <td>@(line.Warning is { Length: > 0 } warning ? Messages.Get(warning) : null)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </Fields>
+    </QuroSingleForm>
+}
+
+@code {
+    /// <summary>The sales order screen this window belongs to; its write access decides (BC-BR-214).</summary>
+    private const string ScreenPath = "/sd/sales-order";
+
+    private const string UnavailableCode = "BC-E-003";
+
+    /// <summary>No file, or larger than 1 MB (SD-BR-017); the API also checks the 1,000 lines.</summary>
+    private const string FileCode = "SD-E-017";
+
+    /// <summary>The file has rows that cannot be used, so no line is added (SD-BR-019).</summary>
+    private const string ErrorRowsCode = "SD-E-019";
+
+    private const string NotFoundCode = "Common-E-006";
+    private const int MaxBytes = 1024 * 1024;
+    private const int MaxLines = 1000;
+
+    private QuroSingleForm<SalesOrderLineUploadModel>? _form;
+    private IBrowserFile? _file;
+    private LocalizationDto? _localization;
+    private SalesOrderDecimals _decimals = new("USD", 2, 2, 2, PurchaseOrderCalculator.HalfUp, PurchaseOrderCalculator.LineMode, "USD", 2);
+    private IReadOnlyList<SalesOrderLineFileErrorDto> _errors = [];
+    private string? _customerName;
+    private bool _canEdit;
+    private bool _ready;
+    private string? _loadError;
+
+    /// <summary>The order's customer from the address, e.g. when the sales order screen opens this window.</summary>
+    [SupplyParameterFromQuery(Name = "customerId")]
+    public long? CustomerId { get; set; }
+
+    /// <summary>The order's customer when the sales order screen hosts this window; it wins over the address.</summary>
+    [Parameter]
+    public long? HeaderCustomerId { get; set; }
+
+    /// <summary>The order's ship-to state for the line tax defaults (SD-BR-405); default the customer's.</summary>
+    [Parameter]
+    public string? ShipState { get; set; }
+
+    /// <summary>The order date for the price and tax defaults; default today.</summary>
+    [Parameter]
+    public DateOnly? SoDt { get; set; }
+
+    /// <summary>
+    /// The line candidates of a file read without an error row, for the host screen to add at the end of its grid (SD-BR-021).
+    /// The host saves them with the order; this window never does.
+    /// </summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<SalesOrderUploadLineDto>> LinesRead { get; set; }
+
+    /// <summary>This window for the customer of a sales order.</summary>
+    public static string PathOf(long customerId) =>
+        $"/sd/sales-order-line-upload?customerId={customerId.ToString(CultureInfo.InvariantCulture)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of the sales order screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            // SD qty, price and amount decimals (BC-BR-421, BC-BR-423)
+            _localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _decimals = SalesOrderDecimals.Of(_localization, null);
+            // SD-BR-021: the order's customer comes first
+            if ((HeaderCustomerId ?? CustomerId) is { } id)
+            {
+                _customerName = (await CustomerApi.GetAsync(id, CancellationToken.None)).CName;
+            }
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private async Task<SalesOrderLineUploadModel?> LoadAsync()
+    {
+        _file = null;
+        _errors = [];
+        if (string.IsNullOrWhiteSpace(_customerName))
+        {
+            return null;
+        }
+        var customer = await CustomerApi.FindByNameAsync(_customerName, CancellationToken.None)
+            ?? throw new ApiProblemException(new ApiProblem((int)HttpStatusCode.NotFound, NotFoundCode, []));
+        if (_localization is not null)
+        {
+            _decimals = SalesOrderDecimals.Of(_localization, customer.CurrencyCode);
+        }
+        return Empty(customer);
+    }
+
+    private void PickFile(SalesOrderLineUploadModel upload, InputFileChangeEventArgs e)
+    {
+        _file = e.File;
+        upload.FileName = e.File.Name;
+        upload.FileSize = e.File.Size;
+    }
+
+    // Save reads the file and adds nothing to the database (SD-BR-021). Error rows replace the lines: none is added (SD-BR-019)
+    private async Task<SalesOrderLineUploadModel> ReadFileAsync(SalesOrderLineUploadModel upload, bool isNew)
+    {
+        if (_file is null || upload.FileName is null || _file.Size > MaxBytes)
+        {
+            throw new ApiProblemException(new ApiProblem((int)HttpStatusCode.BadRequest, FileCode, [Text(MaxBytes), Text(MaxLines)]));
+        }
+        using var buffer = new MemoryStream();
+        await using (var stream = _file.OpenReadStream(MaxBytes))
+        {
+            await stream.CopyToAsync(buffer);
+        }
+        var result = await Api.UploadLinesAsync(
+            new SalesOrderLineUploadQuery(upload.CustomerId, ShipState, SoDt), buffer.ToArray(), _file.Name, CancellationToken.None);
+        _errors = result.Errors;
+        if (result.Errors.Count > 0)
+        {
+            upload.Lines = [];
+            throw new ApiProblemException(new ApiProblem((int)HttpStatusCode.OK, ErrorRowsCode, [Text(result.Errors.Count)]));
+        }
+        _file = null;
+        var read = new SalesOrderLineUploadModel
+        {
+            CustomerId = upload.CustomerId,
+            CName = upload.CName,
+            ShipName = upload.ShipName,
+            CurrencyCode = upload.CurrencyCode,
+            Lines = result.Lines,
+        };
+        await LinesRead.InvokeAsync(result.Lines);
+        return read;
+    }
+
+    private string? LinesReadNotice(SalesOrderLineUploadModel upload) => L["Sd.SalesOrderLineUpload.LinesRead", upload.Lines.Count];
+
+    private static SalesOrderLineUploadModel Empty(CustomerDto customer) => new()
+    {
+        CustomerId = customer.Id,
+        CName = customer.CName,
+        ShipName = customer.ShipName,
+        CurrencyCode = customer.CurrencyCode,
+    };
+
+    private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string Format(decimal value, int decimals) =>
+        value.ToString("N" + decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture);
+}

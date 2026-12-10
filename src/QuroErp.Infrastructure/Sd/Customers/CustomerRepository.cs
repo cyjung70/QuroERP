@@ -33,6 +33,8 @@ internal sealed class CustomerRepository : ICustomerRepository
 
     private const string SelectNameExists = "SELECT EXISTS (SELECT 1 FROM bc_customer WHERE company_id = @CompanyId AND c_name = @CName)";
 
+    private const string SelectExistingNames = "SELECT c_name FROM bc_customer WHERE company_id = @CompanyId AND c_name = ANY(@CNames)";
+
     private const string SelectNamesByBusinessRegNo = """
         SELECT c_name FROM bc_customer
         WHERE company_id = @CompanyId AND business_reg_no = @BusinessRegNo AND (@ExceptId::bigint IS NULL OR id <> @ExceptId)
@@ -88,6 +90,49 @@ internal sealed class CustomerRepository : ICustomerRepository
             OR EXISTS (SELECT 1 FROM sd_sales_invoice WHERE company_id = @CompanyId AND customer_id = @Id)
             OR EXISTS (SELECT 1 FROM sd_ar_receipt WHERE company_id = @CompanyId AND customer_id = @Id)
             OR EXISTS (SELECT 1 FROM sd_customer_opening_balance WHERE company_id = @CompanyId AND customer_id = @Id)
+        """;
+
+    private const string SelectIdByName = "SELECT id FROM bc_customer WHERE company_id = @CompanyId AND c_name = @CName";
+
+    // SD-BR-313: the documents a name change renames or moves; invoices include Credit Memos
+    private const string SelectDocumentCounts = """
+        SELECT (SELECT count(*) FROM sd_sales_order WHERE company_id = @CompanyId AND customer_id = @Id)::int AS sales_orders,
+               (SELECT count(*) FROM sd_shipment WHERE company_id = @CompanyId AND customer_id = @Id)::int AS shipments,
+               (SELECT count(*) FROM sd_sales_invoice WHERE company_id = @CompanyId AND customer_id = @Id)::int AS invoices,
+               (SELECT count(*) FROM sd_ar_receipt WHERE company_id = @CompanyId AND customer_id = @Id)::int AS receipts,
+               (SELECT count(*) FROM sd_customer_opening_balance WHERE company_id = @CompanyId AND customer_id = @Id)::int AS opening_balances
+        """;
+
+    // SD-BR-311: the name only; the price level stays
+    private const string Rename = """
+        UPDATE bc_customer SET c_name = @CName, updated_at = now(), updated_by = @UserId
+        WHERE company_id = @CompanyId AND id = @Id
+        """;
+
+    // SD-BR-312: every table that keeps a customer's documents and balances moves to the target in one statement, and the merged
+    // customer is set not in use; the caller's transaction makes it all or nothing with the checks before it
+    private const string Merge = """
+        WITH so AS (
+                 UPDATE sd_sales_order SET customer_id = @ToId, updated_at = now(), updated_by = @UserId
+                 WHERE company_id = @CompanyId AND customer_id = @FromId RETURNING 1),
+             sh AS (
+                 UPDATE sd_shipment SET customer_id = @ToId, updated_at = now(), updated_by = @UserId
+                 WHERE company_id = @CompanyId AND customer_id = @FromId RETURNING 1),
+             inv AS (
+                 UPDATE sd_sales_invoice SET customer_id = @ToId, updated_at = now(), updated_by = @UserId
+                 WHERE company_id = @CompanyId AND customer_id = @FromId RETURNING 1),
+             rc AS (
+                 UPDATE sd_ar_receipt SET customer_id = @ToId, updated_at = now(), updated_by = @UserId
+                 WHERE company_id = @CompanyId AND customer_id = @FromId RETURNING 1),
+             ob AS (
+                 UPDATE sd_customer_opening_balance SET customer_id = @ToId, updated_at = now(), updated_by = @UserId
+                 WHERE company_id = @CompanyId AND customer_id = @FromId RETURNING 1),
+             merged AS (
+                 UPDATE bc_customer SET valid_flag = @ValidFlag, updated_at = now(), updated_by = @UserId
+                 WHERE company_id = @CompanyId AND id = @FromId RETURNING 1)
+        SELECT (SELECT count(*) FROM so)::int AS sales_orders, (SELECT count(*) FROM sh)::int AS shipments,
+               (SELECT count(*) FROM inv)::int AS invoices, (SELECT count(*) FROM rc)::int AS receipts,
+               (SELECT count(*) FROM ob)::int AS opening_balances
         """;
 
     private const string Delete = """
@@ -149,6 +194,13 @@ internal sealed class CustomerRepository : ICustomerRepository
         transaction.Connection!.ExecuteScalarAsync<bool>(
             CompanySql.Command(SelectNameExists, companyId, new { CName = cName }, transaction, cancellationToken));
 
+    public async Task<IReadOnlyList<string>> FindExistingNamesAsync(
+        IReadOnlyCollection<string> cNames, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        cNames.Count == 0
+            ? []
+            : (await transaction.Connection!.QueryAsync<string>(CompanySql.Command(
+                SelectExistingNames, companyId, new { CNames = cNames.ToArray() }, transaction, cancellationToken))).ToList();
+
     public async Task<IReadOnlyList<string>> FindNamesByBusinessRegNoAsync(
         string businessRegNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         (await transaction.Connection!.QueryAsync<string>(CompanySql.Command(
@@ -172,6 +224,29 @@ internal sealed class CustomerRepository : ICustomerRepository
     public Task<bool> HasDocumentsAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
             CompanySql.Command(SelectHasDocuments, companyId, new { Id = id }, transaction, cancellationToken));
+
+    public Task<long?> FindIdByNameAsync(string cName, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteScalarAsync<long?>(
+            CompanySql.Command(SelectIdByName, companyId, new { CName = cName }, transaction, cancellationToken));
+
+    public Task<CustomerDocumentCounts> CountDocumentsAsync(
+        long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.QuerySingleAsync<CustomerDocumentCounts>(
+            CompanySql.Command(SelectDocumentCounts, companyId, new { Id = id }, transaction, cancellationToken));
+
+    public async Task<bool> RenameAsync(
+        long id, string cName, string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            Rename, companyId, new { Id = id, CName = cName, UserId = userId }, transaction, cancellationToken)) == 1;
+
+    public Task<CustomerDocumentCounts> MergeAsync(
+        long fromId, long toId, string userId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.QuerySingleAsync<CustomerDocumentCounts>(CompanySql.Command(
+            Merge,
+            companyId,
+            new { FromId = fromId, ToId = toId, UserId = userId, ValidFlag = CustomerNameChange.ValidFlagNo },
+            transaction,
+            cancellationToken));
 
     public async Task<bool> DeleteAsync(
         long id, DateTimeOffset expectedUpdatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)

@@ -1,0 +1,193 @@
+@page "/sd/report-customer-transactions"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Customers
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Customers
+@using QuroErp.Web.Sd.Reports
+@inject CustomerTransactionApiClient Api
+@inject CustomerApiClient CustomerApi
+@inject LocalizationApiClient LocalizationApi
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-040 Customer transactions, screen type M, read only. One customer (locked; opened with ?customerId= or picked with the
+   lookup button) and the period (default the last 120 days) give the sales orders, invoices (a void one 0), Credit Memos
+   (negative) and receipts by date, oldest first, with the receipt's applied Credit and discount (SD-BR-808). The Open button
+   opens the row's document screen. Print gives the same rows as PDF. *@
+
+<PageTitle>@L["Sd.CustomerTransactionReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-customer-transactions-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="CustomerTransactionRow" Title="@L["Sd.CustomerTransactionReport.Title"]" TestId="report-customer-transactions"
+                   Path="@L["Menu.G4RP"]" Definition="sd.report-customer-transactions.list" Adjust="Adjust" Load="LoadAsync"
+                   LoadOnStart="_customer is not null" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync" OnOpen="Open">
+        <SearchContent>
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Sd.CustomerTransactionReport.CName"]" Value="@_customer?.Name" LockMode="LockMode.Always"
+                          Required TestId="report-customer-transactions-search-cname" />
+                <button type="button" aria-label="@L["Sd.CustomerTransactionReport.FindCustomer"]"
+                        data-testid="report-customer-transactions-search-customer-lookup" @onclick="() => _customerLookupOpen = true">…</button>
+            </div>
+            <QuroDate Label="@L["Sd.CustomerTransactionReport.FromDt"]" @bind-Value="_fromDt" Required TestId="report-customer-transactions-search-from-dt" />
+            <QuroDate Label="@L["Sd.CustomerTransactionReport.ToDt"]" @bind-Value="_toDt" Required TestId="report-customer-transactions-search-to-dt" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-customer-transactions-message-print">@_printError</p>
+    }
+
+    <QuroLookupDialog TItem="CustomerDto" Title="@L["Sd.CustomerTransactionReport.FindCustomer"]" TestId="report-customer-transactions-search-customer-dialog"
+                      @bind-Visible="_customerLookupOpen" Search="k => CustomerApi.LookupAsync(k, CancellationToken.None)" OnSelected="SelectCustomer">
+        <Columns>
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.CustomerTransactionReport.CName"]" Value="c => c.CName" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    // The default period is the last 120 days up to today (spec "화면 필드": sysdate-120)
+    private const int DefaultDays = 120;
+
+    /// <summary>The customer to show, e.g. from the customer center (SD-BR-812).</summary>
+    [SupplyParameterFromQuery(Name = "customerId")]
+    public long? CustomerId { get; set; }
+
+    private (long Id, string Name)? _customer;
+    private DateOnly? _fromDt = Today.AddDays(-DefaultDays);
+    private DateOnly? _toDt = Today;
+    private bool _customerLookupOpen;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private CustomerTransactionQuery? _searched;
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+            if (CustomerId is { } id)
+            {
+                var customer = await CustomerApi.GetAsync(id, CancellationToken.None);
+                _customer = (customer.Id, customer.CName);
+            }
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef Adjust(GridDef grid) => CustomerTransactionGrid.Adjust(grid, _amountDecimals);
+
+    private void SelectCustomer(CustomerDto customer)
+    {
+        _customer = (customer.Id, customer.CName);
+        _searched = null;
+        _printError = null;
+    }
+
+    private async Task<IReadOnlyList<CustomerTransactionRow>> LoadAsync()
+    {
+        var query = Query();
+        var report = await Api.ReportAsync(query, CancellationToken.None);
+        _searched = query;
+        return CustomerTransactionRow.From(report, TypeName);
+    }
+
+    private string TypeName(string transType) => L["Sd.CustomerTransactionReport.Type." + transType];
+
+    // SD-BR-808: one customer and both dates of the period; the API checks the customer again
+    private CustomerTransactionQuery Query()
+    {
+        _searched = null;
+        _printError = null;
+        if (_customer is not { } customer)
+        {
+            throw Required("Sd.CustomerTransactionReport.CName");
+        }
+        if (_fromDt is null)
+        {
+            throw Required("Sd.CustomerTransactionReport.FromDt");
+        }
+        if (_toDt is null)
+        {
+            throw Required("Sd.CustomerTransactionReport.ToDt");
+        }
+        return new CustomerTransactionQuery { CustomerId = customer.Id, From = _fromDt, To = _toDt };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // SD-BR-808: the number opens the document's screen
+    private void Open(CustomerTransactionRow row)
+    {
+        if (CustomerTransactionGrid.DocumentPath(row.TransType, row.TransNo) is { } path)
+        {
+            Navigation.NavigateTo(path);
+        }
+    }
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.CustomerTransactionReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    // The customer stays: it is the subject of the screen (opened from the customer center)
+    private void ResetSearch()
+    {
+        _fromDt = Today.AddDays(-DefaultDays);
+        _toDt = Today;
+        _searched = null;
+        _printError = null;
+    }
+}

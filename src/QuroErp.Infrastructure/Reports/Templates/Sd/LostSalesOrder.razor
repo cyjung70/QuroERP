@@ -1,0 +1,125 @@
+@* Lost sales order report (SD-UC-008) and its detail (SD-UC-009): the conditions, then the rows exactly as the screen shows them
+   and a total row. Amounts are in the base currency; a detail price is in its order's currency. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T(LostSalesOrderText.Title(Print))" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.DetailRows is { } detail)
+    {
+        @if (detail.Count == 0)
+        {
+            <p>@T("Print.LostSalesOrder.None")</p>
+        }
+        else
+        {
+            <table class="lines">
+                <thead>
+                    <tr>
+                        @foreach (var key in LostSalesOrderText.DetailTextKeys)
+                        {
+                            <th>@T(key)</th>
+                        }
+                        @foreach (var key in LostSalesOrderText.DetailQtyKeys)
+                        {
+                            <th class="num">@T(key)</th>
+                        }
+                        <th class="num">@T("Print.LostSalesOrder.SoPrc")</th>
+                        <th>@T("Print.LostSalesOrder.CurrencyCode")</th>
+                        <th class="num">@T("Print.LostSalesOrder.LostAmt")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in detail)
+                    {
+                        <tr>
+                            @foreach (var text in LostSalesOrderText.Texts(r, Culture))
+                            {
+                                <td>@text</td>
+                            }
+                            @foreach (var qty in LostSalesOrderText.Qtys(r))
+                            {
+                                <td class="num">@Qty(qty)</td>
+                            }
+                            <td class="num">@r.SoPrc.ToString("N" + Print.PriceDecimalsOf(r.CurrencyCode), Culture)</td>
+                            <td class="mono">@r.CurrencyCode</td>
+                            <td class="num">@Amount(r.LostAmt)</td>
+                        </tr>
+                    }
+                    <tr class="total">
+                        <th colspan="10">@T("Print.LostSalesOrder.Total")</th>
+                        <th class="num">@Qty(detail.Sum(r => r.LostQty))</th>
+                        <th colspan="2"></th>
+                        <th class="num">@Amount(detail.Sum(r => r.LostAmt))</th>
+                    </tr>
+                </tbody>
+            </table>
+        }
+    }
+    else if (Print.Rows is not { Count: > 0 } rows)
+    {
+        <p>@T("Print.LostSalesOrder.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.LostSalesOrder.ItemClass")</th>
+                    @foreach (var key in LostSalesOrderText.SummaryKeys)
+                    {
+                        <th class="num">@T(key.Key)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in rows)
+                {
+                    <tr>
+                        <td>@r.ItemClass</td>
+                        @foreach (var (value, i) in LostSalesOrderText.Values(r).Select((v, i) => (v, i)))
+                        {
+                            <td class="num">@Number(value, i)</td>
+                        }
+                    </tr>
+                }
+                <tr class="total">
+                    <th>@T("Print.LostSalesOrder.Total")</th>
+                    @foreach (var (value, i) in LostSalesOrderText.Totals(rows).Select((v, i) => (v, i)))
+                    {
+                        <th class="num">@Number(value, i)</th>
+                    }
+                </tr>
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public LostSalesOrderPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Qty(decimal value) => value.ToString("N" + Print.QtyDecimals, Culture);
+
+    private string Amount(decimal value) => value.ToString("N" + Print.AmountDecimals, Culture);
+
+    // A summary value is an amount or a qty by its column (LostSalesOrderText.SummaryKeys)
+    private string Number(decimal value, int column) => LostSalesOrderText.SummaryKeys[column].Amount ? Amount(value) : Qty(value);
+}

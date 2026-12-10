@@ -1,0 +1,35 @@
+# SD-UC-041 open balance (TASK-SD-050), screen type M. Read only: the customer chosen in the conditions and an optional document
+# currency give one row per invoice or Credit Memo with a current balance, by currency and document date, with the invoice total,
+# payment, balance, discount and applied credit (SD-BR-809); then a total row per currency and the total in the base currency
+# (SD-BR-821). A Credit Memo's amounts are negative. Print gives the same rows as PDF.
+screen:
+  id: sd.report-open-balance.list
+  module: SD
+  title: Sd.OpenBalanceReport.Title
+  version: 1
+  api: /api/sd/reports/open-balance
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[9]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      currencyCode,Sd.OpenBalanceReport.CurrencyCode,text,70,false,false,"","",false,false
+      typeName,Sd.OpenBalanceReport.Type,text,100,false,false,"","",false,false
+      dnDt,Sd.OpenBalanceReport.DnDt,date,100,false,false,"","",false,false
+      dnNo,Sd.OpenBalanceReport.DnNo,text,200,false,false,"","",false,false
+      totAmt,Sd.OpenBalanceReport.TotAmt,number,120,false,false,N2,"",false,false
+      payAmt,Sd.OpenBalanceReport.PayAmt,number,120,false,false,N2,"",false,false
+      balAmt,Sd.OpenBalanceReport.BalAmt,number,120,false,false,N2,"",false,false
+      dcAmt,Sd.OpenBalanceReport.DcAmt,number,120,false,false,N2,"",false,false
+      creditAmt,Sd.OpenBalanceReport.CreditAmt,number,120,false,false,N2,"",false,false
