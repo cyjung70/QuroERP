@@ -41,6 +41,10 @@ public interface ICustomerRepository
     /// <summary>A customer with exactly this (normalized) name exists (SD-BR-302).</summary>
     Task<bool> NameExistsAsync(string cName, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>The given (normalized) names that customers of the company already have (SD-BR-302, SD-BR-316).</summary>
+    Task<IReadOnlyList<string>> FindExistingNamesAsync(
+        IReadOnlyCollection<string> cNames, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>Names of other customers with this business number, in name order (BC-BR-522).</summary>
     /// <param name="exceptId">The customer being saved; null for a new one.</param>
     Task<IReadOnlyList<string>> FindNamesByBusinessRegNoAsync(

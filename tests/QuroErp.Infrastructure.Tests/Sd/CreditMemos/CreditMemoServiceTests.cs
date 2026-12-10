@@ -267,6 +267,81 @@ public partial class CreditMemoServiceTests(AuthSchemaFixture db)
         (await Service.GetAsync(cm.Id, None)).Should().BeEquivalentTo(cm);
     }
 
+    [DatabaseFact, Trait("Id", "SD-UT-213"), Trait("Rule", "SD-BR-213")]
+    public async Task Update_MovesTheDateWithinItsMonth_ButNotToAnotherMonth()
+    {
+        var m = await MastersAsync();
+        var cm = await Service.CreateAsync(Request(m, Line(m.Item, 1m, 10m)), "kim", None);
+
+        var sameMonth = await Service.UpdateAsync(cm.Id, Saved(cm, Keep(cm.Lines[0])) with { DnDt = new DateOnly(2026, 11, 30) }, "kim", None);
+        var nextMonth = () => Service.UpdateAsync(
+            cm.Id, Saved(sameMonth, Keep(sameMonth.Lines[0])) with { DnDt = new DateOnly(2026, 12, 1) }, "kim", None);
+
+        (sameMonth.DnNo, sameMonth.DnDt).Should().Be((cm.DnNo, new DateOnly(2026, 11, 30)));
+        (await nextMonth.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(
+            e => e.Code == CreditMemoRules.MonthLockedCode && (string)e.Args[0] == cm.DnNo);
+        (await Service.GetAsync(cm.Id, None)).DnDt.Should().Be(new DateOnly(2026, 11, 30));
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-214"), Trait("Rule", "SD-BR-214")]
+    public async Task AMigratedCreditMemoThatTookStockBack_IsReadOnly()
+    {
+        var m = await MastersAsync();
+        var cm = await Service.CreateAsync(Request(m, Line(m.Item, 1m, 100m)), "kim", None);
+        var open = await Service.CreateAsync(Request(m, Line(m.Item, 1m, 100m)), "kim", None);
+        // A migrated Credit Memo keeps restock = true on the lines that took stock back (SD-BR-205)
+        await ExecuteAsync("UPDATE sd_sales_invoice_line SET restock = true WHERE sales_invoice_id = @Id", cm.Id);
+
+        var restocked = await Service.GetAsync(cm.Id, None);
+        var update = () => Service.UpdateAsync(cm.Id, Saved(restocked, Keep(restocked.Lines[0])), "kim", None);
+        var delete = () => Service.DeleteAsync(cm.Id, restocked.UpdatedAt, "kim", None);
+
+        (restocked.Restocked, open.Restocked).Should().Be((true, false));
+        (await update.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(
+            e => e.Code == CreditMemoRules.RestockedCode && (string)e.Args[0] == cm.DnNo);
+        (await delete.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(CreditMemoRules.RestockedCode);
+        (await Service.GetAsync(cm.Id, None)).Should().BeEquivalentTo(restocked);
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-215"), Trait("Rule", "SD-BR-215"), Trait("Rule", "SD-BR-202")]
+    public async Task Save_NeedsALine_AndATotalAboveZero_ANegativePriceLineOnlyWithinIt()
+    {
+        var m = await MastersAsync();
+
+        var noLines = () => Service.CreateAsync(Request(m), "kim", None);
+        var negative = () => Service.CreateAsync(Request(m, Line(m.Service, 1m, -30m, m.NoTax)), "kim", None);
+        var zero = () => Service.CreateAsync(Request(m, Line(m.Service, 1m, 30m, m.NoTax), Line(m.Service, 1m, -30m, m.NoTax)), "kim", None);
+        var cm = await Service.CreateAsync(Request(m, Line(m.Service, 1m, 50m, m.NoTax), Line(m.Service, 1m, -20m, m.NoTax)), "kim", None);
+        var emptied = () => Service.UpdateAsync(cm.Id, Saved(cm), "kim", None);
+        var belowZero = () => Service.UpdateAsync(cm.Id, Saved(cm, Keep(cm.Lines[0]) with { DnPrc = 10m }, Keep(cm.Lines[1])), "kim", None);
+
+        (await noLines.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(CreditMemoRules.TotalCode);
+        (await negative.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(CreditMemoRules.TotalCode);
+        (await zero.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(CreditMemoRules.TotalCode);
+        (cm.TotDnAmt, cm.Lines[1].DnPrc, cm.Lines[1].DnAmt).Should().Be((30m, -20m, -20m));
+        (await StoredAsync(cm.Id)).TotDnAmt.Should().Be(-30m);
+        (await emptied.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(CreditMemoRules.TotalCode);
+        (await belowZero.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(CreditMemoRules.TotalCode);
+        (await Service.GetAsync(cm.Id, None)).Should().BeEquivalentTo(cm);
+        (await CountAsync("SELECT count(*) FROM sd_sales_invoice WHERE customer_id = @Id", m.Customer)).Should().Be(1);
+    }
+
+    [DatabaseFact]
+    public async Task Search_ByPartOfTheCustomerName_IgnoringCase()
+    {
+        var m = await MastersAsync();
+        var other = await MastersAsync();
+        var cm = await Service.CreateAsync(Request(m, Line(m.Item, 1m, 10m)), "kim", None);
+        await Service.CreateAsync(Request(other, Line(other.Item, 1m, 10m)), "kim", None);
+
+        // The customer is named "Customer <key>"; the key is matched in lower case, and a LIKE wildcard is taken as a character
+        var found = await Service.SearchAsync(new(null, null, null, null, "tomer " + m.Key.ToLowerInvariant()), None);
+        var wildcard = await Service.SearchAsync(new(null, null, null, null, "%" + m.Key), None);
+
+        found.Should().ContainSingle().Which.Should().Match<CreditMemoSummaryDto>(s => s.Id == cm.Id && s.CustomerName == "Customer " + m.Key);
+        wildcard.Should().BeEmpty();
+    }
+
     [DatabaseFact, Trait("Rule", "BC-BR-412")]
     public async Task Create_RefusesACustomerRepNotInUse_ABaseCurrencyRateOtherThanOne_AndAnUnknownCustomer()
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using FluentAssertions;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
@@ -93,6 +94,25 @@ public class SalesOrderDefaultsTests
         rows.Should().Equal(new SalesOrderFileRow(1, "BOLT", 2m), new SalesOrderFileRow(3, "012345678905", 1.5m));
         errors.Select(e => (e.LineNo, e.Reason)).Should().Equal((5, "QTY"), (6, "QTY"), (7, "FORMAT"));
     }
+
+    [Fact, Trait("Id", "SD-UT-017"), Trait("Id", "SD-UC-044-T04"), Trait("Id", "SD-UC-044-T08")]
+    public void LineFile_HasNoHeading_AndKeepsScriptAndSqlCharactersAsText()
+    {
+        const string text = "ITEM_CD,QTY\n'; DROP TABLE bc_item;--,1\n<script>alert(1)</script>,2\n";
+
+        var (rows, errors) = SalesOrderLineFile.Parse(text, text.Length);
+
+        errors.Should().Equal(new SalesOrderFileError(1, "ITEM_CD,QTY", "QTY"));
+        rows.Should().Equal(new SalesOrderFileRow(2, "'; DROP TABLE bc_item;--", 1m), new SalesOrderFileRow(3, "<script>alert(1)</script>", 2m));
+    }
+
+    [Theory, Trait("Id", "SD-UT-020")]
+    [InlineData("3", "95", "285")]
+    [InlineData("2.5", "5", "12.5")]
+    [InlineData("1.5", "33.3333", "49.99995")]
+    public void LineFile_Amount_IsQtyTimesPrice(string qty, string price, string amount) =>
+        SalesOrderLineFile.Amount(decimal.Parse(qty, CultureInfo.InvariantCulture), decimal.Parse(price, CultureInfo.InvariantCulture))
+            .Should().Be(decimal.Parse(amount, CultureInfo.InvariantCulture));
 
     [Fact, Trait("Id", "SD-UT-017")]
     public void LineFile_OverOneMegabyteOrAThousandLines_IsSdE017()

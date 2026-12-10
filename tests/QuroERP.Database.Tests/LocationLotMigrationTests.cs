@@ -3,6 +3,7 @@ using DbUp.Engine;
 using DbUp.Engine.Output;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -80,10 +81,10 @@ public sealed class LocationLotMigrationTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-01")]
     public void StockKey_OverItsOwnObjects_RunsAgain_AndKeepsOneSystemRowEach()
     {
-        DatabaseMigrator.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Successful.Should().BeTrue();
+        SchemaLock.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Error.Should().BeNull("the migration succeeds");
         Execute(_connectionString, $"DELETE FROM {DatabaseMigrator.JournalTable} WHERE scriptname = '{StockKeyScript}'");
 
-        var rerun = DatabaseMigrator.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog());
+        var rerun = SchemaLock.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog());
 
         rerun.Successful.Should().BeTrue(rerun.Error?.Message);
         rerun.Scripts.Select(s => s.Name).Should().Equal(StockKeyScript);
@@ -104,7 +105,7 @@ public sealed class LocationLotMigrationTests : IDisposable
     {
         if (_connectionString.Length > 0)
         {
-            Execute(TestDatabase.ConnectionString!, $"DROP SCHEMA {_schema} CASCADE");
+            SchemaLock.DropSchema(TestDatabase.ConnectionString!, _schema);
         }
     }
 

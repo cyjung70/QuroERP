@@ -1,0 +1,37 @@
+# SD-UC-036 customer balance detail (TASK-SD-045, merged into SD-044): the "Show detail" view of the customer balance screen. Read
+# only: one row per invoice or Credit Memo of the picked customers with an as-of balance not 0, by currency, customer and document
+# date, with the total, receipts, discounts, credit applied, the as-of balance and the customer's running balance (SD-BR-801,
+# SD-BR-805); then a total row per currency and the total in the base currency (SD-BR-821). A Credit Memo's amounts are negative.
+screen:
+  id: sd.report-customer-balance-detail.list
+  module: SD
+  title: Sd.CustomerBalanceDetailReport.Title
+  version: 1
+  api: /api/sd/reports/customer-balance-detail
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[11]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      currencyCode,Sd.CustomerBalanceDetailReport.CurrencyCode,text,70,false,false,"","",false,false
+      cName,Sd.CustomerBalanceDetailReport.CName,text,200,false,false,"","",false,false
+      typeName,Sd.CustomerBalanceDetailReport.Type,text,100,false,false,"","",false,false
+      dnDt,Sd.CustomerBalanceDetailReport.DnDt,date,100,false,false,"","",false,false
+      dnNo,Sd.CustomerBalanceDetailReport.DnNo,text,120,false,false,"","",false,false
+      totAmt,Sd.CustomerBalanceDetailReport.TotAmt,number,110,false,false,N2,"",false,false
+      balAmt,Sd.CustomerBalanceDetailReport.BalAmt,number,110,false,false,N2,"",false,false
+      rcptAmt,Sd.CustomerBalanceDetailReport.RcptAmt,number,110,false,false,N2,"",false,false
+      dcAmt,Sd.CustomerBalanceDetailReport.DcAmt,number,100,false,false,N2,"",false,false
+      creditAmt,Sd.CustomerBalanceDetailReport.CreditAmt,number,110,false,false,N2,"",false,false
+      cumAmt,Sd.CustomerBalanceDetailReport.CumAmt,number,120,false,false,N2,"",false,false

@@ -196,6 +196,22 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
     private const string Delete =
         "DELETE FROM mm_goods_receipt WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt";
 
+    // MM-BR-790: only a vendor return that is not void locks the receipt. The void returns of the receipt (All) or of its deleted
+    // lines go with them, with their void Debit Memos; their stock movements and reversals stay in the ledger
+    private const string DeleteVoidReturns = """
+        DELETE FROM mm_supplier_invoice s
+        WHERE s.company_id = @CompanyId AND s.type = 'DM' AND s.status = 'VO'
+          AND s.vendor_return_id IN (SELECT r.id FROM mm_vendor_return r
+                                     WHERE r.company_id = @CompanyId AND r.status = 'VO' AND r.goods_receipt_id = @Id
+                                       AND (@All OR EXISTS (SELECT 1 FROM mm_vendor_return_line l
+                                                            WHERE l.company_id = @CompanyId AND l.vendor_return_id = r.id
+                                                              AND l.goods_receipt_line_id = ANY(@Ids))));
+        DELETE FROM mm_vendor_return r
+        WHERE r.company_id = @CompanyId AND r.status = 'VO' AND r.goods_receipt_id = @Id
+          AND (@All OR EXISTS (SELECT 1 FROM mm_vendor_return_line l
+                               WHERE l.company_id = @CompanyId AND l.vendor_return_id = r.id AND l.goods_receipt_line_id = ANY(@Ids)));
+        """;
+
     private const string SelectOpenPoLines = """
         SELECT l.id AS purchase_order_line_id, p.id AS purchase_order_id, p.po_no, l.seq AS po_seq, coalesce(p.po_dt, p.created_at::date) AS po_dt,
                coalesce(l.item_id, 0) AS item_id, i.item_cd, coalesce(l.item_name, i.item_name) AS item_name, i.unit, l.warehouse_id,
@@ -345,6 +361,11 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
         {
             return false;
         }
+        if (deletedLineIds.Count > 0)
+        {
+            await connection.ExecuteAsync(CompanySql.Command(
+                DeleteVoidReturns, companyId, new { Id = id, All = false, Ids = deletedLineIds.ToArray() }, transaction, cancellationToken));
+        }
         await connection.ExecuteAsync(CompanySql.Command(
             DeleteLines, companyId, new { Id = id, Ids = deletedLineIds.ToArray() }, transaction, cancellationToken));
         await connection.ExecuteAsync(CompanySql.CommandPerRow(
@@ -399,9 +420,13 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
             transaction, cancellationToken))];
 
     public async Task<bool> DeleteAsync(
-        long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
         await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            DeleteVoidReturns, companyId, new { Id = id, All = true, Ids = Array.Empty<long>() }, transaction, cancellationToken));
+        return await transaction.Connection!.ExecuteAsync(CompanySql.Command(
             Delete, companyId, new { Id = id, UpdatedAt = updatedAt }, transaction, cancellationToken)) == 1;
+    }
 
     public async Task<IReadOnlyList<OpenPoLineDto>> FindOpenPoLinesAsync(
         long? vendorId, string? poNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>

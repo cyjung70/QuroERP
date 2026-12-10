@@ -1,0 +1,59 @@
+# SD-UC-052 sales return (TASK-SD-066), screen type SM on the entry frame. The lines come from one shipment of the customer that
+# is not void (SD-BR-551): its stock item lines with a returnable qty (SD-BR-553). A line comes back to its warehouse (default =
+# the shipment line's, SD-BR-555; the header warehouse sets every line, MM-BR-703). A lot-managed line takes a Lot, empty = the
+# shipment line's Lot (MM-BR-359, MM-BR-353); other lines stay '*' (MM-BR-363). The unbilled and Credit qty, the issue cost and
+# the Credit Memo come back with the saved return (SD-BR-556, SD-BR-557); a saved return is only voided (SD-BR-559).
+screen:
+  id: sd.sales-return.entry
+  module: SD
+  title: Sd.SalesReturn.Title
+  version: 1
+  api: /api/sd/sales-returns
+  key: id
+  layout: form-grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[3]: query,new,save
+# The page draws the header (shipment and warehouse lookups, reasons); these are the fields the frame binds by id
+form:
+  cols: 4
+  fields[15]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    shipmentId,"",hidden,ro,"","","","",0,""
+    customerId,"",hidden,ro,"","","","",0,""
+    returnNo,Sd.SalesReturn.ReturnNo,text,auto,"",upper,"","",1,""
+    shipNo,Sd.SalesReturn.ShipmentId,text,req,"",upper,"","",1,""
+    customerName,Sd.SalesReturn.CustomerId,text,ro,"","","","",1,""
+    returnDt,Sd.SalesReturn.ReturnDt,date,req,"","","","",1,""
+    defaultWarehouseCode,Sd.SalesReturn.WarehouseId,text,opt,"",upper,"","",1,""
+    creditMemoNo,Sd.SalesReturn.CreditMemoNo,text,ro,"","","","",1,""
+    creditMemoBalAmt,Sd.SalesReturn.CreditMemoBalAmt,number,ro,"","","","",1,""
+    voidDt,Sd.SalesReturn.VoidDt,date,ro,"","","","",1,""
+    remarks,Sd.SalesReturn.Remarks,textarea,opt,"","","","",4,""
+    status,"",hidden,ro,"","","","",0,""
+    currencyCode,"",hidden,ro,"","","","",0,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[15]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      seq,Sd.SalesReturn.Seq,number,50,false,false,N0,"",false,false
+      shipSeq,Sd.SalesReturn.ShipSeq,number,60,false,false,N0,"",false,false
+      itemCd,Sd.SalesReturn.ItemCd,text,130,false,false,"","",false,false
+      itemName,Sd.SalesReturn.ItemName,text,180,false,false,"","",false,false
+      unit,Sd.SalesReturn.Unit,text,60,false,false,"","",false,false
+      warehouseCode,Sd.SalesReturn.LineWarehouseId,text,110,true,true,"",sdSrWarehouse,false,false
+      locationCode,Sd.SalesReturn.LocationCode,text,100,false,false,"","",false,false
+      lotNo,Sd.SalesReturn.LotNo,text,120,true,false,"","",false,false
+      shipQty,Sd.SalesReturn.ShipQty,number,90,false,false,N2,"",false,false
+      returnableQty,Sd.SalesReturn.ReturnableQty,number,100,false,false,N2,"",false,false
+      unbilledQty,Sd.SalesReturn.UnbilledQty,number,100,false,false,N2,"",false,false
+      returnQty,Sd.SalesReturn.ReturnQty,number,90,true,true,N2,"",false,false
+      creditQty,Sd.SalesReturn.CreditQty,number,90,false,false,N2,"",false,false
+      costPrc,Sd.SalesReturn.CostPrc,number,110,false,false,N2,"",false,false
+      amt,Sd.SalesReturn.Amt,number,120,false,false,N2,"",false,false
+    rules[1]{on,action,target,expr}:
+      warehouseCode.change,lookup,"","sdSrWarehouse.all()"

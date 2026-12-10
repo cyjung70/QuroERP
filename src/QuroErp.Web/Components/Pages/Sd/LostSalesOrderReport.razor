@@ -1,0 +1,220 @@
+@page "/sd/report-lost-sales-order"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject LostSalesOrderApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-008 lost sales orders with the SD-UC-009 detail, screen type M, read only. Item type (default Inventory), item class, use
+   flag (default Y) and the order date period (default 7 days ago to today) give one row per item class of the closed orders:
+   order, shipped and lost qty and amounts, amounts in the base currency (SD-BR-962, SD-BR-981). An item class row's Open button
+   shows that class's detail; "Show detail" alone shows every class of the conditions: the closed order lines with qty not shipped
+   (SD-BR-963). The start of the item code narrows the detail. Print gives the same rows as PDF; Excel writes the grid's rows
+   (SD-BR-969). *@
+
+<PageTitle>@L["Sd.LostSalesOrderReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-lost-sales-order-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @if (_detail)
+    {
+        @* The grid is made again for each item class opened, so it reads the rows of that class *@
+        <QuroMultiGrid @key="@("detail-" + _opened)" TRow="LostSalesOrderDetailRow"
+                       Title="@L["Sd.LostSalesOrderDetailReport.Title"]" TestId="report-lost-sales-order" Path="@L["Menu.G4RP"]"
+                       Definition="sd.report-lost-sales-order-detail.list" Adjust="AdjustGrid" Load="LoadDetailAsync" LoadOnStart="_loadOnShow"
+                       CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+    else
+    {
+        <QuroMultiGrid @key="@("summary")" TRow="LostSalesOrderRow" Title="@L["Sd.LostSalesOrderReport.Title"]"
+                       TestId="report-lost-sales-order" Path="@L["Menu.G4RP"]" Definition="sd.report-lost-sales-order.list" Adjust="AdjustGrid"
+                       Load="LoadSummaryAsync" LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync"
+                       OnOpen="OpenClass">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-lost-sales-order-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const string DefaultItemType = "INVENTORY";
+    private const string DefaultValidFlag = "Y";
+
+    private string? _itemType = DefaultItemType;
+    private string? _itemClass;
+    private string? _validFlag = DefaultValidFlag;
+    private DateOnly? _fromDt = DateOnly.FromDateTime(DateTime.Today).AddDays(-7);
+    private DateOnly? _toDt = DateOnly.FromDateTime(DateTime.Today);
+    private string? _itemCd;
+    private bool _detail;
+    private int _opened;
+    private bool _loadOnShow;
+    private SalesOrderDecimals? _decimals;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions and view the shown rows were read with: Print sends the same ones
+    private (LostSalesOrderQuery Query, bool Detail)? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _decimals = SalesOrderDecimals.Of(localization, null);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The conditions of both views; the start of the item code is only for the detail (spec "화면 필드")
+    private RenderFragment Conditions => @<text>
+        <QuroCodeSelect Major="ITEM_TYPE" Label="@L["Sd.LostSalesOrderReport.ItemType"]" @bind-Value="_itemType"
+                        TestId="report-lost-sales-order-search-item-type" />
+        <QuroCodeSelect Major="ITEM_CLASS" Label="@L["Sd.LostSalesOrderReport.ItemClass"]" @bind-Value="_itemClass"
+                        TestId="report-lost-sales-order-search-item-class" />
+        <QuroCodeSelect Major="DISPLAY_OPTIONS" Label="@L["Sd.LostSalesOrderReport.ValidFlag"]" @bind-Value="_validFlag" Radio
+                        TestId="report-lost-sales-order-search-valid-flag" />
+        <QuroDate Label="@L["Sd.LostSalesOrderReport.FromDt"]" @bind-Value="_fromDt" Required TestId="report-lost-sales-order-search-from-dt" />
+        <QuroDate Label="@L["Sd.LostSalesOrderReport.ToDt"]" @bind-Value="_toDt" Required TestId="report-lost-sales-order-search-to-dt" />
+        <QuroCheckbox Label="@L["Sd.LostSalesOrderReport.ShowDetail"]" Value="_detail" ValueChanged="SetDetail"
+                      TestId="report-lost-sales-order-search-detail" />
+        <QuroText Label="@L["Sd.LostSalesOrderDetailReport.ItemCd"]" @bind-Value="_itemCd" TextCase="TextCase.Upper"
+                  LockMode="@(_detail ? LockMode.None : LockMode.Always)" TestId="report-lost-sales-order-search-item-cd" />
+    </text>;
+
+    // Quantities show the SD qty decimals, prices the SD unit price decimals, amounts the base currency's (BC-BR-421 to BC-BR-423)
+    private GridDef AdjustGrid(GridDef grid) => _decimals is { } decimals ? LostSalesOrderGrid.Adjust(grid, decimals) : grid;
+
+    // "Show detail" alone: every item class of the conditions; off: back to the item classes (SD-BR-963)
+    private void SetDetail(bool detail)
+    {
+        _detail = detail;
+        if (!detail)
+        {
+            _itemCd = null;
+        }
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    // An item class row's Open button: that class's detail with the same other conditions
+    private void OpenClass(LostSalesOrderRow row)
+    {
+        _itemClass = row.ItemClass;
+        _detail = true;
+        _opened++;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    private async Task<IReadOnlyList<LostSalesOrderRow>> LoadSummaryAsync()
+    {
+        var query = Query(detail: false);
+        var rows = await Api.SummaryAsync(query, CancellationToken.None);
+        _searched = (query, false);
+        return [.. rows.Select(LostSalesOrderRow.From)];
+    }
+
+    private async Task<IReadOnlyList<LostSalesOrderDetailRow>> LoadDetailAsync()
+    {
+        var query = Query(detail: true);
+        var rows = await Api.DetailAsync(query, CancellationToken.None);
+        _searched = (query, true);
+        return [.. rows.Select(LostSalesOrderDetailRow.From)];
+    }
+
+    // SD-BR-962: both dates of the order date period
+    private LostSalesOrderQuery Query(bool detail)
+    {
+        _searched = null;
+        _printError = null;
+        if (_fromDt is null)
+        {
+            throw Required("Sd.LostSalesOrderReport.FromDt");
+        }
+        if (_toDt is null)
+        {
+            throw Required("Sd.LostSalesOrderReport.ToDt");
+        }
+        return new LostSalesOrderQuery
+        {
+            ItemType = _itemType,
+            ItemClass = _itemClass,
+            ValidFlag = _validFlag,
+            FromDt = _fromDt,
+            ToDt = _toDt,
+            ItemCd = detail && !string.IsNullOrWhiteSpace(_itemCd) ? _itemCd.Trim().ToUpperInvariant() : null,
+        };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.LostSalesOrderReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.FileAsync(searched.Query, searched.Detail, pdf: true, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _itemType = DefaultItemType;
+        _itemClass = null;
+        _validFlag = DefaultValidFlag;
+        _fromDt = DateOnly.FromDateTime(DateTime.Today).AddDays(-7);
+        _toDt = DateOnly.FromDateTime(DateTime.Today);
+        _itemCd = null;
+        _searched = null;
+        _printError = null;
+    }
+}

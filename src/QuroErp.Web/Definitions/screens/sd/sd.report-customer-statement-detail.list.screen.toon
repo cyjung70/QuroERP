@@ -1,0 +1,47 @@
+# SD-UC-039 customer statement detail (TASK-SD-048, merged into SD-047): the "Show detail" view of the customer statement screen.
+# Read only: per customer and currency the opening balance, the period's invoices, Credit Memos, receipt lines with discount and
+# credit applications by date with the running balance, and the closing balance with the period amounts and its aging (SD-BR-801,
+# SD-BR-807); then a total row per currency and the total in the base currency (SD-BR-821).
+screen:
+  id: sd.report-customer-statement-detail.list
+  module: SD
+  title: Sd.CustomerStatementDetailReport.Title
+  version: 1
+  api: /api/sd/reports/customer-statement-detail
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[21]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      currencyCode,Sd.CustomerStatementDetailReport.CurrencyCode,text,70,false,false,"","",false,false
+      cName,Sd.CustomerStatementDetailReport.CName,text,180,false,false,"","",false,false
+      lineDt,Sd.CustomerStatementDetailReport.LineDt,date,100,false,false,"","",false,false
+      typeName,Sd.CustomerStatementDetailReport.LineType,text,120,false,false,"","",false,false
+      typeNo,Sd.CustomerStatementDetailReport.TypeNo,text,120,false,false,"","",false,false
+      dnNo,Sd.CustomerStatementDetailReport.DnNo,text,120,false,false,"","",false,false
+      dueDt,Sd.CustomerStatementDetailReport.DueDt,date,100,false,false,"","",false,false
+      invAmt,Sd.CustomerStatementDetailReport.InvAmt,number,110,false,false,N2,"",false,false
+      amtDue,Sd.CustomerStatementDetailReport.AmtDue,number,110,false,false,N2,"",false,false
+      rcptAmt,Sd.CustomerStatementDetailReport.RcptAmt,number,110,false,false,N2,"",false,false
+      dcAmt,Sd.CustomerStatementDetailReport.DcAmt,number,100,false,false,N2,"",false,false
+      creditAmt,Sd.CustomerStatementDetailReport.CreditAmt,number,110,false,false,N2,"",false,false
+      payAmt,Sd.CustomerStatementDetailReport.PayAmt,number,110,false,false,N2,"",false,false
+      balAmt,Sd.CustomerStatementDetailReport.BalAmt,number,120,false,false,N2,"",false,false
+      payMethod,Sd.CustomerStatementDetailReport.PayMethod,text,100,false,false,"","",false,false
+      refNo,Sd.CustomerStatementDetailReport.RefNo,text,120,false,false,"","",false,false
+      curAmt,Sd.CustomerStatementDetailReport.CurAmt,number,100,false,false,N2,"",false,false
+      oneAmt,Sd.CustomerStatementDetailReport.OneAmt,number,100,false,false,N2,"",false,false
+      twoAmt,Sd.CustomerStatementDetailReport.TwoAmt,number,100,false,false,N2,"",false,false
+      threeAmt,Sd.CustomerStatementDetailReport.ThreeAmt,number,100,false,false,N2,"",false,false
+      fourAmt,Sd.CustomerStatementDetailReport.FourAmt,number,100,false,false,N2,"",false,false
