@@ -129,7 +129,7 @@ AS IS 화면 정의 XML에서 옮긴 것이다. 속성 이름은 제안이며 gl
 | POST | /api/sd/sales-orders | 신규 |
 | PUT | /api/sd/sales-orders/{id} | 수정 (updatedAt 필수) |
 | DELETE | /api/sd/sales-orders/{id} | 삭제 |
-| GET | /api/sd/sales-orders/open-quotation-lines?customerId&currencyCode | 견적 가져오기: 같은 고객·통화의 `OP` 견적에서 남은 수량 > 0인 줄 (SD-BR-657). 단가·할인·세금 코드 포함 |
+| GET | /api/sd/sales-orders/open-quotation-lines?customerId&currencyCode | 견적 가져오기: 같은 고객·통화의 `OP` 견적에서 남은 수량 > 0인 줄 (SD-BR-657). 단가·할인·세금 코드 포함. 고른 줄은 저장 요청 줄의 `quotationLineId`로 보낸다 ([견적](quotation.md) REST API) |
 | GET | /api/sd/sales-orders/{id}/print/sales-order.pdf | 수주서 인쇄 (PDF) |
 | GET | /api/sd/sales-orders/{id}/print/picking-list.pdf | 피킹 리스트 인쇄 (PDF) |
 | GET | /api/sd/sales-orders/{id}/print/set-component-list.pdf | 세트 구성품 목록 인쇄 (PDF) |
