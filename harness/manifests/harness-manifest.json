@@ -104,7 +104,7 @@
     },
     {
       "path": "docs/architecture/database-tables/SD.md",
-      "sha256": "ba32be80f3ef1a2bef1b4aea5f3898c8ad02c49f77ff18cdee0184d1c191e37c"
+      "sha256": "0a4df61de3339e4c53dec3d8fc2c61aee8960a1bc81b7cc16af14306e8a26476"
     },
     {
       "path": "docs/architecture/database-tables.md",
@@ -148,7 +148,7 @@
     },
     {
       "path": "docs/architecture/posting-events.md",
-      "sha256": "e319fd92c8a2e92f61fc556234a8a82c88abf239428404233181690af3fecce3"
+      "sha256": "d377c0f6ce3144ca8e917704d6ea509caa24d6ee390f41e0d5cf0d14d24358c2"
     },
     {
       "path": "docs/architecture/print-documents.md",
@@ -872,7 +872,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-return.md",
-      "sha256": "f206dd6ed970b8437e88d7567c39536abf7f5337c49230349abdafb8df81ff8e"
+      "sha256": "b73e16d65acce98d778d7f1cbea1a7e47097990cc7394c3aadcb7051817b155e"
     },
     {
       "path": "docs/specifications/SD/shipment.md",
