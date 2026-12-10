@@ -29,6 +29,7 @@ public static class ScreenPaths
     public const string SalesPrice = "/bc/sales-price";
     public const string AlternateItem = "/bc/alternate-item";
     public const string AlternateItemGroup = "/bc/alternate-item-group";
+    public const string ChangeCustomerName = "/bc/change-customer-name";
     public const string Vendor = "/mm/vendor";
     public const string Warehouse = "/mm/warehouse";
     public const string Location = "/mm/location";
@@ -107,5 +108,6 @@ public static class ScreenPaths
         SalesTaxReport,
         VatSalesReport,
         SalesReturn,
+        ChangeCustomerName,
     ];
 }

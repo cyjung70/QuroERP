@@ -252,6 +252,7 @@
   <data name="SD-E-302" xml:space="preserve"><value>고객 이름 '{0}'은(는) 이미 있습니다.</value></data>
   <data name="SD-E-303" xml:space="preserve"><value>배송 주소를 입력했으면 배송 우편번호도 입력하세요.</value></data>
   <data name="SD-E-307" xml:space="preserve"><value>고객 {0}은(는) 수주·출하·송장·Credit Memo·입금이 있어 지울 수 없습니다. 사용 안 함으로 바꾸세요.</value></data>
+  <data name="SD-E-310" xml:space="preserve"><value>원 고객을 고르고 지금 이름과 다른 새 이름을 입력하세요 ({0}).</value></data>
   <data name="SD-E-314" xml:space="preserve"><value>{0}은(는) {1}자 이하의 올바른 형식으로 입력하세요.</value></data>
   <data name="SD-E-331" xml:space="preserve"><value>US 고객은 배송지 세금 코드({0})를 골라야 합니다.</value></data>
   <data name="SD-E-332" xml:space="preserve"><value>KR 고객의 {0} 값이 올바르지 않습니다. 거래처 구분은 BUSINESS 또는 INDIVIDUAL, 우편번호는 숫자 5자리이고 주(State)는 비워 둡니다.</value></data>
@@ -741,6 +742,7 @@
   <data name="Mm.Warehouse.Remarks" xml:space="preserve"><value>비고</value></data>
   <data name="Mm.Warehouse.Title" xml:space="preserve"><value>창고</value></data>
   <data name="Menu.G1BA12" xml:space="preserve"><value>Location</value></data>
+  <data name="Menu.G1BA13" xml:space="preserve"><value>고객 이름 변경</value></data>
   <data name="Mm.Location.Title" xml:space="preserve"><value>Location</value></data>
   <data name="Mm.Location.WarehouseId" xml:space="preserve"><value>창고</value></data>
   <data name="Mm.Location.LocationCode" xml:space="preserve"><value>Location 코드</value></data>
