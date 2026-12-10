@@ -2360,4 +2360,33 @@
   <data name="Sd.ItemCatalog.Count" xml:space="preserve"><value>품목 그룹 {0}개</value></data>
   <data name="Sd.ItemCatalog.NotInUse" xml:space="preserve"><value>사용 안 함</value></data>
   <data name="Menu.G3SD12" xml:space="preserve"><value>품목 카탈로그</value></data>
+  <data name="SD-E-315" xml:space="preserve"><value>고객 파일을 쓸 수 없습니다: {0}</value></data>
+  <data name="SD-E-317" xml:space="preserve"><value>고객 파일에 잘못된 행이 {0}개 있어 아무 고객도 등록하지 않았습니다. 파일을 고쳐 다시 검사하세요.</value></data>
+  <data name="Sd.CustomerUpload.Title" xml:space="preserve"><value>고객 일괄 등록</value></data>
+  <data name="Sd.CustomerUpload.File" xml:space="preserve"><value>고객 파일 (CSV)</value></data>
+  <data name="Sd.CustomerUpload.Hint" xml:space="preserve"><value>UTF-8 CSV, 첫 줄은 머리글(cName, phone1, rep, zipCode 필수), {0}바이트·{1}행 이하. 양식을 내려받아 채우세요.</value></data>
+  <data name="Sd.CustomerUpload.RowCount" xml:space="preserve"><value>검사한 행 수</value></data>
+  <data name="Sd.CustomerUpload.Errors" xml:space="preserve"><value>오류 행</value></data>
+  <data name="Sd.CustomerUpload.Row" xml:space="preserve"><value>행 번호</value></data>
+  <data name="Sd.CustomerUpload.Column" xml:space="preserve"><value>열</value></data>
+  <data name="Sd.CustomerUpload.Value" xml:space="preserve"><value>값</value></data>
+  <data name="Sd.CustomerUpload.Reason" xml:space="preserve"><value>사유</value></data>
+  <data name="Sd.CustomerUpload.Template" xml:space="preserve"><value>양식 내려받기</value></data>
+  <data name="Sd.CustomerUpload.Check" xml:space="preserve"><value>검사</value></data>
+  <data name="Sd.CustomerUpload.Register" xml:space="preserve"><value>등록</value></data>
+  <data name="Sd.CustomerUpload.CheckedOk" xml:space="preserve"><value>{0}행을 검사했고 오류가 없습니다. 등록할 수 있습니다.</value></data>
+  <data name="Sd.CustomerUpload.CheckedWithErrors" xml:space="preserve"><value>{0}행을 검사했고 {1}개 행에 오류가 있습니다. 파일을 고쳐 다시 올리세요.</value></data>
+  <data name="Sd.CustomerUpload.ConfirmRegister" xml:space="preserve"><value>고객 {0}건을 등록할까요?</value></data>
+  <data name="Sd.CustomerUpload.Created" xml:space="preserve"><value>고객 {0}건을 등록했습니다.</value></data>
+  <data name="Sd.CustomerUpload.Problem.SIZE" xml:space="preserve"><value>파일이 {0}바이트보다 큽니다</value></data>
+  <data name="Sd.CustomerUpload.Problem.ROWS" xml:space="preserve"><value>행이 {0}개보다 많습니다</value></data>
+  <data name="Sd.CustomerUpload.Problem.ENCODING" xml:space="preserve"><value>UTF-8 텍스트가 아닙니다</value></data>
+  <data name="Sd.CustomerUpload.Problem.EMPTY" xml:space="preserve"><value>머리글 줄이 없습니다</value></data>
+  <data name="Sd.CustomerUpload.Problem.FORMAT" xml:space="preserve"><value>{0}번째 줄의 따옴표가 맞지 않습니다</value></data>
+  <data name="Sd.CustomerUpload.Problem.UNKNOWN_COLUMN" xml:space="preserve"><value>모르는 열 {0}이(가) 있습니다</value></data>
+  <data name="Sd.CustomerUpload.Problem.DUPLICATE_COLUMN" xml:space="preserve"><value>열 {0}이(가) 두 번 있습니다</value></data>
+  <data name="Sd.CustomerUpload.Problem.MISSING_COLUMN" xml:space="preserve"><value>필수 열 {0}이(가) 없습니다</value></data>
+  <data name="Sd.CustomerUpload.Problem.CELL_COUNT" xml:space="preserve"><value>값 개수({0})가 머리글과 다릅니다</value></data>
+  <data name="Sd.CustomerUpload.Problem.VALUE" xml:space="preserve"><value>{0} 값을 읽을 수 없습니다</value></data>
+  <data name="Menu.G3SD13" xml:space="preserve"><value>고객 일괄 등록</value></data>
 </root>
