@@ -2,6 +2,7 @@ using DbUp.Engine;
 using DbUp.Engine.Output;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -55,7 +56,7 @@ public sealed class MigratedSchemaFixture : IDisposable
         Schema = $"t_{Guid.NewGuid():N}";
         ConnectionString = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString) { SearchPath = Schema }.ToString();
         Execute($"CREATE SCHEMA {Schema}");
-        FirstRun = DatabaseMigrator.Upgrade(ConnectionString, includeDemo: false, Schema, new NoOpUpgradeLog());
+        FirstRun = SchemaLock.Upgrade(ConnectionString, includeDemo: false, Schema, new NoOpUpgradeLog());
     }
 
     public string Schema { get; } = "";
@@ -75,7 +76,7 @@ public sealed class MigratedSchemaFixture : IDisposable
     {
         if (Schema.Length > 0)
         {
-            Execute($"DROP SCHEMA {Schema} CASCADE");
+            SchemaLock.DropSchema(TestDatabase.ConnectionString!, Schema);
         }
     }
 

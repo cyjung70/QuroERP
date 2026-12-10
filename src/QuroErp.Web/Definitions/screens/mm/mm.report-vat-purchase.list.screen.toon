@@ -1,0 +1,33 @@
+# MM-UC-029 KR purchase VAT summary (TASK-MM-042), screen type M. Read only: per business place the taxable, zero rate and exempt
+# supply amount and tax with the deductible and non-deductible tax (MM-BR-982), then a total row. Amounts are in the base
+# currency. "By vendor" shows the vendor tax invoice rows (mm.report-vat-purchase-vendor.list). Print gives the report as PDF, CSV
+# the vendor rows.
+screen:
+  id: mm.report-vat-purchase.list
+  module: MM
+  title: Mm.VatPurchaseReport.Title
+  version: 1
+  api: /api/mm/reports/vat-purchase
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: kinds
+    rowKey: key
+    columns[7]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      businessPlaceName,Mm.VatPurchaseReport.BusinessPlace,text,160,false,false,"","",false,false
+      businessRegNo,Mm.VatPurchaseReport.BusinessRegNo,text,120,false,false,"","",false,false
+      kindName,Mm.VatPurchaseReport.TaxKind,text,120,false,false,"","",false,false
+      supplyAmt,Mm.VatPurchaseReport.SupplyAmt,number,140,false,false,N0,"",false,false
+      taxAmt,Mm.VatPurchaseReport.TaxAmt,number,130,false,false,N0,"",false,false
+      deductibleTaxAmt,Mm.VatPurchaseReport.DeductibleTaxAmt,number,130,false,false,N0,"",false,false
+      nonDeductibleTaxAmt,Mm.VatPurchaseReport.NonDeductibleTaxAmt,number,130,false,false,N0,"",false,false

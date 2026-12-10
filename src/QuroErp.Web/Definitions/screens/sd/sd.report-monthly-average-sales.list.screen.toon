@@ -1,0 +1,44 @@
+# SD-UC-023 monthly average sales with the SD-UC-024 detail (TASK-SD-028, SD-029 merged), screen type M. Read only: one row per
+# item class, or with "Show detail" one row per item of one item class: this year's, the monthly average and the last 14 to 365
+# days' qty and supply amounts in the base currency (SD-BR-967, SD-BR-968, SD-BR-981). The page sets the number formats from the
+# localization settings, shows the item class only in the summary and the item code and name only in the detail, and adds an Open
+# button to a class row that shows its detail. Print gives the same rows as PDF.
+screen:
+  id: sd.report-monthly-average-sales.list
+  module: SD
+  title: Sd.MonthlyAverageSalesReport.Title
+  version: 1
+  api: /api/sd/reports/monthly-average-sales
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[17]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Sd.MonthlyAverageSalesReport.ItemClass,text,110,false,false,"","",false,false
+      itemCd,Sd.MonthlyAverageSalesReport.ItemCd,text,130,false,false,"","",false,false
+      itemName,Sd.MonthlyAverageSalesReport.ItemName,text,200,false,false,"","",false,false
+      thisYearQty,Sd.MonthlyAverageSalesReport.ThisYearQty,number,100,false,false,N2,"",true,false
+      thisYearAmt,Sd.MonthlyAverageSalesReport.ThisYearAmt,number,120,false,false,N2,"",true,false
+      avgQty,Sd.MonthlyAverageSalesReport.AvgQty,number,100,false,false,N2,"",true,false
+      avgAmt,Sd.MonthlyAverageSalesReport.AvgAmt,number,120,false,false,N2,"",true,false
+      qty14,Sd.MonthlyAverageSalesReport.Qty14,number,100,false,false,N2,"",true,false
+      amt14,Sd.MonthlyAverageSalesReport.Amt14,number,120,false,false,N2,"",true,false
+      qty30,Sd.MonthlyAverageSalesReport.Qty30,number,100,false,false,N2,"",true,false
+      amt30,Sd.MonthlyAverageSalesReport.Amt30,number,120,false,false,N2,"",true,false
+      qty60,Sd.MonthlyAverageSalesReport.Qty60,number,100,false,false,N2,"",true,false
+      amt60,Sd.MonthlyAverageSalesReport.Amt60,number,120,false,false,N2,"",true,false
+      qty90,Sd.MonthlyAverageSalesReport.Qty90,number,100,false,false,N2,"",true,false
+      amt90,Sd.MonthlyAverageSalesReport.Amt90,number,120,false,false,N2,"",true,false
+      qty365,Sd.MonthlyAverageSalesReport.Qty365,number,100,false,false,N2,"",true,false
+      amt365,Sd.MonthlyAverageSalesReport.Amt365,number,120,false,false,N2,"",true,false

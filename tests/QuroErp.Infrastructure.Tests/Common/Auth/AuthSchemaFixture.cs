@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using QuroERP.Database;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Tests.Common;
 
 namespace QuroErp.Infrastructure.Tests.Common.Auth;
 
@@ -23,7 +24,7 @@ public sealed class AuthSchemaFixture : IDisposable
         Schema = $"t_{Guid.NewGuid():N}";
         ConnectionString = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString) { SearchPath = Schema }.ToString();
         Execute($"CREATE SCHEMA {Schema}");
-        var result = DatabaseMigrator.Upgrade(ConnectionString, includeDemo: false, Schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(ConnectionString, includeDemo: false, Schema, new NoOpUpgradeLog());
         if (!result.Successful)
         {
             throw new InvalidOperationException($"마이그레이션 실패: {result.ErrorScript?.Name}", result.Error);
@@ -39,7 +40,24 @@ public sealed class AuthSchemaFixture : IDisposable
 
         // Like an installation after its company setup: the first company owns the seed rows (TASK-CORE-091). A test that needs
         // a database without a company removes the companies in its own transaction (TestDatabase.RemoveCompaniesSql)
-        _ = Company.CompanyId;
+        var companyId = Company.CompanyId;
+
+        // Test data only: the migrated schema has no company_id default (TASK-CORE-104), so the rows the tests write with their
+        // own SQL get the first company here. Infrastructure SQL names its company in every INSERT (CORE-088-IT-05), and the
+        // Database tests check that an INSERT without a company fails on an installed database
+        Execute($"""
+            DO $$
+            DECLARE t text;
+            BEGIN
+                FOR t IN SELECT c.table_name FROM information_schema.columns c
+                         JOIN information_schema.tables b ON b.table_schema = c.table_schema AND b.table_name = c.table_name
+                         WHERE c.table_schema = '{Schema}' AND c.column_name = 'company_id' AND b.table_type = 'BASE TABLE'
+                LOOP
+                    EXECUTE format('ALTER TABLE %I.%I ALTER COLUMN company_id SET DEFAULT {companyId}', '{Schema}', t);
+                END LOOP;
+            END
+            $$;
+            """);
     }
 
     public string Schema { get; } = "";
@@ -58,7 +76,7 @@ public sealed class AuthSchemaFixture : IDisposable
         Services?.Dispose();
         if (Schema.Length > 0)
         {
-            Execute($"DROP SCHEMA {Schema} CASCADE");
+            SchemaLock.DropSchema(TestDatabase.ConnectionString!, Schema);
         }
     }
 
