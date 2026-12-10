@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using QuroERP.Database;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
+using QuroErp.Tests.Common;
 
 namespace QuroErp.Infrastructure.Tests.Common.Auth;
 
@@ -23,7 +24,7 @@ public sealed class AuthSchemaFixture : IDisposable
         Schema = $"t_{Guid.NewGuid():N}";
         ConnectionString = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString) { SearchPath = Schema }.ToString();
         Execute($"CREATE SCHEMA {Schema}");
-        var result = DatabaseMigrator.Upgrade(ConnectionString, includeDemo: false, Schema, new NoOpUpgradeLog());
+        var result = SchemaLock.Upgrade(ConnectionString, includeDemo: false, Schema, new NoOpUpgradeLog());
         if (!result.Successful)
         {
             throw new InvalidOperationException($"마이그레이션 실패: {result.ErrorScript?.Name}", result.Error);
@@ -75,7 +76,7 @@ public sealed class AuthSchemaFixture : IDisposable
         Services?.Dispose();
         if (Schema.Length > 0)
         {
-            Execute($"DROP SCHEMA {Schema} CASCADE");
+            SchemaLock.DropSchema(TestDatabase.ConnectionString!, Schema);
         }
     }
 
