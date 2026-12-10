@@ -55,8 +55,8 @@ public static class CreditMemoRules
     public const string TotalCode = "SD-E-215";
 
     /// <summary>
-    /// The currency differs from the original invoice's. Args: Credit Memo currency, invoice currency. Not raised yet: a Credit Memo
-    /// entered here has no original invoice; the sales return (TASK-SD-065) checks it when it makes its Credit Memo.
+    /// The currency differs from the original invoice's. Args: Credit Memo currency, invoice currency. A Credit Memo entered here has
+    /// no original invoice; the sales return checks it when it makes its Credit Memo (SD-BR-557).
     /// </summary>
     public const string CurrencyCode = "SD-E-231";
 
@@ -70,8 +70,8 @@ public static class CreditMemoRules
     public const int ReasonCount = 8;
 
     /// <summary>
-    /// SD-BR-205: a new Credit Memo takes no stock back; the column only keeps what migrated Credit Memos did. The repositories
-    /// still write the literal false; the sales return (TASK-SD-065) is to use this value when it makes its Credit Memo.
+    /// SD-BR-205: a new Credit Memo takes no stock back; the column only keeps what migrated Credit Memos did. The sales return
+    /// writes this value on the Credit Memo it makes; its own RT receipts take the stock back (SD-BR-555).
     /// </summary>
     public const bool Restock = false;
 
@@ -192,8 +192,7 @@ public static class CreditMemoRules
 
     /// <summary>
     /// SD-BR-231: a Credit Memo with an original invoice (made by a sales return, SD-BR-557) is in that invoice's currency. A Credit
-    /// Memo entered directly has none and takes the customer's currency. Kept for the sales return (TASK-SD-065), which calls it
-    /// when it makes its Credit Memo.
+    /// Memo entered directly has none and takes the customer's currency. The sales return calls it when it makes its Credit Memo.
     /// </summary>
     /// <exception cref="DomainException">SD-E-231 with both currencies.</exception>
     public static void EnsureCurrency(string currencyCode, string? originalCurrencyCode)

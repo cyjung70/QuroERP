@@ -267,6 +267,12 @@
   <data name="SD-E-514" xml:space="preserve"><value>Set {0}의 구성품 {1} 재고가 창고 {2}에 모자라 조립할 수 없습니다. 필요 {3}, 있는 수량 {4}.</value></data>
   <data name="SD-E-516" xml:space="preserve"><value>조립 {0}은(는) 해체하거나 Void할 수 없습니다. 해체할 수 있는 수량 {1}. 해체가 있는 조립은 그 해체를 먼저 Void하세요.</value></data>
   <data name="SD-E-518" xml:space="preserve"><value>Kit {0}의 구성품 {1} 재고가 창고 {2}에 모자랍니다. 필요 {3}, 있는 수량 {4}. Kit 구성품의 Location·Lot은 시스템이 FIFO로 할당합니다.</value></data>
+  <data name="SD-E-551" xml:space="preserve"><value>매출 반품은 그 고객의 출하 1건에서 줄을 가져옵니다. 출하 {0}이(가) 없거나 Void되었거나, 그 출하의 줄이 아닌 줄이 있습니다.</value></data>
+  <data name="SD-E-553" xml:space="preserve"><value>{0}번 줄: 출하의 재고 관리 품목 줄을 한 번만, 0보다 크고 반품 가능 수량 {1} 이하로 반품하세요.</value></data>
+  <data name="SD-E-554" xml:space="preserve"><value>반품 일자는 출하 일자 {0}보다 앞일 수 없습니다.</value></data>
+  <data name="SD-E-558" xml:space="preserve"><value>Credit Memo {0}은(는) 매출 반품이 만든 것이어서 고치거나 지울 수 없습니다. 매출 반품을 Void하세요.</value></data>
+  <data name="SD-E-559" xml:space="preserve"><value>매출 반품 {0}은(는) Void할 수 없습니다. 이미 Void했거나 Credit Memo가 송장에 적용되었습니다. 적용을 먼저 취소하세요.</value></data>
+  <data name="SD-E-561" xml:space="preserve"><value>출하 {0}에 Void하지 않은 매출 반품이 있어 Void하거나 고칠 수 없습니다. 매출 반품을 먼저 Void하세요.</value></data>
   <data name="SD-E-403" xml:space="preserve"><value>가격 레벨 {0} / 품목 {1}: 가격 레벨은 대문자 5자 이하이고, 한 레벨에 품목은 한 번만 넣을 수 있습니다.</value></data>
   <data name="SD-E-407" xml:space="preserve"><value>품목 {0}의 판매 단가는 0보다 커야 합니다.</value></data>
   <data name="SD-E-408" xml:space="preserve"><value>품목 {0}이(가) 없거나, 재고(Inventory) 품목이 아니거나, 사용하지 않는 품목입니다.</value></data>
@@ -2360,4 +2366,5 @@
   <data name="Sd.ItemCatalog.Count" xml:space="preserve"><value>품목 그룹 {0}개</value></data>
   <data name="Sd.ItemCatalog.NotInUse" xml:space="preserve"><value>사용 안 함</value></data>
   <data name="Menu.G3SD12" xml:space="preserve"><value>품목 카탈로그</value></data>
+  <data name="Menu.G3SD13" xml:space="preserve"><value>매출 반품</value></data>
 </root>
