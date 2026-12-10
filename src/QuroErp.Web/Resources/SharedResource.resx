@@ -2430,6 +2430,30 @@
   <data name="Sd.SalesTaxReport.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Sd.SalesTaxReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
   <data name="Menu.G4RP33" xml:space="preserve"><value>Sales Tax 리포트</value></data>
+  <data name="Sd.VatSalesReport.Title" xml:space="preserve"><value>매출 부가세 집계</value></data>
+  <data name="Sd.VatSalesReport.FromDt" xml:space="preserve"><value>시작일</value></data>
+  <data name="Sd.VatSalesReport.ToDt" xml:space="preserve"><value>종료일</value></data>
+  <data name="Sd.VatSalesReport.CustomerId" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.VatSalesReport.FindCustomer" xml:space="preserve"><value>고객 찾기</value></data>
+  <data name="Sd.VatSalesReport.ByCustomer" xml:space="preserve"><value>거래처별 보기</value></data>
+  <data name="Sd.VatSalesReport.Csv" xml:space="preserve"><value>세금계산서 CSV</value></data>
+  <data name="Sd.VatSalesReport.BusinessPlace" xml:space="preserve"><value>사업장</value></data>
+  <data name="Sd.VatSalesReport.BusinessRegNo" xml:space="preserve"><value>사업자등록번호</value></data>
+  <data name="Sd.VatSalesReport.TaxKind" xml:space="preserve"><value>과세 구분</value></data>
+  <data name="Sd.VatSalesReport.Kind.Standard" xml:space="preserve"><value>과세</value></data>
+  <data name="Sd.VatSalesReport.Kind.Zero" xml:space="preserve"><value>영세율</value></data>
+  <data name="Sd.VatSalesReport.Kind.Exempt" xml:space="preserve"><value>면세</value></data>
+  <data name="Sd.VatSalesReport.SupplyAmt" xml:space="preserve"><value>공급가액</value></data>
+  <data name="Sd.VatSalesReport.TaxAmt" xml:space="preserve"><value>세액</value></data>
+  <data name="Sd.VatSalesReport.BusinessSupplyAmt" xml:space="preserve"><value>사업자 공급가액</value></data>
+  <data name="Sd.VatSalesReport.BusinessTaxAmt" xml:space="preserve"><value>사업자 세액</value></data>
+  <data name="Sd.VatSalesReport.IndividualSupplyAmt" xml:space="preserve"><value>개인 공급가액</value></data>
+  <data name="Sd.VatSalesReport.IndividualTaxAmt" xml:space="preserve"><value>개인 세액</value></data>
+  <data name="Sd.VatSalesReport.CName" xml:space="preserve"><value>상호</value></data>
+  <data name="Sd.VatSalesReport.InvoiceCount" xml:space="preserve"><value>매수</value></data>
+  <data name="Sd.VatSalesReport.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Sd.VatSalesReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Menu.G4RP34" xml:space="preserve"><value>매출 부가세 집계</value></data>
   <data name="Sd.SalesOrderLineUpload.Title" xml:space="preserve"><value>수주 줄 파일 올리기</value></data>
   <data name="Sd.SalesOrderLineUpload.CustomerId" xml:space="preserve"><value>고객</value></data>
   <data name="Sd.SalesOrderLineUpload.CName" xml:space="preserve"><value>고객 이름</value></data>
