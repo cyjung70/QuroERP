@@ -742,6 +742,7 @@
   <data name="Mm.Warehouse.Remarks" xml:space="preserve"><value>비고</value></data>
   <data name="Mm.Warehouse.Title" xml:space="preserve"><value>창고</value></data>
   <data name="Menu.G1BA12" xml:space="preserve"><value>Location</value></data>
+  <data name="Menu.G1BA13" xml:space="preserve"><value>고객 이름 변경</value></data>
   <data name="Mm.Location.Title" xml:space="preserve"><value>Location</value></data>
   <data name="Mm.Location.WarehouseId" xml:space="preserve"><value>창고</value></data>
   <data name="Mm.Location.LocationCode" xml:space="preserve"><value>Location 코드</value></data>

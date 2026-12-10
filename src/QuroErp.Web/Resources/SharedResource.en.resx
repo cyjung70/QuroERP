@@ -742,6 +742,7 @@
   <data name="Mm.Warehouse.Remarks" xml:space="preserve"><value>Remarks</value></data>
   <data name="Mm.Warehouse.Title" xml:space="preserve"><value>Warehouses</value></data>
   <data name="Menu.G1BA12" xml:space="preserve"><value>Locations</value></data>
+  <data name="Menu.G1BA13" xml:space="preserve"><value>Change Customer Name</value></data>
   <data name="Mm.Location.Title" xml:space="preserve"><value>Locations</value></data>
   <data name="Mm.Location.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
   <data name="Mm.Location.LocationCode" xml:space="preserve"><value>Location Code</value></data>
