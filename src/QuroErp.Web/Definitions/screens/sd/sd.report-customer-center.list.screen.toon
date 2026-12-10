@@ -1,0 +1,37 @@
+# SD-UC-046 customer center (TASK-SD-057), screen type M. Read only: one row per customer by customer name with its current AR
+# balance, the sum of its invoice and Credit Memo balances without void ones (SD-BR-812, SD-BR-308), and its contacts. A customer
+# with nothing due shows with 0. The page sets the amount decimals and adds an Open button; an opened customer can open the
+# customer master, the open balance and the customer transactions. Print gives the same rows as PDF; Excel writes the grid's rows.
+screen:
+  id: sd.report-customer-center.list
+  module: SD
+  title: Sd.CustomerCenterReport.Title
+  version: 1
+  api: /api/sd/reports/customer-center
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[11]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      cName,Sd.CustomerCenterReport.CName,text,220,false,false,"","",false,false
+      amtDue,Sd.CustomerCenterReport.AmtDue,number,120,false,false,N2,"",false,false
+      phone1,Sd.CustomerCenterReport.Phone1,text,120,false,false,"","",false,false
+      phone2,Sd.CustomerCenterReport.Phone2,text,120,false,false,"","",false,false
+      rep,Sd.CustomerCenterReport.Rep,text,90,false,false,"","",false,false
+      address,Sd.CustomerCenterReport.Address,text,220,false,false,"","",false,false
+      city,Sd.CustomerCenterReport.City,text,120,false,false,"","",false,false
+      state,Sd.CustomerCenterReport.State,text,60,false,false,"","",false,false
+      zipCode,Sd.CustomerCenterReport.ZipCode,text,80,false,false,"","",false,false
+      faxNo,Sd.CustomerCenterReport.FaxNo,text,120,false,false,"","",false,false
+      contact,Sd.CustomerCenterReport.Contact,text,140,false,false,"","",false,false

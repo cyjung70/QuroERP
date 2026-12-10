@@ -1,0 +1,257 @@
+@page "/mm/unplanned-receipt-line-upload"
+@rendermode InteractiveServer
+@using System.Globalization
+@using System.Net
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.UnplannedReceipts
+@using QuroErp.Contracts.Mm.Warehouses
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.UserProfiles
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.UnplannedReceipts
+@using QuroErp.Web.Mm.Warehouses
+@inject UnplannedReceiptApiClient Api
+@inject WarehouseApiClient WarehouseApi
+@inject UserProfileApiClient ProfileApi
+@inject LocalizationApiClient LocalizationApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-024 unplanned receipt line upload, screen type S: a window of the unplanned receipt screen. Pick the header warehouse and a
+   CSV file ("item code,qty,amount"); save reads the file. The API checks every line (MM-BR-209, MM-BR-210, MM-BR-201~203) and
+   gives the lines with the header warehouse (MM-BR-211), or the error rows and no line. Nothing is saved: the lines go to the
+   unplanned receipt grid, which saves them (MM-BR-211). This screen only checks the size before sending. *@
+
+<PageTitle>@L["Mm.UnplannedReceiptLineUpload.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="unplanned-receipt-line-upload-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroSingleForm @ref="_form" TModel="UnplannedReceiptLineUploadModel" Title="@L["Mm.UnplannedReceiptLineUpload.Title"]"
+                    TestId="unplanned-receipt-line-upload" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit" CanCreate="false"
+                    LoadOnStart="_warehouseId is not null" Load="LoadAsync" Create="() => new UnplannedReceiptLineUploadModel()"
+                    Save="ReadFileAsync" SavedNotice="LinesReadNotice" RecordCode="m => m.WarehouseCode">
+        <SearchContent>
+            <QuroSelect Label="@L["Mm.UnplannedReceiptLineUpload.WarehouseId"]" @bind-Value="_warehouseId" Options="_warehouseOptions" Required
+                        TestId="unplanned-receipt-line-upload-search-warehouse-id" />
+        </SearchContent>
+        <Fields Context="upload">
+            <QuroText Label="@L["Mm.UnplannedReceiptLineUpload.WarehouseCode"]" Field="WarehouseCode" Required LockMode="LockMode.Always"
+                      TestId="unplanned-receipt-line-upload-header-warehouse-code" />
+            <QuroText Label="@L["Mm.UnplannedReceiptLineUpload.WarehouseName"]" Field="WarehouseName" LockMode="LockMode.Always"
+                      TestId="unplanned-receipt-line-upload-header-warehouse-name" />
+            @if (_canEdit && upload.WarehouseId != 0)
+            {
+                <div class="quro-field">
+                    <label for="unplanned-receipt-line-file">@L["Mm.UnplannedReceiptLineUpload.File"]</label>
+                    <InputFile id="unplanned-receipt-line-file" accept=".csv,text/csv,text/plain" OnChange="e => PickFile(upload, e)"
+                               data-testid="unplanned-receipt-line-upload-header-file" />
+                    <small>@L["Mm.UnplannedReceiptLineUpload.Hint", MaxBytes, MaxLines]</small>
+                </div>
+            }
+            @if (_errors.Count > 0)
+            {
+                @* MM-BR-210: one bad row and no line is added; every bad row is listed *@
+                <table class="quro-table" data-testid="unplanned-receipt-line-upload-errors">
+                    <caption>@L["Mm.UnplannedReceiptLineUpload.Errors"]</caption>
+                    <thead>
+                        <tr>
+                            <th class="num">@L["Mm.UnplannedReceiptLineUpload.LineNo"]</th>
+                            <th>@L["Mm.UnplannedReceiptLineUpload.Value"]</th>
+                            <th>@L["Mm.UnplannedReceiptLineUpload.Reason"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var error in _errors)
+                        {
+                            <tr data-row-index="@error.LineNo">
+                                <td class="num">@error.LineNo</td>
+                                <td>@error.Value</td>
+                                <td>@L[$"Mm.UnplannedReceiptLineUpload.Reason.{error.Reason}"]</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            @if (upload.Lines.Count > 0)
+            {
+                @* The lines the unplanned receipt grid gets, each with the header warehouse (MM-BR-211) *@
+                <table class="quro-table" data-testid="unplanned-receipt-line-upload-lines">
+                    <caption>@L["Mm.UnplannedReceiptLineUpload.Lines"]</caption>
+                    <thead>
+                        <tr>
+                            <th class="num">@L["Mm.UnplannedReceiptLineUpload.LineNo"]</th>
+                            <th>@L["Mm.UnplannedReceiptLineUpload.ItemCd"]</th>
+                            <th>@L["Mm.UnplannedReceiptLineUpload.ItemName"]</th>
+                            <th>@L["Mm.UnplannedReceiptLineUpload.ItemType"]</th>
+                            <th>@L["Mm.UnplannedReceiptLineUpload.Unit"]</th>
+                            <th class="num">@L["Mm.UnplannedReceiptLineUpload.UrQty"]</th>
+                            <th class="num">@L["Mm.UnplannedReceiptLineUpload.UrAmt"]</th>
+                            <th>@L["Mm.UnplannedReceiptLineUpload.WarehouseCode"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var line in upload.Lines)
+                        {
+                            <tr data-row-index="@line.LineNo">
+                                <td class="num">@line.LineNo</td>
+                                <td>@line.ItemCd</td>
+                                <td>@line.ItemName</td>
+                                <td>@line.ItemType</td>
+                                <td>@line.Unit</td>
+                                <td class="num">@Format(line.UrQty, _qtyDecimals)</td>
+                                <td class="num">@Format(line.UrAmt, _amountDecimals)</td>
+                                <td>@WarehouseOf(line.WarehouseId)?.WarehouseCode</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </Fields>
+    </QuroSingleForm>
+}
+
+@code {
+    /// <summary>The unplanned receipt screen this window belongs to; its write access decides (BC-BR-214).</summary>
+    private const string ScreenPath = "/mm/unplanned-receipt";
+
+    private const string UnavailableCode = "BC-E-003";
+
+    /// <summary>No file, or larger than 1 MB (MM-BR-209); the API also checks the 1,000 lines.</summary>
+    private const string FileCode = "MM-E-209";
+
+    /// <summary>The file has rows that cannot be used, so no line is added (MM-BR-210).</summary>
+    private const string ErrorRowsCode = "MM-E-210";
+
+    private const string NormalWarehouse = "NORMAL";
+    private const int MaxBytes = 1024 * 1024;
+    private const int MaxLines = 1000;
+
+    private QuroSingleForm<UnplannedReceiptLineUploadModel>? _form;
+    private IBrowserFile? _file;
+    private IReadOnlyList<WarehouseOptionDto> _warehouses = [];
+    private IReadOnlyList<CodeItemDto> _warehouseOptions = [];
+    private IReadOnlyList<UnplannedReceiptUploadErrorDto> _errors = [];
+    private string? _warehouseId;
+    private int _qtyDecimals = 2;
+    private int _amountDecimals = 2;
+    private bool _canEdit;
+    private bool _ready;
+    private string? _loadError;
+
+    /// <summary>Header warehouse from the address, e.g. when the unplanned receipt screen opens this window.</summary>
+    [SupplyParameterFromQuery(Name = "warehouseId")]
+    public long? WarehouseId { get; set; }
+
+    /// <summary>Header warehouse when the unplanned receipt screen hosts this window; it wins over the address.</summary>
+    [Parameter]
+    public long? HeaderWarehouseId { get; set; }
+
+    /// <summary>
+    /// The lines of a file read without an error row, for the host screen to add at the end of its grid (MM-BR-211). The host saves
+    /// them with the unplanned receipt; this window never does.
+    /// </summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<UnplannedReceiptUploadLineDto>> LinesRead { get; set; }
+
+    /// <summary>This window for the header warehouse of an unplanned receipt.</summary>
+    public static string PathOf(long warehouseId) =>
+        $"/mm/unplanned-receipt-line-upload?warehouseId={warehouseId.ToString(CultureInfo.InvariantCulture)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of the unplanned receipt screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            // MM qty decimals and base currency amount decimals (BC-BR-421, BC-BR-423)
+            var decimals = PurchaseOrderDecimals.Of(
+                await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None), null);
+            (_qtyDecimals, _amountDecimals) = (decimals.Qty, decimals.Amount);
+            // General warehouses in use; only the system receives into the consignment warehouse (MM-BR-710)
+            _warehouses = [.. (await WarehouseApi.GetOptionsAsync(CancellationToken.None)).Where(w => w.UseYn && w.WarehouseType == NormalWarehouse)];
+            _warehouseOptions = [.. _warehouses.Select(w => new CodeItemDto(Key(w.Id), $"{w.WarehouseCode} {w.WarehouseName}"))];
+            // The receipt's header warehouse, otherwise the user's default warehouse, otherwise the first one
+            var given = HeaderWarehouseId ?? WarehouseId;
+            var profile = given is null ? await ProfileApi.GetAsync(CancellationToken.None) : null;
+            _warehouseId = (WarehouseOf(given) ?? WarehouseOf(profile?.DefaultWarehouseId) ?? _warehouses.FirstOrDefault()) is { } warehouse
+                ? Key(warehouse.Id)
+                : null;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private Task<UnplannedReceiptLineUploadModel?> LoadAsync()
+    {
+        _file = null;
+        _errors = [];
+        var warehouse = long.TryParse(_warehouseId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? WarehouseOf(id) : null;
+        return Task.FromResult(warehouse is null ? null : Empty(warehouse));
+    }
+
+    private void PickFile(UnplannedReceiptLineUploadModel upload, InputFileChangeEventArgs e)
+    {
+        _file = e.File;
+        upload.FileName = e.File.Name;
+        upload.FileSize = e.File.Size;
+    }
+
+    // Save reads the file and adds nothing to the database (MM-BR-211). Error rows replace the lines: none is added (MM-BR-210)
+    private async Task<UnplannedReceiptLineUploadModel> ReadFileAsync(UnplannedReceiptLineUploadModel upload, bool isNew)
+    {
+        if (_file is null || upload.FileName is null || _file.Size > MaxBytes)
+        {
+            throw new ApiProblemException(new ApiProblem((int)HttpStatusCode.BadRequest, FileCode, [Text(MaxBytes), Text(MaxLines)]));
+        }
+        using var buffer = new MemoryStream();
+        await using (var stream = _file.OpenReadStream(MaxBytes))
+        {
+            await stream.CopyToAsync(buffer);
+        }
+        var result = await Api.UploadLinesAsync(upload.WarehouseId, buffer.ToArray(), _file.Name, CancellationToken.None);
+        _errors = result.Errors;
+        if (result.Errors.Count > 0)
+        {
+            upload.Lines = [];
+            throw new ApiProblemException(new ApiProblem((int)HttpStatusCode.OK, ErrorRowsCode, [Text(result.Errors.Count)]));
+        }
+        _file = null;
+        var read = Empty(WarehouseOf(upload.WarehouseId)!);
+        read.Lines = result.Lines;
+        await LinesRead.InvokeAsync(result.Lines);
+        return read;
+    }
+
+    private string? LinesReadNotice(UnplannedReceiptLineUploadModel upload) => L["Mm.UnplannedReceiptLineUpload.LinesRead", upload.Lines.Count];
+
+    private WarehouseOptionDto? WarehouseOf(long? id) => id is null ? null : _warehouses.FirstOrDefault(w => w.Id == id);
+
+    private static UnplannedReceiptLineUploadModel Empty(WarehouseOptionDto warehouse) => new()
+    {
+        WarehouseId = warehouse.Id,
+        WarehouseCode = warehouse.WarehouseCode,
+        WarehouseName = warehouse.WarehouseName,
+    };
+
+    private static string Key(long id) => id.ToString(CultureInfo.InvariantCulture);
+
+    private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+    private static string Format(decimal value, int decimals) =>
+        value.ToString("N" + decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture);
+}

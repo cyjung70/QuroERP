@@ -35,6 +35,10 @@ public interface IVendorRepository
     /// <summary>A vendor with exactly this (normalized) name exists (MM-BR-852).</summary>
     Task<bool> NameExistsAsync(string vName, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>The given (normalized) names a vendor of the company already has (MM-BR-852, MM-BR-861 upload).</summary>
+    Task<IReadOnlySet<string>> FindExistingNamesAsync(
+        IReadOnlyCollection<string> vNames, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>Names of other vendors with this business number, in name order (BC-BR-522).</summary>
     /// <param name="exceptId">The vendor being saved; null for a new one.</param>
     Task<IReadOnlyList<string>> FindNamesByBusinessRegNoAsync(
