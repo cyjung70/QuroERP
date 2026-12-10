@@ -405,6 +405,33 @@ window.quroListRowDoubleClick = (host, list) => {
     return { dispose: () => host.removeEventListener("dblclick", onDoubleClick) };
 };
 
+// M list (screen-templates.md 2 "열기"): a row double-click or Enter in the grid opens the row. Enter is caught before the grid
+// moves the cursor; in a header filter panel or another input it is left alone. Without a row under the focus the selected row opens.
+window.quroGridRowOpen = (host, grid) => {
+    const rowOf = (target) => target.closest?.(".quro-body [role=row][data-row]");
+    const open = (row) => grid.invokeMethodAsync("OnRowOpen", row && host.contains(row) ? Number(row.dataset.row) : null).catch(() => { });
+    const onDoubleClick = (e) => {
+        const row = rowOf(e.target);
+        if (row && host.contains(row)) open(row);
+    };
+    const onKeyDown = (e) => {
+        if (e.key !== "Enter" || e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || e.isComposing) return;
+        if (e.target.closest?.("input, select, textarea, button, [role=dialog]")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        open(rowOf(e.target));
+    };
+    host.addEventListener("dblclick", onDoubleClick);
+    host.addEventListener("keydown", onKeyDown, true);
+    // A plain object: the caller asks for an IJSObjectReference, so Blazor makes the reference itself
+    return {
+        dispose: () => {
+            host.removeEventListener("dblclick", onDoubleClick);
+            host.removeEventListener("keydown", onKeyDown, true);
+        },
+    };
+};
+
 // PDA screens (screens.md "PDA 화면"): the scan input keeps the focus, and a rejected scan beeps and vibrates (MM-BR-923).
 window.quroPda = (() => {
     let audio = null;

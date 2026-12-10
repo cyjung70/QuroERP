@@ -1,28 +1,5 @@
 namespace QuroErp.Contracts.Mm.UnplannedReceipts;
 
-/// <summary>Unplanned receipt API routes (MM-UC-005).</summary>
-public static class UnplannedReceiptRoutes
-{
-    /// <summary>
-    /// GET ?from=&amp;to=&amp;urNo=&amp;warehouseId=&amp;dept= : receipts, newest first, for any signed-in user. POST: a new receipt.
-    /// </summary>
-    public const string Base = "api/mm/unplanned-receipts";
-
-    /// <summary>GET one receipt with its lines, PUT a change (updatedAt required), DELETE ?updatedAt=.</summary>
-    public const string ById = Base + "/{id:long}";
-
-    /// <summary>
-    /// POST with a multipart "file" and ?warehouseId= : lines of a line file (MM-BR-209~211), or the error rows. Nothing is saved.
-    /// </summary>
-    public const string LineFile = Base + "/line-file";
-
-    /// <summary>Multipart field of the line file.</summary>
-    public const string LineFileFormField = "file";
-
-    /// <summary>The most rows a list returns.</summary>
-    public const int MaxListSize = 1000;
-}
-
 /// <summary>Receipt list conditions; every condition is optional.</summary>
 public sealed class UnplannedReceiptSearchQuery
 {
@@ -77,23 +54,3 @@ public sealed record SaveUnplannedReceiptRequest(
 public sealed record SaveUnplannedReceiptLineRequest(
     long? Id, long? ItemId, decimal? UrQty, decimal? UrAmt, long? WarehouseId = null, long? LocationId = null, long? LotId = null,
     string? LotNo = null);
-
-/// <summary>The header warehouse the file lines take (MM-BR-211).</summary>
-public sealed class UnplannedReceiptLineFileQuery
-{
-    public long? WarehouseId { get; init; }
-}
-
-/// <summary>A line read from a file, to add to the grid (MM-BR-211): the item, qty, amount and the header warehouse.</summary>
-public sealed record UnplannedReceiptFileLineDto(
-    int LineNo, long ItemId, string ItemCd, string? ItemName, string? Unit, decimal UrQty, decimal UrAmt, long? WarehouseId);
-
-/// <summary>A file row that cannot be used: line number, the row as read and the reason (FORMAT, QTY, AMOUNT, NOT_FOUND, NOT_IN_USE, NOT_STOCK).</summary>
-public sealed record UnplannedReceiptLineFileErrorDto(int LineNo, string Value, string Reason);
-
-/// <summary>
-/// Lines to add to the grid in file order, or the error rows and no lines (MM-BR-210, the screen shows MM-E-210). Nothing is saved
-/// (MM-BR-211).
-/// </summary>
-public sealed record UnplannedReceiptLineFileResult(
-    IReadOnlyList<UnplannedReceiptFileLineDto> Lines, IReadOnlyList<UnplannedReceiptLineFileErrorDto> Errors);

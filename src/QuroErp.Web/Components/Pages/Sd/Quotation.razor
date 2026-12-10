@@ -1,0 +1,860 @@
+@page "/sd/quotation"
+@page "/sd/quotation/{QuotationNo}"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Bc.Localization
+@using QuroErp.Contracts.Bc.Tax
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Sd.Customers
+@using QuroErp.Contracts.Sd.Quotations
+@using QuroErp.Contracts.Sd.SalesOrders
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.Tax
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Customers
+@using QuroErp.Web.Sd.Quotations
+@using QuroErp.Web.Sd.SalesOrders
+@implements IDisposable
+@inject QuotationApiClient Api
+@inject SalesOrderApiClient SalesOrderApi
+@inject CustomerApiClient CustomerApi
+@inject ItemApiClient ItemApi
+@inject ExchangeRateApiClient RateApi
+@inject LocalizationApiClient LocalizationApi
+@inject TaxCodeApiClient TaxCodeApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* SD-UC-053 quotation, screen type SM on the entry frame (entry-frame.md). The API checks every rule and calculates the stored
+   amounts as on a sales order (SD-BR-651~656, SD-BR-401~405); this screen shows defaults, locks and display amounts with the
+   document decimals. OP and EX quotations change; converted lines keep their item and cannot be removed (SD-BR-656). Stock does
+   not move. *@
+
+<PageTitle>@L["Sd.Quotation.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="quotation-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="QuotationHeader" TLine="QuotationLine" Title="@L["Sd.Quotation.Title"]"
+                      TestId="quotation" Path="@L["Sd.Quotation.Path"]" ReadOnly="!_canEdit"
+                      FindKeywordLabel="@L["Sd.Quotation.QuotationNo"]"
+                      DocumentNo="q => q.QuotationNo" Audit="q => q.ToAudit()"
+                      Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine" Save="SaveAsync"
+                      Definition="sd.quotation.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
+                      LineOptionsFor="LineOptions" AddRowOnLastEnter="true" FillAddedLine="FillLine" OnLinesPasted="OnLinesPastedAsync"
+                      OnLinesChanged="NumberLines"
+                      ColumnFormats="QuotationColumns.Formats(_decimals)" IsLineRemovable="l => !l.IsConverted()"
+                      IsCellLocked="(l, field) => l.IsConverted() && Is(field, nameof(QuotationLine.ItemCd))"
+                      CanSave="QuotationStatus.CanSave" CanDelete="q => _canEdit && QuotationStatus.CanDelete(q)"
+                      Delete="DeleteAsync" DeleteText="@L["Sd.Quotation.Delete"]" OnPdf="PdfAsync"
+                      LinesHint="LinesHint">
+        <FindFilters>
+            <QuroText Label="@L["Sd.Quotation.CustomerId"]" @bind-Value="_findCustomer" TestId="quotation-find-customer" />
+            <QuroDate Label="@L["Sd.Quotation.FindFrom"]" @bind-Value="_findFrom" TestId="quotation-find-from" />
+            <QuroDate Label="@L["Sd.Quotation.FindTo"]" @bind-Value="_findTo" TestId="quotation-find-to" />
+            <QuroSelect Label="@L["Sd.Quotation.Status"]" @bind-Value="_findStatus" Options="_statusOptions" TestId="quotation-find-status" />
+        </FindFilters>
+        <FindColumns>
+            <QuroColumn TRow="QuotationHeader" Title="@L["Sd.Quotation.QuotationNo"]" Value="q => q.QuotationNo" />
+            <QuroColumn TRow="QuotationHeader" Title="@L["Sd.Quotation.QuotationDt"]" Value="q => q.QuotationDt" />
+            <QuroColumn TRow="QuotationHeader" Title="@L["Sd.Quotation.CustomerId"]" Value="q => q.CustomerName" />
+            <QuroColumn TRow="QuotationHeader" Title="@L["Sd.Quotation.Status"]" Value="q => StatusText(q.Status)" />
+            <QuroColumn TRow="QuotationHeader" Title="@L["Sd.Quotation.TotAmt"]" Value="FindTotal" />
+        </FindColumns>
+        <StatusChip Context="q">
+            <QuroStatusChip Code="@(q.Status ?? "")" Kind="QuotationStatus.ChipOf(q.Status)" Text="@StatusText(q.Status)" />
+        </StatusChip>
+        <StatusCommands Context="q">
+            @* SD-BR-655: an OP or EX quotation is marked lost with a reason; a lost one is reopened *@
+            <button type="button" class="quro-danger-text" disabled="@(!_canEdit || !QuotationStatus.CanMarkLost(q))"
+                    data-testid="quotation-toolbar-mark-lost" @onclick="OpenLost">@L["Sd.Quotation.MarkLost"]</button>
+            <button type="button" disabled="@(!_canEdit || !QuotationStatus.CanReopen(q))"
+                    data-testid="quotation-toolbar-reopen" @onclick="ReopenAsync">@L["Sd.Quotation.Reopen"]</button>
+        </StatusCommands>
+        <HeaderFields Context="q">
+            @* 1: customer (2), quotation date, valid to *@
+            <div class="quro-lookup-field quro-span-2">
+                <QuroText Label="@L["Sd.Quotation.CustomerId"]" Field="CustomerName" Required TextCase="TextCase.Upper"
+                          LockMode="@(q.HasConvertedLines ? LockMode.Always : LockMode.None)" TestId="quotation-header-customer-name" />
+                <button type="button" aria-label="@L["Sd.Quotation.FindCustomer"]" disabled="@(!CanChangeCustomer(q))"
+                        data-testid="quotation-header-customer-lookup" @onclick="() => _customerLookupOpen = true">…</button>
+            </div>
+            <QuroDate Label="@L["Sd.Quotation.QuotationDt"]" Field="QuotationDt" Required TestId="quotation-header-quotation-dt" />
+            <QuroDate Label="@L["Sd.Quotation.ValidTo"]" Field="ValidTo" Required TestId="quotation-header-valid-to" />
+            @* 2: currency, rate, default tax code and discount status (not saved, a new line takes them) *@
+            <QuroSelect Label="@L["Sd.Quotation.CurrencyCode"]" Field="CurrencyCode" Options="_currencies" Required
+                        LockMode="@(HasLines || q.HasConvertedLines ? LockMode.Always : LockMode.None)" TestId="quotation-header-currency-code" />
+            <QuroNumber Label="@L["Sd.Quotation.ExchangeRate"]" Field="ExchangeRate" Required TestId="quotation-header-exchange-rate" />
+            <QuroSelect Label="@L["Sd.Quotation.TaxCode"]" Field="TaxCode" Options="_taxCodeOptions" TestId="quotation-header-tax-code" />
+            <QuroCodeSelect Major="DISCOUNT_STATUS" Label="@L["Sd.Quotation.DcStatus"]" Field="DcStatus" TestId="quotation-header-dc-status" />
+            @* 3: visible status and lost reason (read-only, SD-BR-654, SD-BR-655), base currency total *@
+            <QuroText Label="@L["Sd.Quotation.Status"]" Value="@StatusText(q.Status)" LockMode="LockMode.Always" TestId="quotation-header-status" />
+            <QuroText Label="@L["Sd.Quotation.LostReason"]" Value="@q.LostReason" LockMode="LockMode.Always"
+                      Span="@(_decimals.IsForeign ? 1 : 3)" TestId="quotation-header-lost-reason" />
+            @if (_decimals.IsForeign)
+            {
+                <QuroNumber Label="@L["Sd.Quotation.TotBaseAmt"]" Value="BaseTotal(q)" Decimals="_decimals.BaseAmount"
+                            LockMode="LockMode.Always" Span="2" TestId="quotation-header-tot-base-amt" />
+            }
+            @* The ship-to, copied from the customer *@
+            <QuroFieldSection Title="@L["Sd.Quotation.ShipAddr"]" TestId="quotation-header-ship-to">
+                <QuroText Label="@L["Sd.Quotation.ShipName"]" Field="ShipName" Span="2" TestId="quotation-header-ship-name" />
+                <QuroText Label="@L["Sd.Quotation.ShipAddr1"]" Field="ShipAddr1" Span="2" TestId="quotation-header-ship-addr1" />
+                <QuroText Label="@L["Sd.Quotation.ShipAddr2"]" Field="ShipAddr2" Span="2" TestId="quotation-header-ship-addr2" />
+                <QuroText Label="@L["Sd.Quotation.ShipCity"]" Field="ShipCity" TestId="quotation-header-ship-city" />
+                <QuroCodeSelect Major="STATE" Label="@L["Sd.Quotation.ShipState"]" Field="ShipState" TestId="quotation-header-ship-state" />
+                <QuroText Label="@L["Sd.Quotation.ShipZipCode"]" Field="ShipZipCode" TestId="quotation-header-ship-zip-code" />
+                <QuroText Label="@L["Sd.Quotation.ShipCountry"]" Field="ShipCountry" TestId="quotation-header-ship-country" />
+                <QuroText Label="@L["Sd.Quotation.ShipPhone"]" Field="ShipPhone" TestId="quotation-header-ship-phone" />
+            </QuroFieldSection>
+            <QuroText Label="@L["Sd.Quotation.Remarks"]" Field="Remarks" Rows="3" Span="4" TestId="quotation-header-remarks" />
+        </HeaderFields>
+        <Totals Context="lines">
+            @* Supply, estimated tax and total: the line amounts already take the discount (SD-BR-005, SD-BR-034) *@
+            @{ var totals = TotalsOf(lines); }
+            <QuroTotals Subtotal="totals.Supply" Tax="totals.Tax" SubtotalLabel="@L["Sd.Quotation.SupplyAmt"]" TaxLabel="@L["Sd.Quotation.TaxEstimate"]"
+                        CurrencyCode="@_decimals.CurrencyCode" Decimals="_decimals.Amount" TestId="quotation-totals" />
+        </Totals>
+    </QuroHeaderDetail>
+
+    <QuroLookupDialog TItem="CustomerDto" Title="@L["Sd.Quotation.FindCustomer"]" TestId="quotation-customer-lookup"
+                      @bind-Visible="_customerLookupOpen" Search="k => CustomerApi.LookupAsync(k, CancellationToken.None)"
+                      OnSelected="SelectCustomerAsync">
+        <Columns>
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.Quotation.CustomerId"]" Value="c => c.CName" />
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.Quotation.ShipCity"]" Value="c => c.ShipCity" />
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.Quotation.ShipState"]" Value="c => c.ShipState" />
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.Quotation.CurrencyCode"]" Value="c => c.CurrencyCode" />
+        </Columns>
+    </QuroLookupDialog>
+
+    @if (_lostOpen)
+    {
+        @* SD-BR-655: the reason is required; the API checks it again (Common-E-005) *@
+        <div class="quro-dialog-backdrop">
+            <div class="quro-dialog" role="dialog" aria-modal="true" aria-label="@L["Sd.Quotation.MarkLost"]" data-testid="quotation-lost">
+                <h2>@L["Sd.Quotation.MarkLost"]</h2>
+                <QuroText Label="@L["Sd.Quotation.LostReason"]" @bind-Value="_lostReason" Required Rows="3" TestId="quotation-lost-reason" />
+                @if (_lostError is not null)
+                {
+                    <p class="page-error" role="alert" data-testid="quotation-lost-message">@_lostError</p>
+                }
+                <div class="quro-dialog-actions">
+                    <button type="button" class="quro-danger-text" data-testid="quotation-lost-ok" @onclick="MarkLostAsync">@L["Sd.Quotation.MarkLost"]</button>
+                    <button type="button" data-testid="quotation-lost-close" @onclick="() => _lostOpen = false">@L["Common.Close"]</button>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private const string ScreenPath = "/sd/quotation";
+
+    private const string UnavailableCode = "BC-E-003";
+    private const string NotFoundCode = "Common-E-006";
+    private const string ItemNotInUse = "N";
+    private const string TooManyDecimalsCode = "BC-E-423";
+    private const string CheckCellKey = "Sd.Quotation.CheckThisCell";
+    private const string DiscountOptions = "lookup:sdSoDiscount";
+    private const string TaxCodeOptions = "lookup:sdSoTaxCode";
+    private static readonly string[] UpperCase = ["itemCd"];
+
+    // The cell a save error names: the problem's first argument is the line's place among the lines sent (sales order line codes, SD-BR-651)
+    private static readonly Dictionary<string, string> ProblemCells = new(StringComparer.Ordinal)
+    {
+        ["SD-E-001"] = nameof(QuotationLine.Qty),
+        ["SD-E-002"] = nameof(QuotationLine.Prc),
+        ["SD-E-004"] = nameof(QuotationLine.ItemCd),
+        ["SD-E-404"] = nameof(QuotationLine.DcCd),
+    };
+    private static readonly HashSet<string> AmountInputs =
+        new([nameof(QuotationLine.Qty), nameof(QuotationLine.Prc), nameof(QuotationLine.DcRate), nameof(QuotationLine.TaxCodeId)],
+            StringComparer.OrdinalIgnoreCase);
+
+    private QuroHeaderDetail<QuotationHeader, QuotationLine>? _frame;
+    private QuroDataSet<QuotationLine>? _watchedLines;
+    private LocalizationDto? _localization;
+    private SalesOrderDecimals _decimals = new("USD", 2, 2, 2, PurchaseOrderCalculator.HalfUp, PurchaseOrderCalculator.LineMode, "USD", 2);
+    private IReadOnlyList<TaxCodeDto> _taxCodes = [];
+    private IReadOnlyList<SalesOrderDiscountRateDto> _discounts = [];
+    private IReadOnlyList<CodeItemDto> _currencies = [];
+    private IReadOnlyList<CodeItemDto> _taxCodeOptions = [];
+    private IReadOnlyList<CodeItemDto> _statusOptions = [];
+    private IReadOnlyList<ComboOption> _discountOptions = [];
+    private IReadOnlyList<ComboOption> _lineTaxOptions = [];
+    private readonly Dictionary<string, long> _itemIds = new(StringComparer.OrdinalIgnoreCase);
+    private CustomerDefaults? _customerDefaults;
+    private string? _findCustomer;
+    private string? _findStatus;
+    private DateOnly? _findFrom;
+    private DateOnly? _findTo;
+    private bool _canEdit;
+    private bool _ready;
+    private bool _customerLookupOpen;
+    private bool _lostOpen;
+    private string? _lostReason;
+    private string? _lostError;
+    private bool _applying;
+    private string? _loadError;
+
+    /// <summary>Quotation number from the address /sd/quotation/{QuotationNo}.</summary>
+    [Parameter]
+    public string? QuotationNo { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        _statusOptions = [.. QuotationStatus.All.Select(s => new CodeItemDto(s, L["Sd.Quotation.Status." + s]))];
+        try
+        {
+            _localization = await LocalizationApi.GetAsync(lang, CancellationToken.None);
+            _decimals = SalesOrderDecimals.Of(_localization, null);
+            _currencies = [.. _localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, $"{c.CurrencyCode} {c.Name}"))];
+            _taxCodes = await TaxCodeApi.InUseAsync(lang, CancellationToken.None);
+            _taxCodeOptions = [.. _taxCodes.Select(t => new CodeItemDto(t.TaxCode, $"{t.TaxCode} {t.Name}"))];
+            _lineTaxOptions = [.. _taxCodes.Select(t => new ComboOption(t.TaxCode, $"{t.TaxCode} {t.Name}"))];
+            _discounts = await SalesOrderApi.DiscountRatesAsync(CancellationToken.None);
+            // The blank option takes the discount off a line (SD-BR-405); every line has a tax code
+            _discountOptions =
+            [
+                new ComboOption(null, ""),
+                .. _discounts.Select(d => new ComboOption(d.DcCd, $"{d.DcCd} ({d.DcRate.ToString("0.##", CultureInfo.CurrentCulture)}%)")),
+            ];
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The frame exists after its first render; its lines are watched once for the defaults and display amounts
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_frame is not null && _watchedLines is null)
+        {
+            _watchedLines = _frame.Lines;
+            _watchedLines.ValueChanged += OnLineValueChanged;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_watchedLines is not null)
+        {
+            _watchedLines.ValueChanged -= OnLineValueChanged;
+        }
+    }
+
+    // A new quotation is dated today, valid for 30 days (SD-BR-653), in the base currency until a customer is picked
+    private QuotationHeader CreateHeader()
+    {
+        UseDecimals(_localization?.BaseCurrencyCode);
+        _customerDefaults = null;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        return new QuotationHeader
+        {
+            QuotationDt = today,
+            ValidTo = QuotationDefaults.ValidTo(today),
+            CurrencyCode = _localization?.BaseCurrencyCode,
+            ExchangeRate = 1m,
+            ShipCountry = _localization?.CountryCode,
+        };
+    }
+
+    // SD-BR-405, BC-BR-542: a new line has qty 1 and the header's default tax code and discount status; the item fills the rest
+    private QuotationLine CreateLine(QuotationHeader q)
+    {
+        var line = new QuotationLine();
+        FillLine(q, line);
+        return line;
+    }
+
+    private void FillLine(QuotationHeader q, QuotationLine line)
+    {
+        var tax = _taxCodes.FirstOrDefault(t => t.TaxCode == q.TaxCode);
+        var discount = HeaderDiscount(q);
+        line.Seq = NextSeq();
+        line.Qty = 1m;
+        line.TaxCode = tax?.TaxCode;
+        line.TaxCodeId = tax?.Id;
+        line.DcCd = discount?.DcCd;
+        line.DcRate = discount?.DcRate ?? 0m;
+    }
+
+    // SD-BR-405: a discount status with no rate gives no default
+    private SalesOrderDiscountRateDto? HeaderDiscount(QuotationHeader q) => _discounts.FirstOrDefault(d => d.DcCd == q.DcStatus);
+
+    // The No column of a line not saved yet; the API numbers the lines in screen order on save
+    private int NextSeq()
+    {
+        var lines = _frame!.Lines;
+        return lines.RowKeys.Select(k => lines.GetItem(k).Seq ?? 0).DefaultIfEmpty(0).Max() + 1;
+    }
+
+    // The No column follows the screen order of the lines kept, as the API numbers them on save; a line marked for delete has none
+    private void NumberLines()
+    {
+        var lines = _frame!.Lines;
+        var no = 0;
+        foreach (var key in lines.RowKeys)
+        {
+            var line = lines.GetItem(key);
+            int? seq = lines.GetState(key) == RowState.Deleted ? null : ++no;
+            if (line.Seq != seq)
+            {
+                line.Seq = seq;
+                lines.SetCellMark(key, nameof(QuotationLine.Seq), null);
+            }
+        }
+    }
+
+    private Func<Task<HeaderLines<QuotationHeader, QuotationLine>?>>? Initial => QuotationNo is null
+        ? null
+        : async () => await Api.FindByNoAsync(QuotationNo, CancellationToken.None) is { } quotation ? await DocumentAsync(quotation) : null;
+
+    // The find dialog (F3): the keyword is the start of a quotation number. The list API takes a customer id, so a typed customer
+    // name is matched exactly first; no such customer finds nothing
+    private async Task<IReadOnlyList<QuotationHeader>> FindAsync(string? keyword)
+    {
+        var number = keyword?.Trim();
+        long? customerId = null;
+        if (!string.IsNullOrWhiteSpace(_findCustomer))
+        {
+            if (await CustomerApi.FindByNameAsync(_findCustomer.Trim(), CancellationToken.None) is not { } customer)
+            {
+                return [];
+            }
+            customerId = customer.Id;
+        }
+        var quotations = await Api.SearchAsync(
+            new QuotationSearchQuery(string.IsNullOrEmpty(number) ? null : number, customerId, _findStatus, _findFrom, _findTo),
+            CancellationToken.None);
+        return [.. quotations.Select(QuotationHeader.From)];
+    }
+
+    private string FindTotal(QuotationHeader q) =>
+        q.TotAmt.ToString("N" + DecimalsOf(q.CurrencyCode).Amount.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture)
+        + " " + q.CurrencyCode;
+
+    private async Task<HeaderLines<QuotationHeader, QuotationLine>?> LoadAsync(QuotationHeader picked) =>
+        await DocumentAsync(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    private async Task<HeaderLines<QuotationHeader, QuotationLine>> DocumentAsync(QuotationDto quotation)
+    {
+        // The default tax code is not stored on the quotation, so it comes from the customer
+        CustomerDto? customer = null;
+        try
+        {
+            customer = await CustomerApi.GetAsync(quotation.CustomerId, CancellationToken.None);
+        }
+        catch (ApiProblemException)
+        {
+            // A customer that is gone still lets the quotation open
+        }
+        _customerDefaults = customer is null ? null : new CustomerDefaults(customer.TaxCodeId, customer.DcStatus);
+        UseDecimals(quotation.CurrencyCode);
+        var taxCodes = TaxCodesById();
+        foreach (var line in quotation.Lines.Where(l => l.ItemCd is not null))
+        {
+            _itemIds[line.ItemCd!] = line.ItemId;
+        }
+        return new HeaderLines<QuotationHeader, QuotationLine>(
+            QuotationHeader.From(quotation, customer?.TaxCode), [.. quotation.Lines.OrderBy(l => l.Seq).Select(l => QuotationLine.From(l, taxCodes))]);
+    }
+
+    // The lines kept, in screen order, go in one request (lines left out are deleted)
+    private async Task<HeaderLines<QuotationHeader, QuotationLine>> SaveAsync(
+        QuotationHeader q, bool isNew, BatchChanges<QuotationLine> changes)
+    {
+        var lines = ActiveLines();
+        CheckLineDecimals();
+        try
+        {
+            var request = q.ToRequest(isNew, lines);
+            var saved = isNew
+                ? await Api.CreateAsync(request, CancellationToken.None)
+                : await Api.UpdateAsync(q.Id, request, CancellationToken.None);
+            return await DocumentAsync(saved);
+        }
+        catch (ApiProblemException e)
+        {
+            MarkProblemCell(e.Problem);
+            throw;
+        }
+    }
+
+    // BC-BR-423: the API refuses these too; here the message names the column and the cell is marked before anything is sent
+    private void CheckLineDecimals()
+    {
+        var lines = _frame!.Lines;
+        foreach (var key in lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted))
+        {
+            var line = lines.GetItem(key);
+            if (HasTooManyDecimals(line.Qty, _decimals.Qty))
+            {
+                throw TooManyDecimals(key, nameof(QuotationLine.Qty), "Sd.Quotation.Qty", _decimals.Qty);
+            }
+            if (HasTooManyDecimals(line.Prc, _decimals.Price))
+            {
+                throw TooManyDecimals(key, nameof(QuotationLine.Prc), "Sd.Quotation.Prc", _decimals.Price);
+            }
+        }
+    }
+
+    private ApiProblemException TooManyDecimals(int rowKey, string field, string labelKey, int decimals)
+    {
+        MarkCell(rowKey, field, true);
+        return new ApiProblemException(new ApiProblem(422, TooManyDecimalsCode,
+            [L[labelKey].Value, decimals.ToString(CultureInfo.InvariantCulture)]));
+    }
+
+    private static bool HasTooManyDecimals(decimal? value, int decimals) =>
+        value is { } number && decimal.Round(number, decimals) != number;
+
+    // A warning, so it shows the cell without stopping the next save; the API decides again then
+    private void MarkCell(int rowKey, string field, bool marked) =>
+        _frame!.Lines.SetCellMark(rowKey, field, marked ? new CellMark(CellMarkLevel.Warning, CheckCellKey) : null);
+
+    private void MarkProblemCell(ApiProblem problem)
+    {
+        if (problem.Code is { } code && ProblemCells.TryGetValue(code, out var field)
+            && problem.Args.Count > 0 && int.TryParse(problem.Args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var seq))
+        {
+            var lines = _frame!.Lines;
+            var keys = lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).ToList();
+            if (seq >= 1 && seq <= keys.Count)
+            {
+                MarkCell(keys[seq - 1], field, true);
+            }
+        }
+    }
+
+    private Task DeleteAsync(QuotationHeader q) => Api.DeleteAsync(q.Id, q.UpdatedAt!.Value, CancellationToken.None);
+
+    // SD-BR-659: the quotation form straight from the API
+    private Task PdfAsync() => _frame!.RunCommandAsync(async () =>
+    {
+        var q = Header();
+        var file = await Api.PdfAsync(q.Id, q.QuotationNo!, CancellationToken.None);
+        await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+    });
+
+    // SD-BR-655: the reason dialog opens on a saved quotation without unsaved changes
+    private void OpenLost()
+    {
+        if (_frame!.IsDirty)
+        {
+            _frame.ShowMessage(L["Common.SaveFirst"], isError: true);
+            return;
+        }
+        _lostReason = null;
+        _lostError = null;
+        _lostOpen = true;
+    }
+
+    private async Task MarkLostAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_lostReason))
+        {
+            _lostError = Messages.Get("Common-E-005", L["Sd.Quotation.LostReason"].Value);
+            return;
+        }
+        var reason = _lostReason.Trim();
+        _lostOpen = false;
+        await _frame!.RunStatusAsync(async q => await DocumentAsync(
+            await Api.MarkLostAsync(q.Id, new MarkQuotationLostRequest(reason, q.UpdatedAt!.Value), CancellationToken.None)));
+    }
+
+    private Task ReopenAsync() => _frame!.RunStatusAsync(
+        async q => await DocumentAsync(await Api.ReopenAsync(q.Id, new ReopenQuotationRequest(q.UpdatedAt!.Value), CancellationToken.None)),
+        L["Sd.Quotation.ConfirmReopen"]);
+
+    private string? LinesHint(QuotationHeader q) => q.CustomerId is null ? L["Common.SelectPartnerFirst"].Value : null;
+
+    private string StatusText(string? status) => status is null ? "" : L["Sd.Quotation.Status." + status].Value;
+
+    private bool HasLines => _frame is not null && ActiveLines().Count > 0;
+
+    // SD-BR-656: the customer stays once a line is converted
+    private bool CanChangeCustomer(QuotationHeader q) => _canEdit && QuotationStatus.CanSave(q) && !q.HasConvertedLines;
+
+    // A typed customer name is matched exactly; the quotation date gives the valid-to default (SD-BR-653) and with the currency the
+    // rate (BC-BR-412); a new ship-to state may change the line tax codes (SD-BR-033)
+    private void HeaderChanged(string field)
+    {
+        if (_applying)
+        {
+            return;
+        }
+        if (Is(field, nameof(QuotationHeader.CustomerName)))
+        {
+            var name = Header().CustomerName;
+            _ = InvokeAsync(() => _frame!.RunCommandAsync(() => FindCustomerAsync(name)));
+            return;
+        }
+        if (Is(field, nameof(QuotationHeader.QuotationDt)) && !Header().IsSaved && Header().QuotationDt is { } date)
+        {
+            SetQuietly(nameof(QuotationHeader.ValidTo), QuotationDefaults.ValidTo(date));
+        }
+        if (Is(field, nameof(QuotationHeader.CurrencyCode)) || Is(field, nameof(QuotationHeader.QuotationDt)))
+        {
+            UseDecimals(Header().CurrencyCode);
+            _ = InvokeAsync(async () =>
+            {
+                await RefreshRateAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    private async Task FindCustomerAsync(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            SetQuietly(nameof(QuotationHeader.CustomerId), null);
+            return;
+        }
+        if (await CustomerApi.FindByNameAsync(name, CancellationToken.None) is { } customer)
+        {
+            await ApplyCustomerAsync(customer);
+            return;
+        }
+        SetQuietly(nameof(QuotationHeader.CustomerId), null);
+        throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [name]));
+    }
+
+    private Task SelectCustomerAsync(CustomerDto customer) => _frame!.RunCommandAsync(() => ApplyCustomerAsync(customer));
+
+    // The customer fills the ship-to, default tax code, discount status and currency (SD-BR-031, BC-BR-412, BC-BR-542). The ship-to
+    // country falls back to the company's country
+    private async Task ApplyCustomerAsync(CustomerDto customer)
+    {
+        _customerDefaults = new CustomerDefaults(customer.TaxCodeId, customer.DcStatus);
+        _applying = true;
+        try
+        {
+            _frame!.SetHeaderValue(nameof(QuotationHeader.CustomerName), customer.CName);
+            _frame.SetHeaderValue(nameof(QuotationHeader.CustomerId), customer.Id);
+            _frame.SetHeaderValue(nameof(QuotationHeader.ShipName), customer.ShipName);
+            _frame.SetHeaderValue(nameof(QuotationHeader.ShipAddr1), customer.ShipAddr1);
+            _frame.SetHeaderValue(nameof(QuotationHeader.ShipAddr2), customer.ShipAddr2);
+            _frame.SetHeaderValue(nameof(QuotationHeader.ShipCity), customer.ShipCity);
+            _frame.SetHeaderValue(nameof(QuotationHeader.ShipState), customer.ShipState);
+            _frame.SetHeaderValue(nameof(QuotationHeader.ShipZipCode), customer.ShipZipCode);
+            _frame.SetHeaderValue(nameof(QuotationHeader.ShipCountry), customer.ShipCountry ?? _localization?.CountryCode);
+            _frame.SetHeaderValue(nameof(QuotationHeader.ShipPhone), customer.ShipPhone);
+            _frame.SetHeaderValue(nameof(QuotationHeader.DcStatus), customer.DcStatus);
+            _frame.SetHeaderValue(nameof(QuotationHeader.TaxCode), customer.TaxCode);
+            // The currency stays once there are lines (SD-BR-031)
+            if (!HasLines)
+            {
+                _frame.SetHeaderValue(nameof(QuotationHeader.CurrencyCode), customer.CurrencyCode ?? _localization?.BaseCurrencyCode);
+            }
+        }
+        finally
+        {
+            _applying = false;
+        }
+        UseDecimals(Header().CurrencyCode);
+        await RefreshRateAsync();
+        StateHasChanged();
+    }
+
+    // The rate of the quotation date, 1 for the base currency (BC-BR-412); empty when no rate is entered for that day
+    private async Task RefreshRateAsync()
+    {
+        var q = Header();
+        if (q.CurrencyCode is not { Length: > 0 } currency || _localization is null)
+        {
+            return;
+        }
+        var rate = currency == _localization.BaseCurrencyCode
+            ? 1m
+            : await RateApi.RateOnAsync(currency, q.QuotationDt ?? DateOnly.FromDateTime(DateTime.Today), CancellationToken.None);
+        SetQuietly(nameof(QuotationHeader.ExchangeRate), rate);
+    }
+
+    private void SetQuietly(string field, object? value)
+    {
+        var applying = _applying;
+        _applying = true;
+        try
+        {
+            _frame!.SetHeaderValue(field, value);
+        }
+        finally
+        {
+            _applying = applying;
+        }
+    }
+
+    // The item lookup: items in use
+    private async Task<IReadOnlyList<LookupRow>> LookupAsync(LookupQuery query)
+    {
+        if (query.LookupId != "sdSoItem")
+        {
+            return [];
+        }
+        IReadOnlyList<ItemDto> items = query.Codes is { } codes
+            ? [.. (await Task.WhenAll(codes.Select(c => ItemApi.FindByCodeAsync(c, CancellationToken.None)))).OfType<ItemDto>()]
+            : await ItemApi.LookupAsync(query.Keyword, CancellationToken.None);
+        var inUse = items.Where(i => i.ValidFlag != ItemNotInUse).ToList();
+        inUse.ForEach(i => _itemIds[i.ItemCd] = i.Id);
+        return [.. inUse.Select(i => LookupRow.Of(
+            ("itemCd", i.ItemCd), ("itemName", i.ItemName), ("unit", i.Unit), ("stdPrc", i.SoUsdPrc)))];
+    }
+
+    // The discount and tax code combos. A code no longer in the list shows as it is until the user picks another
+    private IReadOnlyList<ComboOption>? LineOptions(string source) => source switch
+    {
+        DiscountOptions => _discountOptions,
+        TaxCodeOptions => _lineTaxOptions,
+        _ => null,
+    };
+
+    // A paste's codes are read after its last cell, so the ids and line defaults come here, one line after another. A price,
+    // discount or tax code pasted with the item stays
+    private async Task OnLinesPastedAsync(IReadOnlyList<(int RowKey, string Field)> changes)
+    {
+        var lines = _frame!.Lines;
+        foreach (var rowKey in changes.Where(c => Is(c.Field, nameof(QuotationLine.ItemCd))).Select(c => c.RowKey).Distinct().ToList())
+        {
+            if (!lines.RowKeys.Contains(rowKey))
+            {
+                continue;
+            }
+            var line = lines.GetItem(rowKey);
+            long? itemId = line.ItemCd is { } code && _itemIds.TryGetValue(code, out var id) ? id : null;
+            lines.SetValue(rowKey, nameof(QuotationLine.ItemId), itemId);
+            if (itemId is not null)
+            {
+                bool Pasted(string field) => changes.Any(c => c.RowKey == rowKey && Is(c.Field, field));
+                await ApplyLineDefaultsAsync(rowKey, new PastedValues(
+                    Pasted(nameof(QuotationLine.Prc)) && line.Prc is not null,
+                    Pasted(nameof(QuotationLine.DcCd)) && line.DcCd is { Length: > 0 },
+                    Pasted(nameof(QuotationLine.TaxCode)) && line.TaxCode is { Length: > 0 }));
+            }
+        }
+    }
+
+    // The ids of the codes a line names, the line defaults of a new item and the display amounts of a changed line.
+    // A line back at its stored values (restore row) keeps the ids and amounts the API stored
+    private void OnLineValueChanged(object? sender, DataSetValueChangedEventArgs e)
+    {
+        var lines = _frame!.Lines;
+        UpdateCellMark(e.RowKey, e.Field);
+        if (lines.GetState(e.RowKey) is RowState.Normal or RowState.Deleted)
+        {
+            return;
+        }
+        var line = lines.GetItem(e.RowKey);
+        if (Is(e.Field, nameof(QuotationLine.ItemCd)))
+        {
+            long? itemId = line.ItemCd is { } code && _itemIds.TryGetValue(code, out var id) ? id : null;
+            lines.SetValue(e.RowKey, nameof(QuotationLine.ItemId), itemId);
+            if (line.ItemCd is not { Length: > 0 })
+            {
+                // No item, nothing of it stays: the price also takes the amount out of the totals
+                lines.SetValue(e.RowKey, nameof(QuotationLine.ItemName), null);
+                lines.SetValue(e.RowKey, nameof(QuotationLine.Unit), null);
+                lines.SetValue(e.RowKey, nameof(QuotationLine.StdPrc), null);
+                lines.SetValue(e.RowKey, nameof(QuotationLine.Prc), null);
+            }
+            else if (itemId is not null && !_applying && _frame.LineGrid?.IsPasting != true)
+            {
+                // After the grid finishes the edit: the change event comes in the middle of it
+                var rowKey = e.RowKey;
+                _ = InvokeAsync(async () =>
+                {
+                    await Task.Yield();
+                    await ApplyLineDefaultsAsync(rowKey);
+                });
+            }
+        }
+        else if (Is(e.Field, nameof(QuotationLine.DcCd)))
+        {
+            // The discount rate is an amount input: setting it calculates the amount again
+            lines.SetValue(e.RowKey, nameof(QuotationLine.DcRate),
+                _discounts.FirstOrDefault(d => Is(d.DcCd, line.DcCd ?? ""))?.DcRate ?? 0m);
+        }
+        else if (Is(e.Field, nameof(QuotationLine.TaxCode)))
+        {
+            lines.SetValue(e.RowKey, nameof(QuotationLine.TaxCodeId), _taxCodes.FirstOrDefault(t => Is(t.TaxCode, line.TaxCode ?? ""))?.Id);
+        }
+        if (AmountInputs.Contains(e.Field))
+        {
+            var amounts = LineAmounts(line);
+            lines.SetValue(e.RowKey, nameof(QuotationLine.Amt), amounts.Amount);
+            lines.SetValue(e.RowKey, nameof(QuotationLine.TaxAmt), amounts.Tax);
+        }
+    }
+
+    // An edit clears the mark a save left on the cell; a quantity or price with too many decimals is marked at once (BC-BR-423).
+    // SD-BR-656: a converted line's qty below its converted qty is marked at once too
+    private void UpdateCellMark(int rowKey, string field)
+    {
+        var lines = _frame!.Lines;
+        var line = lines.GetItem(rowKey);
+        if (Is(field, nameof(QuotationLine.Qty)))
+        {
+            MarkCell(rowKey, nameof(QuotationLine.Qty),
+                HasTooManyDecimals(line.Qty, _decimals.Qty) || (line.IsConverted() && (line.Qty ?? 0) < line.ConvertedQty));
+        }
+        else if (Is(field, nameof(QuotationLine.Prc)))
+        {
+            MarkCell(rowKey, nameof(QuotationLine.Prc), HasTooManyDecimals(line.Prc, _decimals.Price));
+        }
+        else if (Is(field, nameof(QuotationLine.DcCd)) && lines.GetCellMark(rowKey, field) is not null)
+        {
+            MarkCell(rowKey, nameof(QuotationLine.DcCd), false);
+        }
+    }
+
+    // SD-BR-401, 405, BC-BR-542: the customer's price, discount code and tax code of the picked item, as on a sales order
+    // (SD-BR-651); the qty stays when typed. Not a frame command: the busy state would stop the grid while it fills the lookup columns
+    private async Task ApplyLineDefaultsAsync(int rowKey, PastedValues? pasted = null)
+    {
+        var q = Header();
+        var lines = _frame!.Lines;
+        if (q.CustomerId is not { } customerId || lines.GetItem(rowKey).ItemCd is not { Length: > 0 } itemCd)
+        {
+            return;
+        }
+        SalesOrderLineDefaultsDto defaults;
+        try
+        {
+            defaults = await SalesOrderApi.LineDefaultsAsync(
+                new SalesOrderLineDefaultsQuery(customerId, itemCd, q.ShipState, q.QuotationDt), CancellationToken.None);
+        }
+        catch (ApiProblemException e)
+        {
+            _frame.ShowMessage(Messages.Get(e.Problem), isError: true);
+            return;
+        }
+        catch (HttpRequestException)
+        {
+            _frame.ShowMessage(Messages.Get(UnavailableCode), isError: true);
+            return;
+        }
+        if (!lines.RowKeys.Contains(rowKey) || lines.GetItem(rowKey).ItemCd is not { } current || !Is(current, itemCd))
+        {
+            return;
+        }
+        _applying = true;
+        try
+        {
+            lines.SetValue(rowKey, nameof(QuotationLine.ItemName), defaults.ItemName);
+            lines.SetValue(rowKey, nameof(QuotationLine.Unit), defaults.Unit);
+            lines.SetValue(rowKey, nameof(QuotationLine.StdPrc), defaults.StdPrc);
+            if (lines.GetItem(rowKey).Qty is null or 0m)
+            {
+                lines.SetValue(rowKey, nameof(QuotationLine.Qty), defaults.SoQty);
+            }
+            if (pasted?.Price != true)
+            {
+                lines.SetValue(rowKey, nameof(QuotationLine.Prc), defaults.SoPrc);
+            }
+            // The header's defaults, which the user may have changed, take the place of the customer's (SD-BR-405, BC-BR-542)
+            var customer = _customerDefaults;
+            if (pasted?.Discount != true)
+            {
+                lines.SetValue(rowKey, nameof(QuotationLine.DcCd),
+                    customer is not null && defaults.DcCd == customer.DcStatus ? HeaderDiscount(q)?.DcCd : defaults.DcCd);
+            }
+            if (pasted?.TaxCode != true)
+            {
+                lines.SetValue(rowKey, nameof(QuotationLine.TaxCode),
+                    customer is not null && defaults.TaxCodeId == customer.TaxCodeId && q.TaxCode is { Length: > 0 } headerTax
+                        ? headerTax
+                        : TaxCodeOf(defaults.TaxCodeId));
+            }
+        }
+        finally
+        {
+            _applying = false;
+        }
+        if (defaults.Warning is { Length: > 0 } warning)
+        {
+            _frame.ShowMessage(Messages.Get(warning), isError: false);
+        }
+        StateHasChanged();
+    }
+
+    private (decimal Amount, decimal Tax) LineAmounts(QuotationLine line)
+    {
+        var amount = SalesOrderCalculator.Line(line.Qty ?? 0, line.Prc ?? 0, line.DcRate ?? 0, _decimals.Amount, _decimals.RoundingMode).Amount;
+        var tax = TaxOf(line.TaxCodeId);
+        return (amount, tax is null
+            ? 0m
+            : SalesOrderCalculator.Tax(amount, tax.Rate, tax.PriceIncluded, _decimals.Amount, _decimals.RoundingMode));
+    }
+
+    private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private SoDisplayTotals TotalsOf(IEnumerable<QuotationLine> lines) => SalesOrderCalculator.Totals(
+        lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
+            ? new SoLineInput(l.Qty ?? 0, l.Prc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, tax.PriceIncluded)
+            : new SoLineInput(l.Qty ?? 0, l.Prc ?? 0, l.DcRate ?? 0, l.TaxCodeId ?? 0, 0m)),
+        _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
+
+    // Total × rate in base currency decimals (BC-BR-413), for another document currency only
+    private decimal? BaseTotal(QuotationHeader q) => q.ExchangeRate is { } rate
+        ? SalesOrderCalculator.BaseTotal(TotalsOf(ActiveLines()).Total, rate, _decimals.BaseAmount, _decimals.RoundingMode)
+        : null;
+
+    private TaxCodeDto? TaxOf(long? taxCodeId) => taxCodeId is { } id ? _taxCodes.FirstOrDefault(t => t.Id == id) : null;
+
+    private string? TaxCodeOf(long? taxCodeId) => TaxOf(taxCodeId)?.TaxCode;
+
+    private Dictionary<long, string> TaxCodesById() => _taxCodes.ToDictionary(t => t.Id, t => t.TaxCode);
+
+    // The line formats are a frame parameter, so the page draws again when the currency changes
+    private void UseDecimals(string? currencyCode)
+    {
+        var decimals = DecimalsOf(currencyCode);
+        if (decimals != _decimals)
+        {
+            _decimals = decimals;
+            StateHasChanged();
+        }
+    }
+
+    private SalesOrderDecimals DecimalsOf(string? currencyCode) =>
+        _localization is null ? _decimals : SalesOrderDecimals.Of(_localization, currencyCode);
+
+    private List<QuotationLine> ActiveLines()
+    {
+        var lines = _frame!.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).Select(lines.GetItem)];
+    }
+
+    // The header as the frame holds it (the inputs write to this object)
+    private QuotationHeader Header() => _frame!.Header;
+
+    // What the customer master gives, to tell it from a code the API chose for one item
+    private sealed record CustomerDefaults(long? TaxCodeId, string? DcStatus);
+
+    // The values a paste brought with the item, which the line defaults leave alone
+    private sealed record PastedValues(bool Price, bool Discount, bool TaxCode);
+}

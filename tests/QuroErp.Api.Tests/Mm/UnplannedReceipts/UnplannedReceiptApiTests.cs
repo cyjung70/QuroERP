@@ -18,14 +18,12 @@ public class UnplannedReceiptApiTests(ApiFactory factory) : IClassFixture<ApiFac
     public async Task Changes_WithoutTheScreen_Return403()
     {
         var client = factory.NonAdmin();
-        using var file = new MultipartFormDataContent { { new StringContent("A,1,1"), UnplannedReceiptRoutes.LineFileFormField, "lines.csv" } };
 
         var responses = new[]
         {
             await client.PostAsJsonAsync(UnplannedReceiptRoutes.Base, Request),
             await client.PutAsJsonAsync("api/mm/unplanned-receipts/1", Request),
             await client.DeleteAsync("api/mm/unplanned-receipts/1?updatedAt=2026-11-10T00:00:00Z"),
-            await client.PostAsync(UnplannedReceiptRoutes.LineFile + "?warehouseId=1", file),
         };
 
         responses.Select(r => r.StatusCode).Should().OnlyContain(s => s == HttpStatusCode.Forbidden);

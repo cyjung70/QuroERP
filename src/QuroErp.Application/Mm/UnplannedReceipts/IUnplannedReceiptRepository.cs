@@ -20,8 +20,8 @@ public sealed record UnplannedReceiptRow(
 public sealed record NewUnplannedReceiptLine(
     int Seq, long ItemId, decimal UrQty, decimal UrAmt, long WarehouseId, long? LocationId, long? LotId);
 
-/// <summary>An item a line or a file row names, with its code, name, unit, type and valid flag.</summary>
-public sealed record UnplannedReceiptItemRow(long Id, string ItemCd, string? ItemName, string? Unit, string? Type, string? ValidFlag)
+/// <summary>An item a line names, with its code, name, unit, type and valid flag.</summary>
+public sealed record UnplannedReceiptLineItemRow(long Id, string ItemCd, string? ItemName, string? Unit, string? Type, string? ValidFlag)
 {
     public UnplannedReceiptItem ToItem() => new(Id, ItemCd, Type, ValidFlag);
 }
@@ -41,12 +41,8 @@ public interface IUnplannedReceiptRepository
     /// <summary>The lines in seq order, each with the item's stock in its warehouse now.</summary>
     Task<IReadOnlyList<UnplannedReceiptLineDto>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<UnplannedReceiptItemRow>> FindItemsAsync(
+    Task<IReadOnlyList<UnplannedReceiptLineItemRow>> FindItemsAsync(
         IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
-
-    /// <summary>The items with these codes (upper case).</summary>
-    Task<IReadOnlyList<UnplannedReceiptItemRow>> FindItemsByCodeAsync(
-        IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<UnplannedReceiptWarehouse>> FindWarehousesAsync(
         IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);

@@ -34,5 +34,5 @@
     "샘플 `/samples/multi`에 목록형 예(메모리 데이터, 상태 4개)를 더하고 bUnit 테스트: 칩 필터, 더블클릭 콜백, 엑셀 요청 조건. 편집형 동작(행 상태·일괄 저장)은 그대로"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

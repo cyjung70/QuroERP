@@ -163,45 +163,6 @@ public sealed class UnplannedReceiptService(
         await uow.CommitAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// MM-BR-209~211: reads a line file. All rows become lines with the file qty and amount and the header warehouse, or none when any
-    /// row is wrong. Nothing is saved.
-    /// </summary>
-    /// <exception cref="DomainException">MM-E-209 for a file over 1 MB or 1,000 lines.</exception>
-    public async Task<UnplannedReceiptLineFileResult> ReadLineFileAsync(
-        UnplannedReceiptLineFileQuery query, string text, long byteLength, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(query);
-        var (rows, errors) = UnplannedReceiptLineFile.Parse(text, byteLength);
-        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var items = (await receipts.FindItemsByCodeAsync(
-                [.. rows.Select(r => r.ItemCd).Distinct()], companyContext.CompanyId, uow.Transaction, cancellationToken))
-            .ToDictionary(i => i.ItemCd, StringComparer.Ordinal);
-        await uow.CommitAsync(cancellationToken);
-
-        var lines = new List<UnplannedReceiptFileLineDto>(rows.Count);
-        var all = errors.ToList();
-        foreach (var row in rows)
-        {
-            var reason = !items.TryGetValue(row.ItemCd, out var item) ? UnplannedReceiptLineFile.NotFoundReason
-                : !item.ToItem().InUse ? UnplannedReceiptLineFile.NotInUseReason
-                : item.Type == ItemStock.Service ? UnplannedReceiptLineFile.NotStockReason
-                : null;
-            if (reason is not null)
-            {
-                all.Add(new UnplannedReceiptFileError(row.LineNo, row.ItemCd, reason));
-                continue;
-            }
-            lines.Add(new UnplannedReceiptFileLineDto(
-                row.LineNo, item!.Id, item.ItemCd, item.ItemName, item.Unit, row.UrQty, row.UrAmt, query.WarehouseId));
-        }
-        // MM-BR-210: one wrong row and nothing is added
-        return all.Count > 0
-            ? new UnplannedReceiptLineFileResult(
-                [], [.. all.OrderBy(e => e.LineNo).Select(e => new UnplannedReceiptLineFileErrorDto(e.LineNo, e.Value, e.Reason))])
-            : new UnplannedReceiptLineFileResult(lines, []);
-    }
-
     // posting-events.md: an unplanned receipt brings stock in like a goods receipt; its movements are its amounts. A save that moved
     // nothing (a header change) writes no event
     private static PostingEvent? Event(string eventType, long id, string urNo, DateOnly eventDt, IReadOnlyList<GoodsMovement> movements) =>

@@ -57,10 +57,6 @@ internal sealed class UnplannedReceiptRepository : IUnplannedReceiptRepository
         SELECT id, item_cd, item_name, unit, type, valid_flag FROM bc_item WHERE company_id = @CompanyId AND id = ANY(@Ids)
         """;
 
-    private const string SelectItemsByCode = """
-        SELECT id, item_cd, item_name, unit, type, valid_flag FROM bc_item WHERE company_id = @CompanyId AND item_cd = ANY(@Codes)
-        """;
-
     private const string SelectWarehouses =
         "SELECT id, warehouse_code, use_yn AS in_use FROM bc_warehouse WHERE company_id = @CompanyId AND id = ANY(@Ids)";
 
@@ -137,19 +133,12 @@ internal sealed class UnplannedReceiptRepository : IUnplannedReceiptRepository
         [.. await transaction.Connection!.QueryAsync<UnplannedReceiptLineDto>(CompanySql.Command(
             SelectLines, companyId, new { Id = id }, transaction, cancellationToken))];
 
-    public async Task<IReadOnlyList<UnplannedReceiptItemRow>> FindItemsAsync(
+    public async Task<IReadOnlyList<UnplannedReceiptLineItemRow>> FindItemsAsync(
         IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         ids.Count == 0
             ? []
-            : [.. await transaction.Connection!.QueryAsync<UnplannedReceiptItemRow>(CompanySql.Command(
+            : [.. await transaction.Connection!.QueryAsync<UnplannedReceiptLineItemRow>(CompanySql.Command(
                 SelectItems, companyId, new { Ids = ids.ToArray() }, transaction, cancellationToken))];
-
-    public async Task<IReadOnlyList<UnplannedReceiptItemRow>> FindItemsByCodeAsync(
-        IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        itemCds.Count == 0
-            ? []
-            : [.. await transaction.Connection!.QueryAsync<UnplannedReceiptItemRow>(CompanySql.Command(
-                SelectItemsByCode, companyId, new { Codes = itemCds.ToArray() }, transaction, cancellationToken))];
 
     public async Task<IReadOnlyList<UnplannedReceiptWarehouse>> FindWarehousesAsync(
         IReadOnlyCollection<long> ids, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>

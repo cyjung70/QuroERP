@@ -4,38 +4,87 @@ using QuroErp.Domain.Mm.UnplannedReceipts;
 
 namespace QuroErp.Domain.Tests.Mm.UnplannedReceipts;
 
-/// <summary>Unplanned receipt line files (unplanned-receipt.md MM-BR-209, MM-BR-210).</summary>
+/// <summary>Unplanned receipt line files (MM-UC-024, MM-BR-209~211).</summary>
 public class UnplannedReceiptLineFileTests
 {
-    [Fact, Trait("Id", "MM-UT-209"), Trait("Rule", "MM-BR-209")]
-    public void Parse_ReadsItemQtyAndAmount_SkipsBlankLines_AndUpperCasesTheCode()
+    [Fact, Trait("Id", "MM-UT-209"), Trait("Id", "MM-UC-024-T01")]
+    public void Parse_ReadsItemQtyAndAmount_SkipsBlankRows_UpperCasesTheCode()
     {
-        var (rows, errors) = UnplannedReceiptLineFile.Parse("﻿bolt-1, 2 ,10.50\r\n\r\nNUT,1.5,0\n", 30);
+        const string text = "﻿bolt,2,10.50\r\n\r\n NUT , 1.5 , 0 \n";
 
+        var (rows, errors) = UnplannedReceiptLineFile.Parse(text, text.Length);
+
+        rows.Should().Equal(new UnplannedReceiptFileRow(1, "BOLT", 2m, 10.50m), new UnplannedReceiptFileRow(3, "NUT", 1.5m, 0m));
         errors.Should().BeEmpty();
-        rows.Should().Equal(new UnplannedReceiptFileRow(1, "BOLT-1", 2m, 10.5m), new UnplannedReceiptFileRow(3, "NUT", 1.5m, 0m));
     }
 
-    [Fact, Trait("Id", "MM-UT-209"), Trait("Id", "MM-UT-210"), Trait("Rule", "MM-BR-209"), Trait("Rule", "MM-BR-210")]
-    public void Parse_WrongColumnsQtyOrAmount_AreErrorRows()
+    [Fact, Trait("Id", "MM-UT-209"), Trait("Id", "MM-UC-024-T02")]
+    public void Parse_ListsRowsWithTwoColumnsOrFourOrNoCode()
     {
-        var (rows, errors) = UnplannedReceiptLineFile.Parse("A,1\nB,0,1\nC,x,1\nD,1,-1\nE,1,y\n,1,1\nF,1,1", 40);
+        const string text = "BOLT,2\nBOLT,1,1,1\n,1,1\n";
 
-        rows.Should().Equal(new UnplannedReceiptFileRow(7, "F", 1m, 1m));
-        errors.Select(e => (e.LineNo, e.Reason)).Should().Equal(
-            (1, UnplannedReceiptLineFile.FormatReason), (2, UnplannedReceiptLineFile.QtyReason), (3, UnplannedReceiptLineFile.QtyReason),
-            (4, UnplannedReceiptLineFile.AmountReason), (5, UnplannedReceiptLineFile.AmountReason), (6, UnplannedReceiptLineFile.FormatReason));
-        errors[0].Value.Should().Be("A,1");
+        var (rows, errors) = UnplannedReceiptLineFile.Parse(text, text.Length);
+
+        rows.Should().BeEmpty();
+        errors.Should().Equal(
+            new UnplannedReceiptFileError(1, "BOLT,2", "FORMAT"), new UnplannedReceiptFileError(2, "BOLT,1,1,1", "FORMAT"),
+            new UnplannedReceiptFileError(3, ",1,1", "FORMAT"));
     }
 
-    [Fact, Trait("Id", "MM-UT-209"), Trait("Rule", "MM-BR-209")]
+    [Theory, Trait("Id", "MM-UT-201"), Trait("Id", "MM-UC-024-T02")]
+    [InlineData("BOLT,x,1")]
+    [InlineData("BOLT,0,1")]
+    [InlineData("BOLT,-1,1")]
+    [InlineData("BOLT,,1")]
+    [InlineData("BOLT,1e3,1")]
+    public void Parse_QtyNotAboveZero_IsAQtyRow(string row)
+    {
+        var (rows, errors) = UnplannedReceiptLineFile.Parse(row, row.Length);
+
+        rows.Should().BeEmpty();
+        errors.Should().Equal(new UnplannedReceiptFileError(1, row, "QTY"));
+    }
+
+    [Theory, Trait("Id", "MM-UT-203"), Trait("Id", "MM-UC-024-T02")]
+    [InlineData("BOLT,1,-5")]
+    [InlineData("BOLT,1,abc")]
+    [InlineData("BOLT,1,")]
+    [InlineData("BOLT,1,1,000")]
+    public void Parse_AmountBelowZeroOrNotANumber_IsAnAmountOrFormatRow(string row)
+    {
+        var (rows, errors) = UnplannedReceiptLineFile.Parse(row, row.Length);
+
+        rows.Should().BeEmpty();
+        errors.Should().ContainSingle().Which.Reason.Should().Be(row.Count(c => c == ',') == 2 ? "AMOUNT" : "FORMAT");
+    }
+
+    [Fact, Trait("Id", "MM-UT-203")]
+    public void Parse_ZeroAmount_IsAFreeReceipt()
+    {
+        UnplannedReceiptLineFile.Parse("BOLT,3,0", 8).Rows.Should().Equal(new UnplannedReceiptFileRow(1, "BOLT", 3m, 0m));
+    }
+
+    [Fact, Trait("Id", "MM-UT-209")]
     public void Parse_OverOneMegabyteOrAThousandLines_IsMmE209()
     {
-        var big = () => UnplannedReceiptLineFile.Parse("A,1,1", UnplannedReceiptLineFile.MaxBytes + 1);
-        var many = () => UnplannedReceiptLineFile.Parse(string.Join('\n', Enumerable.Repeat("A,1,1", 1001)), 6006);
+        var big = () => UnplannedReceiptLineFile.Parse("BOLT,1,1", UnplannedReceiptLineFile.MaxBytes + 1);
+        var many = () => UnplannedReceiptLineFile.Parse(string.Join("\n", Enumerable.Repeat("BOLT,1,1", 1001)), 9009);
 
-        big.Should().Throw<DomainException>().Which.Code.Should().Be(UnplannedReceiptLineFile.FileCode);
-        many.Should().Throw<DomainException>().Which.Args.Should().Equal(UnplannedReceiptLineFile.MaxBytes, UnplannedReceiptLineFile.MaxLines);
-        UnplannedReceiptLineFile.Parse(string.Join('\n', Enumerable.Repeat("A,1,1", 1000)) + "\n\n", 6002).Rows.Should().HaveCount(1000);
+        big.Should().Throw<DomainException>().Which.Code.Should().Be("MM-E-209");
+        many.Should().Throw<DomainException>().Which.Code.Should().Be("MM-E-209");
+        UnplannedReceiptLineFile.Parse(string.Join("\n", Enumerable.Repeat("BOLT,1,1", 1000)), 9000).Rows.Should().HaveCount(1000);
+    }
+
+    [Theory, Trait("Id", "MM-UT-202"), Trait("Id", "MM-UT-210"), Trait("Id", "MM-UC-024-T03")]
+    [InlineData(null, null, true, "NOT_FOUND")]
+    [InlineData("INVENTORY", "N", false, "NOT_IN_USE")]
+    [InlineData("SERVICE", "Y", false, "NOT_STOCK")]
+    [InlineData("INVENTORY", "Y", false, null)]
+    [InlineData("SET", "Y", false, null)]
+    [InlineData("KIT", "Y", false, null)]
+    [InlineData(null, null, false, null)]
+    public void ItemReason_BlocksMissingNotInUseAndServiceItems(string? type, string? validFlag, bool missing, string? reason)
+    {
+        UnplannedReceiptLineFile.ItemReason(missing ? null : new UnplannedReceiptFileItem(type, validFlag)).Should().Be(reason);
     }
 }

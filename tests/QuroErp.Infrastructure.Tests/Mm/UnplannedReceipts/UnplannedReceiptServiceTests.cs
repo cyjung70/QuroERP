@@ -354,30 +354,6 @@ public partial class UnplannedReceiptServiceTests(AuthSchemaFixture db)
         (await OnHandAsync(m.Item, m.Main)).Should().Be(2m);
     }
 
-    [DatabaseFact, Trait("Id", "MM-UT-209"), Trait("Id", "MM-UT-210"), Trait("Id", "MM-UT-211"), Trait("Rule", "MM-BR-209"),
-     Trait("Rule", "MM-BR-210"), Trait("Rule", "MM-BR-211")]
-    public async Task LineFile_GivesLinesWithTheHeaderWarehouse_OrOnlyTheErrorRows_AndSavesNothing()
-    {
-        await ModeAsync(Deny);
-        var m = await MastersAsync();
-        await ExecuteAsync("UPDATE bc_item SET valid_flag = 'N' WHERE id = @Id", m.LocItem);
-        var receipts = await CountAsync("SELECT count(*) FROM mm_unplanned_receipt WHERE @Id = @Id", 0);
-
-        var good = await Service.ReadLineFileAsync(
-            new UnplannedReceiptLineFileQuery { WarehouseId = m.Second }, $"i{m.Key},2,5\n\nL{m.Key},1,0", 20, None);
-        var bad = await Service.ReadLineFileAsync(
-            new UnplannedReceiptLineFileQuery { WarehouseId = m.Second },
-            $"I{m.Key},2,5\nX{m.Key},1,1\nC{m.Key},1,1\nS{m.Key},1,1\nI{m.Key},1", 60, None);
-
-        good.Errors.Should().BeEmpty();
-        good.Lines.Select(l => (l.LineNo, l.ItemId, l.UrQty, l.UrAmt, l.WarehouseId)).Should().Equal(
-            (1, m.Item, 2m, 5m, (long?)m.Second), (3, m.LotItem, 1m, 0m, (long?)m.Second));
-        bad.Lines.Should().BeEmpty();
-        bad.Errors.Select(e => (e.LineNo, e.Reason)).Should().Equal(
-            (2, "NOT_FOUND"), (3, "NOT_IN_USE"), (4, "NOT_STOCK"), (5, "FORMAT"));
-        (await CountAsync("SELECT count(*) FROM mm_unplanned_receipt WHERE @Id = @Id", 0)).Should().Be(receipts);
-    }
-
     [DatabaseFact]
     public async Task Search_FindsByNumberStartWarehouseDeptAndDate()
     {

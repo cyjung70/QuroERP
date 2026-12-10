@@ -1,0 +1,30 @@
+# MM-UC-027 Vendor transactions (TASK-MM-039), screen type M. Read only: one vendor's purchase orders, goods receipts,
+# supplier invoices, vendor returns (Debit Memos, negative) and payments of the period, latest first (MM-BR-976). The page adds
+# an Open button that opens the row's document screen. Print gives the same rows as PDF.
+screen:
+  id: mm.report-vendor-transactions.list
+  module: MM
+  title: Mm.VendorTransactionReport.Title
+  version: 1
+  api: /api/mm/reports/vendor-transactions
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[5]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      transDt,Mm.VendorTransactionReport.TransDt,date,100,false,false,"","",false,false
+      transNo,Mm.VendorTransactionReport.TransNo,text,140,false,false,"","",false,false
+      typeName,Mm.VendorTransactionReport.TransType,text,140,false,false,"","",false,false
+      currencyCode,Mm.VendorTransactionReport.CurrencyCode,text,70,false,false,"","",false,false
+      amount,Mm.VendorTransactionReport.Amount,number,130,false,false,N2,"",false,false

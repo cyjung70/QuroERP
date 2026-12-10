@@ -56,18 +56,4 @@ public sealed class UnplannedReceiptController(UnplannedReceiptService service) 
         return NoContent();
     }
 
-    /// <summary>
-    /// Lines of a UTF-8 line file (MM-BR-209~211), or the error rows. Nothing is saved. 422 MM-E-209 for a file over 1 MB or 1,000
-    /// lines.
-    /// </summary>
-    [HttpPost(UnplannedReceiptRoutes.LineFile), Authorize(Policy = Screen)]
-    [RequestSizeLimit(2 * UnplannedReceiptLineFile.MaxBytes + 64 * 1024)]
-    public async Task<UnplannedReceiptLineFileResult> LineFile(
-        [FromQuery] UnplannedReceiptLineFileQuery query, [FromForm(Name = UnplannedReceiptRoutes.LineFileFormField)] IFormFile file,
-        CancellationToken cancellationToken)
-    {
-        using var reader = new StreamReader(file.OpenReadStream(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        var text = await reader.ReadToEndAsync(cancellationToken);
-        return await service.ReadLineFileAsync(query, text, file.Length, cancellationToken);
-    }
 }

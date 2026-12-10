@@ -1,48 +1,55 @@
 using System.Globalization;
+using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Common;
+using QuroErp.Domain.Mm.Inventory;
 
 namespace QuroErp.Domain.Mm.UnplannedReceipts;
 
-/// <summary>One usable row of a line file: its line number, item code (upper case), qty and amount.</summary>
-public sealed record UnplannedReceiptFileRow(int LineNo, string ItemCd, decimal UrQty, decimal UrAmt);
+/// <summary>One usable row of a line file: its line number, item code (upper case), quantity and amount.</summary>
+public sealed record UnplannedReceiptFileRow(int LineNo, string ItemCd, decimal Qty, decimal Amount);
 
-/// <summary>A row the file cannot use (MM-BR-210): line number, the value as read and the reason.</summary>
+/// <summary>A row the file cannot use (MM-BR-210): line number, the value as read and the reason code.</summary>
 public sealed record UnplannedReceiptFileError(int LineNo, string Value, string Reason);
+
+/// <summary>The item master values a file row is checked against (MM-BR-202).</summary>
+public sealed record UnplannedReceiptFileItem(string? ItemType, string? ValidFlag);
 
 /// <summary>
 /// Unplanned receipt line files (MM-BR-209~211): UTF-8 CSV text, one "item code,qty,amount" per line, no heading, blank lines
-/// ignored, at most 1 MB and 1,000 lines. The rows only fill the screen grid; saving follows the unplanned receipt save rules.
+/// ignored, at most 1 MB and 1,000 lines. The quantity is above 0 (MM-BR-201) and the amount 0 or more, 0 being a free receipt
+/// (MM-BR-203). One wrong row and no row is added (MM-BR-210). The rows only fill the screen grid with the header warehouse;
+/// saving follows the unplanned receipt save rules (MM-BR-211).
 /// </summary>
 public static class UnplannedReceiptLineFile
 {
-    /// <summary>The file is over 1 MB or 1,000 lines (MM-BR-209). Args: max bytes, max lines.</summary>
+    /// <summary>The file is too large or has too many lines (MM-BR-209). Args: max bytes, max lines.</summary>
     public const string FileCode = "MM-E-209";
 
     /// <summary>Some rows cannot be used, so no row is added (MM-BR-210). Arg: number of error rows.</summary>
     public const string ErrorRowsCode = "MM-E-210";
 
-    /// <summary>Reason: the row is not "item code,qty,amount".</summary>
+    /// <summary>Reason: the row is not "item code,qty,amount" (MM-BR-209).</summary>
     public const string FormatReason = "FORMAT";
 
-    /// <summary>Reason: the qty is not a number above 0 (MM-BR-201).</summary>
+    /// <summary>Reason: the quantity is not a number above 0 (MM-BR-201).</summary>
     public const string QtyReason = "QTY";
 
     /// <summary>Reason: the amount is not a number of 0 or more (MM-BR-203).</summary>
     public const string AmountReason = "AMOUNT";
 
-    /// <summary>Reason: no item has this code (MM-BR-210).</summary>
+    /// <summary>Reason: no item with this code (MM-BR-202).</summary>
     public const string NotFoundReason = "NOT_FOUND";
 
-    /// <summary>Reason: the item is not in use (MM-BR-210).</summary>
+    /// <summary>Reason: the item is not in use (MM-BR-202).</summary>
     public const string NotInUseReason = "NOT_IN_USE";
 
-    /// <summary>Reason: the item keeps no stock, a Service (MM-BR-202).</summary>
+    /// <summary>Reason: the item keeps no stock, a Service (MM-BR-202, MM-BR-008).</summary>
     public const string NotStockReason = "NOT_STOCK";
 
     public const int MaxBytes = 1024 * 1024;
     public const int MaxLines = 1000;
 
-    /// <summary>Reads the rows and the format, qty and amount errors (MM-BR-209).</summary>
+    /// <summary>Reads the rows and the format, quantity and amount errors (MM-BR-209, MM-BR-201, MM-BR-203).</summary>
     /// <exception cref="DomainException">MM-E-209 when the file is over 1 MB or 1,000 lines.</exception>
     public static (IReadOnlyList<UnplannedReceiptFileRow> Rows, IReadOnlyList<UnplannedReceiptFileError> Errors) Parse(string text, long byteLength)
     {
@@ -54,7 +61,7 @@ public static class UnplannedReceiptLineFile
         }
         var rows = new List<UnplannedReceiptFileRow>();
         var errors = new List<UnplannedReceiptFileError>();
-        foreach (var (raw, index) in lines.Select((l, i) => (l.Trim().TrimStart('﻿'), i + 1)))
+        foreach (var (raw, index) in lines.Select((l, i) => (l.Trim().TrimStart('﻿').Trim(), i + 1)))
         {
             if (raw.Length == 0)
             {
@@ -81,7 +88,24 @@ public static class UnplannedReceiptLineFile
         return (rows, errors);
     }
 
-    // A plain number with an optional decimal point: no sign, so a negative amount is not a number of 0 or more
+    /// <summary>
+    /// MM-BR-202: the reason a row's item cannot be received, or null when it can. The item must exist and be in use and keep
+    /// stock: a Service is blocked; a Kit is taken and expands into its components when the receipt is saved (MM-BR-007).
+    /// </summary>
+    public static string? ItemReason(UnplannedReceiptFileItem? item)
+    {
+        if (item is null)
+        {
+            return NotFoundReason;
+        }
+        if (item.ValidFlag == Item.ValidFlagNo)
+        {
+            return NotInUseReason;
+        }
+        return item.ItemType == ItemStock.Service ? NotStockReason : null;
+    }
+
+    // Plain decimal numbers only: no sign, thousands separator or exponent, so "-1" and "1e3" are wrong values (MM-BR-209)
     private static bool TryNumber(string text, out decimal value) =>
         decimal.TryParse(text.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
 }

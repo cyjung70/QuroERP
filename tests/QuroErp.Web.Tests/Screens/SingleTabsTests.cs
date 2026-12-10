@@ -100,7 +100,7 @@ public class SingleTabsTests : ScreenContext
         // The package grid has no row double-click: each row has an open button (TASK-CORE-056)
         transactions.Click(0, QuroListGrid<SampleTransaction>.OpenField);
 
-        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/samples/po-entry/PO261000001");
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/samples/po-entry/PO2610000001");
     }
 
     [Fact, Trait("Id", "CORE-041-WT-05")]

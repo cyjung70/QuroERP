@@ -1,0 +1,35 @@
+# SD-UC-050 KR sales VAT summary (TASK-SD-062), screen type M. Read only: per business place the taxable, zero rate and exempt
+# supply amount and tax, split into sales to businesses (tax invoice) and to individuals (SD-BR-983), then a total row. Amounts are
+# in the base currency; a Credit Memo counts negative. "By customer" shows the customer tax invoice rows
+# (sd.report-vat-sales-customer.list). Print gives the report as PDF, CSV a row per tax invoice (SD-BR-984).
+screen:
+  id: sd.report-vat-sales.list
+  module: SD
+  title: Sd.VatSalesReport.Title
+  version: 1
+  api: /api/sd/reports/vat-sales
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: kinds
+    rowKey: key
+    columns[9]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      businessPlaceName,Sd.VatSalesReport.BusinessPlace,text,160,false,false,"","",false,false
+      businessRegNo,Sd.VatSalesReport.BusinessRegNo,text,120,false,false,"","",false,false
+      kindName,Sd.VatSalesReport.TaxKind,text,100,false,false,"","",false,false
+      supplyAmt,Sd.VatSalesReport.SupplyAmt,number,130,false,false,N0,"",false,false
+      taxAmt,Sd.VatSalesReport.TaxAmt,number,120,false,false,N0,"",false,false
+      businessSupplyAmt,Sd.VatSalesReport.BusinessSupplyAmt,number,130,false,false,N0,"",false,false
+      businessTaxAmt,Sd.VatSalesReport.BusinessTaxAmt,number,120,false,false,N0,"",false,false
+      individualSupplyAmt,Sd.VatSalesReport.IndividualSupplyAmt,number,130,false,false,N0,"",false,false
+      individualTaxAmt,Sd.VatSalesReport.IndividualTaxAmt,number,120,false,false,N0,"",false,false
