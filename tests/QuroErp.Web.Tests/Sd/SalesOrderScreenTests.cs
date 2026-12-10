@@ -146,7 +146,7 @@ public class SalesOrderScreenTests : BunitContext
     }
 
     [Theory, Trait("Id", "SD-UT-003"), Trait("Id", "SD-UC-002-T07"), Trait("Rule", "SD-BR-003"), Trait("Rule", "SD-BR-012")]
-    [InlineData("SO", 0, "neutral", "save,add-row,mark-delete,delete,pdf,picking-list,set-component-list")]
+    [InlineData("SO", 0, "neutral", "save,add-row,mark-delete,import-quotation,delete,pdf,picking-list,set-component-list")]
     [InlineData("RE", 4, "warn", "pdf,picking-list,set-component-list")]
     [InlineData("CL", 10, "ok", "pdf,picking-list,set-component-list")]
     public void Status_SetsTheChipAndTheEnabledButtons(string status, int shipped, string chip, string enabled)
@@ -843,6 +843,123 @@ public class SalesOrderScreenTests : BunitContext
         Frame(page).Lines.GetCellMark(key, field).Should().BeNull();
     }
 
+    [Fact, Trait("Rule", "SD-BR-657")]
+    public void ImportQuotation_IsDisabled_UntilACustomerIsPicked()
+    {
+        var page = RenderAs("admin");
+
+        Button(page, "import-quotation").HasAttribute("disabled").Should().BeTrue();
+        Button(page, "import-quotation").TextContent.Should().Be("견적 가져오기");
+
+        PickCustomer(page);
+
+        page.WaitForAssertion(() => Button(page, "import-quotation").HasAttribute("disabled").Should().BeFalse());
+    }
+
+    [Theory, Trait("Rule", "SD-BR-657"), Trait("Rule", "SD-BR-003")]
+    [InlineData("SO", false)]
+    [InlineData("RE", true)]
+    public void ImportQuotation_IsDisabled_OnAnOrderThatCannotChange(string status, bool disabled)
+    {
+        _api.Order = Order(status, status == "RE" ? 4 : 0);
+
+        var page = Open();
+
+        Button(page, "import-quotation").HasAttribute("disabled").Should().Be(disabled);
+    }
+
+    [Fact, Trait("Id", "SD-UT-657"), Trait("Rule", "SD-BR-657"), Trait("Rule", "SD-BR-658")]
+    public void ImportQuotation_AddsThePickedLine_WithTheQuotationPriceDiscountAndTax_AndTheQtyTyped()
+    {
+        _api.OpenQuotationLines = [QuotationLine(7001, 10m, 4m), QuotationLine(7002, 3m, 0m, itemId: 12, itemCd: "PANEL")];
+        var page = RenderAs("admin");
+        PickCustomer(page);
+        page.WaitForAssertion(() => Button(page, "import-quotation").HasAttribute("disabled").Should().BeFalse());
+
+        Button(page, "import-quotation").Click();
+        page.WaitForElement("[data-testid=sales-order-quotation-import]");
+        page.FindAll("[data-testid=sales-order-quotation-import-available]").Select(c => c.TextContent).Should().Equal("6.00", "3.00");
+        page.FindAll("[data-testid=sales-order-quotation-import-pick]")[0].Change(true);
+        page.FindAll("[data-testid=sales-order-quotation-import-qty]")[0].Change("4");
+        page.Find("[data-testid=sales-order-quotation-import-ok]").Click();
+
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(1));
+        page.FindAll("[data-testid=sales-order-quotation-import]").Should().BeEmpty();
+        var line = Frame(page).Lines.GetItem(Lines(page).KeyOf(0));
+        (line.ItemId, line.ItemCd, line.SoQty, line.SoPrc, line.DcCd, line.DcRate, line.TaxCodeId, line.TaxCode, line.QuotationLineId)
+            .Should().Be((11L, "BOLT", (decimal?)4m, (decimal?)80m, "D5", (decimal?)-5m, (long?)2L, "NONE", (long?)7001L));
+        line.SoAmt.Should().Be(304m, "4 × 80 less 5%");
+        page.Find("[data-testid=sales-order-message]").TextContent.Should().Contain("1");
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => _api.Saved.Should().ContainSingle());
+        _api.Saved[0].Lines.Select(l => (l.ItemId, l.SoQty, l.SoPrc, l.DcCd, l.TaxCodeId, l.QuotationLineId))
+            .Should().Equal((11L, (decimal?)4m, (decimal?)80m, "D5", (long?)2L, (long?)7001L));
+    }
+
+    [Fact, Trait("Rule", "SD-BR-658")]
+    public void ImportQuotation_Again_OffersOnlyWhatIsLeft_AfterTheUnsavedLines()
+    {
+        _api.OpenQuotationLines = [QuotationLine(7001, 10m, 4m)];
+        var page = RenderAs("admin");
+        PickCustomer(page);
+        page.WaitForAssertion(() => Button(page, "import-quotation").HasAttribute("disabled").Should().BeFalse());
+        Button(page, "import-quotation").Click();
+        page.WaitForElement("[data-testid=sales-order-quotation-import]");
+        page.Find("[data-testid=sales-order-quotation-import-pick]").Change(true);
+        page.Find("[data-testid=sales-order-quotation-import-qty]").Change("4");
+        page.Find("[data-testid=sales-order-quotation-import-ok]").Click();
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(1));
+
+        Button(page, "import-quotation").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-order-quotation-import-available]").TextContent.Should().Be("2.00"));
+        page.Find("[data-testid=sales-order-quotation-import-qty]").GetAttribute("value").Should().Be("2.00", "the qty left is the default");
+    }
+
+    [Theory, Trait("Rule", "SD-BR-657")]
+    [InlineData("7")]
+    [InlineData("0")]
+    public void ImportQuotation_AQtyAboveWhatIsLeftOrZero_StaysInTheDialog(string qty)
+    {
+        _api.OpenQuotationLines = [QuotationLine(7001, 10m, 4m)];
+        var page = RenderAs("admin");
+        PickCustomer(page);
+        page.WaitForAssertion(() => Button(page, "import-quotation").HasAttribute("disabled").Should().BeFalse());
+        Button(page, "import-quotation").Click();
+        page.WaitForElement("[data-testid=sales-order-quotation-import]");
+        page.Find("[data-testid=sales-order-quotation-import-pick]").Change(true);
+        page.Find("[data-testid=sales-order-quotation-import-qty]").Change(qty);
+
+        page.Find("[data-testid=sales-order-quotation-import-ok]").Click();
+
+        page.Find("[data-testid=sales-order-quotation-import-message]").TextContent.Should().Contain("남은 수량 이하");
+        Lines(page).Rows.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Rule", "SD-BR-657")]
+    public async Task AQuotationLine_KeepsItsItemPriceDiscountAndTaxCode_ButTheQtyChanges()
+    {
+        _api.Order = Order() with
+        {
+            Lines = [new SalesOrderLineDto(9001, 1, 11, "BOLT", "Hex Bolt", 4m, 80m, 304m, "D5", -5m, 12m, 2, 304m, 0m, 0m, 0m, null, "EA", 7001)],
+        };
+        var page = Open();
+        var lines = Lines(page);
+
+        (await lines.EditAsync(0, "soPrc", "99")).Should().BeFalse();
+        (await lines.EditAsync(0, "itemCd", "PANEL")).Should().BeFalse();
+        (await lines.EditAsync(0, "soQty", "3")).Should().BeTrue();
+
+        var line = Frame(page).Lines.GetItem(lines.KeyOf(0));
+        (line.SoPrc, line.SoQty, line.QuotationLineId).Should().Be(((decimal?)80m, (decimal?)3m, (long?)7001L));
+    }
+
+    private static OpenQuotationLineDto QuotationLine(long id, decimal qty, decimal converted, long itemId = 11, string itemCd = "BOLT") => new(
+        id, 5001, "QT2611000001", new DateOnly(2026, 11, 2), new DateOnly(2099, 12, 31), (int)(id - 7000), itemId, itemCd, "Hex Bolt", "EA",
+        qty, converted, qty - converted, 80m, "D5", -5m, 2);
+
     private IRenderedComponent<SalesOrder> RenderAs(string role, string? soNo = null)
     {
         var store = Services.GetRequiredService<AccessTokenStore>();
@@ -946,6 +1063,9 @@ public class SalesOrderScreenTests : BunitContext
 
         public SalesOrderLineFileResult FileResult { get; set; } = new([], []);
 
+        /// <summary>The open quotation lines of the customer and currency (SD-BR-657).</summary>
+        public IReadOnlyList<OpenQuotationLineDto> OpenQuotationLines { get; set; } = [];
+
         public LocalizationDto Localization { get; set; } = UsCompany;
 
         public CustomerDto Customer { get; set; } = Acme;
@@ -995,6 +1115,8 @@ public class SalesOrderScreenTests : BunitContext
                     var item = Items.First(i => i.ItemCd.Equals(query["itemCd"], StringComparison.OrdinalIgnoreCase));
                     return Json(new SalesOrderLineDefaultsDto(item.Id, item.ItemCd, item.ItemName, item.Unit, 1m, 9.5m, item.SoUsdPrc, "D10", -10m,
                         query["shipState"] == "NY" ? 2 : 1, null));
+                case "/api/sd/sales-orders/open-quotation-lines":
+                    return Json(query["customerId"] == "801" && query["currencyCode"] == "USD" ? OpenQuotationLines : []);
                 case "/api/sd/sales-orders/line-file":
                     return Json(FileResult);
                 case "/api/sd/sales-orders" when request.Method == HttpMethod.Get:

@@ -15,6 +15,7 @@ public sealed class CreditMemoApiClient(HttpClient http, AccessTokenProvider tok
         var parameters = new List<string>();
         Add(parameters, "dnNo", query.DnNo?.Trim());
         Add(parameters, "customerId", query.CustomerId?.ToString(CultureInfo.InvariantCulture));
+        Add(parameters, "customerName", query.CustomerName?.Trim());
         Add(parameters, "fromDt", Date(query.FromDt));
         Add(parameters, "toDt", Date(query.ToDt));
         var uri = parameters.Count == 0 ? CreditMemoRoutes.Base : $"{CreditMemoRoutes.Base}?{string.Join('&', parameters)}";
@@ -37,7 +38,7 @@ public sealed class CreditMemoApiClient(HttpClient http, AccessTokenProvider tok
         return await ReadAsync(response, cancellationToken);
     }
 
-    /// <exception cref="ApiProblemException">422 SD-E-201, 202, 207, 231, Common-E-005.</exception>
+    /// <exception cref="ApiProblemException">422 SD-E-201, 202, 207, 215, 231, Common-E-005.</exception>
     public async Task<CreditMemoDto> CreateAsync(SaveCreditMemoRequest request, CancellationToken cancellationToken)
     {
         using var message = new HttpRequestMessage(HttpMethod.Post, CreditMemoRoutes.Base) { Content = JsonContent.Create(request) };
@@ -45,7 +46,7 @@ public sealed class CreditMemoApiClient(HttpClient http, AccessTokenProvider tok
         return await ReadAsync(response, cancellationToken);
     }
 
-    /// <exception cref="ApiProblemException">422 as for create, SD-E-203, 212; 409 Common-E-004.</exception>
+    /// <exception cref="ApiProblemException">422 as for create, SD-E-203, 212, 213, 214; 409 Common-E-004.</exception>
     public async Task<CreditMemoDto> UpdateAsync(long id, SaveCreditMemoRequest request, CancellationToken cancellationToken)
     {
         using var message = new HttpRequestMessage(HttpMethod.Put, MemoUri(id)) { Content = JsonContent.Create(request) };
@@ -53,7 +54,7 @@ public sealed class CreditMemoApiClient(HttpClient http, AccessTokenProvider tok
         return await ReadAsync(response, cancellationToken);
     }
 
-    /// <exception cref="ApiProblemException">422 SD-E-203; 409 Common-E-004.</exception>
+    /// <exception cref="ApiProblemException">422 SD-E-203, 214; 409 Common-E-004.</exception>
     public async Task DeleteAsync(long id, DateTimeOffset updatedAt, CancellationToken cancellationToken)
     {
         var uri = $"{MemoUri(id)}?updatedAt={Uri.EscapeDataString(updatedAt.ToString("O", CultureInfo.InvariantCulture))}";

@@ -30,5 +30,5 @@
     "단위 테스트: 형식, 경계값 999,999 → 차단, 동시 채번 겹침 없음"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

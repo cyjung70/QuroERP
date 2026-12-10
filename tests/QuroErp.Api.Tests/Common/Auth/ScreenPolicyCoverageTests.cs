@@ -73,6 +73,10 @@ public class ScreenPolicyCoverageTests
             "GoodsReceiptController.Search", "GoodsReceiptController.Get", "GoodsReceiptController.OpenPoLines",
             "GoodsReceiptController.PalletLabels",
             "SupplierInvoiceController.Search", "SupplierInvoiceController.Get", "SupplierInvoiceController.OpenReceiptLines",
+            // TASK-MM-049: vendor returns are read on their own screen (BC-BR-214)
+            "VendorReturnController.Search", "VendorReturnController.Get", "VendorReturnController.ReturnableLines",
+            // TASK-SD-065: sales returns are read on their own screen (BC-BR-214)
+            "SalesReturnController.Search", "SalesReturnController.Get", "SalesReturnController.ReturnableLines",
             "ApPaymentController.Search", "ApPaymentController.Get", "ApPaymentController.OpenInvoices",
             "ArReceiptController.Search", "ArReceiptController.Get", "ArReceiptController.OpenInvoices",
             // TASK-SD-039: the window's path picks the invoice or the receipt apply screen; the history is the receipt screen's
@@ -80,6 +84,8 @@ public class ScreenPolicyCoverageTests
             "PurchaseOrderController.PrintPdf", "PurchaseOrderController.PrintXlsx",
             "SalesOrderController.Search", "SalesOrderController.Get", "SalesOrderController.LineDefaults", "SalesOrderController.DiscountRates",
             "SalesOrderController.PrintSalesOrder", "SalesOrderController.PrintPickingList", "SalesOrderController.PrintSetComponentList",
+            // TASK-SD-067: quotation import of the sales order screen (SD-BR-657)
+            "SalesOrderController.OpenQuotationLines",
             "ShipmentController.Search", "ShipmentController.Get", "ShipmentController.OpenOrderLines", "ShipmentController.UnbilledLines",
             "ShipmentController.UnshippedInvoiceLines", "ShipmentController.Pallets", "ShipmentController.Print",
             "SalesInvoiceController.Search", "SalesInvoiceController.Get", "SalesInvoiceController.OpenOrderLines",
@@ -90,13 +96,78 @@ public class ScreenPolicyCoverageTests
             // TASK-SD-011: the detail is a view of the open sales order screen, so it uses that screen's menu
             "OpenSalesOrderController.GetSummary", "OpenSalesOrderController.SummaryPdf", "OpenSalesOrderController.SummaryXlsx",
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
+            // TASK-SD-016: every view of the sales analysis uses that screen's menu
+            "SalesAnalysisController.Customer", "SalesAnalysisController.CustomerDetail", "SalesAnalysisController.Item",
+            "SalesAnalysisController.Item2", "SalesAnalysisController.ItemCustomer", "SalesAnalysisController.ItemDetail",
+            "SalesAnalysisController.Rep", "SalesAnalysisController.RepDetail", "SalesAnalysisController.Class",
+            "SalesAnalysisController.PrintPdf", "SalesAnalysisController.PrintXlsx",
+            // TASK-SD-013: the detail is a view of the lost sales order screen, so it uses that screen's menu
+            "LostSalesOrderController.GetSummary", "LostSalesOrderController.SummaryPdf", "LostSalesOrderController.SummaryXlsx",
+            "LostSalesOrderController.GetDetail", "LostSalesOrderController.DetailPdf", "LostSalesOrderController.DetailXlsx",
             // TASK-SD-041: the AR aging detail is a view of the AR aging screen
             "ArAgingController.GetSummary", "ArAgingController.SummaryPdf", "ArAgingController.GetDetail", "ArAgingController.DetailPdf",
+            // TASK-SD-050
+            "OpenBalanceController.Get", "OpenBalanceController.Pdf",
+            // TASK-SD-058
+            "CustomerListController.Get", "CustomerListController.Pdf", "CustomerListController.Xlsx",
+            // TASK-SD-061: the US Sales Tax report guards its reads with its menu
+            "SalesTaxController.Get", "SalesTaxController.Pdf",
+            // TASK-SD-057
+            "CustomerCenterController.Get", "CustomerCenterController.Pdf", "CustomerCenterController.Xlsx",
+            // TASK-SD-052
+            "MonthlyReportController.Get", "MonthlyReportController.Pdf",
+            // TASK-SD-051
+            "DailyReportController.Get", "DailyReportController.Pdf",
+            // TASK-MM-033: the AP status report guards its reads with its menu
+            "ApStatusController.GetLines", "ApStatusController.LinesPdf",
+            // TASK-SD-046: the customer payment list guards its reads with its menu
+            "CustomerPaymentController.GetLines", "CustomerPaymentController.LinesPdf",
+            // TASK-SD-043: the AR status report guards its reads with its menu
+            "ArStatusController.GetLines", "ArStatusController.LinesPdf",
+            // TASK-MM-037: the item transaction report guards its reads with its menu
+            "ItemTransactionController.Get", "ItemTransactionController.Pdf",
+            // TASK-MM-038
+            "VendorCenterController.Get", "VendorCenterController.Pdf",
+            // TASK-MM-039: the vendor transaction report and its PDF
+            "VendorTransactionController.Get", "VendorTransactionController.Pdf",
+            // TASK-SD-049: the customer transaction report and its PDF
+            "CustomerTransactionController.Get", "CustomerTransactionController.Pdf",
+            "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
+            // TASK-MM-042: the KR purchase VAT report guards its reads with its menu
+            "VatPurchaseController.Get", "VatPurchaseController.Csv", "VatPurchaseController.Pdf",
+            // TASK-SD-062: the KR sales VAT report guards its reads with its menu
+            "VatSalesController.Get", "VatSalesController.Csv", "VatSalesController.Pdf",
+            // TASK-SD-009: the closing list is for the users the closing menu is assigned to (SD-UC-005)
+            "SalesOrderClosingController.List",
+            // TASK-SD-047: the statements are a view of the customer statement screen
+            "CustomerStatementController.GetSummary", "CustomerStatementController.SummaryPdf",
+            "CustomerStatementController.GetDetail", "CustomerStatementController.DetailPdf",
+            // TASK-SD-044: the customer balance detail is a view of the customer balance screen
+            "CustomerBalanceController.GetSummary", "CustomerBalanceController.SummaryPdf", "CustomerBalanceController.GetDetail",
+            "CustomerBalanceController.DetailPdf",
+            // TASK-SD-033: the item catalog is for the users the catalog menu is assigned to (SD-UC-028)
+            "ItemCatalogController.Get",
+            // TASK-SD-067: quotations are for the users the quotation menu is assigned to (SD-UC-053)
+            "QuotationController.Search", "QuotationController.Get", "QuotationController.Print",
+            // TASK-SD-028: the monthly average sales detail is a view of the monthly average sales screen
+            "MonthlyAverageSalesController.GetSummary", "MonthlyAverageSalesController.SummaryPdf", "MonthlyAverageSalesController.SummaryXlsx",
+            "MonthlyAverageSalesController.GetDetail", "MonthlyAverageSalesController.DetailPdf", "MonthlyAverageSalesController.DetailXlsx",
+            // TASK-SD-024: every row basis is a view of the period sales screen, so all use that screen's menu
+            "PeriodSalesController.GetByClass", "PeriodSalesController.ByClassPdf",
+            "PeriodSalesController.GetByCustomerRegionClass", "PeriodSalesController.ByCustomerRegionClassPdf",
+            "PeriodSalesController.GetByRegionClass", "PeriodSalesController.ByRegionClassPdf",
+            "PeriodSalesController.GetByClassRegion", "PeriodSalesController.ByClassRegionPdf",
+            "PeriodSalesController.GetByCustomer", "PeriodSalesController.ByCustomerPdf",
+            "PeriodSalesController.GetByRegion", "PeriodSalesController.ByRegionPdf",
+            "PeriodSalesController.GetByRep", "PeriodSalesController.ByRepPdf",
+            // TASK-SD-015: the Credit Memo reason report guards its reads with its menu
+            "CreditMemoReasonController.GetSummary", "CreditMemoReasonController.SummaryPdf", "CreditMemoReasonController.SummaryXlsx",
+            // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
+            "CompanyController.List",
+            // TASK-BC-031: the customer name change preview is for the users the name change menu is assigned to (SD-BR-313)
+            "CustomerNameChangeController.Preview",
             // TASK-MM-024: the vendor balance detail is a view of the vendor balance screen
             "VendorBalanceController.GetSummary", "VendorBalanceController.SummaryPdf", "VendorBalanceController.GetDetail",
-            "VendorBalanceController.DetailPdf",
-            "CreditMemoController.Search", "CreditMemoController.Get", "CreditMemoController.PrintCreditMemo", "CreditMemoController.PrintTaxInvoice",
-            // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
-            "CompanyController.List");
+            "VendorBalanceController.DetailPdf");
     }
 }

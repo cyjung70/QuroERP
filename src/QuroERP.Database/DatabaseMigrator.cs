@@ -37,9 +37,27 @@ public static class DatabaseMigrator
         var result = UpgradeScripts(connectionString, includeDemo, schema, log);
         if (result.Successful)
         {
+            EnforceCompanyKey(connectionString);
             SyncCompanySeedData(connectionString);
         }
         return result;
+    }
+
+    /// <summary>
+    /// Makes company_id NOT NULL once the database has a company (TASK-CORE-104, Seed 0745), after the Demo scripts, which may
+    /// write rows without a company. Does nothing before Seed 0745 or without a company.
+    /// </summary>
+    public static void EnforceCompanyKey(string connectionString)
+    {
+        using var connection = new NpgsqlConnection(connectionString);
+        connection.Open();
+        using var exists = new NpgsqlCommand("SELECT to_regproc('sys_enforce_company_key') IS NOT NULL", connection);
+        if (exists.ExecuteScalar() is not true)
+        {
+            return;
+        }
+        using var enforce = new NpgsqlCommand("SELECT sys_enforce_company_key()", connection);
+        enforce.ExecuteNonQuery();
     }
 
     /// <summary>

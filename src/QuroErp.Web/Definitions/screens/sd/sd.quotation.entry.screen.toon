@@ -1,0 +1,52 @@
+# SD-UC-053 quotation (TASK-SD-068), screen type SM on the entry frame. The lines work as on a sales order (SD-BR-651): the item
+# code column is a lookup, the discount and tax code columns are combos the page fills; a picked item takes the sales order line
+# defaults (customer price, discount code, tax code: SD-BR-401, 405, BC-BR-542). Amounts and tax are display values the page
+# calculates with the document decimals; the API calculates the stored ones. The converted qty is what sales orders took
+# (SD-BR-658); a converted line keeps its item and cannot be removed (SD-BR-656).
+screen:
+  id: sd.quotation.entry
+  module: SD
+  title: Sd.Quotation.Title
+  version: 1
+  api: /api/sd/quotations
+  key: id
+  layout: form-grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[4]: query,new,save,delete
+# The page draws the header (customer lookup, code combos, ship-to); these are the fields the frame binds by id
+form:
+  cols: 4
+  fields[9]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    customerId,"",hidden,ro,"","","","",0,""
+    quotationNo,Sd.Quotation.QuotationNo,text,auto,"",upper,"","",1,""
+    customerName,Sd.Quotation.CustomerId,text,req,"",upper,"","",2,""
+    quotationDt,Sd.Quotation.QuotationDt,date,req,"","","","",1,""
+    validTo,Sd.Quotation.ValidTo,date,req,"","","","",1,""
+    remarks,Sd.Quotation.Remarks,textarea,opt,"","","","",4,""
+    status,"",hidden,ro,"","","","",0,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[12]{id,label,type,width,edit,req,fmt,lookup,source,sum,hidden}:
+      seq,Sd.Quotation.Seq,number,50,false,false,N0,"","",false,false
+      itemCd,Sd.Quotation.ItemId,text,130,true,true,"",sdSoItem,"",false,false
+      itemName,Sd.Quotation.ItemName,text,220,false,false,"","","",false,false
+      unit,Sd.Quotation.Unit,text,60,false,false,"","","",false,false
+      qty,Sd.Quotation.Qty,number,90,true,true,N2,"","",false,false
+      prc,Sd.Quotation.Prc,number,110,true,true,N2,"","",false,false
+      dcCd,Sd.Quotation.DcCd,select,120,true,false,"","","lookup:sdSoDiscount",false,false
+      dcRate,Sd.Quotation.DcRate,number,80,false,false,N2,"","",false,false
+      amt,Sd.Quotation.Amt,number,120,false,false,N2,"","",false,false
+      taxCode,Sd.Quotation.TaxCodeId,select,180,true,false,"","","lookup:sdSoTaxCode",false,false
+      taxAmt,Sd.Quotation.TaxAmt,number,100,false,false,N2,"","",false,false
+      convertedQty,Sd.Quotation.ConvertedQty,number,100,false,false,N2,"","",false,false
+    rules[1]{on,action,target,expr}:
+      itemCd.change,lookup,"itemName|unit","sdSoItem.all()"
+    validate[1]{target,rule,msg}:
+      itemCd,requires customerId,Common.SelectPartnerFirst

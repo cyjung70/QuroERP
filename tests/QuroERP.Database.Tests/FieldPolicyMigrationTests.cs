@@ -1,4 +1,5 @@
 using FluentAssertions;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -31,12 +32,12 @@ public class FieldPolicyMigrationTests
         schema.Rows("SELECT ext_attrs::text FROM mm_purchase_order").Should().Equal("{}");
         foreach (var table in ExtTables)
         {
-            // The table name comes from the list above, never input
-            schema.Rows($"""
+            // The table name comes from the list above, never input; column_default is read under the test schema lock
+            SchemaLock.Run(TestDatabase.ConnectionString!, () => schema.Rows($"""
                 SELECT concat_ws(' ', data_type, is_nullable, column_default)
                 FROM information_schema.columns
                 WHERE table_schema = current_schema() AND table_name = '{table}' AND column_name = 'ext_attrs'
-                """).Should().Equal(["jsonb NO '{}'::jsonb"], table);
+                """)).Should().Equal(["jsonb NO '{}'::jsonb"], table);
         }
     }
 

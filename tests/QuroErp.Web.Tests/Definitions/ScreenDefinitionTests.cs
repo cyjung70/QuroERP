@@ -136,6 +136,7 @@ public partial class ScreenDefinitionTests
     [InlineData("bc.menu.company", new[] { "menuCode", "name", "programId", "parentMenuCode", "validFlag" })]
     [InlineData("bc.menu.role", new[] { "menuCode", "displayName", "typeName", "fullAccess" })]
     [InlineData("bc.item.barcode", new[] { "itemCd", "itemName", "soUsdPrc", "upcCode" })]
+    [InlineData("bc.tax-code", new[] { "taxCode", "nameEn", "nameKo", "taxKind", "rate", "taxAreaCode", "taxAreaName", "useYn" })]
     public void BcMultiScreens_HaveTheGridColumns(string id, string[] columns)
     {
         ScreenDefinitions.Shared.Get(id).Grids.Should().ContainSingle()
@@ -146,6 +147,7 @@ public partial class ScreenDefinitionTests
     [InlineData("bc.currency.list")]
     [InlineData("bc.code.minor")]
     [InlineData("bc.code.major")]
+    [InlineData("bc.tax-code")]
     public void BcNameColumns_EnIsRequired_KoIsNot(string id)
     {
         var columns = ScreenDefinitions.Shared.Get(id).Grids[0].Columns;

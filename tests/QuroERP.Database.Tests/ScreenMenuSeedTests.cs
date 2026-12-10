@@ -120,6 +120,43 @@ public partial class MigrationTests
         fresh.Rows(Menus).Should().Equal("G4RP01 /sd/report-open-sales-order Y", "G4RP03 /mm/report-inventory-statement Y");
     }
 
+    // 0748 (TASK-MM-038): the vendor center gets G4RP07 under Reports with Full Access for admin once; a database where the path
+    // already has a menu keeps it
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_VendorCenterMenu_IsAddedOnce_OrKeepsAnEarlierMenu()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var earlier = new ScratchSchema();
+        earlier.ApplySchemaScriptsBefore("9999");
+        earlier.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP09', 'Vendor Center', 'P', '/mm/report-vendor-center', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+
+        foreach (var schema in new[] { earlier, fresh })
+        {
+            schema.ApplyScript("Seed", "0748_seed_sys_menu_vendor_center_report.sql");
+            schema.ApplyScript("Seed", "0748_seed_sys_menu_vendor_center_report.sql");
+        }
+
+        earlier.Rows(Menus).Should().Equal("G4RP09 /mm/report-vendor-center Y");
+        fresh.Rows(Menus).Should().Equal("G4RP07 /mm/report-vendor-center Y");
+    }
+
     // 0743 (TASK-SD-041): a database where an earlier build seeded the report on G4RP02 keeps that menu and gives the admin role
     // Full Access once; another database gets G4RP02 next to the open sales order report's G4RP01
     [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
@@ -158,10 +195,50 @@ public partial class MigrationTests
         fresh.Rows(Menus).Should().Equal("G4RP01 /sd/report-open-sales-order Y", "G4RP02 /sd/report-ar-aging Y");
     }
 
-    // 0744 (TASK-MM-024): the vendor balance report goes on G4RP04 under the report group with Full Access for the admin role
-    // once; a database that already has the path keeps its menu
+    // 0753 (TASK-MM-035): a database where an early build put the unplanned receipt on G2MM12 and the stock count got no menu
+    // moves the unplanned receipt to G2MM13 and gets the stock count on G2MM12 with Full Access for the admin role; a database
+    // with the right codes keeps them; running it again changes nothing
     [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
-    public void Seed_VendorBalanceMenu_IsAddedOnce_OrKeepsAnEarlierMenu()
+    public void Seed_UnplannedReceiptOnStockCountCode_IsMovedAndStockCountMenuAdded()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G2MM', 'Inventory', 'M', 'mm', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        const string Menu = """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT @code, 'Screen', 'P', @path, 'mm', id, 'Y', 't', 't' FROM sys_menu WHERE menu_code = 'G2MM';
+            """;
+        using var early = new ScratchSchema();
+        early.ApplySchemaScriptsBefore("9999");
+        early.Execute(Groups + Menu.Replace("@code", "'G2MM12'").Replace("@path", "'/mm/unplanned-receipt'"));
+        using var right = new ScratchSchema();
+        right.ApplySchemaScriptsBefore("9999");
+        right.Execute(Groups
+            + Menu.Replace("@code", "'G2MM12'").Replace("@path", "'/mm/stock-count'")
+            + Menu.Replace("@code", "'G2MM13'").Replace("@path", "'/mm/unplanned-receipt'"));
+
+        foreach (var schema in new[] { early, right })
+        {
+            schema.ApplyScript("Seed", "0753_repair_unplanned_receipt_stock_count_menu_codes.sql");
+            schema.ApplyScript("Seed", "0753_repair_unplanned_receipt_stock_count_menu_codes.sql");
+        }
+
+        early.Rows(Menus).Should().Equal("G2MM12 /mm/stock-count Y", "G2MM13 /mm/unplanned-receipt");
+        right.Rows(Menus).Should().Equal("G2MM12 /mm/stock-count Y", "G2MM13 /mm/unplanned-receipt");
+    }
+
+    // 0747 (TASK-MM-033): the AP status report goes on G4RP06 under the reports group with Full Access for the admin role, once;
+    // a database that already has the path under another code keeps it
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_ApStatusMenu_IsAddedOnce_OrKeepsAnEarlierMenu()
     {
         const string Groups = """
             INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
@@ -178,7 +255,7 @@ public partial class MigrationTests
         earlier.ApplySchemaScriptsBefore("9999");
         earlier.Execute(Groups + """
             INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
-            SELECT 'G4RP09', 'Vendor Balance', 'P', '/mm/report-vendor-balance', 'mm', id, 'Y', 't', 't'
+            SELECT 'G4RP09', 'AP Status', 'P', '/mm/report-ap-status', 'mm', id, 'Y', 't', 't'
             FROM sys_menu WHERE menu_code = 'G4RP';
             """);
         using var fresh = new ScratchSchema();
@@ -187,12 +264,123 @@ public partial class MigrationTests
 
         foreach (var schema in new[] { earlier, fresh })
         {
-            schema.ApplyScript("Seed", "0744_seed_sys_menu_vendor_balance_report.sql");
-            schema.ApplyScript("Seed", "0744_seed_sys_menu_vendor_balance_report.sql");
+            schema.ApplyScript("Seed", "0747_seed_sys_menu_ap_status_report.sql");
+            schema.ApplyScript("Seed", "0747_seed_sys_menu_ap_status_report.sql");
         }
 
-        earlier.Rows(Menus).Should().Equal("G4RP09 /mm/report-vendor-balance Y");
-        fresh.Rows(Menus).Should().Equal("G4RP04 /mm/report-vendor-balance Y");
+        earlier.Rows(Menus).Should().Equal("G4RP09 /mm/report-ap-status Y");
+        fresh.Rows(Menus).Should().Equal("G4RP06 /mm/report-ap-status Y");
+    }
+
+    // 0778 (TASK-SD-043): the AR status report goes on G4RP27 under the reports group with Full Access for the admin role, once;
+    // a database that already has the path under another code keeps it
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_ArStatusMenu_IsAddedOnce_OrKeepsAnEarlierMenu()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var earlier = new ScratchSchema();
+        earlier.ApplySchemaScriptsBefore("9999");
+        earlier.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP09', 'AR Status', 'P', '/sd/report-ar-status', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+
+        foreach (var schema in new[] { earlier, fresh })
+        {
+            schema.ApplyScript("Seed", "0778_seed_sys_menu_ar_status_report.sql");
+            schema.ApplyScript("Seed", "0778_seed_sys_menu_ar_status_report.sql");
+        }
+
+        earlier.Rows(Menus).Should().Equal("G4RP09 /sd/report-ar-status Y");
+        fresh.Rows(Menus).Should().Equal("G4RP27 /sd/report-ar-status Y");
+    }
+
+    // 0756 (TASK-MM-042): the report gets G4RP11 under the reports group with Full Access for the admin role, once; a database
+    // whose G4RP11 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_VatPurchaseMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP11', 'Other Report', 'P', '/mm/report-other', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0756_seed_sys_menu_vat_purchase_report.sql");
+            schema.ApplyScript("Seed", "0756_seed_sys_menu_vat_purchase_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP11 /mm/report-vat-purchase Y");
+        taken.Rows(Menus).Should().Equal("G4RP11 /mm/report-other");
+    }
+
+    // 0760 (TASK-SD-013): the lost sales order report gets G4RP12 under the reports group with Full Access for the admin role,
+    // once; a database whose G4RP12 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_LostSalesOrderMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP12', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0760_seed_sys_menu_lost_sales_order_report.sql");
+            schema.ApplyScript("Seed", "0760_seed_sys_menu_lost_sales_order_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP12 /sd/report-lost-sales-order Y");
+        taken.Rows(Menus).Should().Equal("G4RP12 /sd/report-other");
     }
 
     // 0738 (TASK-SD-035): a database where earlier builds put AR Receipt on G3SD06 and PDA Issue on G3SD07 gets the codes
@@ -260,5 +448,560 @@ public partial class MigrationTests
             LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
             WHERE m.menu_code LIKE 'G3SD0%'
             """).Should().Equal("G3SD06 PDA Issue /sd/pda-issue G3SD Y");
+    }
+
+    // 0761 (TASK-SD-015): the report gets G4RP13 under the reports group with Full Access for the admin role, once; a database
+    // whose G4RP13 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_CreditMemoReasonMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP13', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0761_seed_sys_menu_credit_memo_reason_report.sql");
+            schema.ApplyScript("Seed", "0761_seed_sys_menu_credit_memo_reason_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP13 /sd/report-credit-memo-reason Y");
+        taken.Rows(Menus).Should().Equal("G4RP13 /sd/report-other");
+    }
+
+    // 0777 (TASK-SD-016): the sales analysis gets G4RP14 under the reports group with Full Access for the admin role, once; a
+    // database whose G4RP14 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_SalesAnalysisMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP14', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0777_seed_sys_menu_sales_analysis_report.sql");
+            schema.ApplyScript("Seed", "0777_seed_sys_menu_sales_analysis_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP14 /sd/report-sales-by-customer Y");
+        taken.Rows(Menus).Should().Equal("G4RP14 /sd/report-other");
+    }
+
+    // 0764 (TASK-SD-024): the report gets G4RP16 under the reports group with Full Access for the admin role, once; a database
+    // whose G4RP16 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_PeriodSalesMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP16', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0764_seed_sys_menu_period_sales_report.sql");
+            schema.ApplyScript("Seed", "0764_seed_sys_menu_period_sales_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP16 /sd/report-period-sales-by-class Y");
+        taken.Rows(Menus).Should().Equal("G4RP16 /sd/report-other");
+    }
+
+    // 0759 (TASK-SD-044): the customer balance report gets G4RP28 under the reports group with Full Access for the admin role,
+    // once; a database whose G4RP28 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_CustomerBalanceMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP28', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0759_seed_sys_menu_customer_balance_report.sql");
+            schema.ApplyScript("Seed", "0759_seed_sys_menu_customer_balance_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP28 /sd/report-customer-balance Y");
+        taken.Rows(Menus).Should().Equal("G4RP28 /sd/report-other");
+    }
+
+    // 0770 (TASK-SD-046): the customer payment list gets G4RP20 under the reports group with Full Access for the admin role, once;
+    // a database whose G4RP20 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_CustomerPaymentMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP20', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0770_seed_sys_menu_customer_payment_report.sql");
+            schema.ApplyScript("Seed", "0770_seed_sys_menu_customer_payment_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP20 /sd/report-customer-payment Y");
+        taken.Rows(Menus).Should().Equal("G4RP20 /sd/report-other");
+    }
+
+    // 0773 (TASK-SD-047): the customer statement report gets G4RP23 under the reports group with Full Access for the admin role,
+    // once; a database whose G4RP23 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_CustomerStatementMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP23', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0773_seed_sys_menu_customer_statement_report.sql");
+            schema.ApplyScript("Seed", "0773_seed_sys_menu_customer_statement_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP23 /sd/report-customer-statement Y");
+        taken.Rows(Menus).Should().Equal("G4RP23 /sd/report-other");
+    }
+
+    // 0779 (TASK-SD-050): the report gets G4RP19 under the reports group with Full Access for the admin role, once; a database
+    // whose G4RP19 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_OpenBalanceMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP19', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0779_seed_sys_menu_open_balance_report.sql");
+            schema.ApplyScript("Seed", "0779_seed_sys_menu_open_balance_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP19 /sd/report-open-balance Y");
+        taken.Rows(Menus).Should().Equal("G4RP19 /sd/report-other");
+    }
+
+    // 0780 (TASK-SD-051): the report gets G4RP29 under the reports group with Full Access for the admin role, once; a database
+    // whose G4RP29 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_DailyReportMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP29', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0780_seed_sys_menu_daily_report.sql");
+            schema.ApplyScript("Seed", "0780_seed_sys_menu_daily_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP29 /sd/report-daily Y");
+        taken.Rows(Menus).Should().Equal("G4RP29 /sd/report-other");
+    }
+
+    // 0781 (TASK-SD-052): the report gets G4RP30 under the reports group with Full Access for the admin role, once; a database
+    // whose G4RP30 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_MonthlyReportMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP30', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0781_seed_sys_menu_monthly_report.sql");
+            schema.ApplyScript("Seed", "0781_seed_sys_menu_monthly_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP30 /sd/report-monthly Y");
+        taken.Rows(Menus).Should().Equal("G4RP30 /sd/report-other");
+    }
+
+    // 0782 (TASK-SD-057): the customer center gets G4RP31 under the reports group with Full Access for the admin role, once; a
+    // database whose G4RP31 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_CustomerCenterMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP31', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0782_seed_sys_menu_customer_center_report.sql");
+            schema.ApplyScript("Seed", "0782_seed_sys_menu_customer_center_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP31 /sd/report-customer-center Y");
+        taken.Rows(Menus).Should().Equal("G4RP31 /sd/report-other");
+    }
+
+    // 0783 (TASK-SD-058): the customer list gets G4RP32 under the reports group with Full Access for the admin role, once; a
+    // database whose G4RP32 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_CustomerListMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP32', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0783_seed_sys_menu_customer_list_report.sql");
+            schema.ApplyScript("Seed", "0783_seed_sys_menu_customer_list_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP32 /sd/report-customer-list Y");
+        taken.Rows(Menus).Should().Equal("G4RP32 /sd/report-other");
+    }
+
+    // 0784 (TASK-SD-060): the customer upload screen gets G3SD13 under the sales group with Full Access for the admin role, once; a
+    // database whose G3SD13 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_CustomerUploadMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G3SD', 'Sales', 'M', 'sd', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G3SD13', 'Other Screen', 'P', '/sd/other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G3SD';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0784_seed_sys_menu_customer_upload.sql");
+            schema.ApplyScript("Seed", "0784_seed_sys_menu_customer_upload.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G3SD13 /sd/customer-upload Y");
+        taken.Rows(Menus).Should().Equal("G3SD13 /sd/other");
+    }
+
+    // 0785 (TASK-SD-061): the US Sales Tax report gets G4RP33 under the reports group with Full Access for the admin role, once; a
+    // database whose G4RP33 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_SalesTaxMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP33', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0785_seed_sys_menu_sales_tax_report.sql");
+            schema.ApplyScript("Seed", "0785_seed_sys_menu_sales_tax_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP33 /sd/report-sales-tax Y");
+        taken.Rows(Menus).Should().Equal("G4RP33 /sd/report-other");
+    }
+
+    // 0786 (TASK-SD-062): the KR sales VAT report gets G4RP34 under the reports group with Full Access for the admin role, once; a
+    // database whose G4RP34 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_VatSalesMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP34', 'Other Report', 'P', '/sd/report-other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0786_seed_sys_menu_vat_sales_report.sql");
+            schema.ApplyScript("Seed", "0786_seed_sys_menu_vat_sales_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP34 /sd/report-vat-sales Y");
+        taken.Rows(Menus).Should().Equal("G4RP34 /sd/report-other");
+    }
+
+    // 0797 (TASK-MM-024): the vendor balance report screen gets G4RP37 under the reports group with Full Access for the admin role, once; a
+    // database whose G4RP37 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_VendorBalanceMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP37', 'Other Screen', 'P', '/mm/other', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0797_seed_sys_menu_vendor_balance_report.sql");
+            schema.ApplyScript("Seed", "0797_seed_sys_menu_vendor_balance_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP37 /mm/report-vendor-balance Y");
+        taken.Rows(Menus).Should().Equal("G4RP37 /mm/other");
     }
 }
