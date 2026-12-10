@@ -68,7 +68,7 @@
     },
     {
       "path": "docs/architecture/api.md",
-      "sha256": "d34d56b9b642c5add52d1d307cecdfc64bcf3a34c71fc9a77e655d47a8c749f2"
+      "sha256": "c1c63eedb7ce555e80fe1a2e5b4be9cf59c50c578e285b5fd80c51d8be30186b"
     },
     {
       "path": "docs/architecture/app-shell.md",
@@ -640,7 +640,7 @@
     },
     {
       "path": "docs/specifications/MM/unplanned-receipt.md",
-      "sha256": "219f680ee85434f9089682e41619221be51a3bbaa1ef62ec8a761d56b8815c2c"
+      "sha256": "77a7a2f9d4d91326166e828d501019c40c8a70cf3b5faa35c62f39d2d5d8e875"
     },
     {
       "path": "docs/specifications/MM/vendor-return.md",
