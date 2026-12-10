@@ -572,6 +572,24 @@
   <data name="Bc.Currency.Decimals" xml:space="preserve"><value>Amount Decimals</value></data>
   <data name="Bc.Currency.CountryCode" xml:space="preserve"><value>Country</value></data>
   <data name="Bc.Currency.UseYn" xml:space="preserve"><value>In Use</value></data>
+  <data name="Bc.TaxCode.Title" xml:space="preserve"><value>Tax Codes</value></data>
+  <data name="Bc.TaxCode.TaxCode" xml:space="preserve"><value>Tax Code</value></data>
+  <data name="Bc.TaxCode.NameEn" xml:space="preserve"><value>Name (English)</value></data>
+  <data name="Bc.TaxCode.NameKo" xml:space="preserve"><value>Name (한국어)</value></data>
+  <data name="Bc.TaxCode.TaxKind" xml:space="preserve"><value>Tax Kind</value></data>
+  <data name="Bc.TaxCode.TaxKindName" xml:space="preserve"><value>Tax Kind Name</value></data>
+  <data name="Bc.TaxCode.Rate" xml:space="preserve"><value>Rate (%)</value></data>
+  <data name="Bc.TaxCode.TaxAreaId" xml:space="preserve"><value>Tax Area</value></data>
+  <data name="Bc.TaxCode.TaxAreaName" xml:space="preserve"><value>Tax Area Name</value></data>
+  <data name="Bc.TaxCode.StateCode" xml:space="preserve"><value>State</value></data>
+  <data name="Bc.TaxCode.UseYn" xml:space="preserve"><value>In Use</value></data>
+  <data name="Bc.TaxCode.FindTaxArea" xml:space="preserve"><value>Find Tax Area</value></data>
+  <data name="Bc.TaxCode.TaxKind.SALES_TAX" xml:space="preserve"><value>Sales Tax</value></data>
+  <data name="Bc.TaxCode.TaxKind.SALES_TAX_EXEMPT" xml:space="preserve"><value>Sales Tax Exempt</value></data>
+  <data name="Bc.TaxCode.TaxKind.VAT_STANDARD" xml:space="preserve"><value>VAT Standard</value></data>
+  <data name="Bc.TaxCode.TaxKind.VAT_ZERO" xml:space="preserve"><value>VAT Zero Rate</value></data>
+  <data name="Bc.TaxCode.TaxKind.VAT_EXEMPT" xml:space="preserve"><value>VAT Exempt</value></data>
+  <data name="Bc.TaxCode.TaxKind.NONE" xml:space="preserve"><value>No Tax</value></data>
   <data name="SD-E-901" xml:space="preserve"><value>Major code {0} is empty, is not up to 30 upper-case letters, digits or _, already exists, or has no English name.</value></data>
   <data name="SD-E-902" xml:space="preserve"><value>The value of Major code {0} cannot be changed.</value></data>
   <data name="SD-E-903" xml:space="preserve"><value>Major code {0} has Minor codes and cannot be deleted. Delete its Minor codes first, or set it not in use.</value></data>
