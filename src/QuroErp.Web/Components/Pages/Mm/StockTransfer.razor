@@ -1,0 +1,710 @@
+@page "/mm/stock-transfer"
+@page "/mm/stock-transfer/{TransferNo}"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Bc.Localization
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Mm.Locations
+@using QuroErp.Contracts.Mm.Lots
+@using QuroErp.Contracts.Mm.StockTransfers
+@using QuroErp.Contracts.Mm.Warehouses
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.UserProfiles
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Locations
+@using QuroErp.Web.Mm.Lots
+@using QuroErp.Web.Mm.StockTransfers
+@using QuroErp.Web.Mm.Warehouses
+@implements IDisposable
+@inject StockTransferApiClient Api
+@inject ItemApiClient ItemApi
+@inject LocalizationApiClient LocalizationApi
+@inject WarehouseApiClient WarehouseApi
+@inject UserProfileApiClient ProfileApi
+@inject LotApiClient LotApi
+@inject LocationApiClient LocationApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-018 stock transfer between warehouses, screen type SM on the entry frame (entry-frame.md). The API checks every rule and
+   posts the issue and the receipt of each line (MM-BR-705~708, MM-BR-001~010, MM-BR-353~362); this screen shows the sending
+   stock, suggests the FIFO Locations and Lots of each line (MM-BR-716) and lets the user pick another Lot with a balance
+   (MM-BR-355, MM-BR-362). A change or delete of a saved transfer is reversed and saved again by the API (MM-BR-707). *@
+
+<PageTitle>@L["Mm.StockTransfer.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="stock-transfer-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="StockTransferHeader" TLine="StockTransferLine" Title="@L["Mm.StockTransfer.Title"]"
+                      TestId="stock-transfer" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
+                      FindKeywordLabel="@L["Mm.StockTransfer.TransferNo"]" DocumentNo="t => t.TransferNo" Audit="t => t.ToAudit()"
+                      Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine" Save="SaveAsync"
+                      Definition="mm.stock-transfer.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
+                      ColumnFormats="Formats" IsCellLocked="(l, field) => l.IsCellLocked(field)" AddRowOnLastEnter="true"
+                      FillAddedLine="(_, l) => l.Qty ??= 1m"
+                      CanDelete="t => _canEdit && t.IsSaved" Delete="DeleteAsync" DeleteText="@L["Mm.StockTransfer.Delete"]"
+                      LinesHint="LinesHint">
+        <FindFilters>
+            <QuroDate Label="@L["Mm.StockTransfer.FindFrom"]" @bind-Value="_findFrom" TestId="stock-transfer-find-from" />
+            <QuroDate Label="@L["Mm.StockTransfer.FindTo"]" @bind-Value="_findTo" TestId="stock-transfer-find-to" />
+        </FindFilters>
+        <FindColumns>
+            <QuroColumn TRow="StockTransferHeader" Title="@L["Mm.StockTransfer.TransferNo"]" Value="t => t.TransferNo" />
+            <QuroColumn TRow="StockTransferHeader" Title="@L["Mm.StockTransfer.TransferDt"]" Value="t => t.TransferDt" />
+            <QuroColumn TRow="StockTransferHeader" Title="@L["Mm.StockTransfer.FromWarehouseId"]" Value="t => t.FromWarehouseCode" />
+            <QuroColumn TRow="StockTransferHeader" Title="@L["Mm.StockTransfer.ToWarehouseId"]" Value="t => t.ToWarehouseCode" />
+            <QuroColumn TRow="StockTransferHeader" Title="@L["Mm.StockTransfer.LineCount"]" Value="t => t.LineCount" />
+            <QuroColumn TRow="StockTransferHeader" Title="@L["Mm.StockTransfer.Amt"]" Value="t => AmountText(t.Amt)" />
+        </FindColumns>
+        <StatusChip Context="t">
+            <QuroStatusChip Code="@(t.MovType ?? "")" Kind="StockTransferStatus.ChipOf(t.MovType)" Text="@MovTypeText(t.MovType)" />
+        </StatusChip>
+        <HeaderFields Context="t">
+            @* 1: number, date, sending warehouse, receiving warehouse *@
+            <QuroText Label="@L["Mm.StockTransfer.TransferNo"]" Field="TransferNo" LockMode="LockMode.Always" TestId="stock-transfer-header-transfer-no" />
+            <QuroDate Label="@L["Mm.StockTransfer.TransferDt"]" Field="TransferDt" Required TestId="stock-transfer-header-transfer-dt" />
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Mm.StockTransfer.FromWarehouseId"]" Field="FromWarehouseCode" Required TextCase="TextCase.Upper"
+                          TestId="stock-transfer-header-from-warehouse-code" />
+                <button type="button" aria-label="@L["Mm.StockTransfer.FindWarehouse"]" disabled="@(!_canEdit)"
+                        data-testid="stock-transfer-header-from-warehouse-lookup" @onclick="() => OpenWarehouseLookup(true)">…</button>
+                <span class="quro-lookup-name" data-testid="stock-transfer-header-from-warehouse-name">@WarehouseOf(t.FromWarehouseCode)?.WarehouseName</span>
+            </div>
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Mm.StockTransfer.ToWarehouseId"]" Field="ToWarehouseCode" Required TextCase="TextCase.Upper"
+                          TestId="stock-transfer-header-to-warehouse-code" />
+                <button type="button" aria-label="@L["Mm.StockTransfer.FindWarehouse"]" disabled="@(!_canEdit)"
+                        data-testid="stock-transfer-header-to-warehouse-lookup" @onclick="() => OpenWarehouseLookup(false)">…</button>
+                <span class="quro-lookup-name" data-testid="stock-transfer-header-to-warehouse-name">@WarehouseOf(t.ToWarehouseCode)?.WarehouseName</span>
+            </div>
+            <QuroText Label="@L["Mm.StockTransfer.Remarks"]" Field="Remarks" Rows="2" Span="4" TestId="stock-transfer-header-remarks" />
+        </HeaderFields>
+        <Totals Context="lines">
+            @* Line count, total qty and the amount at the moving average cost; a new line's amount is known after the save (MM-BR-706) *@
+            <div class="quro-totals-row" data-testid="stock-transfer-totals-line-count"><span>@L["Mm.StockTransfer.LineCount"]</span><b>@lines.Count</b></div>
+            <div class="quro-totals-row" data-testid="stock-transfer-totals-total-qty"><span>@L["Mm.StockTransfer.TotalQty"]</span><b>@QtyText(lines.Sum(l => l.Qty ?? 0))</b></div>
+            <div class="quro-totals-total" data-testid="stock-transfer-totals-amt">
+                <span>@L["Mm.StockTransfer.Amt"]</span>
+                <span><b>@AmountText(lines.Sum(l => l.Amt ?? 0))</b><small>@_decimals.BaseCurrencyCode</small></span>
+            </div>
+        </Totals>
+    </QuroHeaderDetail>
+
+    <QuroLookupDialog TItem="WarehouseOptionDto" Title="@L["Mm.StockTransfer.FindWarehouse"]" TestId="stock-transfer-warehouse-lookup"
+                      @bind-Visible="_warehouseLookupOpen" Search="FindWarehousesAsync" OnSelected="SelectWarehouse">
+        <Columns>
+            <QuroColumn TRow="WarehouseOptionDto" Title="@L["Mm.StockTransfer.WarehouseCode"]" Value="w => w.WarehouseCode" />
+            <QuroColumn TRow="WarehouseOptionDto" Title="@L["Mm.StockTransfer.WarehouseName"]" Value="w => w.WarehouseName" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string ScreenPath = "/mm/stock-transfer";
+    private const string UnavailableCode = "BC-E-003";
+    private const string NotFoundCode = "Common-E-006";
+    private const string ItemNotInUse = "N";
+    private const string NormalWarehouse = "NORMAL";
+    private const string CheckCellKey = "Mm.StockTransfer.CheckThisCell";
+    private static readonly string[] StockItemTypes = ["INVENTORY", "SET"];
+    private static readonly string[] UpperCase = ["itemCd", "fromLocationCode", "lotNo", "toLocationCode", "fromWarehouseCode", "toWarehouseCode"];
+
+    private QuroHeaderDetail<StockTransferHeader, StockTransferLine>? _frame;
+    private QuroDataSet<StockTransferLine>? _watchedLines;
+    private PurchaseOrderDecimals _decimals = new("USD", 2, 2, 2, PurchaseOrderCalculator.HalfUp, PurchaseOrderCalculator.LineMode, "USD", 2);
+    private IReadOnlyList<WarehouseOptionDto> _allWarehouses = [];
+    private IReadOnlyList<WarehouseOptionDto> _warehouses = [];
+    private readonly Dictionary<string, ItemDto> _items = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<long, IReadOnlyList<LocationOptionDto>> _locations = [];
+    private IReadOnlyList<LotBalanceDto> _lotBalances = [];
+    private DateOnly? _findFrom;
+    private DateOnly? _findTo;
+    private string? _defaultWarehouseCode;
+    private bool _pickingFrom;
+    private bool _canEdit;
+    private bool _ready;
+    private bool _warehouseLookupOpen;
+    private bool _applying;
+    private string? _loadError;
+
+    /// <summary>Transfer number from the address /mm/stock-transfer/{TransferNo}.</summary>
+    [Parameter]
+    public string? TransferNo { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            _decimals = PurchaseOrderDecimals.Of(await LocalizationApi.GetAsync(lang, CancellationToken.None), null);
+            // Transfers go between general warehouses in use; the consignment warehouse is not picked (MM-BR-703, MM-BR-710)
+            _allWarehouses = await WarehouseApi.GetOptionsAsync(CancellationToken.None);
+            _warehouses = [.. _allWarehouses.Where(w => w.UseYn && w.WarehouseType == NormalWarehouse)];
+
+            // The sending warehouse defaults to the user's default warehouse, else the company default warehouse (MM-BR-702)
+            var profile = await ProfileApi.GetAsync(CancellationToken.None);
+            var companyDefault = (await WarehouseApi.SearchAsync(false, CancellationToken.None)).FirstOrDefault(w => w.IsDefault)?.Id;
+            _defaultWarehouseCode = (_warehouses.FirstOrDefault(w => w.Id == profile.DefaultWarehouseId)
+                                     ?? _warehouses.FirstOrDefault(w => w.Id == companyDefault))?.WarehouseCode;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The frame exists after its first render; its lines are watched once for the ids, the stock and the FIFO suggestion
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_frame is not null && _watchedLines is null)
+        {
+            _watchedLines = _frame.Lines;
+            _watchedLines.ValueChanged += OnLineValueChanged;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_watchedLines is not null)
+        {
+            _watchedLines.ValueChanged -= OnLineValueChanged;
+        }
+    }
+
+    // A new transfer is dated today from the default warehouse
+    private StockTransferHeader CreateHeader() => new()
+    {
+        TransferDt = DateOnly.FromDateTime(DateTime.Today),
+        FromWarehouseCode = _defaultWarehouseCode,
+    };
+
+    // Add Row: qty 1 between the Locations '*'
+    private StockTransferLine CreateLine(StockTransferHeader t) => new() { Qty = 1m };
+
+    private IReadOnlyDictionary<string, string> Formats => new Dictionary<string, string>
+    {
+        ["qty"] = N(_decimals.Qty),
+        ["fromOnHandQty"] = N(_decimals.Qty),
+        ["prc"] = N(_decimals.Price),
+        ["amt"] = N(_decimals.BaseAmount),
+    };
+
+    private static string N(int decimals) => "N" + decimals.ToString(CultureInfo.InvariantCulture);
+
+    private Func<Task<HeaderLines<StockTransferHeader, StockTransferLine>?>>? Initial => TransferNo is null
+        ? null
+        : async () => await Api.FindByNoAsync(TransferNo, CancellationToken.None) is { } transfer ? await DocumentAsync(transfer) : null;
+
+    // The find dialog (F3): the number and period go to the list API; this screen lists the warehouse transfers (TR)
+    private async Task<IReadOnlyList<StockTransferHeader>> FindAsync(string? keyword)
+    {
+        var rows = await Api.SearchAsync(new StockTransferSearchQuery
+        {
+            From = _findFrom,
+            To = _findTo,
+            TransferNo = keyword?.Trim(),
+            MovType = StockTransferStatus.WarehouseTransfer,
+        }, CancellationToken.None);
+        return [.. rows.Select(StockTransferHeader.From)];
+    }
+
+    private async Task<HeaderLines<StockTransferHeader, StockTransferLine>?> LoadAsync(StockTransferHeader picked) =>
+        await DocumentAsync(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    // The lines take their item's Lot and Location management, so their cells lock as on a new line
+    private async Task<HeaderLines<StockTransferHeader, StockTransferLine>> DocumentAsync(StockTransferDto transfer)
+    {
+        var lines = transfer.Lines.OrderBy(l => l.Seq).Select(StockTransferLine.From).ToList();
+        foreach (var line in lines)
+        {
+            if (await ItemOfAsync(line.ItemCd) is { } item)
+            {
+                line.LotManaged = item.LotManaged;
+                line.LocationManaged = item.LocationManaged;
+            }
+        }
+        return new HeaderLines<StockTransferHeader, StockTransferLine>(StockTransferHeader.From(transfer.Header), lines);
+    }
+
+    // The kept lines in screen order go in one request; a change reverses the transfer and saves it again (MM-BR-707)
+    private async Task<HeaderLines<StockTransferHeader, StockTransferLine>> SaveAsync(
+        StockTransferHeader t, bool isNew, BatchChanges<StockTransferLine> changes)
+    {
+        var from = WarehouseOf(t.FromWarehouseCode);
+        var to = WarehouseOf(t.ToWarehouseCode);
+        var lines = ActiveLines();
+        await ResolveLocationsAsync(lines, from?.Id, to?.Id);
+        var request = t.ToRequest(isNew, from?.Id, to?.Id, lines);
+        var saved = isNew
+            ? await Api.CreateAsync(request, CancellationToken.None)
+            : await Api.UpdateAsync(t.Id, request, CancellationToken.None);
+        return await DocumentAsync(saved);
+    }
+
+    // MM-BR-707: the API puts the reversing movements in and deletes the transfer
+    private Task DeleteAsync(StockTransferHeader t) => Api.DeleteAsync(t.Id, t.UpdatedAt!.Value, CancellationToken.None);
+
+    private string? LinesHint(StockTransferHeader t) =>
+        string.IsNullOrWhiteSpace(t.FromWarehouseCode) || string.IsNullOrWhiteSpace(t.ToWarehouseCode)
+            ? L["Mm.StockTransfer.SelectWarehousesFirst"].Value
+            : null;
+
+    private string MovTypeText(string? movType) => movType is null ? "" : L["Mm.StockTransfer.MovType." + movType].Value;
+
+    private string QtyText(decimal qty) => qty.ToString(N(_decimals.Qty), CultureInfo.CurrentCulture);
+
+    private string AmountText(decimal amount) => amount.ToString(N(_decimals.BaseAmount), CultureInfo.CurrentCulture);
+
+    // A typed warehouse code is matched exactly. The sending warehouse or date changes the stock and the FIFO suggestion of every
+    // line; the receiving warehouse sends every line to its Location '*' again
+    private void HeaderChanged(string field)
+    {
+        if (_applying || _frame is null)
+        {
+            return;
+        }
+        if (Is(field, nameof(StockTransferHeader.FromWarehouseCode)))
+        {
+            if (CheckWarehouse(nameof(StockTransferHeader.FromWarehouseCode), Header().FromWarehouseCode?.Trim()))
+            {
+                ClearFromSides();
+                Later(RefreshAllAsync);
+            }
+        }
+        else if (Is(field, nameof(StockTransferHeader.ToWarehouseCode)))
+        {
+            if (CheckWarehouse(nameof(StockTransferHeader.ToWarehouseCode), Header().ToWarehouseCode?.Trim()))
+            {
+                ClearToSides();
+            }
+        }
+        else if (Is(field, nameof(StockTransferHeader.TransferDt)))
+        {
+            Later(RefreshAllAsync);
+        }
+    }
+
+    // Only general warehouses in use are transfer warehouses (MM-BR-703). The message is set directly: a frame command starts by
+    // clearing it
+    private bool CheckWarehouse(string field, string? code)
+    {
+        if (!string.IsNullOrEmpty(code) && !_warehouses.Any(w => Is(w.WarehouseCode, code)))
+        {
+            SetQuietly(field, null);
+            _frame!.ShowMessage(Messages.Get(new ApiProblem(404, NotFoundCode, [code])), isError: true);
+            return false;
+        }
+        return true;
+    }
+
+    private void OpenWarehouseLookup(bool from)
+    {
+        _pickingFrom = from;
+        _warehouseLookupOpen = true;
+    }
+
+    private Task<IReadOnlyList<WarehouseOptionDto>> FindWarehousesAsync(string? keyword)
+    {
+        var text = keyword?.Trim();
+        return Task.FromResult<IReadOnlyList<WarehouseOptionDto>>([.. _warehouses.Where(w => string.IsNullOrEmpty(text)
+            || w.WarehouseCode.Contains(text, StringComparison.OrdinalIgnoreCase)
+            || w.WarehouseName.Contains(text, StringComparison.OrdinalIgnoreCase))]);
+    }
+
+    private void SelectWarehouse(WarehouseOptionDto warehouse) =>
+        _frame!.SetHeaderValue(_pickingFrom ? nameof(StockTransferHeader.FromWarehouseCode) : nameof(StockTransferHeader.ToWarehouseCode),
+            warehouse.WarehouseCode);
+
+    private void SetQuietly(string field, object? value) => Quietly(() => _frame!.SetHeaderValue(field, value));
+
+    private void Quietly(Action action)
+    {
+        var applying = _applying;
+        _applying = true;
+        try
+        {
+            action();
+        }
+        finally
+        {
+            _applying = applying;
+        }
+    }
+
+    // Line lookups: stock items in use, the sending Locations and Lots of the current line, the receiving warehouse's Locations
+    private async Task<IReadOnlyList<LookupRow>> LookupAsync(LookupQuery query)
+    {
+        switch (query.LookupId)
+        {
+            case "mmTrItem":
+                IReadOnlyList<ItemDto> items = query.Codes is { } codes
+                    ? [.. (await Task.WhenAll(codes.Select(c => ItemApi.FindByCodeAsync(c, CancellationToken.None)))).OfType<ItemDto>()]
+                    : await ItemApi.LookupAsync(query.Keyword, CancellationToken.None);
+                var movable = items.Where(i => i.ValidFlag != ItemNotInUse && StockItemTypes.Contains(i.ItemType)).ToList();
+                movable.ForEach(i => _items[i.ItemCd] = i);
+                return [.. movable.Select(i => LookupRow.Of(("itemCd", i.ItemCd), ("itemName", i.ItemName), ("unit", i.Unit)))];
+            case "mmTrFromLocation":
+                return [.. (await BalancesAsync()).GroupBy(b => b.LocationCode, StringComparer.OrdinalIgnoreCase)
+                    .Where(g => Matches(query, g.Key, null))
+                    .Select(g => LookupRow.Of(("locationCode", g.Key), ("onHandQty", g.Sum(b => b.OnHandQty))))];
+            case "mmTrLot":
+                return await LotsAsync(query);
+            case "mmTrToLocation":
+                return WarehouseOf(Header().ToWarehouseCode) is { } to
+                    ? [.. (await LocationOptionsAsync(to.Id)).Where(o => Matches(query, o.LocationCode, o.LocationName))
+                        .Select(o => LookupRow.Of(("locationCode", o.LocationCode), ("locationName", o.LocationName)))]
+                    : [];
+            default:
+                return [];
+        }
+    }
+
+    // MM-BR-362: (Location, Lot) balances of the current line's item in the sending warehouse above zero at the end of the date
+    private async Task<IReadOnlyList<LotBalanceDto>> BalancesAsync()
+    {
+        var lines = _frame!.Lines;
+        if (lines.CurrentRowKey is not { } key || lines.GetItem(key) is not { ItemId: { } itemId }
+            || WarehouseOf(Header().FromWarehouseCode) is not { } from)
+        {
+            return [];
+        }
+        _lotBalances = await LotApi.SearchAsync(itemId, from.Id, TransferDate(), CancellationToken.None);
+        return _lotBalances;
+    }
+
+    // MM-BR-355: the Lots of the line, in its sending Location when it has one
+    private async Task<IReadOnlyList<LookupRow>> LotsAsync(LookupQuery query)
+    {
+        var location = _frame!.Lines.CurrentRowKey is { } key ? _frame.Lines.GetItem(key).FromLocationCode?.Trim() : null;
+        return [.. (await BalancesAsync())
+            .Where(b => (string.IsNullOrEmpty(location) || Is(b.LocationCode, location)) && Matches(query, b.LotNo, null))
+            .Select(b => LookupRow.Of(("lotNo", b.LotNo), ("locationCode", b.LocationCode), ("onHandQty", b.OnHandQty)))];
+    }
+
+    private static bool Matches(LookupQuery query, string code, string? name) =>
+        query.Codes is { } codes
+            ? codes.Contains(code, StringComparer.OrdinalIgnoreCase)
+            : string.IsNullOrWhiteSpace(query.Keyword)
+              || code.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase)
+              || (name?.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase) ?? false);
+
+    // The ids of the codes a line names, the item's Lot and Location management, and the stock and FIFO suggestion of a new item
+    // or qty
+    private void OnLineValueChanged(object? sender, DataSetValueChangedEventArgs e)
+    {
+        var lines = _frame!.Lines;
+        if (lines.GetState(e.RowKey) is RowState.Normal or RowState.Deleted)
+        {
+            return;
+        }
+        var rowKey = e.RowKey;
+        var line = lines.GetItem(rowKey);
+        if (Is(e.Field, nameof(StockTransferLine.ItemCd)))
+        {
+            var item = line.ItemCd is { } code ? _items.GetValueOrDefault(code.Trim()) : null;
+            line.LotManaged = item?.LotManaged ?? false;
+            line.LocationManaged = item?.LocationManaged ?? false;
+            Quietly(() =>
+            {
+                lines.SetValue(rowKey, nameof(StockTransferLine.ItemId), item?.Id);
+                lines.SetValue(rowKey, nameof(StockTransferLine.LotNo), item?.LotManaged == true ? null : StockTransferLine.System);
+                lines.SetValue(rowKey, nameof(StockTransferLine.LotId), null);
+                lines.SetValue(rowKey, nameof(StockTransferLine.FromLocationCode), StockTransferLine.System);
+                lines.SetValue(rowKey, nameof(StockTransferLine.FromLocationId), null);
+                lines.SetValue(rowKey, nameof(StockTransferLine.ToLocationCode), StockTransferLine.System);
+                lines.SetValue(rowKey, nameof(StockTransferLine.ToLocationId), null);
+                lines.SetValue(rowKey, nameof(StockTransferLine.FromOnHandQty), null);
+            });
+            line.Suggested = false;
+            if (item is not null && !_applying)
+            {
+                Later(() => RefreshLineAsync(rowKey));
+            }
+        }
+        else if (Is(e.Field, nameof(StockTransferLine.Qty)))
+        {
+            MarkCell(rowKey, nameof(StockTransferLine.Qty), line.Qty is { } qty && decimal.Round(qty, _decimals.Qty) != qty);
+            // A suggested Location and Lot follow the new qty; ones the user picked stay (MM-BR-716)
+            if (!_applying && (line.Suggested || (line.LotManaged && string.IsNullOrEmpty(line.LotNo))))
+            {
+                Later(() => RefreshLineAsync(rowKey));
+            }
+        }
+        else if (Is(e.Field, nameof(StockTransferLine.FromLocationCode)))
+        {
+            lines.SetValue(rowKey, nameof(StockTransferLine.FromLocationId), null);
+            if (!_applying)
+            {
+                line.Suggested = false;
+            }
+        }
+        else if (Is(e.Field, nameof(StockTransferLine.ToLocationCode)))
+        {
+            lines.SetValue(rowKey, nameof(StockTransferLine.ToLocationId), null);
+        }
+        else if (Is(e.Field, nameof(StockTransferLine.LotNo)))
+        {
+            lines.SetValue(rowKey, nameof(StockTransferLine.LotId), null);
+            if (!_applying)
+            {
+                line.Suggested = false;
+                FillLotLocation(rowKey, line);
+            }
+        }
+    }
+
+    // Runs after the grid finishes the edit: the change event comes in the middle of it
+    private void Later(Func<Task> action) => _ = InvokeAsync(async () =>
+    {
+        await Task.Yield();
+        await action();
+    });
+
+    // A Lot picked without a sending Location takes the Lot's Location when the Lot is in one Location only
+    private void FillLotLocation(int rowKey, StockTransferLine line)
+    {
+        if ((!string.IsNullOrEmpty(line.FromLocationCode) && line.FromLocationCode != StockTransferLine.System && line.LocationManaged)
+            || line.LotNo is not { Length: > 0 } lotNo)
+        {
+            return;
+        }
+        var balances = _lotBalances.Where(b => Is(b.LotNo, lotNo)).ToList();
+        if (balances.Select(b => b.LocationCode).Distinct(StringComparer.OrdinalIgnoreCase).Count() != 1)
+        {
+            return;
+        }
+        Quietly(() =>
+        {
+            _frame!.Lines.SetValue(rowKey, nameof(StockTransferLine.FromLocationCode), balances[0].LocationCode);
+            _frame.Lines.SetValue(rowKey, nameof(StockTransferLine.FromLocationId), balances[0].LocationId);
+        });
+    }
+
+    // The sending warehouse changed: the Lots and sending Locations of the lines are taken again
+    private void ClearFromSides()
+    {
+        var lines = _frame!.Lines;
+        Quietly(() =>
+        {
+            foreach (var key in EditableKeys())
+            {
+                var line = lines.GetItem(key);
+                if (line.IsPallet)
+                {
+                    continue;
+                }
+                lines.SetValue(key, nameof(StockTransferLine.FromLocationCode), StockTransferLine.System);
+                lines.SetValue(key, nameof(StockTransferLine.FromLocationId), null);
+                lines.SetValue(key, nameof(StockTransferLine.LotNo), line.LotManaged ? null : StockTransferLine.System);
+                lines.SetValue(key, nameof(StockTransferLine.LotId), null);
+                line.Suggested = false;
+            }
+        });
+    }
+
+    // The receiving warehouse changed: its Location '*' (MM-BR-713)
+    private void ClearToSides()
+    {
+        var lines = _frame!.Lines;
+        Quietly(() =>
+        {
+            foreach (var key in EditableKeys())
+            {
+                lines.SetValue(key, nameof(StockTransferLine.ToLocationCode), StockTransferLine.System);
+                lines.SetValue(key, nameof(StockTransferLine.ToLocationId), null);
+            }
+        });
+    }
+
+    private List<int> EditableKeys()
+    {
+        var lines = _frame!.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted)];
+    }
+
+    private async Task RefreshAllAsync()
+    {
+        foreach (var key in EditableKeys())
+        {
+            await RefreshLineAsync(key);
+        }
+    }
+
+    // The item's stock in the sending warehouse on the transfer date, then, for a Lot- or Location-managed item that the user has
+    // not picked a Lot or Location for, the (Location, Lot) parts of the FIFO suggestion (MM-BR-716). Each part after the first is a
+    // line under it; a short qty stays on a line with no Location or Lot, with a warning (the save then fails on the stock check)
+    private async Task RefreshLineAsync(int rowKey)
+    {
+        var lines = _frame!.Lines;
+        if (!IsOpenRow(rowKey) || lines.GetItem(rowKey) is not { ItemId: { } itemId } line
+            || WarehouseOf(Header().FromWarehouseCode) is not { } from)
+        {
+            return;
+        }
+        var qty = line.Qty;
+        var date = TransferDate();
+        var suggest = !line.IsPallet && qty is > 0 && (line.LotManaged || line.LocationManaged)
+            && (line.Suggested || ((string.IsNullOrEmpty(line.LotNo) || line.LotNo == StockTransferLine.System)
+                                   && (string.IsNullOrEmpty(line.FromLocationCode) || line.FromLocationCode == StockTransferLine.System)));
+        IReadOnlyList<LotBalanceDto> balances;
+        StockSuggestionResultDto? result = null;
+        try
+        {
+            balances = await LotApi.SearchAsync(itemId, from.Id, date, CancellationToken.None);
+            if (suggest)
+            {
+                result = await LotApi.SuggestAsync(itemId, from.Id, qty!.Value, date, CancellationToken.None);
+            }
+        }
+        catch (ApiProblemException e)
+        {
+            _frame.ShowMessage(Messages.Get(e.Problem), isError: true);
+            return;
+        }
+        catch (HttpRequestException)
+        {
+            _frame.ShowMessage(Messages.Get(UnavailableCode), isError: true);
+            return;
+        }
+        // The line may have changed while the API answered
+        if (!IsOpenRow(rowKey) || lines.GetItem(rowKey) is not { } current || current.ItemId != itemId || current.Qty != qty)
+        {
+            return;
+        }
+        var onHand = balances.Sum(b => b.OnHandQty);
+        Quietly(() => lines.SetValue(rowKey, nameof(StockTransferLine.FromOnHandQty), onHand));
+        if (result is not null)
+        {
+            ApplySuggestion(rowKey, current, result);
+        }
+        StateHasChanged();
+    }
+
+    private void ApplySuggestion(int rowKey, StockTransferLine current, StockSuggestionResultDto result)
+    {
+        var lines = _frame!.Lines;
+        var parts = result.Lines.Select(p => current.Part(p, p.Qty)).ToList();
+        if (result.ShortQty > 0)
+        {
+            parts.Add(current.Part(null, result.ShortQty));
+        }
+        if (parts.Count == 0)
+        {
+            return;
+        }
+        var last = rowKey;
+        Quietly(() =>
+        {
+            var first = parts[0];
+            lines.SetValue(rowKey, nameof(StockTransferLine.FromLocationCode), first.FromLocationCode);
+            lines.SetValue(rowKey, nameof(StockTransferLine.FromLocationId), first.FromLocationId);
+            lines.SetValue(rowKey, nameof(StockTransferLine.LotNo), first.LotNo);
+            lines.SetValue(rowKey, nameof(StockTransferLine.LotId), first.LotId);
+            lines.SetValue(rowKey, nameof(StockTransferLine.Qty), first.Qty);
+            current.Suggested = first.Suggested;
+            foreach (var part in parts.Skip(1))
+            {
+                last = lines.AddRow(part, last);
+            }
+        });
+        MarkCell(last, nameof(StockTransferLine.FromLocationCode), result.ShortQty > 0);
+        if (result.ShortQty > 0)
+        {
+            _frame.ShowMessage(string.Format(CultureInfo.CurrentCulture, L["Mm.StockTransfer.StockShort"], current.ItemCd,
+                QtyText(result.ShortQty)), isError: false);
+        }
+    }
+
+    private bool IsOpenRow(int rowKey) =>
+        _frame!.Lines.RowKeys.Contains(rowKey) && _frame.Lines.GetState(rowKey) != RowState.Deleted;
+
+    // A warning, so it shows the cell without stopping the save; the API decides then
+    private void MarkCell(int rowKey, string field, bool marked) =>
+        _frame!.Lines.SetCellMark(rowKey, field, marked ? new CellMark(CellMarkLevel.Warning, CheckCellKey) : null);
+
+    // The Location ids of the lines from their codes: sending in the sending warehouse, receiving in the receiving one. '*' or none
+    // is null, which the API reads as '*' (MM-BR-713). A Pallet line keeps its Pallet's sending Location
+    private async Task ResolveLocationsAsync(IEnumerable<StockTransferLine> lines, long? fromId, long? toId)
+    {
+        foreach (var line in lines)
+        {
+            if (!line.IsPallet)
+            {
+                line.FromLocationId = await LocationIdAsync(fromId, line.FromLocationCode) ?? (IsStar(line.FromLocationCode) ? null : line.FromLocationId);
+            }
+            line.ToLocationId = await LocationIdAsync(toId, line.ToLocationCode) ?? (IsStar(line.ToLocationCode) ? null : line.ToLocationId);
+        }
+    }
+
+    private async Task<long?> LocationIdAsync(long? warehouseId, string? code)
+    {
+        if (IsStar(code) || warehouseId is not { } id)
+        {
+            return null;
+        }
+        return (await LocationOptionsAsync(id)).FirstOrDefault(o => Is(o.LocationCode, code!.Trim()))?.Id;
+    }
+
+    private async Task<IReadOnlyList<LocationOptionDto>> LocationOptionsAsync(long warehouseId)
+    {
+        if (!_locations.TryGetValue(warehouseId, out var options))
+        {
+            options = await LocationApi.GetOptionsAsync(warehouseId, CancellationToken.None);
+            _locations[warehouseId] = options;
+        }
+        return options;
+    }
+
+    private async Task<ItemDto?> ItemOfAsync(string? itemCd)
+    {
+        if (string.IsNullOrEmpty(itemCd))
+        {
+            return null;
+        }
+        if (_items.TryGetValue(itemCd, out var item))
+        {
+            return item;
+        }
+        if (await ItemApi.FindByCodeAsync(itemCd, CancellationToken.None) is not { } found)
+        {
+            return null;
+        }
+        _items[found.ItemCd] = found;
+        return found;
+    }
+
+    private List<StockTransferLine> ActiveLines()
+    {
+        var lines = _frame!.Lines;
+        return [.. EditableKeys().Select(lines.GetItem)];
+    }
+
+    private DateOnly TransferDate() => Header().TransferDt ?? DateOnly.FromDateTime(DateTime.Today);
+
+    private WarehouseOptionDto? WarehouseOf(string? code) =>
+        string.IsNullOrWhiteSpace(code) ? null : _allWarehouses.FirstOrDefault(w => Is(w.WarehouseCode, code.Trim()));
+
+    private static bool IsStar(string? code) => string.IsNullOrWhiteSpace(code) || code.Trim() == StockTransferLine.System;
+
+    private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    // The header as the frame holds it (the inputs write to this object)
+    private StockTransferHeader Header() => _frame!.Header;
+}

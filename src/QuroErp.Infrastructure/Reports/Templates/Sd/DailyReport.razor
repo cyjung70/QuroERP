@@ -1,0 +1,111 @@
+@* Daily report (SD-UC-042): the date, then the day's sales per customer and currency (invoices, Credit Memos and their sum) and the
+   day's receipts (SD-BR-810). Each amount uses its currency's decimals. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+
+<PrintLayout Company="Print.Company" Title="@T("Print.DailyReport.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    <h3>@T("Print.DailyReport.Sales")</h3>
+    @if (Print.Report.Sales.Count == 0)
+    {
+        <p>@T("Print.DailyReport.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.DailyReport.Customer")</th>
+                    <th>@T("Print.DailyReport.CurrencyCode")</th>
+                    <th class="num">@T("Print.DailyReport.InvoiceAmt")</th>
+                    <th class="num">@T("Print.DailyReport.CreditMemoAmt")</th>
+                    <th class="num">@T("Print.DailyReport.SalesAmt")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Print.Report.Sales)
+                {
+                    <tr>
+                        <td>@s.CName</td>
+                        <td class="mono">@s.CurrencyCode</td>
+                        <td class="num">@Amount(s.InvoiceAmt, s.CurrencyCode)</td>
+                        <td class="num">@Amount(s.CreditMemoAmt, s.CurrencyCode)</td>
+                        <td class="num">@Amount(s.SalesAmt, s.CurrencyCode)</td>
+                    </tr>
+                }
+                @foreach (var t in Print.Report.Sales.GroupBy(s => s.CurrencyCode).OrderBy(g => g.Key, StringComparer.Ordinal))
+                {
+                    <tr class="total">
+                        <th colspan="2">@TotalOf(t.Key)</th>
+                        <th class="num">@Amount(t.Sum(s => s.InvoiceAmt), t.Key)</th>
+                        <th class="num">@Amount(t.Sum(s => s.CreditMemoAmt), t.Key)</th>
+                        <th class="num">@Amount(t.Sum(s => s.SalesAmt), t.Key)</th>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <h3>@T("Print.DailyReport.Receipts")</h3>
+    @if (Print.Report.Receipts.Count == 0)
+    {
+        <p>@T("Print.DailyReport.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.DailyReport.TransNo")</th>
+                    <th>@T("Print.DailyReport.Customer")</th>
+                    <th>@T("Print.DailyReport.CurrencyCode")</th>
+                    <th class="num">@T("Print.DailyReport.Amount")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Report.Receipts)
+                {
+                    <tr>
+                        <td class="mono">@r.TransNo</td>
+                        <td>@r.PartnerName</td>
+                        <td class="mono">@r.CurrencyCode</td>
+                        <td class="num">@Amount(r.Amount, r.CurrencyCode)</td>
+                    </tr>
+                }
+                @foreach (var t in Print.Report.Receipts.GroupBy(r => r.CurrencyCode).OrderBy(g => g.Key, StringComparer.Ordinal))
+                {
+                    <tr class="total">
+                        <th colspan="3">@TotalOf(t.Key)</th>
+                        <th class="num">@Amount(t.Sum(r => r.Amount), t.Key)</th>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        h3 { font-size: 12pt; margin: 12px 0 6px; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public DailyReportPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value, string currencyCode) => value.ToString("N" + Print.DecimalsOf(currencyCode), Culture);
+
+    private string TotalOf(string currencyCode) => string.Format(Culture, T("Print.DailyReport.CurrencyTotal"), currencyCode);
+}

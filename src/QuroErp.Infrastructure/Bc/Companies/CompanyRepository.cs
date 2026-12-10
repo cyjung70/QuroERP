@@ -46,7 +46,7 @@ internal sealed class CompanyRepository : ICompanyRepository
             SELECT 1
             FROM sd_shipment_line l
             JOIN sd_shipment s ON s.id = l.shipment_id AND s.company_id = @CompanyId
-            WHERE l.company_id = @CompanyId AND s.status <> @VoidStatus AND l.ship_qty > l.billed_qty)
+            WHERE l.company_id = @CompanyId AND s.status <> @VoidStatus AND l.ship_qty > l.billed_qty + l.returned_unbilled_qty)
         """;
 
     private const string SelectLogo = """

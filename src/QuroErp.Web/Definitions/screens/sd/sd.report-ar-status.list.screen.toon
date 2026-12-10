@@ -1,0 +1,35 @@
+# SD-UC-034 AR status (TASK-SD-043), screen type M. Read only: one row per invoice or Credit Memo with a balance on the as-of
+# date, by currency, aging bucket, age and customer, with its bucket for the bucket days N (SD-BR-801, SD-BR-802, SD-BR-804); then
+# a total row per currency and the total in the base currency (SD-BR-821). A Credit Memo's amounts are negative. Print gives the
+# same rows as PDF.
+screen:
+  id: sd.report-ar-status.list
+  module: SD
+  title: Sd.ArStatusReport.Title
+  version: 1
+  api: /api/sd/reports/ar-status
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[9]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      bucketName,Sd.ArStatusReport.Bucket,text,90,false,false,"","",false,false
+      dnDt,Sd.ArStatusReport.DnDt,date,100,false,false,"","",false,false
+      dnNo,Sd.ArStatusReport.DnNo,text,120,false,false,"","",false,false
+      cName,Sd.ArStatusReport.CName,text,200,false,false,"","",false,false
+      dueDt,Sd.ArStatusReport.DueDt,date,100,false,false,"","",false,false
+      aging,Sd.ArStatusReport.Aging,number,80,false,false,N0,"",false,false
+      currencyCode,Sd.ArStatusReport.CurrencyCode,text,70,false,false,"","",false,false
+      totAmt,Sd.ArStatusReport.TotAmt,number,120,false,false,N2,"",false,false
+      balAmt,Sd.ArStatusReport.BalAmt,number,120,false,false,N2,"",false,false

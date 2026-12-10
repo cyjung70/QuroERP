@@ -1,0 +1,137 @@
+@* Customer balance report (SD-UC-035) and its detail (SD-UC-036): the conditions, then the rows exactly as the screen shows them, a
+   total row per document currency and the total in the base currency (SD-BR-821). Each amount uses its currency's decimals. Values
+   use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T(CustomerBalanceText.Title(Print))" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.DetailReport is { } detail)
+    {
+        @if (detail.Rows.Count == 0)
+        {
+            <p>@T("Print.CustomerBalance.None")</p>
+        }
+        else
+        {
+            <table class="lines">
+                <thead>
+                    <tr>
+                        <th>@T("Print.CustomerBalance.CurrencyCode")</th>
+                        @foreach (var key in CustomerBalanceText.DetailTextKeys)
+                        {
+                            <th>@T(key)</th>
+                        }
+                        @foreach (var key in CustomerBalanceText.DetailAmountKeys)
+                        {
+                            <th class="num">@T(key)</th>
+                        }
+                        <th class="num">@T("Print.CustomerBalance.CumAmt")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in detail.Rows)
+                    {
+                        <tr>
+                            <td class="mono">@r.CurrencyCode</td>
+                            @foreach (var text in CustomerBalanceText.Texts(r, Culture))
+                            {
+                                <td>@text</td>
+                            }
+                            @foreach (var value in CustomerBalanceText.Amounts(r.Amounts))
+                            {
+                                <td class="num">@Amount(value, r.CurrencyCode)</td>
+                            }
+                            <td class="num">@Amount(r.CumAmt, r.CurrencyCode)</td>
+                        </tr>
+                    }
+                    @foreach (var t in detail.CurrencyTotals)
+                    {
+                        <tr class="total">
+                            <th colspan="5">@TotalOf(t.CurrencyCode)</th>
+                            @foreach (var value in CustomerBalanceText.Amounts(t.Amounts))
+                            {
+                                <th class="num">@Amount(value, t.CurrencyCode)</th>
+                            }
+                            <th></th>
+                        </tr>
+                    }
+                    <tr class="total">
+                        <th colspan="5">@BaseTotalTitle</th>
+                        @foreach (var value in CustomerBalanceText.Amounts(detail.BaseTotal))
+                        {
+                            <th class="num">@Amount(value, detail.BaseCurrencyCode)</th>
+                        }
+                        <th></th>
+                    </tr>
+                </tbody>
+            </table>
+        }
+    }
+    else if (Print.Summary is not { Rows.Count: > 0 } summary)
+    {
+        <p>@T("Print.CustomerBalance.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.CustomerBalance.CurrencyCode")</th>
+                    <th>@T("Print.CustomerBalance.CName")</th>
+                    <th class="num">@T("Print.CustomerBalance.BalAmt")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in summary.Rows)
+                {
+                    <tr>
+                        <td class="mono">@r.CurrencyCode</td>
+                        <td>@r.CName</td>
+                        <td class="num">@Amount(r.Amounts.BalAmt, r.CurrencyCode)</td>
+                    </tr>
+                }
+                @foreach (var t in summary.CurrencyTotals)
+                {
+                    <tr class="total">
+                        <th colspan="2">@TotalOf(t.CurrencyCode)</th>
+                        <th class="num">@Amount(t.Amounts.BalAmt, t.CurrencyCode)</th>
+                    </tr>
+                }
+                <tr class="total">
+                    <th colspan="2">@BaseTotalTitle</th>
+                    <th class="num">@Amount(summary.BaseTotal.BalAmt, summary.BaseCurrencyCode)</th>
+                </tr>
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public CustomerBalancePrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value, string currencyCode) => value.ToString("N" + Print.DecimalsOf(currencyCode), Culture);
+
+    private string TotalOf(string currencyCode) => string.Format(Culture, T("Print.CustomerBalance.CurrencyTotal"), currencyCode);
+
+    private string BaseTotalTitle => string.Format(Culture, T("Print.CustomerBalance.BaseTotal"), Print.BaseCurrencyCode);
+}

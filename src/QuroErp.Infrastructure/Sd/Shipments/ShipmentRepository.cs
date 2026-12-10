@@ -131,6 +131,10 @@ internal sealed class ShipmentRepository : IShipmentRepository
             (SELECT id FROM bc_warehouse WHERE company_id = @CompanyId AND is_default))
         """;
 
+    private const string HasOpenReturn = """
+        SELECT EXISTS (SELECT 1 FROM sd_sales_return WHERE company_id = @CompanyId AND shipment_id = @Id AND status <> 'VO')
+        """;
+
     private const string SelectOpenMovements = """
         SELECT m.id FROM mm_goods_movement m
         WHERE m.company_id = @CompanyId AND m.mov_type = 'DN' AND m.ref_key = ANY(@RefKeys) AND m.ref_seq = ANY(@Seqs) AND m.parent_movement_id IS NULL
@@ -381,7 +385,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
 
     private const string SelectUnbilledLines = """
         SELECT s.id AS shipment_id, s.ship_no, s.ship_dt, l.id AS shipment_line_id, l.seq, l.item_id, i.item_cd,
-               coalesce(l.item_name, i.item_name) AS item_name, l.warehouse_id, l.ship_qty, l.billed_qty, l.ship_qty - l.billed_qty AS unbilled_qty,
+               coalesce(l.item_name, i.item_name) AS item_name, l.warehouse_id, l.ship_qty, l.billed_qty, l.ship_qty - l.billed_qty - l.returned_unbilled_qty AS unbilled_qty,
                l.ship_prc, l.dc_cd, coalesce(l.dc_rate, 0) AS dc_rate, l.tax_code_id, ol.sales_order_id, o.so_no
         FROM sd_shipment s
         JOIN sd_shipment_line l ON l.shipment_id = s.id
@@ -389,7 +393,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
         LEFT JOIN sd_sales_order_line ol ON ol.id = l.sales_order_line_id
         LEFT JOIN sd_sales_order o ON o.id = ol.sales_order_id
         WHERE s.company_id = @CompanyId AND s.customer_id = @CustomerId AND s.currency_code = @CurrencyCode AND s.billing_flow = 'SHIP_THEN_BILL' AND s.status <> 'VO'
-          AND l.ship_qty - l.billed_qty > 0
+          AND l.ship_qty - l.billed_qty - l.returned_unbilled_qty > 0
         ORDER BY s.ship_dt, s.ship_no, l.seq
         """;
 
@@ -513,6 +517,9 @@ internal sealed class ShipmentRepository : IShipmentRepository
         (await transaction.Connection!.QueryAsync<long>(CompanySql.Command(
             SelectOpenMovements, companyId, new { RefKeys = refKeys.ToArray(), Seqs = seqs.ToArray() },
             transaction, cancellationToken))).AsList();
+
+    public Task<bool> HasOpenReturnAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteScalarAsync<bool>(CompanySql.Command(HasOpenReturn, companyId, new { Id = id }, transaction, cancellationToken));
 
     public async Task<(long Id, IReadOnlyDictionary<int, long> LineIds)> InsertAsync(
         string shipNo, long businessPlaceId, ShipmentHeader header, string status, IReadOnlyList<ShipmentLine> lines, string user,

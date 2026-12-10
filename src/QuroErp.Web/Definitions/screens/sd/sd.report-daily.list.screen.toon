@@ -1,0 +1,31 @@
+# SD-UC-042 daily report (TASK-SD-051), screen type M. Read only: the date in the conditions (default today) gives the day's
+# invoices, Credit Memos, goods receipts, payments and receipts, by type and number, with the partner (customer or vendor) and the
+# amount in the document's currency (SD-BR-810). A Credit Memo's amount is negative. Print gives the day's sales per customer and
+# receipts as PDF.
+screen:
+  id: sd.report-daily.list
+  module: SD
+  title: Sd.DailyReport.Title
+  version: 1
+  api: /api/sd/reports/daily
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[5]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      typeName,Sd.DailyReport.TransType,text,110,false,false,"","",false,false
+      transNo,Sd.DailyReport.TransNo,text,180,false,false,"","",false,false
+      partnerName,Sd.DailyReport.PartnerName,text,240,false,false,"","",false,false
+      currencyCode,Sd.DailyReport.CurrencyCode,text,70,false,false,"","",false,false
+      amount,Sd.DailyReport.Amount,number,130,false,false,N2,"",false,false

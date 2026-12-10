@@ -1,0 +1,84 @@
+@* AR status report (SD-UC-034): the conditions, then the open invoices and Credit Memos exactly as the screen shows them, by
+   currency, bucket, age and customer (SD-BR-804), a total row per document currency and the total in the base currency
+   (SD-BR-821). Each amount uses its currency's decimals. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T("Print.ArStatus.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.Report.Rows.Count == 0)
+    {
+        <p>@T("Print.ArStatus.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.ArStatus.Bucket")</th>
+                    <th>@T("Print.ArStatus.DnDt")</th>
+                    <th>@T("Print.ArStatus.DnNo")</th>
+                    <th>@T("Print.ArStatus.CName")</th>
+                    <th>@T("Print.ArStatus.DueDt")</th>
+                    <th class="num">@T("Print.ArStatus.Aging")</th>
+                    <th>@T("Print.ArStatus.CurrencyCode")</th>
+                    <th class="num">@T("Print.ArStatus.TotAmt")</th>
+                    <th class="num">@T("Print.ArStatus.BalAmt")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Report.Rows)
+                {
+                    <tr>
+                        <td>@ArStatusText.BucketTitle(r.Bucket, Print.Report.Days, Culture)</td>
+                        <td>@r.DnDt.ToString("d", Culture)</td>
+                        <td class="mono">@r.DnNo</td>
+                        <td>@r.CName</td>
+                        <td>@r.DueDt?.ToString("d", Culture)</td>
+                        <td class="num">@r.Aging.ToString("N0", Culture)</td>
+                        <td class="mono">@r.CurrencyCode</td>
+                        <td class="num">@Amount(r.TotAmt, r.CurrencyCode)</td>
+                        <td class="num">@Amount(r.BalAmt, r.CurrencyCode)</td>
+                    </tr>
+                }
+                @foreach (var t in Print.Report.CurrencyTotals)
+                {
+                    <tr class="total">
+                        <th colspan="7">@string.Format(Culture, T("Print.ArStatus.CurrencyTotal"), t.CurrencyCode)</th>
+                        <th class="num">@Amount(t.TotAmt, t.CurrencyCode)</th>
+                        <th class="num">@Amount(t.BalAmt, t.CurrencyCode)</th>
+                    </tr>
+                }
+                <tr class="total">
+                    <th colspan="7">@string.Format(Culture, T("Print.ArStatus.BaseTotal"), Print.Report.BaseCurrencyCode)</th>
+                    <th class="num">@Amount(Print.Report.BaseTotal.TotAmt, Print.Report.BaseCurrencyCode)</th>
+                    <th class="num">@Amount(Print.Report.BaseTotal.BalAmt, Print.Report.BaseCurrencyCode)</th>
+                </tr>
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public ArStatusPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value, string currencyCode) => value.ToString("N" + Print.DecimalsOf(currencyCode), Culture);
+}
