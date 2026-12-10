@@ -1030,6 +1030,28 @@
   <data name="Sd.SalesOrder.FileError.QTY" xml:space="preserve"><value>수량이 0보다 큰 숫자가 아님</value></data>
   <data name="Sd.SalesOrder.FileError.NOT_FOUND" xml:space="preserve"><value>품목 없음</value></data>
   <data name="Sd.SalesOrder.FileError.NOT_IN_USE" xml:space="preserve"><value>사용 안 함 품목</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Title" xml:space="preserve"><value>수주 줄 바코드 파일 올리기</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.CustomerId" xml:space="preserve"><value>고객</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.FindCustomer" xml:space="preserve"><value>고객 찾기</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.CName" xml:space="preserve"><value>고객 이름</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.File" xml:space="preserve"><value>바코드 파일 (CSV)</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Hint" xml:space="preserve"><value>한 줄에 바코드,수량. 머리글 없이 {0}바이트, {1}줄 이하. 수량이 "."인 줄은 건너뜁니다. 저장하면 파일을 읽기만 하고 수주는 저장하지 않습니다.</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Lines" xml:space="preserve"><value>읽은 줄</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Errors" xml:space="preserve"><value>쓸 수 없는 줄</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.LineNo" xml:space="preserve"><value>줄 번호</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Value" xml:space="preserve"><value>값</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Reason" xml:space="preserve"><value>사유</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Seq" xml:space="preserve"><value>순번</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.SoQty" xml:space="preserve"><value>수량</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.SoPrc" xml:space="preserve"><value>단가</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.LinesRead" xml:space="preserve"><value>파일에서 {0}줄을 읽었습니다. 수주를 저장해야 반영됩니다.</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Reason.FORMAT" xml:space="preserve"><value>열이 바코드,수량 2개가 아닙니다</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Reason.QTY" xml:space="preserve"><value>수량이 0보다 큰 숫자가 아닙니다</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Reason.NOT_FOUND" xml:space="preserve"><value>이 바코드의 품목이 없습니다</value></data>
+  <data name="Sd.SalesOrderBarcodeUpload.Reason.NOT_IN_USE" xml:space="preserve"><value>사용하지 않는 품목입니다</value></data>
   <data name="SD-E-104" xml:space="preserve"><value>송장 {0}에 입금 또는 Credit 적용이 있어 고치거나 Void할 수 없습니다.</value></data>
   <data name="SD-E-107" xml:space="preserve"><value>저장한 줄 {0}은(는) 고칠 수 없습니다. 줄을 지우고 다시 넣으세요.</value></data>
   <data name="SD-E-114" xml:space="preserve"><value>품목 {0}의 이동평균원가가 0이라 출고할 수 없습니다.</value></data>
