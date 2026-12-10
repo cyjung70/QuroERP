@@ -2533,4 +2533,65 @@
   <data name="Sd.SalesReturn.SelectShipmentFirst" xml:space="preserve"><value>Select the shipment first</value></data>
   <data name="Sd.SalesReturn.EnterReturnQty" xml:space="preserve"><value>Enter the return qty on the lines to return (a line at 0 is not returned). An empty Lot is the shipment line's Lot</value></data>
   <data name="Sd.SalesReturn.NothingToReturn" xml:space="preserve"><value>Shipment {0} has no stock item line left to return.</value></data>
+  <data name="Menu.G3SD15" xml:space="preserve"><value>Quotation</value></data>
+  <data name="Sd.Quotation.Title" xml:space="preserve"><value>Quotation</value></data>
+  <data name="Sd.Quotation.Path" xml:space="preserve"><value>SD &gt; Sales</value></data>
+  <data name="Sd.Quotation.QuotationNo" xml:space="preserve"><value>Quotation no.</value></data>
+  <data name="Sd.Quotation.CustomerId" xml:space="preserve"><value>Customer</value></data>
+  <data name="Sd.Quotation.FindCustomer" xml:space="preserve"><value>Find customer</value></data>
+  <data name="Sd.Quotation.QuotationDt" xml:space="preserve"><value>Quotation date</value></data>
+  <data name="Sd.Quotation.ValidTo" xml:space="preserve"><value>Valid to</value></data>
+  <data name="Sd.Quotation.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Sd.Quotation.ExchangeRate" xml:space="preserve"><value>Exchange rate</value></data>
+  <data name="Sd.Quotation.TaxCode" xml:space="preserve"><value>Default tax code</value></data>
+  <data name="Sd.Quotation.DcStatus" xml:space="preserve"><value>Discount status</value></data>
+  <data name="Sd.Quotation.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Sd.Quotation.Status.OP" xml:space="preserve"><value>Open</value></data>
+  <data name="Sd.Quotation.Status.CV" xml:space="preserve"><value>Converted</value></data>
+  <data name="Sd.Quotation.Status.LO" xml:space="preserve"><value>Lost</value></data>
+  <data name="Sd.Quotation.Status.EX" xml:space="preserve"><value>Expired</value></data>
+  <data name="Sd.Quotation.LostReason" xml:space="preserve"><value>Lost reason</value></data>
+  <data name="Sd.Quotation.TotBaseAmt" xml:space="preserve"><value>Total in base currency</value></data>
+  <data name="Sd.Quotation.TotAmt" xml:space="preserve"><value>Quotation total</value></data>
+  <data name="Sd.Quotation.ShipAddr" xml:space="preserve"><value>Ship-to</value></data>
+  <data name="Sd.Quotation.ShipName" xml:space="preserve"><value>Ship-to name</value></data>
+  <data name="Sd.Quotation.ShipAddr1" xml:space="preserve"><value>Address 1</value></data>
+  <data name="Sd.Quotation.ShipAddr2" xml:space="preserve"><value>Address 2</value></data>
+  <data name="Sd.Quotation.ShipCity" xml:space="preserve"><value>City</value></data>
+  <data name="Sd.Quotation.ShipState" xml:space="preserve"><value>State</value></data>
+  <data name="Sd.Quotation.ShipZipCode" xml:space="preserve"><value>ZIP code</value></data>
+  <data name="Sd.Quotation.ShipCountry" xml:space="preserve"><value>Country</value></data>
+  <data name="Sd.Quotation.ShipPhone" xml:space="preserve"><value>Phone</value></data>
+  <data name="Sd.Quotation.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Sd.Quotation.SupplyAmt" xml:space="preserve"><value>Supply amount</value></data>
+  <data name="Sd.Quotation.TaxEstimate" xml:space="preserve"><value>Tax (estimated)</value></data>
+  <data name="Sd.Quotation.FindFrom" xml:space="preserve"><value>Quotation date from</value></data>
+  <data name="Sd.Quotation.FindTo" xml:space="preserve"><value>Quotation date to</value></data>
+  <data name="Sd.Quotation.MarkLost" xml:space="preserve"><value>Mark lost</value></data>
+  <data name="Sd.Quotation.Reopen" xml:space="preserve"><value>Reopen</value></data>
+  <data name="Sd.Quotation.ConfirmReopen" xml:space="preserve"><value>Reopen this lost quotation?</value></data>
+  <data name="Sd.Quotation.Delete" xml:space="preserve"><value>Delete quotation</value></data>
+  <data name="Sd.Quotation.CheckThisCell" xml:space="preserve"><value>Check the value in this cell.</value></data>
+  <data name="Sd.Quotation.Seq" xml:space="preserve"><value>No</value></data>
+  <data name="Sd.Quotation.ItemId" xml:space="preserve"><value>Item code</value></data>
+  <data name="Sd.Quotation.ItemName" xml:space="preserve"><value>Item name</value></data>
+  <data name="Sd.Quotation.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Sd.Quotation.Qty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Sd.Quotation.Prc" xml:space="preserve"><value>Unit price</value></data>
+  <data name="Sd.Quotation.DcCd" xml:space="preserve"><value>Discount code</value></data>
+  <data name="Sd.Quotation.DcRate" xml:space="preserve"><value>Discount %</value></data>
+  <data name="Sd.Quotation.Amt" xml:space="preserve"><value>Amount</value></data>
+  <data name="Sd.Quotation.TaxCodeId" xml:space="preserve"><value>Tax code</value></data>
+  <data name="Sd.Quotation.TaxAmt" xml:space="preserve"><value>Tax</value></data>
+  <data name="Sd.Quotation.ConvertedQty" xml:space="preserve"><value>Converted qty</value></data>
+  <data name="Sd.Quotation.RemainingQty" xml:space="preserve"><value>Remaining qty</value></data>
+  <data name="Sd.SalesOrder.ImportQuotation" xml:space="preserve"><value>Import quotation</value></data>
+  <data name="Sd.SalesOrder.ImportQuotationHint" xml:space="preserve"><value>Pick the lines and enter the quantity. You can take part of a line, up to the remaining quantity.</value></data>
+  <data name="Sd.SalesOrder.NoOpenQuotationLines" xml:space="preserve"><value>No open quotation of this customer and currency has lines left to import.</value></data>
+  <data name="Sd.SalesOrder.ImportPick" xml:space="preserve"><value>Pick</value></data>
+  <data name="Sd.SalesOrder.ImportQty" xml:space="preserve"><value>Qty to import</value></data>
+  <data name="Sd.SalesOrder.ImportQuotationOk" xml:space="preserve"><value>Add lines</value></data>
+  <data name="Sd.SalesOrder.ImportQuotationPickOne" xml:space="preserve"><value>Pick at least one line.</value></data>
+  <data name="Sd.SalesOrder.ImportQuotationQtyInvalid" xml:space="preserve"><value>The quantity to import must be above 0 and not more than the remaining quantity.</value></data>
+  <data name="Sd.SalesOrder.QuotationLinesAdded" xml:space="preserve"><value>{0} lines were added from quotations. Save to keep them.</value></data>
 </root>

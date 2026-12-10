@@ -158,6 +158,21 @@ public sealed class SalesOrderApiClient(HttpClient http, AccessTokenProvider tok
         return await response.Content.ReadFromJsonAsync<List<SalesOrderDiscountRateDto>>(cancellationToken) ?? [];
     }
 
+    /// <summary>
+    /// Lines of OP quotations of the customer in the currency with quantity left, which an order can take (SD-BR-657).
+    /// </summary>
+    public async Task<IReadOnlyList<OpenQuotationLineDto>> OpenQuotationLinesAsync(
+        SalesOrderOpenQuotationLinesQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var parameters = new List<string>();
+        Add(parameters, "customerId", query.CustomerId.ToString(CultureInfo.InvariantCulture));
+        Add(parameters, "currencyCode", query.CurrencyCode);
+        var uri = Uri($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.OpenQuotationLines}", parameters);
+        using var response = await http.SendAuthorizedAsync(tokens, new HttpRequestMessage(HttpMethod.Get, uri), cancellationToken);
+        return await response.Content.ReadFromJsonAsync<List<OpenQuotationLineDto>>(cancellationToken) ?? [];
+    }
+
     /// <summary>The sales order form as PDF in the user's language (print-documents.md).</summary>
     public Task<DownloadedFile> SalesOrderPdfAsync(long id, string soNo, CancellationToken cancellationToken) =>
         DownloadAsync($"{OrderUri(id)}/{SalesOrderRoutes.PrintSalesOrder}", soNo + ".pdf", cancellationToken);
