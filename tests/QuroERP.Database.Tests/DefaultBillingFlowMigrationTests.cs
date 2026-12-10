@@ -4,12 +4,12 @@ using Npgsql;
 namespace QuroERP.Database.Tests;
 
 /// <summary>
-/// 0437_bc_company_default_billing_flow (TASK-CORE-026, BC-BR-316): the company billing mode becomes the default billing flow with
+/// 0442_bc_company_default_billing_flow (TASK-CORE-026, BC-BR-316): the company billing mode becomes the default billing flow with
 /// three values, and shipments keep the billing flow they were saved with (SD-BR-174). Real PostgreSQL; each test works in its own schema.
 /// </summary>
 public class DefaultBillingFlowMigrationTests
 {
-    private const string Script = "0437_bc_company_default_billing_flow.sql";
+    private const string Script = "0442_bc_company_default_billing_flow.sql";
 
     [DatabaseFact, Trait("Id", "BC-UT-316"), Trait("Rule", "BC-BR-316")]
     public void BillingModes_BecomeBillingFlows_AndOnlyTheThreeFlowsAreAllowed()

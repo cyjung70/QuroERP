@@ -1,0 +1,447 @@
+@page "/mm/vendor-return"
+@page "/mm/vendor-return/{ReturnNo}"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.GoodsReceipts
+@using QuroErp.Contracts.Mm.VendorReturns
+@using QuroErp.Contracts.Mm.Warehouses
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.UserProfiles
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.GoodsReceipts
+@using QuroErp.Web.Mm.VendorReturns
+@using QuroErp.Web.Mm.Warehouses
+@implements IDisposable
+@inject VendorReturnApiClient Api
+@inject GoodsReceiptApiClient ReceiptApi
+@inject LocalizationApiClient LocalizationApi
+@inject WarehouseApiClient WarehouseApi
+@inject UserProfileApiClient ProfileApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-033 vendor return, screen type SM on the entry frame (entry-frame.md). The API checks every rule, issues the stock at the
+   receipt cost and makes the Debit Memo (MM-BR-781~790, MM-BR-001~010, MM-BR-353~362); this screen takes the lines of one
+   receipt with their returnable qty (MM-BR-783), sets the line warehouses from the header warehouse (MM-BR-703) and shows the
+   receipt line's Lot, which the return can't change (MM-BR-785). A saved return is read only and can only be voided
+   (MM-BR-789). *@
+
+<PageTitle>@L["Mm.VendorReturn.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="vendor-return-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="VendorReturnHeader" TLine="VendorReturnLine" Title="@L["Mm.VendorReturn.Title"]"
+                      TestId="vendor-return" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
+                      FindKeywordLabel="@L["Mm.VendorReturn.ReturnNo"]" DocumentNo="r => r.ReturnNo" Audit="r => r.ToAudit()"
+                      Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="_ => new VendorReturnLine()"
+                      Save="SaveAsync" CanAddLine="false" CanSave="VendorReturnStatus.CanSave"
+                      Definition="mm.vendor-return.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
+                      ColumnFormats="Formats" IsLineReadOnly="l => l.IsSaved" IsLineRemovable="l => !l.IsSaved"
+                      LinesHint="LinesHint">
+        @* Find conditions: number (the keyword), period and status *@
+        <FindFilters>
+            <QuroDate Label="@L["Mm.VendorReturn.FindFrom"]" @bind-Value="_findFrom" TestId="vendor-return-find-from" />
+            <QuroDate Label="@L["Mm.VendorReturn.FindTo"]" @bind-Value="_findTo" TestId="vendor-return-find-to" />
+            <QuroSelect Label="@L["Mm.VendorReturn.Status"]" @bind-Value="_findStatus" Options="_statusOptions" TestId="vendor-return-find-status" />
+        </FindFilters>
+        <FindColumns>
+            <QuroColumn TRow="VendorReturnHeader" Title="@L["Mm.VendorReturn.ReturnNo"]" Value="r => r.ReturnNo" />
+            <QuroColumn TRow="VendorReturnHeader" Title="@L["Mm.VendorReturn.ReturnDt"]" Value="r => r.ReturnDt" />
+            <QuroColumn TRow="VendorReturnHeader" Title="@L["Mm.VendorReturn.VendorId"]" Value="r => r.VendorName" />
+            <QuroColumn TRow="VendorReturnHeader" Title="@L["Mm.VendorReturn.GoodsReceiptId"]" Value="r => r.GrNo" />
+            <QuroColumn TRow="VendorReturnHeader" Title="@L["Mm.VendorReturn.Status"]" Value="r => StatusText(r.Status)" />
+            <QuroColumn TRow="VendorReturnHeader" Title="@L["Mm.VendorReturn.DebitMemoNo"]" Value="r => r.DebitMemoNo" />
+        </FindColumns>
+        <StatusChip Context="r">
+            <QuroStatusChip Code="@(r.Status ?? "")" Kind="VendorReturnStatus.ChipOf(r.Status)" Text="@StatusText(r.Status)" />
+        </StatusChip>
+        <StatusCommands Context="r">
+            @* MM-BR-789: void after a question; a cleared Debit Memo is refused by the API (409 MM-E-789) *@
+            <button type="button" class="quro-danger-text" disabled="@(!_canEdit || !VendorReturnStatus.CanVoid(r))"
+                    data-testid="vendor-return-toolbar-void" @onclick="VoidAsync">@L["Mm.VendorReturn.Void"]</button>
+        </StatusCommands>
+        <HeaderFields Context="r">
+            @* 1: number, receipt (the vendor follows it), vendor, return date *@
+            <QuroText Label="@L["Mm.VendorReturn.ReturnNo"]" Field="ReturnNo" LockMode="LockMode.Always" TestId="vendor-return-header-return-no" />
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Mm.VendorReturn.GoodsReceiptId"]" Field="GrNo" Required TextCase="TextCase.Upper"
+                          LockMode="@(r.IsSaved ? LockMode.Always : LockMode.None)" TestId="vendor-return-header-gr-no" />
+                <button type="button" aria-label="@L["Mm.VendorReturn.FindReceipt"]" disabled="@(!_canEdit || r.IsSaved)"
+                        data-testid="vendor-return-header-gr-lookup" @onclick="() => _receiptLookupOpen = true">…</button>
+            </div>
+            <QuroText Label="@L["Mm.VendorReturn.VendorId"]" Field="VendorName" LockMode="LockMode.Always" TestId="vendor-return-header-vendor-name" />
+            <QuroDate Label="@L["Mm.VendorReturn.ReturnDt"]" Field="ReturnDt" Required LockMode="@(r.IsSaved ? LockMode.Always : LockMode.None)"
+                      TestId="vendor-return-header-return-dt" />
+            @* 2: header warehouse (default of the line warehouses, MM-BR-703), Debit Memo and its balance, void date *@
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Mm.VendorReturn.WarehouseId"]" Field="DefaultWarehouseCode" TextCase="TextCase.Upper"
+                          LockMode="@(r.IsSaved ? LockMode.Always : LockMode.None)" TestId="vendor-return-header-warehouse-code" />
+                <button type="button" aria-label="@L["Mm.VendorReturn.FindWarehouse"]" disabled="@(!_canEdit || r.IsSaved)"
+                        data-testid="vendor-return-header-warehouse-lookup" @onclick="() => _warehouseLookupOpen = true">…</button>
+                <span class="quro-lookup-name" data-testid="vendor-return-header-warehouse-name">@WarehouseOf(r.DefaultWarehouseCode)?.WarehouseName</span>
+            </div>
+            <QuroText Label="@L["Mm.VendorReturn.DebitMemoNo"]" Field="DebitMemoNo" LockMode="LockMode.Always" TestId="vendor-return-header-debit-memo-no" />
+            <QuroNumber Label="@L["Mm.VendorReturn.DebitMemoBalAmt"]" Field="DebitMemoBalAmt" LockMode="LockMode.Always" Decimals="_decimals.Amount"
+                        TestId="vendor-return-header-debit-memo-bal-amt" />
+            <QuroDate Label="@L["Mm.VendorReturn.VoidDt"]" Field="VoidDt" LockMode="LockMode.Always" TestId="vendor-return-header-void-dt" />
+            @* 3: remarks *@
+            <QuroText Label="@L["Mm.VendorReturn.Remarks"]" Field="Remarks" Rows="2" Span="4"
+                      LockMode="@(r.IsSaved ? LockMode.Always : LockMode.None)" TestId="vendor-return-header-remarks" />
+        </HeaderFields>
+        <Totals Context="lines">
+            @* Return and Debit qty; the amount at the receipt cost is known after the save (MM-BR-785) *@
+            <div class="quro-totals-row" data-testid="vendor-return-totals-line-count">
+                <span>@L["Mm.VendorReturn.LineCount"]</span><b>@lines.Count(l => l.ReturnQty is > 0)</b>
+            </div>
+            <div class="quro-totals-row" data-testid="vendor-return-totals-return-qty">
+                <span>@L["Mm.VendorReturn.ReturnQty"]</span><b>@QtyText(lines.Sum(l => l.ReturnQty ?? 0))</b>
+            </div>
+            <div class="quro-totals-row" data-testid="vendor-return-totals-debit-qty">
+                <span>@L["Mm.VendorReturn.DebitQty"]</span><b>@QtyText(lines.Sum(l => l.DebitQty ?? 0))</b>
+            </div>
+            <div class="quro-totals-total" data-testid="vendor-return-totals-amt">
+                <span>@L["Mm.VendorReturn.Amt"]</span>
+                <span><b>@AmountText(lines.Sum(l => l.Amt ?? 0))</b><small>@_decimals.BaseCurrencyCode</small></span>
+            </div>
+        </Totals>
+    </QuroHeaderDetail>
+
+    @* MM-BR-781: one receipt, not void; its vendor becomes the return's vendor *@
+    <QuroLookupDialog TItem="GoodsReceiptSummaryDto" Title="@L["Mm.VendorReturn.FindReceipt"]" TestId="vendor-return-receipt-lookup"
+                      @bind-Visible="_receiptLookupOpen" Search="FindReceiptsAsync" OnSelected="SelectReceiptAsync">
+        <Columns>
+            <QuroColumn TRow="GoodsReceiptSummaryDto" Title="@L["Mm.VendorReturn.GoodsReceiptId"]" Value="g => g.GrNo" />
+            <QuroColumn TRow="GoodsReceiptSummaryDto" Title="@L["Mm.VendorReturn.GrDt"]" Value="g => g.GrDt" />
+            <QuroColumn TRow="GoodsReceiptSummaryDto" Title="@L["Mm.VendorReturn.VendorId"]" Value="g => g.VendorName" />
+        </Columns>
+    </QuroLookupDialog>
+
+    <QuroLookupDialog TItem="WarehouseOptionDto" Title="@L["Mm.VendorReturn.FindWarehouse"]" TestId="vendor-return-warehouse-lookup"
+                      @bind-Visible="_warehouseLookupOpen" Search="FindWarehousesAsync" OnSelected="SelectWarehouse">
+        <Columns>
+            <QuroColumn TRow="WarehouseOptionDto" Title="@L["Mm.VendorReturn.WarehouseId"]" Value="w => w.WarehouseCode" />
+            <QuroColumn TRow="WarehouseOptionDto" Title="@L["Mm.VendorReturn.WarehouseName"]" Value="w => w.WarehouseName" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string ScreenPath = "/mm/vendor-return";
+    private const string UnavailableCode = "BC-E-003";
+    private const string NotFoundCode = "Common-E-006";
+    private const string NormalWarehouse = "NORMAL";
+    private const string VoidReceipt = "VO";
+    private static readonly string[] UpperCase = ["grNo", "defaultWarehouseCode", "warehouseCode"];
+
+    private QuroHeaderDetail<VendorReturnHeader, VendorReturnLine>? _frame;
+    private QuroDataSet<VendorReturnLine>? _watchedLines;
+    private PurchaseOrderDecimals _decimals = new("USD", 2, 2, 2, PurchaseOrderCalculator.HalfUp, PurchaseOrderCalculator.LineMode, "USD", 2);
+    private IReadOnlyList<WarehouseOptionDto> _allWarehouses = [];
+    private IReadOnlyList<WarehouseOptionDto> _warehouses = [];
+    private IReadOnlyList<CodeItemDto> _statusOptions = [];
+    private DateOnly? _findFrom;
+    private DateOnly? _findTo;
+    private string? _findStatus;
+    private string? _defaultWarehouseCode;
+    private bool _canEdit;
+    private bool _ready;
+    private bool _receiptLookupOpen;
+    private bool _warehouseLookupOpen;
+    private bool _applying;
+    private string? _loadError;
+
+    /// <summary>Return number from the address /mm/vendor-return/{ReturnNo}.</summary>
+    [Parameter]
+    public string? ReturnNo { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        _statusOptions = [.. VendorReturnStatus.All.Select(s => new CodeItemDto(s, StatusText(s)))];
+        try
+        {
+            var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            _decimals = PurchaseOrderDecimals.Of(await LocalizationApi.GetAsync(lang, CancellationToken.None), null);
+            // Returns issue from general warehouses in use; the consignment warehouse is not picked (MM-BR-703, MM-BR-710)
+            _allWarehouses = await WarehouseApi.GetOptionsAsync(CancellationToken.None);
+            _warehouses = [.. _allWarehouses.Where(w => w.UseYn && w.WarehouseType == NormalWarehouse)];
+
+            // The header warehouse defaults to the user's default warehouse, else the company default warehouse (MM-BR-703)
+            var profile = await ProfileApi.GetAsync(CancellationToken.None);
+            var companyDefault = (await WarehouseApi.SearchAsync(false, CancellationToken.None)).FirstOrDefault(w => w.IsDefault)?.Id;
+            _defaultWarehouseCode = (_warehouses.FirstOrDefault(w => w.Id == profile.DefaultWarehouseId)
+                                     ?? _warehouses.FirstOrDefault(w => w.Id == companyDefault))?.WarehouseCode;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The frame exists after its first render; its lines are watched once for the warehouse ids
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_frame is not null && _watchedLines is null)
+        {
+            _watchedLines = _frame.Lines;
+            _watchedLines.ValueChanged += OnLineValueChanged;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_watchedLines is not null)
+        {
+            _watchedLines.ValueChanged -= OnLineValueChanged;
+        }
+    }
+
+    // A new return is dated today (MM-BR-784) from the default warehouse (MM-BR-703)
+    private VendorReturnHeader CreateHeader() => new()
+    {
+        ReturnDt = DateOnly.FromDateTime(DateTime.Today),
+        DefaultWarehouseCode = _defaultWarehouseCode,
+    };
+
+    private IReadOnlyDictionary<string, string> Formats => new Dictionary<string, string>
+    {
+        ["grQty"] = N(_decimals.Qty),
+        ["returnableQty"] = N(_decimals.Qty),
+        ["uninvoicedQty"] = N(_decimals.Qty),
+        ["returnQty"] = N(_decimals.Qty),
+        ["debitQty"] = N(_decimals.Qty),
+        ["costPrc"] = N(_decimals.Price),
+        ["amt"] = N(_decimals.BaseAmount),
+    };
+
+    private static string N(int decimals) => "N" + decimals.ToString(CultureInfo.InvariantCulture);
+
+    private Func<Task<HeaderLines<VendorReturnHeader, VendorReturnLine>?>>? Initial => ReturnNo is null
+        ? null
+        : async () => await Api.FindByNoAsync(ReturnNo, CancellationToken.None) is { } found ? Document(found) : null;
+
+    // The find dialog (F3): period and status go to the list API; the keyword is a part of the return number
+    private async Task<IReadOnlyList<VendorReturnHeader>> FindAsync(string? keyword)
+    {
+        var rows = await Api.SearchAsync(
+            new VendorReturnSearchQuery(null, _findFrom, _findTo, string.IsNullOrEmpty(_findStatus) ? null : _findStatus), CancellationToken.None);
+        var text = keyword?.Trim();
+        return [.. rows.Where(r => string.IsNullOrEmpty(text) || r.ReturnNo.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Select(VendorReturnHeader.From)];
+    }
+
+    private async Task<HeaderLines<VendorReturnHeader, VendorReturnLine>?> LoadAsync(VendorReturnHeader picked) =>
+        Document(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    private static HeaderLines<VendorReturnHeader, VendorReturnLine> Document(VendorReturnDto r) =>
+        new(VendorReturnHeader.From(r), [.. r.Lines.OrderBy(l => l.Seq).Select(VendorReturnLine.From)]);
+
+    // The lines with a return qty go in one request; the saved return opens with its Debit qty and Debit Memo (MM-BR-786)
+    private async Task<HeaderLines<VendorReturnHeader, VendorReturnLine>> SaveAsync(
+        VendorReturnHeader r, bool isNew, BatchChanges<VendorReturnLine> changes)
+    {
+        var lines = ActiveLines();
+        foreach (var line in lines)
+        {
+            line.WarehouseId = WarehouseOf(line.WarehouseCode)?.Id ?? line.WarehouseId;
+        }
+        var created = await Api.CreateAsync(r.ToRequest(lines), CancellationToken.None);
+        return Document(await Api.GetAsync(created.VendorReturnId, CancellationToken.None));
+    }
+
+    // MM-BR-789: void reverses the issue and voids the Debit Memo, after a question
+    private Task VoidAsync() => _frame!.RunStatusAsync(
+        async r => Document(await Api.VoidAsync(r.Id, r.UpdatedAt!.Value, CancellationToken.None)),
+        L["Mm.VendorReturn.ConfirmVoid"]);
+
+    private string? LinesHint(VendorReturnHeader r) => r.IsSaved
+        ? null
+        : r.GoodsReceiptId is null ? L["Mm.VendorReturn.SelectReceiptFirst"].Value : L["Mm.VendorReturn.EnterReturnQty"].Value;
+
+    private string StatusText(string? status) => status is null ? "" : L["Mm.VendorReturn.Status." + status].Value;
+
+    private string QtyText(decimal qty) => qty.ToString(N(_decimals.Qty), CultureInfo.CurrentCulture);
+
+    private string AmountText(decimal amount) => amount.ToString(N(_decimals.BaseAmount), CultureInfo.CurrentCulture);
+
+    // A typed receipt number is matched exactly; a typed header warehouse sets every line's warehouse (MM-BR-703)
+    private void HeaderChanged(string field)
+    {
+        if (_applying || _frame is null || _frame.Header.IsSaved)
+        {
+            return;
+        }
+        if (Is(field, nameof(VendorReturnHeader.GrNo)))
+        {
+            var number = _frame.Header.GrNo?.Trim();
+            _ = InvokeAsync(() => _frame.RunCommandAsync(() => FindReceiptAsync(number)));
+        }
+        else if (Is(field, nameof(VendorReturnHeader.DefaultWarehouseCode)))
+        {
+            _ = InvokeAsync(() => _frame.RunCommandAsync(() => ChangeWarehouseAsync(_frame.Header.DefaultWarehouseCode?.Trim())));
+        }
+    }
+
+    // MM-BR-781: the receipt with exactly this number; a void receipt has nothing to return
+    private async Task FindReceiptAsync(string? number)
+    {
+        if (string.IsNullOrEmpty(number))
+        {
+            await ApplyReceiptAsync(null);
+            return;
+        }
+        var receipt = (await ReceiptApi.SearchAsync(new GoodsReceiptSearchQuery(number, null, null, null), CancellationToken.None))
+            .FirstOrDefault(g => Is(g.GrNo, number) && g.Status != VoidReceipt);
+        await ApplyReceiptAsync(receipt);
+        if (receipt is null)
+        {
+            throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [number]));
+        }
+    }
+
+    private async Task<IReadOnlyList<GoodsReceiptSummaryDto>> FindReceiptsAsync(string? keyword)
+    {
+        var number = keyword?.Trim().ToUpperInvariant();
+        return [.. (await ReceiptApi.SearchAsync(new GoodsReceiptSearchQuery(string.IsNullOrEmpty(number) ? null : number, null, null, null),
+                CancellationToken.None))
+            .Where(g => g.Status != VoidReceipt)];
+    }
+
+    private Task SelectReceiptAsync(GoodsReceiptSummaryDto receipt) => _frame!.RunCommandAsync(() => ApplyReceiptAsync(receipt));
+
+    // The receipt's vendor and its inventory item lines with a returnable qty (MM-BR-781, MM-BR-783). Each line keeps the receipt
+    // line's warehouse and Lot (MM-BR-785); none is returned until a qty is entered
+    private async Task ApplyReceiptAsync(GoodsReceiptSummaryDto? receipt)
+    {
+        SetQuietly(nameof(VendorReturnHeader.GrNo), receipt?.GrNo);
+        SetQuietly(nameof(VendorReturnHeader.GoodsReceiptId), receipt?.Id);
+        SetQuietly(nameof(VendorReturnHeader.VendorId), receipt?.VendorId);
+        SetQuietly(nameof(VendorReturnHeader.VendorName), receipt?.VendorName);
+        IReadOnlyList<VendorReturnLine> rows = [];
+        if (receipt is not null)
+        {
+            rows = [.. (await Api.ReturnableLinesAsync(receipt.Id, CancellationToken.None))
+                .Where(l => l.ReturnableQty > 0)
+                .OrderBy(l => l.GrSeq)
+                .Select(VendorReturnLine.From)];
+        }
+        var lines = _frame!.Lines;
+        foreach (var key in lines.RowKeys.ToList())
+        {
+            lines.DeleteRow(key);
+        }
+        _frame.AppendLines(rows);
+        if (receipt is not null && rows.Count == 0)
+        {
+            _frame.ShowMessage(string.Format(CultureInfo.CurrentCulture, L["Mm.VendorReturn.NothingToReturn"], receipt.GrNo), isError: false);
+        }
+        StateHasChanged();
+    }
+
+    // MM-BR-703: a general warehouse in use; it becomes every line's warehouse
+    private Task ChangeWarehouseAsync(string? code)
+    {
+        if (string.IsNullOrEmpty(code))
+        {
+            return Task.CompletedTask;
+        }
+        if (_warehouses.FirstOrDefault(w => Is(w.WarehouseCode, code)) is not { } warehouse)
+        {
+            SetQuietly(nameof(VendorReturnHeader.DefaultWarehouseCode), null);
+            throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [code]));
+        }
+        var lines = _frame!.Lines;
+        Quietly(() =>
+        {
+            foreach (var key in lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).ToList())
+            {
+                lines.SetValue(key, nameof(VendorReturnLine.WarehouseCode), warehouse.WarehouseCode);
+                lines.SetValue(key, nameof(VendorReturnLine.WarehouseId), warehouse.Id);
+            }
+        });
+        return Task.CompletedTask;
+    }
+
+    private Task<IReadOnlyList<WarehouseOptionDto>> FindWarehousesAsync(string? keyword)
+    {
+        var text = keyword?.Trim();
+        return Task.FromResult<IReadOnlyList<WarehouseOptionDto>>([.. _warehouses.Where(w => string.IsNullOrEmpty(text)
+            || w.WarehouseCode.Contains(text, StringComparison.OrdinalIgnoreCase)
+            || w.WarehouseName.Contains(text, StringComparison.OrdinalIgnoreCase))]);
+    }
+
+    private void SelectWarehouse(WarehouseOptionDto warehouse) =>
+        _frame!.SetHeaderValue(nameof(VendorReturnHeader.DefaultWarehouseCode), warehouse.WarehouseCode);
+
+    // Line lookup: the general warehouses in use (MM-BR-703, MM-BR-710)
+    private Task<IReadOnlyList<LookupRow>> LookupAsync(LookupQuery query) => Task.FromResult<IReadOnlyList<LookupRow>>(query.LookupId switch
+    {
+        "mmVrWarehouse" => [.. _warehouses.Where(w => Matches(query, w.WarehouseCode, w.WarehouseName))
+            .Select(w => LookupRow.Of(("warehouseCode", w.WarehouseCode), ("warehouseName", w.WarehouseName)))],
+        _ => [],
+    });
+
+    private static bool Matches(LookupQuery query, string code, string? name) =>
+        query.Codes is { } codes
+            ? codes.Contains(code, StringComparer.OrdinalIgnoreCase)
+            : string.IsNullOrWhiteSpace(query.Keyword)
+              || code.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase)
+              || (name?.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase) ?? false);
+
+    // The id of a typed line warehouse; an unknown code stays without an id and the lookup check stops the save
+    private void OnLineValueChanged(object? sender, DataSetValueChangedEventArgs e)
+    {
+        var lines = _frame!.Lines;
+        if (_applying || lines.GetState(e.RowKey) is RowState.Normal or RowState.Deleted
+            || !Is(e.Field, nameof(VendorReturnLine.WarehouseCode)))
+        {
+            return;
+        }
+        var code = lines.GetItem(e.RowKey).WarehouseCode?.Trim();
+        Quietly(() => lines.SetValue(e.RowKey, nameof(VendorReturnLine.WarehouseId),
+            string.IsNullOrEmpty(code) ? null : _warehouses.FirstOrDefault(w => Is(w.WarehouseCode, code))?.Id));
+    }
+
+    private void SetQuietly(string field, object? value) => Quietly(() => _frame!.SetHeaderValue(field, value));
+
+    private void Quietly(Action action)
+    {
+        var applying = _applying;
+        _applying = true;
+        try
+        {
+            action();
+        }
+        finally
+        {
+            _applying = applying;
+        }
+    }
+
+    private List<VendorReturnLine> ActiveLines()
+    {
+        var lines = _frame!.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).Select(lines.GetItem)];
+    }
+
+    private WarehouseOptionDto? WarehouseOf(string? code) =>
+        string.IsNullOrWhiteSpace(code) ? null : _allWarehouses.FirstOrDefault(w => Is(w.WarehouseCode, code.Trim()));
+
+    private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+}

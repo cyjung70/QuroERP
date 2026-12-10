@@ -1,0 +1,198 @@
+@page "/sd/report-monthly-average-sales"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject MonthlyAverageSalesApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-023 monthly average sales with the SD-UC-024 detail, screen type M, read only. The report date (default today) gives one
+   row per item class: this year's, the monthly average and the last 14, 30, 60, 90 and 365 days' qty and supply amounts in the
+   base currency (SD-BR-967, SD-BR-981). A class row's Open button, or "Show detail" with an item class, gives one row per item of
+   that class with the same columns (SD-BR-968). Print gives the same rows as PDF; Excel writes the grid's rows (SD-BR-969). *@
+
+<PageTitle>@L["Sd.MonthlyAverageSalesReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-monthly-average-sales-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @if (_detail)
+    {
+        @* The grid is made again for each item class opened, so it reads the rows of that class *@
+        <QuroMultiGrid @key="@("detail-" + _opened)" TRow="MonthlyAverageSalesRow" Title="@L["Sd.MonthlyAverageSalesDetailReport.Title"]"
+                       TestId="report-monthly-average-sales" Path="@L["Menu.G4RP"]" Definition="sd.report-monthly-average-sales.list"
+                       Adjust="AdjustGrid" Load="LoadAsync" LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch"
+                       OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+    else
+    {
+        <QuroMultiGrid @key="@("summary")" TRow="MonthlyAverageSalesRow" Title="@L["Sd.MonthlyAverageSalesReport.Title"]"
+                       TestId="report-monthly-average-sales" Path="@L["Menu.G4RP"]" Definition="sd.report-monthly-average-sales.list"
+                       Adjust="AdjustGrid" Load="LoadAsync" LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch"
+                       OnPrint="PrintAsync" OnOpen="OpenClass">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-monthly-average-sales-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    private DateOnly? _curDt = DateOnly.FromDateTime(DateTime.Today);
+    private string? _itemClass;
+    private bool _detail;
+    private string? _opened;
+    private bool _loadOnShow;
+    private int _qtyDecimals = 2;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions and view the shown rows were read with: Print sends the same ones
+    private (MonthlyAverageSalesQuery Query, bool Detail)? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            var decimals = SalesOrderDecimals.Of(localization, null);
+            _qtyDecimals = decimals.Qty;
+            _amountDecimals = decimals.BaseAmount;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The conditions of both views; the item class only in the detail, where it is required (SD-BR-968)
+    private RenderFragment Conditions => @<text>
+        <QuroDate Label="@L["Sd.MonthlyAverageSalesReport.CurDt"]" @bind-Value="_curDt" Required
+                  TestId="report-monthly-average-sales-search-cur-dt" />
+        <QuroCheckbox Label="@L["Sd.MonthlyAverageSalesReport.ShowDetail"]" Value="_detail" ValueChanged="SetDetail"
+                      TestId="report-monthly-average-sales-search-detail" />
+        @if (_detail)
+        {
+            <QuroCodeSelect Major="ITEM_CLASS" Label="@L["Sd.MonthlyAverageSalesReport.ItemClass"]" @bind-Value="_itemClass" Required
+                            TestId="report-monthly-average-sales-search-item-class" />
+        }
+    </text>;
+
+    // Quantities show the SD qty decimals, amounts the base currency's (BC-BR-421, BC-BR-423)
+    private GridDef AdjustGrid(GridDef grid) => MonthlyAverageSalesGrid.Adjust(grid, _detail, _qtyDecimals, _amountDecimals);
+
+    // "Show detail": pick an item class and search; off: back to the item classes
+    private void SetDetail(bool detail)
+    {
+        _detail = detail;
+        _opened = null;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = !detail;
+        if (!detail)
+        {
+            _itemClass = null;
+        }
+    }
+
+    // A class row's Open button: the items of that class on the same report date. A row without an item class has no detail.
+    private void OpenClass(MonthlyAverageSalesRow row)
+    {
+        _printError = null;
+        if (string.IsNullOrEmpty(row.ItemClass))
+        {
+            _printError = L["Sd.MonthlyAverageSalesReport.NoItemClass"];
+            return;
+        }
+        _itemClass = row.ItemClass;
+        _opened = row.ItemClass;
+        _detail = true;
+        _searched = null;
+        _loadOnShow = true;
+    }
+
+    private async Task<IReadOnlyList<MonthlyAverageSalesRow>> LoadAsync()
+    {
+        var query = Query();
+        var rows = await Api.RowsAsync(query, _detail, CancellationToken.None);
+        _searched = (query, _detail);
+        return [.. rows.Select(MonthlyAverageSalesRow.From)];
+    }
+
+    // SD-BR-967: a report date; the detail also needs an item class (SD-BR-968)
+    private MonthlyAverageSalesQuery Query()
+    {
+        _searched = null;
+        _printError = null;
+        if (_curDt is null)
+        {
+            throw Required("Sd.MonthlyAverageSalesReport.CurDt");
+        }
+        if (_detail && string.IsNullOrWhiteSpace(_itemClass))
+        {
+            throw Required("Sd.MonthlyAverageSalesReport.ItemClass");
+        }
+        return new MonthlyAverageSalesQuery { CurDt = _curDt, ItemClass = _detail ? _itemClass : null };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.MonthlyAverageSalesReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.FileAsync(searched.Query, searched.Detail, pdf: true, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    // The detail keeps its item class, so the view stays on the class it shows
+    private void ResetSearch()
+    {
+        _curDt = DateOnly.FromDateTime(DateTime.Today);
+        _searched = null;
+        _printError = null;
+    }
+}

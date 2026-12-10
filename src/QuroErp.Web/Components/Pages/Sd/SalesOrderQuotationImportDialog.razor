@@ -1,0 +1,136 @@
+@using System.Globalization
+@using QuroErp.Web.Components.Pages.Sd.Models
+@inject IStringLocalizer<SharedResource> L
+
+@* "Import quotation" of the sales order screen (sales-order.md screen item No 5, SD-BR-657, SD-BR-658): the open quotation lines
+   of the order's customer and currency with quantity left. Picked lines go to the order with the qty typed, at most what is left;
+   the API checks it again (SD-E-657). *@
+
+@if (Visible)
+{
+    <div class="quro-dialog-backdrop">
+        <div class="quro-dialog" role="dialog" aria-modal="true" aria-label="@L["Sd.SalesOrder.ImportQuotation"]" data-testid="@Id("")">
+            <h2>@L["Sd.SalesOrder.ImportQuotation"]</h2>
+            @if (Rows.Count == 0)
+            {
+                <p data-testid="@Id("empty")">@L["Sd.SalesOrder.NoOpenQuotationLines"]</p>
+            }
+            else
+            {
+                <p>@L["Sd.SalesOrder.ImportQuotationHint"]</p>
+                <table class="quro-table" data-testid="@Id("lines")">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>@L["Sd.Quotation.QuotationNo"]</th>
+                            <th>@L["Sd.Quotation.ValidTo"]</th>
+                            <th>@L["Sd.SalesOrder.Seq"]</th>
+                            <th>@L["Sd.SalesOrder.ItemCd"]</th>
+                            <th>@L["Sd.SalesOrder.ItemName"]</th>
+                            <th class="num">@L["Sd.Quotation.Qty"]</th>
+                            <th class="num">@L["Sd.Quotation.ConvertedQty"]</th>
+                            <th class="num">@L["Sd.Quotation.RemainingQty"]</th>
+                            <th class="num">@L["Sd.SalesOrder.SoPrc"]</th>
+                            <th>@L["Sd.SalesOrder.DcCd"]</th>
+                            <th class="num">@L["Sd.SalesOrder.ImportQty"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Rows)
+                        {
+                            <tr data-quotation-line-id="@row.Line.QuotationLineId">
+                                <td>
+                                    <QuroCheckbox Label="@L["Sd.SalesOrder.ImportPick"]" Value="row.Picked" ValueChanged="v => row.Picked = v"
+                                                  TestId="@Id("pick")" />
+                                </td>
+                                <td>@row.Line.QuotationNo</td>
+                                <td>@row.Line.ValidTo.ToString("d", CultureInfo.CurrentCulture)</td>
+                                <td>@row.Line.Seq</td>
+                                <td>@row.Line.ItemCd</td>
+                                <td>@row.Line.ItemName</td>
+                                <td class="num">@Qty(row.Line.Qty)</td>
+                                <td class="num">@Qty(row.Line.ConvertedQty)</td>
+                                <td class="num" data-testid="@Id("available")">@Qty(row.Available)</td>
+                                <td class="num">@row.Line.Prc.ToString("N" + PriceDecimals.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture)</td>
+                                <td>@row.Line.DcCd</td>
+                                <td class="num">
+                                    <QuroNumber Label="@L["Sd.SalesOrder.ImportQty"]" HideLabel @bind-Value="row.Qty" Decimals="QtyDecimals"
+                                                TestId="@Id("qty")" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            @if (_error is not null)
+            {
+                <p class="page-error" role="alert" data-testid="@Id("message")">@_error</p>
+            }
+            <div class="quro-dialog-actions">
+                <button type="button" class="quro-primary" disabled="@(Rows.Count == 0)" data-testid="@Id("ok")" @onclick="ConfirmAsync">@L["Sd.SalesOrder.ImportQuotationOk"]</button>
+                <button type="button" data-testid="@Id("close")" @onclick="CloseAsync">@L["Common.Close"]</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string? _error;
+    private bool _wasVisible;
+
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    /// <summary>The open quotation lines with quantity left (<see cref="QuotationImportRow.Rows"/>).</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<QuotationImportRow> Rows { get; set; } = [];
+
+    [Parameter]
+    public int QtyDecimals { get; set; } = 2;
+
+    [Parameter]
+    public int PriceDecimals { get; set; } = 2;
+
+    /// <summary>Called with the picked rows; the page adds their lines and closes the dialog.</summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<QuotationImportRow>> OnConfirm { get; set; }
+
+    [Parameter]
+    public string TestId { get; set; } = "";
+
+    // Each opening starts without a message
+    protected override void OnParametersSet()
+    {
+        if (Visible && !_wasVisible)
+        {
+            _error = null;
+        }
+        _wasVisible = Visible;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        var picked = Rows.Where(r => r.Picked).ToList();
+        if (picked.Count == 0)
+        {
+            _error = L["Sd.SalesOrder.ImportQuotationPickOne"];
+            return;
+        }
+        if (picked.Any(r => !r.IsValid))
+        {
+            _error = L["Sd.SalesOrder.ImportQuotationQtyInvalid"];
+            return;
+        }
+        _error = null;
+        await OnConfirm.InvokeAsync(picked);
+    }
+
+    private Task CloseAsync() => VisibleChanged.InvokeAsync(false);
+
+    private string Qty(decimal value) => value.ToString("N" + QtyDecimals.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture);
+
+    private string Id(string part) => part.Length == 0 ? TestId : $"{TestId}-{part}";
+}

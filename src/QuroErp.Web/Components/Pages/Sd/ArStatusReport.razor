@@ -1,0 +1,152 @@
+@page "/sd/report-ar-status"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject ArStatusApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-034 AR status, screen type M, read only. The as-of date (default today), the bucket days N (default 30) and the currency
+   (all or one) give one row per invoice or Credit Memo with a balance on the as-of date, by currency, bucket, age and customer,
+   with its aging bucket (SD-BR-801, SD-BR-802, SD-BR-804), then a total per currency and in the base currency (SD-BR-821). Print
+   gives the same rows as PDF. *@
+
+<PageTitle>@L["Sd.ArStatusReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-ar-status-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="ArStatusRow" Title="@L["Sd.ArStatusReport.Title"]" TestId="report-ar-status" Path="@L["Menu.G4RP"]"
+                   Definition="sd.report-ar-status.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
+                   OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroDate Label="@L["Sd.ArStatusReport.CurDt"]" @bind-Value="_curDt" Required TestId="report-ar-status-search-cur-dt" />
+            <QuroNumber Label="@L["Sd.ArStatusReport.Days"]" @bind-Value="_days" Decimals="0" Required TestId="report-ar-status-search-days" />
+            <QuroSelect Label="@L["Sd.ArStatusReport.CurrencyCode"]" @bind-Value="_currencyCode" Options="_currencies"
+                        TestId="report-ar-status-search-currency-code" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-ar-status-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const string DaysCode = "SD-E-802";
+    private const int DefaultDays = 30;
+
+    private DateOnly? _curDt = DateOnly.FromDateTime(DateTime.Today);
+    private decimal? _days = DefaultDays;
+    private string? _currencyCode;
+    private int _amountDecimals = 2;
+    private IReadOnlyList<CodeItemDto> _currencies = [];
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private ArStatusQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _currencies = [.. localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, c.CurrencyCode))];
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef AdjustGrid(GridDef grid) => ArStatusGrid.Adjust(grid, _amountDecimals);
+
+    private async Task<IReadOnlyList<ArStatusRow>> LoadAsync()
+    {
+        var query = Query();
+        var report = await Api.LinesAsync(query, CancellationToken.None);
+        _searched = query;
+        return ArStatusRow.From(report,
+            b => ArStatusGrid.BucketTitle(b, report.Days, L["Sd.ArStatusReport.Current"], n => L["Sd.ArStatusReport.Over", n]),
+            c => L["Sd.ArStatusReport.CurrencyTotal", c], c => L["Sd.ArStatusReport.BaseTotal", c]);
+    }
+
+    // SD-BR-802: the as-of date and whole bucket days from 1 to 365; the API checks the range again
+    private ArStatusQuery Query()
+    {
+        _searched = null;
+        _printError = null;
+        if (_curDt is null)
+        {
+            throw Required("Sd.ArStatusReport.CurDt");
+        }
+        if (_days is null)
+        {
+            throw Required("Sd.ArStatusReport.Days");
+        }
+        if (_days is not { } days || days != decimal.Truncate(days) || days < 1 || days > 365)
+        {
+            throw new ApiProblemException(new ApiProblem(400, DaysCode, ["1", "365"]));
+        }
+        return new ArStatusQuery { CurDt = _curDt, Days = (int)days, CurrencyCode = string.IsNullOrWhiteSpace(_currencyCode) ? null : _currencyCode };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.ArStatusReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _curDt = DateOnly.FromDateTime(DateTime.Today);
+        _days = DefaultDays;
+        _currencyCode = null;
+        _searched = null;
+        _printError = null;
+    }
+}

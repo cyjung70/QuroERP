@@ -187,6 +187,14 @@ public sealed class SalesOrderLine
     public decimal DnQty { get; set; }
     public string? InvNo { get; set; }
 
+    /// <summary>
+    /// The quotation line this line was taken from (SD-BR-657). Its item, price, discount and tax code come from the quotation line.
+    /// </summary>
+    public long? QuotationLineId { get; set; }
+
+    /// <summary>A line taken from a quotation keeps the quotation line's item, price, discount and tax code (SD-BR-657).</summary>
+    public bool IsFromQuotation() => QuotationLineId is not null;
+
     /// <summary>A shipped or invoiced line is locked in every cell and cannot be removed (SD-BR-003).</summary>
     public bool IsShippedOrInvoiced() => ShipQty > 0 || DnQty > 0;
 
@@ -210,6 +218,7 @@ public sealed class SalesOrderLine
         ShipQty = line.ShipQty,
         DnQty = line.DnQty,
         InvNo = line.InvNo,
+        QuotationLineId = line.QuotationLineId,
     };
 
     /// <summary>A new line from the line defaults or a line file row (SD-BR-016, 020, 033, 401, 405).</summary>
@@ -230,7 +239,7 @@ public sealed class SalesOrderLine
 
     /// <summary>An empty discount code is sent as "" (no discount), so the API does not put the customer's back (SD-BR-405).</summary>
     public SaveSalesOrderLineRequest ToRequest() =>
-        new(Id == 0 ? null : Id, ItemId ?? 0, ItemName, SoQty, SoPrc, DcCd?.Trim() ?? "", TaxCodeId);
+        new(Id == 0 ? null : Id, ItemId ?? 0, ItemName, SoQty, SoPrc, DcCd?.Trim() ?? "", TaxCodeId, QuotationLineId);
 }
 
 /// <summary>Sales order statuses (SD-BR-012) and their chips. Only SO can be changed or deleted (SD-BR-003).</summary>

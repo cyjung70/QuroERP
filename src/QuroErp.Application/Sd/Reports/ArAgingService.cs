@@ -76,7 +76,8 @@ public sealed class ArAgingService(
          ArAgingReport.DaysOf(query.Days)
             ?? throw new BadRequestException(ArAgingReport.DaysOutOfRangeCode, ArAgingReport.MinDays, ArAgingReport.MaxDays));
 
-    private static ArAgingFilter FilterOf(ArAgingQuery query, DateOnly asOf, bool detail) =>
+    // The AR status report (ArStatusService) reads the same documents
+    internal static ArAgingFilter FilterOf(ArAgingQuery query, DateOnly asOf, bool detail) =>
         new(asOf, string.IsNullOrWhiteSpace(query.CurrencyCode) ? null : query.CurrencyCode.Trim().ToUpperInvariant(),
             detail ? query.CustomerId : null);
 
@@ -86,7 +87,7 @@ public sealed class ArAgingService(
     private static List<ArAgingCurrencyTotalDto> Totals(IEnumerable<ArAgingCurrencyTotal> totals) =>
         [.. totals.Select(t => new ArAgingCurrencyTotalDto(t.CurrencyCode, Dto(t.Amounts)))];
 
-    private async Task<(IReadOnlyList<ArAgingDocument>, IReadOnlyList<ArClearing>, string, IAmountRounder)> ReadAsync(
+    internal async Task<(IReadOnlyList<ArAgingDocument>, IReadOnlyList<ArClearing>, string, IAmountRounder)> ReadAsync(
         ArAgingFilter filter, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
