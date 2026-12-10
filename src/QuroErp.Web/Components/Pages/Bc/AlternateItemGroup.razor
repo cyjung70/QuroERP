@@ -1,0 +1,93 @@
+@page "/bc/alternate-item-group"
+@rendermode InteractiveServer
+@using QuroErp.Contracts.Common
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@inject AlternateItemGroupApiClient Api
+@inject IStringLocalizer<SharedResource> L
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* BC-UC-019 alternate item groups, screen type M. Pick an item class, then add, change or delete its groups and save them
+   together (MM-BR-810, MM-BR-813). Items are put in a group on the alternate item screen (MM-BR-811). The API checks every
+   rule, including that a group with items is not deleted (MM-BR-814); a rejected row is selected. *@
+
+<PageTitle>@L["Bc.AlternateItemGroup.Title"]</PageTitle>
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="AlternateItemGroupRow" Title="@L["Bc.AlternateItemGroup.Title"]" TestId="alternate-item-group"
+                   Path="@L["Menu.G1BA"]" Definition="bc.alternate-item-group" UpperCaseFields="UpperCaseFields"
+                   Load="LoadAsync" Save="SaveAsync" CreateRow="() => new AlternateItemGroupRow()" CanWrite="_canEdit" OnReset="ResetSearch"
+                   CanAddRow="() => _loadedClass is not null">
+        <SearchContent>
+            <QuroCodeSelect Major="ITEM_CLASS" Label="@L["Bc.AlternateItemGroup.ItemClass"]" @bind-Value="_itemClass" Required
+                            TestId="alternate-item-group-search-item-class" />
+        </SearchContent>
+    </QuroMultiGrid>
+}
+
+@code {
+    private const string ScreenPath = "/bc/alternate-item-group";
+
+    private const string RequiredCode = "Common-E-005";
+    private static readonly string[] UpperCaseFields = ["altItemGroupCd"];
+    private static readonly string[] RowCodes = ["MM-E-810", "MM-E-814"];
+
+    private QuroMultiGrid<AlternateItemGroupRow>? _grid;
+    private string? _itemClass;
+    private string? _loadedClass;
+    private bool _canEdit;
+    private bool _ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        _ready = true;
+    }
+
+    // New clears the item class; Add Row waits for the next search
+    private void ResetSearch() => _itemClass = _loadedClass = null;
+
+    // MM-BR-810: the item class comes first; its groups are shown in code order
+    private async Task<IReadOnlyList<AlternateItemGroupRow>> LoadAsync()
+    {
+        _loadedClass = null;
+        if (string.IsNullOrWhiteSpace(_itemClass))
+        {
+            throw new ApiProblemException(new ApiProblem(400, RequiredCode, [L["Bc.AlternateItemGroup.ItemClass"]]));
+        }
+        var rows = await Api.SearchAsync(_itemClass, CancellationToken.None);
+        _loadedClass = _itemClass;
+        return [.. rows.Select(AlternateItemGroupRow.From)];
+    }
+
+    // Saves for the item class the rows were read for, even if the search box changed since. A rejected row is selected (MM-BR-813)
+    private async Task SaveAsync(BatchChanges<AlternateItemGroupRow> changes)
+    {
+        try
+        {
+            await Api.SaveAsync(AlternateItemGroupRow.ToRequest(_loadedClass!, changes), CancellationToken.None);
+        }
+        catch (ApiProblemException e) when (RowCodes.Contains(e.Problem.Code) && e.Problem.Args.Count > 0)
+        {
+            SelectRow(e.Problem.Args[0]);
+            throw;
+        }
+    }
+
+    // The server names the row by its upper-case code; a blank code is named by an empty one
+    private void SelectRow(string code)
+    {
+        var data = _grid!.Data;
+        foreach (var key in data.RowKeys)
+        {
+            if (string.Equals((data.GetItem(key).AltItemGroupCd ?? "").Trim(), code, StringComparison.OrdinalIgnoreCase))
+            {
+                data.MoveTo(key);
+                return;
+            }
+        }
+    }
+}

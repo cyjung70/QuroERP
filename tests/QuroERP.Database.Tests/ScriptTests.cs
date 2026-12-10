@@ -24,11 +24,20 @@ public partial class ScriptTests
         DatabaseMigrator.ScriptNames("Seed").Select(Number).Should().OnlyContain(n => n >= 500);
     }
 
+    // Applied scripts that share a number. A database has applied both under these names, so neither can be renamed.
+    private static readonly string[] AppliedDuplicates =
+    [
+        "0744_seed_company_menu_code_all_companies.sql",
+        "0744_seed_sys_menu_stock_count.sql",
+    ];
+
     [Fact, Trait("Id", "DB-T03")]
     public void ScriptNumbers_AreUnique()
     {
-        var numbers = Folders.SelectMany(DatabaseMigrator.ScriptNames).Select(Number);
+        var names = Folders.SelectMany(DatabaseMigrator.ScriptNames).ToList();
+        var numbers = names.Except(AppliedDuplicates.Skip(1)).Select(Number);
 
+        names.Should().Contain(AppliedDuplicates);
         numbers.Should().OnlyHaveUniqueItems();
     }
 

@@ -1,0 +1,31 @@
+# SD-UC-035 customer balance (TASK-SD-044), screen type M. Read only: one row per document currency and customer with its as-of
+# balance not 0, by currency and customer name, at most the max customers rows (SD-BR-801, SD-BR-805); then a total row per
+# currency and the total in the base currency (SD-BR-821). Pick takes a customer into the detail (SD-UC-036,
+# sd.report-customer-balance-detail.list); nothing is saved. The page adds an Open button for one customer. Print gives the same
+# rows as PDF.
+screen:
+  id: sd.report-customer-balance.list
+  module: SD
+  title: Sd.CustomerBalanceReport.Title
+  version: 1
+  api: /api/sd/reports/customer-balance
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[4]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      selected,Sd.CustomerBalanceReport.Selected,checkbox,60,true,false,"","",false,false
+      currencyCode,Sd.CustomerBalanceReport.CurrencyCode,text,70,false,false,"","",false,false
+      cName,Sd.CustomerBalanceReport.CName,text,260,false,false,"","",false,false
+      balAmt,Sd.CustomerBalanceReport.BalAmt,number,140,false,false,N2,"",false,false

@@ -15,12 +15,13 @@ namespace QuroErp.Application.Mm.Inventory;
 /// average cost at that moment (issues); receipts pass their price. LocationId names a Location of the warehouse, null is
 /// Location '*' (MM-BR-713). LotId or LotNo names a lot of the item, neither is Lot '*' (MM-BR-363), except that a purchase
 /// receipt (GR) of a lot-managed item without one gets a new automatic lot (MM-BR-353, MM-BR-365). A price difference (PV) has
-/// Qty 0 and the value change in Amount; a vendor return (VR) passes the original receipt price.
+/// Qty 0 and the value change in Amount; a vendor return (VR) passes the original receipt price. SetItemId names the Kit a
+/// component moves for when the caller moves the component itself (a sales return of a Kit line, SD-BR-555, MM-BR-007).
 /// </summary>
 public sealed record StockMovementRequest(
     string MovType, DateOnly DocumentDt, long ItemId, long WarehouseId, decimal Qty,
     decimal? Price = null, string? RefKey = null, int? RefSeq = null, long? LotId = null, string? LotNo = null,
-    decimal? Amount = null, long? LocationId = null, long? PalletId = null);
+    decimal? Amount = null, long? LocationId = null, long? PalletId = null, long? SetItemId = null);
 
 /// <summary>
 /// Posts stock movements for every stock document (inventory.md, AS IS receipt_inv, issue_inv, insert_inv, update_inv).
@@ -111,7 +112,7 @@ public sealed class InventoryService(
                     request.LocationId, request.LotId, request.LotNo, false, amountOnly,
                     stock => GoodsMovement.Create(
                         request.MovType, request.DocumentDt, request.ItemId, request.WarehouseId, request.Qty,
-                        request.Price ?? stock.MovingAverageCost, request.RefKey, request.RefSeq, amount: request.Amount),
+                        request.Price ?? stock.MovingAverageCost, request.RefKey, request.RefSeq, request.SetItemId, request.Amount),
                     PalletId: request.PalletId));
                 continue;
             }

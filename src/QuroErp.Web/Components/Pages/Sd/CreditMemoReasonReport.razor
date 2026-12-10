@@ -1,0 +1,150 @@
+@page "/sd/report-credit-memo-reason"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.Reports
+@inject CreditMemoReasonApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-010 Credit Memo reasons, screen type M, read only. The Credit Memo date period (default 60 days ago to today) and the
+   start of the customer name give one row per customer: the number of Credit Memos for each of the eight reasons and their
+   amount, positive, in the base currency, with a total row (SD-BR-964, SD-BR-208, SD-BR-981). Print gives the same rows as PDF;
+   Excel writes the grid's rows (SD-BR-969). *@
+
+<PageTitle>@L["Sd.CreditMemoReasonReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-credit-memo-reason-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="CreditMemoReasonRow" Title="@L["Sd.CreditMemoReasonReport.Title"]" TestId="report-credit-memo-reason"
+                   Path="@L["Menu.G4RP"]" Definition="sd.report-credit-memo-reason.list" Adjust="AdjustGrid" Load="LoadAsync"
+                   CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroText Label="@L["Sd.CreditMemoReasonReport.CName"]" @bind-Value="_cName" TextCase="TextCase.Upper"
+                      TestId="report-credit-memo-reason-search-c-name" />
+            <QuroDate Label="@L["Sd.CreditMemoReasonReport.FromDt"]" @bind-Value="_fromDt" Required
+                      TestId="report-credit-memo-reason-search-from-dt" />
+            <QuroDate Label="@L["Sd.CreditMemoReasonReport.ToDt"]" @bind-Value="_toDt" Required
+                      TestId="report-credit-memo-reason-search-to-dt" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-credit-memo-reason-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const int DefaultDays = 60;
+
+    private DateOnly? _fromDt = DateOnly.FromDateTime(DateTime.Today).AddDays(-DefaultDays);
+    private DateOnly? _toDt = DateOnly.FromDateTime(DateTime.Today);
+    private string? _cName;
+    private SalesOrderDecimals? _decimals;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private CreditMemoReasonQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _decimals = SalesOrderDecimals.Of(localization, null);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The amount shows the base currency's decimals (BC-BR-421)
+    private GridDef AdjustGrid(GridDef grid) => _decimals is { } decimals ? CreditMemoReasonGrid.Adjust(grid, decimals) : grid;
+
+    private async Task<IReadOnlyList<CreditMemoReasonRow>> LoadAsync()
+    {
+        var query = Query();
+        var rows = await Api.SummaryAsync(query, CancellationToken.None);
+        _searched = query;
+        return [.. rows.Select(CreditMemoReasonRow.From)];
+    }
+
+    // SD-BR-964: both dates of the Credit Memo date period
+    private CreditMemoReasonQuery Query()
+    {
+        _searched = null;
+        _printError = null;
+        if (_fromDt is null)
+        {
+            throw Required("Sd.CreditMemoReasonReport.FromDt");
+        }
+        if (_toDt is null)
+        {
+            throw Required("Sd.CreditMemoReasonReport.ToDt");
+        }
+        return new CreditMemoReasonQuery
+        {
+            FromDt = _fromDt,
+            ToDt = _toDt,
+            CName = string.IsNullOrWhiteSpace(_cName) ? null : _cName.Trim().ToUpperInvariant(),
+        };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Sd.CreditMemoReasonReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.FileAsync(searched, pdf: true, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _fromDt = DateOnly.FromDateTime(DateTime.Today).AddDays(-DefaultDays);
+        _toDt = DateOnly.FromDateTime(DateTime.Today);
+        _cName = null;
+        _searched = null;
+        _printError = null;
+    }
+}
