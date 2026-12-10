@@ -684,7 +684,7 @@
     },
     {
       "path": "docs/specifications/SD/customer.md",
-      "sha256": "8e9830fa8a3e397894ffcbeb80769d9606a12b27d0ce3cadfb860a0c1c328426"
+      "sha256": "12c6ca4a8a4bb9a29a29c90492c08f91345b8a3e1a03cb9be2a2b31aa7461f3d"
     },
     {
       "path": "docs/specifications/SD/item-catalog.md",
@@ -724,7 +724,7 @@
     },
     {
       "path": "docs/specifications/SD/report-customer-center.md",
-      "sha256": "6257c4b6841aa9d07403dadc96119e4ee1b16ce05e3353eb8da5ffbf070cc389"
+      "sha256": "ba7fcea736f48f9a71ef6a4552dba6e1f48d3773b600ead4b66d73eaecd75840"
     },
     {
       "path": "docs/specifications/SD/report-customer-list.md",
@@ -732,7 +732,7 @@
     },
     {
       "path": "docs/specifications/SD/report-customer-payment.md",
-      "sha256": "d8ff09ff8580310de85a9a55ff5d8c21dce957bc6633d078cf672e69c4f5c098"
+      "sha256": "889c2f2643725da57d27fd31b3b13416c5644a7b68010063c907e4333189b420"
     },
     {
       "path": "docs/specifications/SD/report-customer-statement-detail.md",
@@ -744,7 +744,7 @@
     },
     {
       "path": "docs/specifications/SD/report-customer-transactions.md",
-      "sha256": "10ef2385c8125cb7215069dbd35f7b60bfe7029df6496f4273a546b4dea92734"
+      "sha256": "a48a9a334c2f108f89d98f11cba1d60183766bfaa1a290045d03b8a02b4c5f14"
     },
     {
       "path": "docs/specifications/SD/report-daily.md",
@@ -772,7 +772,7 @@
     },
     {
       "path": "docs/specifications/SD/report-open-balance.md",
-      "sha256": "10926ca6bb84588b5f3294cd036fd79f8c74da09960481ba9b3e1ebbf40c5ea5"
+      "sha256": "f9dd088eaa13f9f33cb5a9e3f42ef09665a336d726b05f18a5174f31b9985d21"
     },
     {
       "path": "docs/specifications/SD/report-open-sales-order-detail.md",
