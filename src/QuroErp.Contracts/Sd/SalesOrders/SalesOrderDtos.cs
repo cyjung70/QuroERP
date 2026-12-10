@@ -27,6 +27,12 @@ public static class SalesOrderRoutes
     /// <summary>GET {Base}/discount-rates: the discount codes a line can take, with their rates (SD-BR-404).</summary>
     public const string DiscountRates = "discount-rates";
 
+    /// <summary>
+    /// GET {Base}/open-quotation-lines with <see cref="SalesOrderOpenQuotationLinesQuery"/>: quotation lines the order can take
+    /// (SD-BR-657).
+    /// </summary>
+    public const string OpenQuotationLines = "open-quotation-lines";
+
     /// <summary>Multipart field of the line file.</summary>
     public const string LineFileFormField = "file";
 
@@ -123,7 +129,8 @@ public sealed record SalesOrderLineDto(
     decimal ShipQty,
     decimal DnQty,
     string? InvNo,
-    string? Unit = null);
+    string? Unit = null,
+    long? QuotationLineId = null);
 
 /// <summary>
 /// New or changed sales order. Lines are the whole list in screen order: lines left out are deleted, lines without Id are added.
@@ -165,9 +172,11 @@ public sealed record SaveSalesOrderRequest(
 /// <summary>
 /// One line. SoQty defaults to 1 (SD-BR-016), SoPrc to the customer's price (SD-BR-401), TaxCodeId to the line tax default
 /// (SD-BR-033). DcCd null on a new line takes the customer's discount status (SD-BR-405); an empty string means no discount.
+/// QuotationLineId on a new line takes that quotation line (SD-BR-657): the line gets the quotation line's price, discount code and
+/// rate and tax code, and the quotation line's converted quantity grows (SD-BR-658). A saved line keeps the link it was saved with.
 /// </summary>
 public sealed record SaveSalesOrderLineRequest(
-    long? Id, long ItemId, string? ItemName, decimal? SoQty, decimal? SoPrc, string? DcCd, long? TaxCodeId);
+    long? Id, long ItemId, string? ItemName, decimal? SoQty, decimal? SoPrc, string? DcCd, long? TaxCodeId, long? QuotationLineId = null);
 
 /// <summary>The item by code, for the customer and ship-to state of the order. SoDt picks valid exemption certificates (default today).</summary>
 public sealed record SalesOrderLineDefaultsQuery(long CustomerId, string ItemCd, string? ShipState, DateOnly? SoDt);
@@ -237,3 +246,29 @@ public sealed record SalesOrderUploadLineDto(
 /// (SD-BR-021).
 /// </summary>
 public sealed record SalesOrderLineUploadResult(IReadOnlyList<SalesOrderUploadLineDto> Lines, IReadOnlyList<SalesOrderLineFileErrorDto> Errors);
+
+/// <summary>The customer and document currency of the order that takes quotation lines (SD-BR-657).</summary>
+public sealed record SalesOrderOpenQuotationLinesQuery(long CustomerId, string CurrencyCode);
+
+/// <summary>
+/// A quotation line the order can take (SD-BR-657): of an OP quotation of the same customer and currency, with RemainingQty =
+/// Qty − ConvertedQty above 0. The order line uses its Prc, DcCd, DcRate and TaxCodeId as they are.
+/// </summary>
+public sealed record OpenQuotationLineDto(
+    long QuotationLineId,
+    long QuotationId,
+    string QuotationNo,
+    DateOnly QuotationDt,
+    DateOnly ValidTo,
+    int Seq,
+    long ItemId,
+    string? ItemCd,
+    string? ItemName,
+    string? Unit,
+    decimal Qty,
+    decimal ConvertedQty,
+    decimal RemainingQty,
+    decimal Prc,
+    string? DcCd,
+    decimal DcRate,
+    long TaxCodeId);

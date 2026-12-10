@@ -7,6 +7,7 @@ using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Sd.Customers;
+using QuroErp.Application.Sd.Quotations;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Domain.Bc.BusinessPlaces;
 using QuroErp.Domain.Bc.Items;
@@ -15,6 +16,7 @@ using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Sd.Customers;
+using QuroErp.Domain.Sd.Quotations;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Application.Common.Auth;
 
@@ -22,8 +24,9 @@ namespace QuroErp.Application.Sd.SalesOrders;
 
 /// <summary>
 /// Sales orders (SD-UC-002): list, find, save, delete, line defaults and line files. Every write locks the header row and checks
-/// updatedAt (409). Saves ask the ship-to (SD-BR-009), price level (SD-BR-010) and credit limit (SD-BR-309) questions. The cart
-/// (SD-BR-011) and quotation import (SD-BR-657, SD-BR-658) come with their own tasks.
+/// updatedAt (409). Saves ask the ship-to (SD-BR-009), price level (SD-BR-010) and credit limit (SD-BR-309) questions. Lines can
+/// be taken from quotation lines (SD-BR-657); every save and delete recomputes the converted quantity of the quotation lines it
+/// touches in the same transaction (SD-BR-658). The cart (SD-BR-011) comes with its own task.
 /// </summary>
 public sealed class SalesOrderService(
     ISalesOrderRepository orders,
@@ -36,7 +39,9 @@ public sealed class SalesOrderService(
     DocumentNumberService numbers,
     ICodeValidator codes,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IQuotationRepository quotations,
+    IBusinessClock clock)
 {
     /// <summary>The sales order, customer or item does not exist. Arg: id or code.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -75,6 +80,7 @@ public sealed class SalesOrderService(
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var soNo = await numbers.NextAsync(DocumentNumberFormat.SalesOrder, request.SoDt, user, uow.Transaction, cancellationToken);
         var id = await orders.InsertAsync(soNo, businessPlaceId, write, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, []), companyContext.CompanyId, uow.Transaction, cancellationToken);
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -109,6 +115,7 @@ public sealed class SalesOrderService(
         {
             throw new ConcurrencyException();
         }
+        await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, lines), companyContext.CompanyId, uow.Transaction, cancellationToken);
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -126,11 +133,32 @@ public sealed class SalesOrderService(
         {
             throw new DomainException(SalesOrderStatus.NotEditableCode, row.SoNo);
         }
+        // SD-BR-658: the quotation lines the order took get their quantity back
+        var linked = LinkedIds([], await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken));
+        await quotations.LockSourceLinesAsync(linked, companyContext.CompanyId, uow.Transaction, cancellationToken);
         if (!await orders.DeleteAsync(id, updatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
+        await quotations.RecalculateConvertedQtyAsync(linked, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// SD-BR-657: lines of OP quotations of the customer in the currency, not expired, with quantity left, in quotation number and
+    /// line order. The order line takes the price, discount and tax code as they are.
+    /// </summary>
+    public async Task<IReadOnlyList<OpenQuotationLineDto>> GetOpenQuotationLinesAsync(
+        SalesOrderOpenQuotationLinesQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var currency = Clean(query.CurrencyCode)?.ToUpperInvariant() ?? throw new DomainException(RequiredCode, "currencyCode");
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var rows = await quotations.FindOpenLinesAsync(query.CustomerId, currency, clock.Today(), companyContext.CompanyId, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return [.. rows.Select(r => new OpenQuotationLineDto(
+            r.QuotationLineId, r.QuotationId, r.QuotationNo, r.QuotationDt, r.ValidTo, r.Seq, r.ItemId, r.ItemCd, r.ItemName, r.Unit, r.Qty,
+            r.ConvertedQty, QuotationConversion.RemainingQty(r.Qty, r.ConvertedQty), r.Prc, r.DcCd, r.DcRate, r.TaxCodeId))];
     }
 
     /// <summary>The values of a new line for the item (SD-BR-016, 033, 401, 405).</summary>
@@ -298,14 +326,28 @@ public sealed class SalesOrderService(
         var context = await LineContextAsync(customer, header.ShipTo.ShipState, request.SoDt, company?.CountryCode, transaction, cancellationToken);
         var items = (await orders.FindItemsByIdAsync([.. request.Lines.Select(l => l.ItemId).Distinct()], context.PriceLevel, companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(i => i.Id);
+        // SD-BR-657: a saved line keeps the quotation line it was saved with, a new line takes the request's; the quotation lines are
+        // locked so two orders do not take the same remaining quantity
+        var storedLinks = storedLines.Where(l => l.QuotationLineId is not null).ToDictionary(l => l.Id, l => l.QuotationLineId!.Value);
+        long? LinkOf(SaveSalesOrderLineRequest l) =>
+            l.Id is { } lineId ? (storedLinks.TryGetValue(lineId, out var kept) ? kept : null) : l.QuotationLineId;
+        var sources = (await quotations.LockSourceLinesAsync(
+                [.. request.Lines.Select(LinkOf).OfType<long>().Concat(storedLinks.Values).Distinct()], companyContext.CompanyId, transaction, cancellationToken))
+            .ToDictionary(x => x.Id);
         var lines = request.Lines.Select(l =>
         {
             var item = items.GetValueOrDefault(l.ItemId);
+            if (LinkOf(l) is { } link && sources.TryGetValue(link, out var source))
+            {
+                // The quotation line's price, discount and tax code as they are (SD-BR-401 and SD-BR-405 do not apply)
+                return new SalesOrderLineInput(
+                    l.Id, l.ItemId, Clean(l.ItemName), l.SoQty ?? SalesOrderDefaults.Qty, source.Prc, source.DcCd, source.TaxCodeId, link, source.DcRate);
+            }
             var dcCd = l.DcCd is null ? (l.Id is null ? context.DiscountCode : null) : Clean(l.DcCd);
             return new SalesOrderLineInput(
                 l.Id, l.ItemId, Clean(l.ItemName), l.SoQty ?? SalesOrderDefaults.Qty,
                 l.SoPrc ?? SalesOrderDefaults.UnitPrice(item?.LevelPrc, item?.StdPrc), dcCd,
-                l.TaxCodeId ?? (item is null ? context.CustomerTaxCodeId : context.TaxDefault(item).TaxCodeId) ?? 0);
+                l.TaxCodeId ?? (item is null ? context.CustomerTaxCodeId : context.TaxDefault(item).TaxCodeId) ?? 0, LinkOf(l));
         }).ToList();
 
         var currencies = await localization.FindCurrenciesAsync(transaction, cancellationToken);
@@ -324,6 +366,7 @@ public sealed class SalesOrderService(
         var masters = new SalesOrderMasters(items.ToDictionary(i => i.Key, i => i.Value.ItemType ?? string.Empty), context.DiscountRates, rates);
         var (computed, totals) = SalesOrderEntryRules.Calculate(
             header, lines, storedLines.Count > 0 ? stored?.CurrencyCode : null, masters, settings, rounder, decimalPolicy);
+        QuotationConversion.EnsureTakes(Takes(computed, storedLines), sources, header.CustomerId, header.CurrencyCode, clock.Today());
 
         await AskAsync(request, customer, header, computed, totals, stored, storedLines, items, baseCurrency, user, transaction, cancellationToken);
         return new SalesOrderWrite(header, totals, computed);
@@ -353,7 +396,8 @@ public sealed class SalesOrderService(
         {
             var saved = storedLines.ToDictionary(
                 l => l.Id,
-                l => new SalesOrderLine(l.Id, l.Seq, l.ItemId, l.ItemName, l.SoQty, l.SoPrc, l.DcCd, l.DcRate, l.SoAmt, l.TaxCodeId, l.SupplyAmt, l.TaxAmt));
+                l => new SalesOrderLine(
+                    l.Id, l.Seq, l.ItemId, l.ItemName, l.SoQty, l.SoPrc, l.DcCd, l.DcRate, l.SoAmt, l.TaxCodeId, l.SupplyAmt, l.TaxAmt, l.QuotationLineId));
             var references = items.Values.Where(i => i.ItemType is not null)
                 .ToDictionary(i => i.Id, i => new PriceLevelReference(i.Id, i.ItemCd, i.ItemType!, i.StdPrc, i.LevelPrc));
             var changes = SalesOrderEntryRules.PriceLevelChanges(lines, saved, priceLevel, header.CurrencyCode, baseCurrency, references);
@@ -438,11 +482,23 @@ public sealed class SalesOrderService(
             s.ShipPhone, s.ShipFax, r.Remarks, r.DcStatus, r.SupplyAmt, r.TaxAmt, r.TotSoAmt, r.TotBaseAmt,
             [.. lines.Select(l => new SalesOrderLineDto(
                 l.Id, l.Seq, l.ItemId, l.ItemCd, l.ItemName, l.SoQty, l.SoPrc, l.SoAmt, l.DcCd, l.DcRate, l.StdPrc, l.TaxCodeId, l.SupplyAmt,
-                l.TaxAmt, l.ShipQty, l.DnQty, l.InvNo, l.Unit))],
+                l.TaxAmt, l.ShipQty, l.DnQty, l.InvNo, l.Unit, l.QuotationLineId))],
             r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy);
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    // The quotation lines linked before or after the save (SD-BR-658)
+    private static long[] LinkedIds(IEnumerable<SalesOrderLine> lines, IEnumerable<SalesOrderLineRow> storedLines) =>
+        [.. lines.Select(l => l.QuotationLineId).Concat(storedLines.Select(l => l.QuotationLineId)).OfType<long>().Distinct()];
+
+    // SD-BR-657, SD-BR-658: what this order takes from each quotation line before and after the save
+    private static List<QuotationTake> Takes(IReadOnlyList<SalesOrderLine> lines, IReadOnlyList<SalesOrderLineRow> storedLines) =>
+        [.. LinkedIds(lines, storedLines).Select(id => new QuotationTake(
+            id,
+            [.. lines.Where(l => l.QuotationLineId == id).Select(l => l.ItemId).Distinct()],
+            storedLines.Where(l => l.QuotationLineId == id).Sum(l => l.SoQty),
+            lines.Where(l => l.QuotationLineId == id).Sum(l => l.SoQty)))];
 
     private sealed record LineContext(
         string? PriceLevel, IReadOnlyDictionary<string, decimal> DiscountRates, string? DiscountCode, long? CustomerTaxCodeId,
