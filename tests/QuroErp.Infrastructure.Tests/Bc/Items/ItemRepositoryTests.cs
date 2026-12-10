@@ -190,7 +190,7 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
             "SELECT count(*) FROM mm_lot WHERE item_id = @Id", new { Id = id }, uow.Transaction)).Should().Be(0);
     }
 
-    [DatabaseFact, Trait("Id", "BC-UC-010-T01"), Trait("Id", "BC-UC-010-T03"), Trait("Id", "MM-UT-820"), Trait("Id", "MM-UT-822"), Trait("Id", "MM-UT-823")]
+    [DatabaseFact, Trait("Id", "BC-UC-010-T01"), Trait("Id", "BC-UC-010-T03"), Trait("Id", "BC-UC-022-T02"), Trait("Id", "BC-UC-022-T04"), Trait("Id", "MM-UT-820"), Trait("Id", "MM-UT-822"), Trait("Id", "MM-UT-823"), Trait("Id", "SD-UT-607")]
     public async Task Image_ReplacedWhole_FallsBackToTheItemGroupInPlatingThenCodeOrder_AndKeepsUpdatedAt()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);

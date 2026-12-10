@@ -1,0 +1,91 @@
+@* Open balance report (SD-UC-041): the customer and conditions, then the invoices and Credit Memos with a current balance exactly
+   as the screen shows them, a total row per document currency and the total in the base currency (SD-BR-809, SD-BR-821). Each
+   amount uses its currency's decimals. Values use Razor output only. *@
+@using QuroErp.Application.Sd.Reports
+@using QuroErp.Contracts.Sd.Reports
+@using QuroErp.Infrastructure.Reports.Sd
+
+<PrintLayout Company="Print.Company" Title="@T("Print.OpenBalance.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.Report.Rows.Count == 0)
+    {
+        <p>@T("Print.OpenBalance.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.OpenBalance.CurrencyCode")</th>
+                    <th>@T("Print.OpenBalance.Type")</th>
+                    <th>@T("Print.OpenBalance.DnDt")</th>
+                    <th>@T("Print.OpenBalance.DnNo")</th>
+                    @foreach (var key in OpenBalanceText.AmountKeys)
+                    {
+                        <th class="num">@T(key)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Report.Rows)
+                {
+                    <tr>
+                        <td class="mono">@r.CurrencyCode</td>
+                        <td>@OpenBalanceText.TypeOf(r.Type, Culture)</td>
+                        <td>@r.DnDt.ToString("d", Culture)</td>
+                        <td class="mono">@r.DnNo</td>
+                        @foreach (var value in OpenBalanceText.Amounts(r.Amounts))
+                        {
+                            <td class="num">@Amount(value, r.CurrencyCode)</td>
+                        }
+                    </tr>
+                }
+                @foreach (var t in Print.Report.CurrencyTotals)
+                {
+                    <tr class="total">
+                        <th colspan="4">@TotalOf(t.CurrencyCode)</th>
+                        @foreach (var value in OpenBalanceText.Amounts(t.Amounts))
+                        {
+                            <th class="num">@Amount(value, t.CurrencyCode)</th>
+                        }
+                    </tr>
+                }
+                <tr class="total">
+                    <th colspan="4">@BaseTotalTitle</th>
+                    @foreach (var value in OpenBalanceText.Amounts(Print.Report.BaseTotal))
+                    {
+                        <th class="num">@Amount(value, Print.Report.BaseCurrencyCode)</th>
+                    }
+                </tr>
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public OpenBalancePrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value, string currencyCode) => value.ToString("N" + Print.DecimalsOf(currencyCode), Culture);
+
+    private string TotalOf(string currencyCode) => string.Format(Culture, T("Print.OpenBalance.CurrencyTotal"), currencyCode);
+
+    private string BaseTotalTitle => string.Format(Culture, T("Print.OpenBalance.BaseTotal"), Print.Report.BaseCurrencyCode);
+}

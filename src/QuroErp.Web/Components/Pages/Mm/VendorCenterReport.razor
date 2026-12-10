@@ -1,0 +1,130 @@
+@page "/mm/report-vendor-center"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Reports
+@inject VendorCenterApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-026 vendor center, screen type M, read only. The start of the vendor name (upper case) and the use flag (default Used)
+   give one row per vendor and document currency with the current amount due, by vendor name; a vendor with nothing due shows
+   with 0 (MM-BR-977, MM-BR-971). The Open button opens the vendor master of the row. Print gives the same rows as PDF. *@
+
+<PageTitle>@L["Mm.VendorCenterReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-vendor-center-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="VendorCenterRow" Title="@L["Mm.VendorCenterReport.Title"]" TestId="report-vendor-center" Path="@L["Menu.G4RP"]"
+                   Definition="mm.report-vendor-center.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
+                   OnPrint="PrintAsync" OnOpen="Open">
+        <SearchContent>
+            <QuroText Label="@L["Mm.VendorCenterReport.VName"]" @bind-Value="_vendorName" TextCase="TextCase.Upper"
+                      TestId="report-vendor-center-search-v-name" />
+            <QuroCodeSelect Major="DISPLAY_OPTIONS" Label="@L["Mm.VendorCenterReport.CvalidFlag"]" @bind-Value="_validFlag" Radio
+                            TestId="report-vendor-center-search-valid-flag" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-vendor-center-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string UnavailableCode = "BC-E-003";
+    private const string VendorPath = "/mm/vendor/";
+
+    private string? _vendorName;
+    private string? _validFlag = "Y";
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private VendorCenterQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // One grid shows every currency, so the amount takes the most decimals in use (BC-BR-421)
+    private GridDef AdjustGrid(GridDef grid) => VendorCenterGrid.Adjust(grid, _amountDecimals);
+
+    private async Task<IReadOnlyList<VendorCenterRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        var query = new VendorCenterQuery
+        {
+            VendorName = string.IsNullOrWhiteSpace(_vendorName) ? null : _vendorName.Trim().ToUpperInvariant(),
+            ValidFlag = _validFlag,
+        };
+        var rows = await Api.RowsAsync(query, CancellationToken.None);
+        _searched = query;
+        return [.. rows.Select(VendorCenterRow.From)];
+    }
+
+    // MM-BR-977: a vendor opens its vendor master
+    private void Open(VendorCenterRow row) => Navigation.NavigateTo(VendorPath + row.VendorId.ToString(CultureInfo.InvariantCulture));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Mm.VendorCenterReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _vendorName = null;
+        _validFlag = "Y";
+        _searched = null;
+        _printError = null;
+    }
+}

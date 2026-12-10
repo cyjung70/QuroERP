@@ -1,0 +1,56 @@
+@* Vendor center (MM-UC-026): the conditions, then the rows exactly as the screen shows them: a vendor's amount due per document
+   currency by vendor name (MM-BR-977), with the currency's decimals. Values use Razor output only. *@
+@using QuroErp.Application.Mm.Reports
+
+<PrintLayout Company="Print.Company" Title="@T("Print.VendorCenter.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@(c.ValueIsKey ? T(c.Value!) : c.Value)</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.Rows.Count == 0)
+    {
+        <p>@T("Print.VendorCenter.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.VendorCenter.VName")</th>
+                    <th>@T("Print.VendorCenter.CurrencyCode")</th>
+                    <th class="num">@T("Print.VendorCenter.AmtDue")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Rows)
+                {
+                    <tr>
+                        <td>@r.VName</td>
+                        <td class="mono">@r.CurrencyCode</td>
+                        <td class="num">@Amount(r.AmtDue, r.CurrencyCode)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public VendorCenterPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value, string currencyCode) => value.ToString("N" + Print.DecimalsOf(currencyCode), Culture);
+}

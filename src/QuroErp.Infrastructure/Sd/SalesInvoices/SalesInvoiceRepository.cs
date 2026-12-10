@@ -83,10 +83,11 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
         FOR UPDATE
         """;
 
+    // SD-BR-556, SD-BR-115: the qty a sales return took off what is left to bill counts as billed here
     private const string SelectShipmentLines = """
         SELECT l.id, l.shipment_id, s.ship_no, l.seq, s.customer_id, s.status, s.billing_flow, s.currency_code, s.exchange_rate, l.item_id,
-               l.item_name, l.warehouse_id, l.ship_qty, l.billed_qty, l.ship_prc, l.dc_cd, coalesce(l.dc_rate, 0) AS dc_rate, l.tax_code_id,
-               l.sales_order_line_id
+               l.item_name, l.warehouse_id, l.ship_qty, l.billed_qty + l.returned_unbilled_qty AS billed_qty, l.ship_prc, l.dc_cd,
+               coalesce(l.dc_rate, 0) AS dc_rate, l.tax_code_id, l.sales_order_line_id
         FROM sd_shipment_line l JOIN sd_shipment s ON s.id = l.shipment_id
         WHERE l.company_id = @CompanyId AND l.id = ANY(@Ids)
         """;
@@ -188,8 +189,9 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
         WHERE company_id = @CompanyId AND id = @Id
         """;
 
+    // SD-BR-166: a line is billed in full when its billed qty reaches the qty returns left to bill (SD-BR-556)
     private const string SelectShipmentBilling = """
-        SELECT l.shipment_id, s.status, l.ship_qty, l.billed_qty
+        SELECT l.shipment_id, s.status, l.ship_qty - l.returned_unbilled_qty AS ship_qty, l.billed_qty
         FROM sd_shipment_line l JOIN sd_shipment s ON s.id = l.shipment_id
         WHERE l.company_id = @CompanyId AND l.shipment_id = ANY(@Ids)
         """;

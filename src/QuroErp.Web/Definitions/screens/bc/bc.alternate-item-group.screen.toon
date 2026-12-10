@@ -1,0 +1,27 @@
+# BC-UC-019 alternate item groups (TASK-BC-038), screen type M: the groups of one item class, saved together (MM-BR-810, 813).
+# Items are put in a group on the alternate item screen (MM-BR-811).
+screen:
+  id: bc.alternate-item-group
+  module: BC
+  title: Bc.AlternateItemGroup.Title
+  version: 1
+  api: /api/bc/alternate-item-groups
+  key: id
+  layout: grid
+  perm:
+    read: BC.Read
+    write: BC.Write
+toolbar[7]: query,new,save,addRow,deleteRow,undoRow,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: groups
+    bind: groups
+    rowKey: id
+    deletedRows: strike
+    columns[2]{id,label,type,width,edit,req,fmt,source,hidden}:
+      altItemGroupCd,Bc.AlternateItemGroup.AltItemGroupCd,text,180,true,true,"","",false
+      altItemGroupName,Bc.AlternateItemGroup.AltItemGroupName,text,360,true,true,"","",false

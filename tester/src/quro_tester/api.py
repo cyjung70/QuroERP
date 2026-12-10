@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+from collections import deque
 from typing import Any
 
 import httpx
@@ -28,7 +30,8 @@ def problem_code(response: httpx.Response) -> str | None:
     return body.get("code") if isinstance(body, dict) else None
 
 
-def _describe(response: httpx.Response) -> str:
+def describe(response: httpx.Response) -> str:
+    """Method, path, status and error code of a response, for assert messages. Never a body, password or token."""
     request = response.request
     return f"{request.method} {request.url.path} -> {response.status_code} {problem_code(response) or ''}".strip()
 
@@ -42,7 +45,7 @@ def _login(client: httpx.Client, settings: Settings, password: str) -> dict[str,
     }
     r = client.post(LOGIN, json=body)
     if r.status_code != 200:
-        raise LoginError(f"Login of the test user failed: {_describe(r)}")
+        raise LoginError(f"Login of the test user failed: {describe(r)}")
     return r.json()
 
 
@@ -73,7 +76,7 @@ def sign_in(settings: Settings) -> str:
             headers={"Authorization": f"Bearer {body['accessToken']}"},
         )
         if r.status_code != 200:
-            raise LoginError(f"Password change of the test user failed: {_describe(r)}")
+            raise LoginError(f"Password change of the test user failed: {describe(r)}")
         body = _login(client, settings, settings.password)
         if body.get("mustChangePassword"):
             raise LoginError("The test user still has to change the password after the change")
@@ -97,3 +100,61 @@ class ApiClient(httpx.Client):
     def anonymous(self) -> ApiClient:
         """The same address and language without a token."""
         return ApiClient(str(self.base_url), None, self.lang)
+
+
+class AuthBudget:
+    """Keeps the test's own /api/auth/* requests under the per-IP rate limit (BC-BR-003).
+
+    The API counts auth requests in fixed one-minute windows. When no 60-second span holds more than `limit` of these
+    requests, no window can either, so a request waits until the oldest one in the last 60 seconds is old enough.
+    """
+
+    WINDOW = 60.0
+
+    def __init__(self, limit: int) -> None:
+        self.limit = max(1, limit)
+        self._sent: deque[float] = deque()
+
+    def take(self) -> None:
+        now = time.monotonic()
+        while self._sent and now - self._sent[0] >= self.WINDOW:
+            self._sent.popleft()
+        if len(self._sent) >= self.limit:
+            time.sleep(self.WINDOW - (now - self._sent[0]) + 0.5)
+            return self.take()
+        self._sent.append(time.monotonic())
+        return None
+
+
+class UserClient(ApiClient):
+    """A client of its own for a user the test creates: its login and token are separate from the admin `api`.
+
+    Each /api/auth/* request first takes a place in the shared AuthBudget. The token is kept only in the headers.
+    """
+
+    def __init__(self, settings: Settings, lang: str, budget: AuthBudget) -> None:
+        super().__init__(settings.api_url, None, lang)
+        self._company_code = settings.company_code
+        self._budget = budget
+        self.event_hooks["request"].append(self._count_auth)
+
+    def _count_auth(self, request: httpx.Request) -> None:
+        if request.url.path.startswith("/api/auth/"):
+            self._budget.take()
+
+    def login(self, login_id: str, password: str) -> httpx.Response:
+        """POST /api/auth/login to the test company. On 200 the token is used for the next requests."""
+        r = self.post(
+            LOGIN,
+            json={"companyCode": self._company_code, "loginId": login_id, "password": password, "language": self.lang},
+        )
+        if r.status_code == 200:
+            self.headers["Authorization"] = f"Bearer {r.json()['accessToken']}"
+        return r
+
+    def change_password(self, current: str, new: str) -> httpx.Response:
+        """POST /api/auth/change-password. On 200 the session goes on with the new token (BC-BR-058)."""
+        r = self.post(CHANGE_PASSWORD, json={"currentPassword": current, "newPassword": new})
+        if r.status_code == 200:
+            self.headers["Authorization"] = f"Bearer {r.json()['accessToken']}"
+        return r

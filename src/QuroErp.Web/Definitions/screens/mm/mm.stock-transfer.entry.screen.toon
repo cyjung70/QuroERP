@@ -1,0 +1,48 @@
+# MM-UC-018 stock transfer between warehouses (TASK-MM-028), screen type SM on the entry frame. A line moves qty of an item from
+# the sending warehouse to the receiving one (MM-BR-705, MM-BR-706). Its Lot and sending Location default to the FIFO suggestion
+# and the line splits per part (MM-BR-716); the Lot column picks a Lot with a balance in the sending warehouse on the transfer
+# date (MM-BR-355, MM-BR-362) and the receiving side takes the same Lot (MM-BR-357). The receiving Location is one of the
+# receiving warehouse (MM-BR-713). The sending stock, price and amount are display values; the API calculates the stored ones.
+screen:
+  id: mm.stock-transfer.entry
+  module: MM
+  title: Mm.StockTransfer.Title
+  version: 1
+  api: /api/mm/stock-transfers
+  key: id
+  layout: form-grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[4]: query,new,save,delete
+# The page draws the header (warehouse lookups); these are the fields the frame binds by id
+form:
+  cols: 4
+  fields[7]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    transferNo,Mm.StockTransfer.TransferNo,text,auto,"",upper,"","",1,""
+    transferDt,Mm.StockTransfer.TransferDt,date,req,"","","","",1,""
+    fromWarehouseCode,Mm.StockTransfer.FromWarehouseId,text,req,"",upper,"","",1,""
+    toWarehouseCode,Mm.StockTransfer.ToWarehouseId,text,req,"",upper,"","",1,""
+    remarks,Mm.StockTransfer.Remarks,textarea,opt,"","","","",4,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[12]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      seq,Mm.StockTransfer.Seq,number,50,false,false,N0,"",false,false
+      itemCd,Mm.StockTransfer.ItemId,text,130,true,true,"",mmTrItem,false,false
+      itemName,Mm.StockTransfer.ItemName,text,200,false,false,"","",false,false
+      unit,Mm.StockTransfer.Unit,text,60,false,false,"","",false,false
+      qty,Mm.StockTransfer.Qty,number,90,true,true,N2,"",false,false
+      fromOnHandQty,Mm.StockTransfer.FromOnhandQty,number,100,false,false,N2,"",false,false
+      fromLocationCode,Mm.StockTransfer.FromLocationCode,text,110,true,false,"",mmTrFromLocation,false,false
+      lotNo,Mm.StockTransfer.LotNo,text,120,true,false,"",mmTrLot,false,false
+      toLocationCode,Mm.StockTransfer.ToLocationCode,text,110,true,false,"",mmTrToLocation,false,false
+      palletNo,Mm.StockTransfer.PalletNo,text,120,false,false,"","",false,false
+      prc,Mm.StockTransfer.Prc,number,110,false,false,N2,"",false,false
+      amt,Mm.StockTransfer.Amt,number,120,false,false,N2,"",false,false
+    rules[1]{on,action,target,expr}:
+      itemCd.change,lookup,"itemName|unit","mmTrItem.all()"

@@ -5,9 +5,13 @@ using QuroErp.Web.Common;
 
 namespace QuroErp.Web.Bc.Tax;
 
-/// <summary>US tax area API client (api/bc/tax-areas, BC-UC-029).</summary>
+/// <summary>US tax area API client (api/bc/tax-areas, BC-UC-029): the tax area screen and the tax area choice of the tax code screen.</summary>
 public sealed class TaxAreaApiClient(HttpClient http, AccessTokenProvider tokens)
 {
+    /// <summary>Every area in code order (at most <see cref="TaxAreaRoutes.MaxListSize"/>) with the rate valid today: the tax code screen's choice.</summary>
+    public Task<IReadOnlyList<TaxAreaSummaryDto>> SearchAsync(CancellationToken cancellationToken) =>
+        SearchAsync(new TaxAreaSearchQuery(null, null), cancellationToken);
+
     /// <summary>Areas whose code or name contains the keyword, in the state when given, in code order with the rate valid today.</summary>
     public async Task<IReadOnlyList<TaxAreaSummaryDto>> SearchAsync(TaxAreaSearchQuery query, CancellationToken cancellationToken)
     {

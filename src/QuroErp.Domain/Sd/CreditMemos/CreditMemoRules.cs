@@ -45,7 +45,19 @@ public static class CreditMemoRules
     /// <summary>A saved Credit Memo's customer cannot change.</summary>
     public const string CustomerLockedCode = "SD-E-212";
 
-    /// <summary>The currency differs from the original invoice's. Args: Credit Memo currency, invoice currency.</summary>
+    /// <summary>A saved Credit Memo's date moves to another month. Arg: Credit Memo number.</summary>
+    public const string MonthLockedCode = "SD-E-213";
+
+    /// <summary>A migrated Credit Memo that took stock back is read only. Arg: Credit Memo number.</summary>
+    public const string RestockedCode = "SD-E-214";
+
+    /// <summary>The Credit Memo has no lines, or its total (stored, negative) is not below 0.</summary>
+    public const string TotalCode = "SD-E-215";
+
+    /// <summary>
+    /// The currency differs from the original invoice's. Args: Credit Memo currency, invoice currency. A Credit Memo entered here has
+    /// no original invoice; the sales return checks it when it makes its Credit Memo (SD-BR-557).
+    /// </summary>
     public const string CurrencyCode = "SD-E-231";
 
     /// <summary>Common-E-005 with the field name.</summary>
@@ -57,7 +69,10 @@ public static class CreditMemoRules
     /// <summary>Reasons cm_reason01 to cm_reason08 (SD-BR-208).</summary>
     public const int ReasonCount = 8;
 
-    /// <summary>SD-BR-205: a new Credit Memo takes no stock back; the column only keeps what migrated Credit Memos did.</summary>
+    /// <summary>
+    /// SD-BR-205: a new Credit Memo takes no stock back; the column only keeps what migrated Credit Memos did. The sales return
+    /// writes this value on the Credit Memo it makes; its own RT receipts take the stock back (SD-BR-555).
+    /// </summary>
     public const bool Restock = false;
 
     /// <summary>SD-BR-212: a saved Credit Memo keeps its customer.</summary>
@@ -81,6 +96,45 @@ public static class CreditMemoRules
         if (storedStatus == SalesInvoiceStatus.Void || madeByDocument || totDnAmt != balAmt)
         {
             throw new DomainException(LockedCode, dnNo);
+        }
+    }
+
+    /// <summary>
+    /// SD-BR-214: a migrated Credit Memo that took stock back (restock = true, SD-BR-205) is read only: no change, delete or void,
+    /// as no stock movement takes it back.
+    /// </summary>
+    /// <exception cref="DomainException">SD-E-214 with the Credit Memo number.</exception>
+    public static void EnsureNotRestocked(string dnNo, bool restocked)
+    {
+        if (restocked)
+        {
+            throw new DomainException(RestockedCode, dnNo);
+        }
+    }
+
+    /// <summary>
+    /// SD-BR-213: a saved Credit Memo's date moves only within its month, as its number (CM + yymm, SD-BR-206) and rate
+    /// (SD-BR-231) come from the first date.
+    /// </summary>
+    /// <exception cref="DomainException">SD-E-213 with the Credit Memo number.</exception>
+    public static void EnsureSameMonth(string dnNo, DateOnly storedDnDt, DateOnly requestDnDt)
+    {
+        if (storedDnDt.Year != requestDnDt.Year || storedDnDt.Month != requestDnDt.Month)
+        {
+            throw new DomainException(MonthLockedCode, dnNo);
+        }
+    }
+
+    /// <summary>
+    /// SD-BR-215: a Credit Memo has one line or more and its stored total is below 0 (above 0 on screen). A line with a negative
+    /// price (SD-BR-202) is allowed only within this total.
+    /// </summary>
+    /// <exception cref="DomainException">SD-E-215.</exception>
+    public static void EnsureTotal(int lineCount, decimal storedTotDnAmt)
+    {
+        if (lineCount == 0 || storedTotDnAmt >= 0)
+        {
+            throw new DomainException(TotalCode);
         }
     }
 
@@ -138,7 +192,7 @@ public static class CreditMemoRules
 
     /// <summary>
     /// SD-BR-231: a Credit Memo with an original invoice (made by a sales return, SD-BR-557) is in that invoice's currency. A Credit
-    /// Memo entered directly has none and takes the customer's currency.
+    /// Memo entered directly has none and takes the customer's currency. The sales return calls it when it makes its Credit Memo.
     /// </summary>
     /// <exception cref="DomainException">SD-E-231 with both currencies.</exception>
     public static void EnsureCurrency(string currencyCode, string? originalCurrencyCode)
