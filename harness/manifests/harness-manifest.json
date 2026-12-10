@@ -696,7 +696,7 @@
     },
     {
       "path": "docs/specifications/SD/quotation.md",
-      "sha256": "44cb46e89de56dcde5b38a65cc53de1de9714c9b9d0a51fe1e5bc870f2910743"
+      "sha256": "06e6a23b0066786d26ebedb25d45565e6c1eafc89576e594bccd984c9e439574"
     },
     {
       "path": "docs/specifications/SD/report-ar-aging-detail.md",
@@ -872,7 +872,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-return.md",
-      "sha256": "b73e16d65acce98d778d7f1cbea1a7e47097990cc7394c3aadcb7051817b155e"
+      "sha256": "0ef35bdd32b60596e7e101cd2f35a8a4e9f5c87cc860fc7e5480cda1733351aa"
     },
     {
       "path": "docs/specifications/SD/shipment.md",
@@ -2052,7 +2052,7 @@
     },
     {
       "path": "harness/tasks/TASK-SD-066.json",
-      "sha256": "45fcd9940aeb797a2f4c632b5253a777521ea55d675229488859561577c2307c"
+      "sha256": "2250dbbed88ef7539b29c7f13809f7b038f2b085ef7e0cad55de490476512aa7"
     },
     {
       "path": "harness/tasks/TASK-SD-067.json",
