@@ -2415,4 +2415,19 @@
   <data name="Sd.CustomerUpload.Problem.CELL_COUNT" xml:space="preserve"><value>the number of values ({0}) does not match the header</value></data>
   <data name="Sd.CustomerUpload.Problem.VALUE" xml:space="preserve"><value>the {0} value cannot be read</value></data>
   <data name="Menu.G3SD13" xml:space="preserve"><value>Customer Upload</value></data>
+  <data name="Sd.SalesTaxReport.Title" xml:space="preserve"><value>Sales Tax Report</value></data>
+  <data name="Sd.SalesTaxReport.FromDt" xml:space="preserve"><value>From</value></data>
+  <data name="Sd.SalesTaxReport.ToDt" xml:space="preserve"><value>To</value></data>
+  <data name="Sd.SalesTaxReport.StateCode" xml:space="preserve"><value>State</value></data>
+  <data name="Sd.SalesTaxReport.TaxAreaId" xml:space="preserve"><value>Tax Area</value></data>
+  <data name="Sd.SalesTaxReport.FindTaxArea" xml:space="preserve"><value>Find tax area</value></data>
+  <data name="Sd.SalesTaxReport.TaxAreaCode" xml:space="preserve"><value>Tax Area Code</value></data>
+  <data name="Sd.SalesTaxReport.TaxAreaName" xml:space="preserve"><value>Tax Area Name</value></data>
+  <data name="Sd.SalesTaxReport.TaxExemptionCertNo" xml:space="preserve"><value>Exemption Cert. No.</value></data>
+  <data name="Sd.SalesTaxReport.TaxableAmt" xml:space="preserve"><value>Taxable Sales</value></data>
+  <data name="Sd.SalesTaxReport.ExemptAmt" xml:space="preserve"><value>Exempt Sales</value></data>
+  <data name="Sd.SalesTaxReport.TaxAmt" xml:space="preserve"><value>Tax</value></data>
+  <data name="Sd.SalesTaxReport.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Sd.SalesTaxReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Menu.G4RP33" xml:space="preserve"><value>Sales Tax Report</value></data>
 </root>
