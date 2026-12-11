@@ -184,6 +184,7 @@ public static class DependencyInjection
         services.AddSingleton<IStockTransferRepository, StockTransferRepository>();
         services.AddSingleton<IUnplannedReceiptLineUploadRepository, UnplannedReceiptLineUploadRepository>();
         services.AddSingleton<IStockCountRepository, StockCountRepository>();
+        services.AddSingleton<IUnplannedReceiptRepository, UnplannedReceiptRepository>();
         services.AddSingleton<IShipmentRepository, ShipmentRepository>();
         services.AddSingleton<IShipmentDocument, ShipmentDocument>();
         services.AddSingleton<ISalesInvoiceRepository, SalesInvoiceRepository>();

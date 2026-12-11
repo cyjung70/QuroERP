@@ -117,6 +117,7 @@ public static class DependencyInjection
         services.AddScoped<StockTransferService>();
         services.AddScoped<UnplannedReceiptLineUploadService>();
         services.AddScoped<StockCountService>();
+        services.AddScoped<UnplannedReceiptService>();
         services.AddScoped<ShipmentService>();
         services.AddScoped<ShipmentPrintService>();
         services.AddScoped<SalesInvoiceService>();
