@@ -30,6 +30,7 @@ using QuroErp.Application.Bc.UserProfiles;
 using QuroErp.Application.Bc.Users;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Codes;
+using QuroErp.Application.Common.Home;
 using QuroErp.Application.Common.I18n;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
@@ -310,6 +311,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ISalesOrderClosingRepository>(SalesOrderClosings);
             services.AddSingleton<IItemCatalogRepository>(ItemCatalog);
             services.AddSingleton<IVendorBalanceRepository>(new InMemoryVendorBalanceRepository());
+            services.AddSingleton<IHomeSummaryRepository>(new QuroErp.Api.Tests.Common.Home.InMemoryHomeSummaryRepository());
             services.AddSingleton<IApAgingRepository>(new InMemoryApAgingRepository());
             services.AddSingleton<IPalletRepository>(Pallets);
             services.AddSingleton<ILabelFormatRepository>(new InMemoryLabelFormatRepository());

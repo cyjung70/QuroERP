@@ -22,7 +22,7 @@
                         <ShellTabs @key="TabsKey" @rendermode="InteractiveServer" CurrentPath="@CurrentPath" Menus="@(_profile?.Me.Menus ?? [])"
                                    HomeUserName="@(_profile?.Me.UserName ?? context.User.Identity?.Name)"
                                    HomeLastLogin="@ShellHome.LastLogin(context.User, _profile?.TimeZone, L)"
-                                   DateFormat="@_profile?.DateFormat" />
+                                   DateFormat="@_profile?.DateFormat" BaseAmountDecimals="@_profile?.BaseAmountDecimals" />
                         @if (!IsTabPath)
                         {
                             @Body

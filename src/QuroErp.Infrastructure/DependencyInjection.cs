@@ -1,6 +1,7 @@
 using Dapper;
 using QuroErp.Application.Common.Posting;
 using QuroErp.Infrastructure.Common.Posting;
+using QuroErp.Infrastructure.Common.Home;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QuroErp.Application.Bc.BusinessPlaces;
@@ -19,6 +20,7 @@ using QuroErp.Application.Bc.Roles;
 using QuroErp.Application.Bc.UserProfiles;
 using QuroErp.Application.Bc.Users;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Home;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.I18n;
@@ -226,6 +228,7 @@ public static class DependencyInjection
         services.AddSingleton<IVendorTransactionRepository, VendorTransactionRepository>();
         services.AddSingleton<IVatPurchaseRepository, VatPurchaseRepository>();
         services.AddSingleton<IVendorBalanceRepository, VendorBalanceRepository>();
+        services.AddSingleton<IHomeSummaryRepository, HomeSummaryRepository>();
         services.AddSingleton<IApAgingRepository, ApAgingRepository>();
         services.AddSingleton<ILabelPrintRepository, LabelPrintRepository>();
         services.AddSingleton<ILabelFormatRepository, LabelFormatRepository>();

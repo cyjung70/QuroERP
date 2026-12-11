@@ -9,7 +9,9 @@ namespace QuroErp.Web.Components.Layout;
 /// <summary>What the app shell shows for the signed-in user: /me (menus, company, role) and the languages to pick from.</summary>
 /// <param name="TimeZone">Company time zone (IANA) for the times the static pages show, e.g. the previous sign-in.</param>
 /// <param name="DateFormat">Company date format (BC-BR-438) the screens enter and show dates in.</param>
-public sealed record ShellProfile(MeResponse Me, IReadOnlyList<string> Languages, string TimeZone, string? DateFormat = null);
+/// <param name="BaseAmountDecimals">Amount decimals of the base currency (BC-BR-421) the home shows its amounts with.</param>
+public sealed record ShellProfile(
+    MeResponse Me, IReadOnlyList<string> Languages, string TimeZone, string? DateFormat = null, int? BaseAmountDecimals = null);
 
 /// <summary>
 /// Reads the shell profile once per page load and keeps it for the session (app-shell.md 3 "데이터"). A full load or a browser
@@ -62,7 +64,8 @@ public sealed class ShellProfileLoader(
             var inUse = localized.Languages.OrderBy(l => l.SortOrder).Select(l => l.LangCode).ToList();
             // Only languages the screens have resources for can be picked (WebLocalization ignores the rest)
             var languages = inUse.Where(WebLocalization.Cultures.Contains).ToList();
-            var profile = new ShellProfile(me, languages.Count > 0 ? languages : WebLocalization.Cultures, localized.TimeZone, localized.DateFormat);
+            var profile = new ShellProfile(
+                me, languages.Count > 0 ? languages : WebLocalization.Cultures, localized.TimeZone, localized.DateFormat, localized.BaseAmount());
             cache.Set(key, profile, new MemoryCacheEntryOptions { SlidingExpiration = CacheFor });
             return profile;
         }

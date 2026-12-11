@@ -1,4 +1,5 @@
 @using QuroErp.Contracts.Common.Auth
+@using QuroErp.Contracts.Common.Home
 @using QuroErp.Web.Components.Pages
 @implements IDisposable
 @inject NavigationManager Navigation
@@ -72,7 +73,8 @@
 <div class="shell-tab-panes">
     <div class="shell-tab-pane" role="tabpanel" hidden="@(_active != HomeKey)" data-testid="shell-pane-home">
         <QuroFreeForm TestId="home">
-            <HomeBoard UserName="@HomeUserName" LastLogin="@HomeLastLogin" Menus="@Menus" />
+            <HomeBoard UserName="@HomeUserName" LastLogin="@HomeLastLogin" Menus="@Menus" Summary="@_summary"
+                       AmountDecimals="@BaseAmountDecimals" />
         </QuroFreeForm>
     </div>
     @foreach (var tab in _tabs.Where(t => t.Rendered))
@@ -123,6 +125,14 @@
 
     private string? _lastDateFormat;
 
+    /// <summary>Amount decimals of the base currency for the home's amounts (the localization API, BC-BR-421).</summary>
+    [Parameter]
+    public int? BaseAmountDecimals { get; set; }
+
+    // The home summary (app-shell.md 7.1): read when the host starts and each time the home tab is shown again, never cached
+    private HomeSummaryDto? _summary;
+    private bool _loadSummary = true;
+
     private IEnumerable<ShellTab> AllTabs => _tabs.Prepend(_home);
 
     private string ActivePath => AllTabs.FirstOrDefault(t => t.Key == _active)?.Path ?? HomeKey;
@@ -151,6 +161,11 @@
         {
             _restored = true;
             await RestoreAsync();
+        }
+        if (_loadSummary)
+        {
+            _loadSummary = false;
+            await LoadSummaryAsync();
         }
         if (_save)
         {
@@ -215,12 +230,31 @@
         if (_active != tab.Key)
         {
             _message = null;
+            _loadSummary |= tab.IsHome;
         }
         _active = tab.Key;
         tab.Rendered = true;
         _listOpen = false;
         _menuFor = null;
         _save = true;
+    }
+
+    // Without the client (a test host) or when the API fails, the home shows no cards and no counts
+    private async Task LoadSummaryAsync()
+    {
+        if (ScopeServices.GetService<QuroErp.Web.Common.HomeSummaryApiClient>() is not { } client)
+        {
+            return;
+        }
+        try
+        {
+            _summary = await client.GetAsync(CancellationToken.None);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or QuroErp.Web.Common.ApiProblemException or System.Text.Json.JsonException)
+        {
+            _summary = null;
+        }
+        StateHasChanged();
     }
 
     private void Go(ShellTab tab)
