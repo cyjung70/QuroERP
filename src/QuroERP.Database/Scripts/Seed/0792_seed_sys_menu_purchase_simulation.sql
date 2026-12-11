@@ -6,12 +6,12 @@
 -- Running it again changes nothing.
 
 INSERT INTO sys_menu (company_id, menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
-SELECT g.company_id, 'G2MM15', 'Purchase Simulation', 'P', '/mm/purchase-simulation', 'mm', g.id, 'Y', 'system', 'system'
+SELECT g.company_id, 'G2MM19', 'Purchase Simulation', 'P', '/mm/purchase-simulation', 'mm', g.id, 'Y', 'system', 'system'
 FROM sys_menu g
 WHERE g.menu_code = 'G2MM'
   AND NOT EXISTS (SELECT 1 FROM sys_menu x
                   WHERE x.company_id IS NOT DISTINCT FROM g.company_id AND x.program_id = '/mm/purchase-simulation')
-  AND NOT EXISTS (SELECT 1 FROM sys_menu x WHERE x.company_id IS NOT DISTINCT FROM g.company_id AND x.menu_code = 'G2MM15')
+  AND NOT EXISTS (SELECT 1 FROM sys_menu x WHERE x.company_id IS NOT DISTINCT FROM g.company_id AND x.menu_code = 'G2MM19')
 ON CONFLICT (company_id, menu_code) DO NOTHING;
 
 INSERT INTO sys_role_menu (company_id, role_id, menu_id, full_access, created_by, updated_by)

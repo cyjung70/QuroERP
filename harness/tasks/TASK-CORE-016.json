@@ -29,5 +29,5 @@
     "만료·재발급 시각을 `FakeTimeProvider`로 고정한 단위 테스트"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

@@ -47,7 +47,7 @@
                     <style>@requiredStyle</style>
                 }
                 <QuroGrid @ref="_dataGrid" TItem="TRow" DataSet="_data" Definition="GridDefinition" Localizer="L" OptionsFor="OptionsOf"
-                          Culture="DisplayCulture.Current" ConfirmLeave="false" AddRowsOnPaste="CanChangeRows"LookupFor="LookupFor"
+                          Culture="CompanyDateFormat.CultureOf(Services)" ConfirmLeave="false" AddRowsOnPaste="CanChangeRows"LookupFor="LookupFor"
                           ItemsProvider="LoadPage" PageSize="@(_definition.PageSize > 0 ? _definition.PageSize : 100)"
                           OnCellValueChanging="OnCellValueChanging" OnCellValueChanged="OnCellValueChanged"
                           OnRowAdded="OnRowAdded" OnRowDeleting="OnRowDeleting" OnPasting="OnPasting" OnPasted="OnPasted"

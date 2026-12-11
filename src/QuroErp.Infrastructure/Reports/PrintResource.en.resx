@@ -123,6 +123,21 @@
   <data name="Print.InventoryStatement.StockAmt" xml:space="preserve"><value>Stock Amount</value></data>
   <data name="Print.InventoryStatement.SalesAmt" xml:space="preserve"><value>Sales Amount</value></data>
   <data name="Print.InventoryStatement.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.StockReconciliation.Title" xml:space="preserve"><value>Stock Reconciliation</value></data>
+  <data name="Print.StockReconciliation.Warehouse" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Print.StockReconciliation.Item" xml:space="preserve"><value>Item</value></data>
+  <data name="Print.StockReconciliation.OnlyDifferences" xml:space="preserve"><value>Only Differences</value></data>
+  <data name="Print.StockReconciliation.Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Print.StockReconciliation.No" xml:space="preserve"><value>No</value></data>
+  <data name="Print.StockReconciliation.NoDifferences" xml:space="preserve"><value>No differences</value></data>
+  <data name="Print.StockReconciliation.Kind" xml:space="preserve"><value>Check</value></data>
+  <data name="Print.StockReconciliation.Kind.WAREHOUSE" xml:space="preserve"><value>Warehouse Stock</value></data>
+  <data name="Print.StockReconciliation.Kind.ITEM" xml:space="preserve"><value>Item Total</value></data>
+  <data name="Print.StockReconciliation.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Print.StockReconciliation.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.StockReconciliation.OnhandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Print.StockReconciliation.LedgerQty" xml:space="preserve"><value>Ledger Balance</value></data>
+  <data name="Print.StockReconciliation.DiffQty" xml:space="preserve"><value>Difference</value></data>
   <data name="Print.OpenSalesOrder.Title" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Print.OpenSalesOrder.Title.Detail" xml:space="preserve"><value>Open Sales Order Detail</value></data>
   <data name="Print.OpenSalesOrder.None" xml:space="preserve"><value>No rows found.</value></data>
@@ -331,6 +346,39 @@
   <data name="Print.CustomerPayment.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
   <data name="Print.CustomerPayment.TotalAmt" xml:space="preserve"><value>Amount</value></data>
   <data name="Print.CustomerPayment.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.VendorBalance.Title" xml:space="preserve"><value>Vendor Balance</value></data>
+  <data name="Print.VendorBalance.Title.Detail" xml:space="preserve"><value>Vendor Balance Detail</value></data>
+  <data name="Print.VendorBalance.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.VendorBalance.Period" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Print.VendorBalance.VName" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Print.VendorBalance.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.VendorBalance.Vendors" xml:space="preserve"><value>Vendors (Detail)</value></data>
+  <data name="Print.VendorBalance.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Print.VendorBalance.Type.Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Print.VendorBalance.Type.DebitMemo" xml:space="preserve"><value>Debit Memo</value></data>
+  <data name="Print.VendorBalance.InvoiceDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Print.VendorBalance.InvoiceNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Print.VendorBalance.RefNo" xml:space="preserve"><value>Vendor Invoice No</value></data>
+  <data name="Print.VendorBalance.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Print.VendorBalance.TotAmt" xml:space="preserve"><value>Total Amount</value></data>
+  <data name="Print.VendorBalance.ClsAmt" xml:space="preserve"><value>Paid Amount</value></data>
+  <data name="Print.VendorBalance.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Print.VendorBalance.RunAmt" xml:space="preserve"><value>Running Balance</value></data>
+  <data name="Print.VendorBalance.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.VendorBalance.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Print.ApAging.Title" xml:space="preserve"><value>Accounts Payable Aging</value></data>
+  <data name="Print.ApAging.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.ApAging.CurDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Print.ApAging.Days" xml:space="preserve"><value>Bucket Days</value></data>
+  <data name="Print.ApAging.VName" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Print.ApAging.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Print.ApAging.ApAmt" xml:space="preserve"><value>AP Amount</value></data>
+  <data name="Print.ApAging.ClosedAmt" xml:space="preserve"><value>Closed Amount</value></data>
+  <data name="Print.ApAging.BalAmt" xml:space="preserve"><value>Balance Amount</value></data>
+  <data name="Print.ApAging.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Print.ApAging.Over" xml:space="preserve"><value>Over {0}</value></data>
+  <data name="Print.ApAging.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Print.ApAging.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>Delivery Note</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>Ship Date</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>Order No.</value></data>
@@ -687,4 +735,12 @@
   <data name="Print.VatSales.Items" xml:space="preserve"><value>Items</value></data>
   <data name="Print.VatSales.ItemsMore" xml:space="preserve"><value>{0} and {1} more</value></data>
   <data name="Print.VatSales.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Print.SetItemDownload.Title" xml:space="preserve"><value>Set Item Components</value></data>
+  <data name="Print.SetItemDownload.ItemCdCondition" xml:space="preserve"><value>Set Code</value></data>
+  <data name="Print.SetItemDownload.SetItemCd" xml:space="preserve"><value>Set</value></data>
+  <data name="Print.SetItemDownload.Seq" xml:space="preserve"><value>Seq</value></data>
+  <data name="Print.SetItemDownload.ItemCd" xml:space="preserve"><value>Item</value></data>
+  <data name="Print.SetItemDownload.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.SetItemDownload.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Print.SetItemDownload.Qty" xml:space="preserve"><value>Qty</value></data>
 </root>

@@ -67,7 +67,7 @@ public class CompanySetupTests : IClassFixture<MigratedSchemaFixture>
         {
             var profile = CountryProfiles.Get(code);
             defaults.Should().BeEquivalentTo(new CountryDefaults(
-                profile.CountryCode, profile.BaseCurrencyCode, profile.DefaultLangCode, profile.DefaultTimeZone,
+                profile.CountryCode, profile.BaseCurrencyCode, profile.DefaultLangCode, profile.DefaultTimeZone, profile.DateFormat,
                 profile.DefaultDecimalSettings
                     .Select(s => new DecimalDefaults(s.Module, s.QtyDecimals, Rounding.ToCode(s.RoundingMode)))
                     .ToList()));
