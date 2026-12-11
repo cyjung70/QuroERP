@@ -41,7 +41,7 @@ public class LocalizationSettingScreenTests : BunitContext
         Services.AddHttpClient<LocalizationApiClient>(http => http.BaseAddress = new Uri("http://api.test"))
             .ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "BC-UC-027-WT-01"), Trait("Rule", "BC-BR-439")]

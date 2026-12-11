@@ -41,7 +41,7 @@ public class ApAgingScreenTests : BunitContext
         Services.AddHttpClient<AuthApiClient>(Configure);
         Services.AddHttpClient<ApAgingApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
         _auth = AddAuthorization();
     }
 

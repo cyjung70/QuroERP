@@ -41,7 +41,7 @@ public class TaxAreaScreenTests : BunitContext
         Services.AddHttpClient<TaxAreaApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<CodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "BC-UC-029-T01"), Trait("Rule", "BC-BR-511")]

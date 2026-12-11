@@ -18,7 +18,7 @@ public class CompanyServiceTests
     private static readonly CancellationToken None = CancellationToken.None;
 
     private static readonly UpdateCompanyRequest Request = new(
-        "Quro", "1 Main St", null, null, "010-0000-0000", null, "Kim", "info@quro.kr", "KR", "KRW", null, null, "WITH_SHIPMENT", Read);
+        "Quro", "1 Main St", null, null, "010-0000-0000", null, "Kim", "info@quro.kr", "KR", "KRW", null, null, "SHIP_AND_BILL", Read);
 
     private readonly FakeCompanies _companies = new();
     private readonly FakeLocalizationRepository _localization = new();
@@ -147,35 +147,26 @@ public class CompanyServiceTests
         _companies.TradingChecks.Should().Be(0);
     }
 
-    [Fact, Trait("Id", "BC-UT-316")]
-    public async Task Update_BackToWithShipment_WithUnbilledShipments_Is409BcE316()
+    [Theory, Trait("Id", "BC-UT-316"), Trait("Rule", "BC-BR-316")]
+    [InlineData("SHIP_THEN_BILL", "SHIP_AND_BILL")]
+    [InlineData("SHIP_AND_BILL", "BILL_THEN_SHIP")]
+    [InlineData("BILL_THEN_SHIP", "SHIP_THEN_BILL")]
+    public async Task Update_ChangesTheDefaultBillingFlow_AtAnyTime(string current, string next)
     {
-        _companies.Company = _companies.Company! with { BillingMode = CompanyRules.Separate };
-        _companies.HasUnbilledShipments = true;
+        // No unbilled-shipment check any more: existing shipments keep their own billing flow
+        _companies.Company = _companies.Company! with { DefaultBillingFlow = current };
 
-        var act = () => _service.UpdateAsync(Request, "kim", None);
+        var saved = await _service.UpdateAsync(Request with { DefaultBillingFlow = next }, "kim", None);
 
-        (await act.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(CompanyRules.BillingModeCode);
-    }
-
-    [Fact, Trait("Id", "BC-UT-316")]
-    public async Task Update_ToSeparate_WithUnbilledShipments_IsAllowed()
-    {
-        _companies.HasUnbilledShipments = true;
-
-        var saved = await _service.UpdateAsync(Request with { BillingMode = "SEPARATE" }, "kim", None);
-
-        saved.BillingMode.Should().Be("SEPARATE");
+        saved.DefaultBillingFlow.Should().Be(next);
     }
 
     private sealed class FakeCompanies : ICompanyRepository
     {
         public CompanyDto? Company { get; set; } = new(
-            "Quro", null, null, null, null, null, null, null, "KR", "KRW", "ko", "Asia/Seoul", "WITH_SHIPMENT", false, Read, "setup", Read, "setup");
+            "Quro", null, null, null, null, null, null, null, "KR", "KRW", "ko", "Asia/Seoul", "SHIP_AND_BILL", false, Read, "setup", Read, "setup");
 
         public bool HasTransactions { get; set; }
-
-        public bool HasUnbilledShipments { get; set; }
 
         public int Writes { get; private set; }
 
@@ -194,7 +185,7 @@ public class CompanyServiceTests
             Company = new CompanyDto(
                 fields.Name!, fields.Billto, fields.Shipto, fields.Contact, fields.TelNo, fields.FaxNo, fields.Represent, fields.Email,
                 fields.CountryCode!, fields.BaseCurrencyCode!, fields.DefaultLangCode!, fields.TimeZone!,
-                fields.BillingMode!, Company.HasLogo, Company.CreatedAt, Company.CreatedBy, Company.UpdatedAt.AddMinutes(1), updatedBy);
+                fields.DefaultBillingFlow!, Company.HasLogo, Company.CreatedAt, Company.CreatedBy, Company.UpdatedAt.AddMinutes(1), updatedBy);
             return Task.FromResult(true);
         }
 
@@ -203,9 +194,6 @@ public class CompanyServiceTests
             TradingChecks++;
             return Task.FromResult(HasTransactions);
         }
-
-        public Task<bool> HasUnbilledShipmentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult(HasUnbilledShipments);
 
         public Task<CompanyLogoRow?> FindLogoAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => throw new NotSupportedException();
 
