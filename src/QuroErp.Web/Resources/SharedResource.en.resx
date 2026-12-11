@@ -339,6 +339,9 @@
   <data name="Bc.Item.Memo5" xml:space="preserve"><value>Memo 5</value></data>
   <data name="Bc.Item.FindItem" xml:space="preserve"><value>Find Item</value></data>
   <data name="Bc.Item.Image" xml:space="preserve"><value>Image</value></data>
+  <data name="Bc.ItemImage.Title" xml:space="preserve"><value>Item Image</value></data>
+  <data name="Bc.ItemImage.Enlarge" xml:space="preserve"><value>Enlarge image of {0}</value></data>
+  <data name="Bc.ItemImage.None" xml:space="preserve"><value>No image.</value></data>
   <data name="Bc.ItemImageUpload.Title" xml:space="preserve"><value>Item Image Upload</value></data>
   <data name="Bc.ItemImageUpload.ItemCd" xml:space="preserve"><value>Item Code</value></data>
   <data name="Bc.ItemImageUpload.ItemName" xml:space="preserve"><value>Item Name</value></data>
@@ -1762,8 +1765,6 @@
   <data name="Mm.ItemListReport.Location" xml:space="preserve"><value>Location</value></data>
   <data name="Mm.ItemListReport.UpcCode" xml:space="preserve"><value>Bar Code</value></data>
   <data name="Mm.ItemListReport.HasImage" xml:space="preserve"><value>Image</value></data>
-  <data name="Mm.ItemListReport.NoImage" xml:space="preserve"><value>No image.</value></data>
-  <data name="Mm.ItemListReport.CloseImage" xml:space="preserve"><value>Close</value></data>
   <data name="Mm.ItemListReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Sd.OpenSalesOrderReport.Title" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Sd.OpenSalesOrderReport.CName" xml:space="preserve"><value>Customer</value></data>

@@ -93,9 +93,9 @@ public class ItemListScreenTests : BunitContext
         page.WaitForAssertion(() => page.Find("[data-testid=item-list-image] img").GetAttribute("src").Should().StartWith("/bc/item-image/BOLT"));
 
         Grid(page).Click(1, QuroMultiGrid<ItemListRow>.OpenField);
-        page.WaitForAssertion(() => page.Find("[data-testid=item-list-message-image]").TextContent.Should().Be("이미지가 없습니다."));
+        page.WaitForAssertion(() => page.Find("[data-testid=item-list-image-none]").TextContent.Trim().Should().Be("이미지가 없습니다."));
 
-        page.Find("[data-testid=item-list-toolbar-image-close]").Click();
+        page.Find("[data-testid=item-list-image-close]").Click();
         page.FindAll("[data-testid=item-list-image]").Should().BeEmpty();
     }
 

@@ -313,6 +313,7 @@ public class ItemScreenTests : BunitContext
         Search(page, "A100");
 
         page.Find("[data-testid=item-header-image]").GetAttribute("href").Should().Be("/bc/item-image-upload?itemCd=A100");
+        page.Find("[data-testid=item-header-picture] img").GetAttribute("src").Should().Be("/bc/item-image/A100?v=0");
     }
 
     [Theory, Trait("Id", "BC-UC-009-T08")]
