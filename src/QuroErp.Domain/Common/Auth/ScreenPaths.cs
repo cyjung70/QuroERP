@@ -54,6 +54,7 @@ public static class ScreenPaths
     public const string VendorReturn = "/mm/vendor-return";
     public const string SalesReturn = "/sd/sales-return";
     public const string InventoryStatementReport = "/mm/report-inventory-statement";
+    public const string StockReconciliation = "/mm/stock-reconciliation";
     public const string OpenSalesOrderReport = "/sd/report-open-sales-order";
     public const string ArAgingReport = "/sd/report-ar-aging";
     public const string OpenBalanceReport = "/sd/report-open-balance";
@@ -109,6 +110,7 @@ public static class ScreenPaths
         SalesTaxReport,
         VatSalesReport,
         SalesReturn,
+        StockReconciliation,
         ChangeCustomerName,
         Cart,
     ];

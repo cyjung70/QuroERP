@@ -109,6 +109,21 @@
   <data name="Print.InventoryStatement.StockAmt" xml:space="preserve"><value>재고 금액</value></data>
   <data name="Print.InventoryStatement.SalesAmt" xml:space="preserve"><value>매출액</value></data>
   <data name="Print.InventoryStatement.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.StockReconciliation.Title" xml:space="preserve"><value>재고 대사 점검</value></data>
+  <data name="Print.StockReconciliation.Warehouse" xml:space="preserve"><value>창고</value></data>
+  <data name="Print.StockReconciliation.Item" xml:space="preserve"><value>품목</value></data>
+  <data name="Print.StockReconciliation.OnlyDifferences" xml:space="preserve"><value>차이만</value></data>
+  <data name="Print.StockReconciliation.Yes" xml:space="preserve"><value>예</value></data>
+  <data name="Print.StockReconciliation.No" xml:space="preserve"><value>아니요</value></data>
+  <data name="Print.StockReconciliation.NoDifferences" xml:space="preserve"><value>차이 없음</value></data>
+  <data name="Print.StockReconciliation.Kind" xml:space="preserve"><value>구분</value></data>
+  <data name="Print.StockReconciliation.Kind.WAREHOUSE" xml:space="preserve"><value>창고 재고</value></data>
+  <data name="Print.StockReconciliation.Kind.ITEM" xml:space="preserve"><value>품목 합계</value></data>
+  <data name="Print.StockReconciliation.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Print.StockReconciliation.ItemName" xml:space="preserve"><value>품명</value></data>
+  <data name="Print.StockReconciliation.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Print.StockReconciliation.LedgerQty" xml:space="preserve"><value>원장 잔고</value></data>
+  <data name="Print.StockReconciliation.DiffQty" xml:space="preserve"><value>차이</value></data>
   <data name="Print.OpenSalesOrder.Title" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Print.OpenSalesOrder.Title.Detail" xml:space="preserve"><value>미결 수주 상세</value></data>
   <data name="Print.OpenSalesOrder.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>

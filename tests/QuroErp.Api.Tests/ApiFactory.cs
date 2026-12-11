@@ -281,6 +281,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IInventoryStatementRepository>(new InMemoryInventoryStatementRepository());
             services.AddSingleton<IItemTransactionRepository>(new InMemoryItemTransactionRepository());
             services.AddSingleton<IVendorCenterRepository>(new InMemoryVendorCenterRepository());
+            services.AddSingleton<IStockReconciliationRepository>(new InMemoryStockReconciliationRepository());
             services.AddSingleton<IOpenSalesOrderRepository>(new InMemoryOpenSalesOrderRepository());
             services.AddSingleton<IMonthlyAverageSalesRepository>(new InMemoryMonthlyAverageSalesRepository());
             services.AddSingleton<ISalesAnalysisRepository>(new InMemorySalesAnalysisRepository());

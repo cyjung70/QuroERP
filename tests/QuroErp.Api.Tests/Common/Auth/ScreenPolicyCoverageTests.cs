@@ -162,6 +162,8 @@ public class ScreenPolicyCoverageTests
             "PeriodSalesController.GetByRep", "PeriodSalesController.ByRepPdf",
             // TASK-SD-015: the Credit Memo reason report guards its reads with its menu
             "CreditMemoReasonController.GetSummary", "CreditMemoReasonController.SummaryPdf", "CreditMemoReasonController.SummaryXlsx",
+            // TASK-MM-029: the stock reconciliation reads guard with its screen menu
+            "StockReconciliationController.Search", "StockReconciliationController.Pdf",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List",
             // TASK-BC-031: the customer name change preview is for the users the name change menu is assigned to (SD-BR-313)
