@@ -2,6 +2,7 @@ using QuroErp.Web.Auth;
 using QuroErp.Web.Bc.Carts;
 using QuroErp.Web.Bc.Codes;
 using QuroErp.Web.Bc.Companies;
+using QuroErp.Web.Bc.CustomerNames;
 using QuroErp.Web.Bc.Items;
 using QuroErp.Web.Bc.Localization;
 using QuroErp.Web.Bc.Menus;
@@ -83,6 +84,7 @@ public static class WebApiClients
         services.AddHttpClient<VendorApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerUploadApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<CustomerNameChangeApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesOrderApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesOrderClosingApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<QuotationApiClient>(http => http.BaseAddress = apiBaseUrl);

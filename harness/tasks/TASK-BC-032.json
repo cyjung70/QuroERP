@@ -35,5 +35,5 @@
     "화면: 실행 전 확인이 준 `mode`·`targetCustomerId`를 그대로 보낸다. 409 Common-E-004면 메시지를 보이고 실행 전 확인을 다시 불러 새 방식·건수로 확인을 받는다. 자동으로 다시 실행하지 않는다 (SD-BR-313). bUnit으로 확인한다"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

@@ -2839,4 +2839,13 @@
   <data name="Bc.Company.LocalizationSettingLink" xml:space="preserve"><value>Change the default language and time zone in Localization Setting</value></data>
   <data name="BC-E-438" xml:space="preserve"><value>Date format {0} is not valid. Choose yyyy-MM-dd, MM/dd/yyyy or dd/MM/yyyy.</value></data>
   <data name="BC-E-439" xml:space="preserve"><value>{0} is changed in Localization Setting, not in Company.</value></data>
+  <data name="Bc.ChangeCustomerName.Title" xml:space="preserve"><value>Change Customer Name</value></data>
+  <data name="Bc.ChangeCustomerName.FromCName" xml:space="preserve"><value>Current customer name</value></data>
+  <data name="Bc.ChangeCustomerName.ToCName" xml:space="preserve"><value>New customer name</value></data>
+  <data name="Bc.ChangeCustomerName.FindCustomer" xml:space="preserve"><value>Find customer</value></data>
+  <data name="Bc.ChangeCustomerName.Counts" xml:space="preserve"><value>Sales orders {0}, shipments {1}, invoices and Credit Memos {2}, receipts {3}, opening balances {4}</value></data>
+  <data name="Bc.ChangeCustomerName.RenameConfirm" xml:space="preserve"><value>Customer {0} will be renamed to {1}. Its documents follow the new name. {2}. Run it?</value></data>
+  <data name="Bc.ChangeCustomerName.RenameDone" xml:space="preserve"><value>Customer {0} was renamed to {1}. {2}</value></data>
+  <data name="Bc.ChangeCustomerName.MergeConfirm" xml:space="preserve"><value>Customer {1} already exists. The documents of {0} will move to {1} and {0} will be set to not in use. To move: {2}. Run it?</value></data>
+  <data name="Bc.ChangeCustomerName.MergeDone" xml:space="preserve"><value>Customer {0} was merged into {1}. {2}</value></data>
 </root>

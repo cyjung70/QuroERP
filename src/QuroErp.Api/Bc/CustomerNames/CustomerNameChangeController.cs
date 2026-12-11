@@ -22,7 +22,10 @@ public sealed class CustomerNameChangeController(CustomerNameChangeService servi
         [FromQuery] long customerId, [FromQuery] string? newName, CancellationToken cancellationToken) =>
         service.PreviewAsync(customerId, newName, cancellationToken);
 
-    /// <summary>200 with the mode and the renamed or moved document counts. 422 SD-E-310, SD-E-314; 403 Common-E-007 without Full Access.</summary>
+    /// <summary>
+    /// 200 with the mode and the renamed or moved document counts. 422 SD-E-310, SD-E-314; 409 Common-E-004 when the mode or the
+    /// target customer is not the confirmed one; 403 Common-E-007 without Full Access.
+    /// </summary>
     [HttpPost]
     public Task<CustomerNameChangeResultDto> Change(ChangeCustomerNameRequest request, CancellationToken cancellationToken) =>
         service.ChangeAsync(request, User.Identity!.Name!, cancellationToken);
