@@ -186,6 +186,8 @@ public class ScreenPolicyCoverageTests
             // TASK-MM-017: the item stock list guards its reads with its menu (BC-BR-214)
             "ItemListController.Get", "ItemListController.Pdf", "ItemListController.Xlsx",
             // TASK-BC-039: the cart lines are read with the cart contents menu (BC-UC-020)
-            "CartController.GetItems");
+            "CartController.GetItems",
+            // TASK-BC-036: the set item download guards its reads with its menu (BC-UC-018)
+            "SetItemDownloadController.Search", "SetItemDownloadController.Xlsx");
     }
 }
