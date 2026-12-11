@@ -174,6 +174,9 @@ public class ScreenPolicyCoverageTests
             "VendorBalanceController.GetSummary", "VendorBalanceController.SummaryPdf", "VendorBalanceController.GetDetail",
             "VendorBalanceController.DetailPdf",
             // TASK-MM-032: the AP aging report guards its reads with its menu
-            "ApAgingController.GetSummary", "ApAgingController.SummaryPdf");
+            "ApAgingController.GetSummary", "ApAgingController.SummaryPdf",
+            // TASK-MM-003: the source list, its export and the saved simulations are the purchase simulation screen's (MM-UC-002)
+            "PurchaseSimulationController.Sources", "PurchaseSimulationController.SourcesXlsx", "PurchaseSimulationController.Search",
+            "PurchaseSimulationController.Get");
     }
 }

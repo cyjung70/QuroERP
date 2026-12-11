@@ -61,6 +61,7 @@
   <data name="MM-E-009" xml:space="preserve"><value>Item {0} in warehouse {1} would have {3} on {2}, below zero, so the movement cannot be saved.</value></data>
   <data name="MM-E-011" xml:space="preserve"><value>Line {0}: quantity must be greater than 0.</value></data>
   <data name="MM-E-012" xml:space="preserve"><value>Line {0}: unit price cannot be 0.</value></data>
+  <data name="MM-E-507" xml:space="preserve"><value>Line {0}: order quantity must be greater than 0.</value></data>
   <data name="MM-E-013" xml:space="preserve"><value>Purchase order {0} cannot be changed or deleted. Only draft or approved orders with nothing received can.</value></data>
   <data name="MM-E-014" xml:space="preserve"><value>Line {0}: the item does not exist or is not an inventory or service item.</value></data>
   <data name="MM-E-019" xml:space="preserve"><value>The purchase order status cannot change from {0} to {1}.</value></data>
@@ -2005,6 +2006,7 @@
   <data name="Menu.G2MM15" xml:space="preserve"><value>Stock Reconciliation</value></data>
   <data name="Menu.G2MM17" xml:space="preserve"><value>Inventory Closing</value></data>
   <data name="Menu.G2MM18" xml:space="preserve"><value>Inventory Closing Cancel</value></data>
+  <data name="Menu.G2MM19" xml:space="preserve"><value>Purchase Simulation</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Menu.G4RP12" xml:space="preserve"><value>Lost Sales Orders</value></data>

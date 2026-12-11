@@ -12,6 +12,7 @@ public static class ScreenPaths
     public const string ItemBarcode = "/bc/item-barcode";
     public const string PurchasePrice = "/bc/purchase-price";
     public const string PurchaseOrder = "/mm/purchase-order";
+    public const string PurchaseSimulation = "/mm/purchase-simulation";
     public const string GoodsReceipt = "/mm/goods-receipt";
     public const string SupplierInvoice = "/mm/supplier-invoice";
     public const string ApPayment = "/mm/ap-payment";
@@ -123,5 +124,6 @@ public static class ScreenPaths
         ApAgingReport,
         InventoryClosing,
         InventoryClosingCancel,
+        PurchaseSimulation,
     ];
 }

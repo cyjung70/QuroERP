@@ -85,6 +85,20 @@
   <data name="Print.LotTrace.Qty" xml:space="preserve"><value>수량</value></data>
   <data name="Print.LotTrace.Customer" xml:space="preserve"><value>고객</value></data>
   <data name="Print.LotTrace.Period" xml:space="preserve"><value>기간</value></data>
+  <data name="Print.PurchaseSimulation.Title" xml:space="preserve"><value>구매 시뮬레이션</value></data>
+  <data name="Print.PurchaseSimulation.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Print.PurchaseSimulation.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Print.PurchaseSimulation.M2Qty" xml:space="preserve"><value>M-2</value></data>
+  <data name="Print.PurchaseSimulation.M1Qty" xml:space="preserve"><value>M-1</value></data>
+  <data name="Print.PurchaseSimulation.M0Qty" xml:space="preserve"><value>M-0</value></data>
+  <data name="Print.PurchaseSimulation.SalesTotalQty" xml:space="preserve"><value>판매 합계</value></data>
+  <data name="Print.PurchaseSimulation.OpenSoQty" xml:space="preserve"><value>미결 수주</value></data>
+  <data name="Print.PurchaseSimulation.OpenPoQty" xml:space="preserve"><value>미입고 발주</value></data>
+  <data name="Print.PurchaseSimulation.RopQty" xml:space="preserve"><value>재주문점</value></data>
+  <data name="Print.PurchaseSimulation.OffsetRopQty" xml:space="preserve"><value>기준량</value></data>
+  <data name="Print.PurchaseSimulation.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Print.PurchaseSimulation.DiffQty" xml:space="preserve"><value>차이</value></data>
+  <data name="Print.PurchaseSimulation.EstimatedPoQty" xml:space="preserve"><value>추천 발주 수량</value></data>
   <data name="Print.LotTrace.DocType.LOT" xml:space="preserve"><value>Lot</value></data>
   <data name="Print.LotTrace.DocType.GR" xml:space="preserve"><value>입고</value></data>
   <data name="Print.LotTrace.DocType.SHIP" xml:space="preserve"><value>출하</value></data>

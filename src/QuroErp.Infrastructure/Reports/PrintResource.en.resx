@@ -85,6 +85,20 @@
   <data name="Print.LotTrace.Qty" xml:space="preserve"><value>Qty</value></data>
   <data name="Print.LotTrace.Customer" xml:space="preserve"><value>Customer</value></data>
   <data name="Print.LotTrace.Period" xml:space="preserve"><value>Period</value></data>
+  <data name="Print.PurchaseSimulation.Title" xml:space="preserve"><value>Purchase Simulation</value></data>
+  <data name="Print.PurchaseSimulation.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Print.PurchaseSimulation.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.PurchaseSimulation.M2Qty" xml:space="preserve"><value>M-2</value></data>
+  <data name="Print.PurchaseSimulation.M1Qty" xml:space="preserve"><value>M-1</value></data>
+  <data name="Print.PurchaseSimulation.M0Qty" xml:space="preserve"><value>M-0</value></data>
+  <data name="Print.PurchaseSimulation.SalesTotalQty" xml:space="preserve"><value>Sales Total</value></data>
+  <data name="Print.PurchaseSimulation.OpenSoQty" xml:space="preserve"><value>Open SO</value></data>
+  <data name="Print.PurchaseSimulation.OpenPoQty" xml:space="preserve"><value>Open PO</value></data>
+  <data name="Print.PurchaseSimulation.RopQty" xml:space="preserve"><value>ROP</value></data>
+  <data name="Print.PurchaseSimulation.OffsetRopQty" xml:space="preserve"><value>Offset ROP</value></data>
+  <data name="Print.PurchaseSimulation.OnhandQty" xml:space="preserve"><value>Onhand</value></data>
+  <data name="Print.PurchaseSimulation.DiffQty" xml:space="preserve"><value>Diff</value></data>
+  <data name="Print.PurchaseSimulation.EstimatedPoQty" xml:space="preserve"><value>Estimated PO</value></data>
   <data name="Print.LotTrace.DocType.LOT" xml:space="preserve"><value>Lot</value></data>
   <data name="Print.LotTrace.DocType.GR" xml:space="preserve"><value>Goods Receipt</value></data>
   <data name="Print.LotTrace.DocType.SHIP" xml:space="preserve"><value>Shipment</value></data>
