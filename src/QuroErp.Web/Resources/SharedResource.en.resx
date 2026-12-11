@@ -1945,6 +1945,23 @@
   <data name="Mm.VendorBalanceDetailReport.ClsAmt" xml:space="preserve"><value>Payment</value></data>
   <data name="Mm.VendorBalanceDetailReport.BalAmt" xml:space="preserve"><value>Balance</value></data>
   <data name="Mm.VendorBalanceDetailReport.RunAmt" xml:space="preserve"><value>Running Balance</value></data>
+  <data name="Mm.ApAgingReport.Title" xml:space="preserve"><value>AP Aging</value></data>
+  <data name="Mm.ApAgingReport.CurDt" xml:space="preserve"><value>As of</value></data>
+  <data name="Mm.ApAgingReport.Days" xml:space="preserve"><value>Bucket Days</value></data>
+  <data name="Mm.ApAgingReport.VName" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Mm.ApAgingReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Mm.ApAgingReport.ApAmt" xml:space="preserve"><value>AP Amount</value></data>
+  <data name="Mm.ApAgingReport.ClosedAmt" xml:space="preserve"><value>Closed Amount</value></data>
+  <data name="Mm.ApAgingReport.BalAmt" xml:space="preserve"><value>Balance Amount</value></data>
+  <data name="Mm.ApAgingReport.CurAmt" xml:space="preserve"><value>Current</value></data>
+  <data name="Mm.ApAgingReport.OneAmt" xml:space="preserve"><value>1–30</value></data>
+  <data name="Mm.ApAgingReport.TwoAmt" xml:space="preserve"><value>31–60</value></data>
+  <data name="Mm.ApAgingReport.ThreeAmt" xml:space="preserve"><value>61–90</value></data>
+  <data name="Mm.ApAgingReport.FourAmt" xml:space="preserve"><value>Over 90</value></data>
+  <data name="Mm.ApAgingReport.Over" xml:space="preserve"><value>Over {0}</value></data>
+  <data name="Mm.ApAgingReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Mm.ApAgingReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Mm.ApAgingReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>Barcode Label Printing</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>Label Type</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1986,6 +2003,7 @@
   <data name="Menu.G4RP26" xml:space="preserve"><value>Customer Transactions</value></data>
   <data name="Menu.G4RP20" xml:space="preserve"><value>Customer Payments</value></data>
   <data name="Menu.G4RP37" xml:space="preserve"><value>Vendor Balance</value></data>
+  <data name="Menu.G4RP05" xml:space="preserve"><value>AP Aging</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>AR Receipt</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>

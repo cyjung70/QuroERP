@@ -81,6 +81,7 @@ public static class ScreenPaths
     public const string SalesTaxReport = "/sd/report-sales-tax";
     public const string VatSalesReport = "/sd/report-vat-sales";
     public const string VendorBalanceReport = "/mm/report-vendor-balance";
+    public const string ApAgingReport = "/mm/report-ap-aging";
 
     /// <summary>Every path above. A test checks the seed gives the admin role Full Access to each.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -115,5 +116,6 @@ public static class ScreenPaths
         ChangeCustomerName,
         Cart,
         VendorBalanceReport,
+        ApAgingReport,
     ];
 }

@@ -352,6 +352,19 @@
   <data name="Print.VendorBalance.RunAmt" xml:space="preserve"><value>누계 잔액</value></data>
   <data name="Print.VendorBalance.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
   <data name="Print.VendorBalance.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
+  <data name="Print.ApAging.Title" xml:space="preserve"><value>매입채무 연령 분석</value></data>
+  <data name="Print.ApAging.None" xml:space="preserve"><value>조회된 행이 없습니다.</value></data>
+  <data name="Print.ApAging.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Print.ApAging.Days" xml:space="preserve"><value>구간 일수</value></data>
+  <data name="Print.ApAging.VName" xml:space="preserve"><value>공급자</value></data>
+  <data name="Print.ApAging.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Print.ApAging.ApAmt" xml:space="preserve"><value>매입채무 금액</value></data>
+  <data name="Print.ApAging.ClosedAmt" xml:space="preserve"><value>지급 금액</value></data>
+  <data name="Print.ApAging.BalAmt" xml:space="preserve"><value>잔액</value></data>
+  <data name="Print.ApAging.Current" xml:space="preserve"><value>Current</value></data>
+  <data name="Print.ApAging.Over" xml:space="preserve"><value>{0}일 초과</value></data>
+  <data name="Print.ApAging.CurrencyTotal" xml:space="preserve"><value>{0} 합계</value></data>
+  <data name="Print.ApAging.BaseTotal" xml:space="preserve"><value>기준 통화 합계 ({0})</value></data>
   <data name="Print.DeliveryNote.Title" xml:space="preserve"><value>납품서</value></data>
   <data name="Print.DeliveryNote.ShipDt" xml:space="preserve"><value>출하일</value></data>
   <data name="Print.DeliveryNote.SoNo" xml:space="preserve"><value>수주 번호</value></data>

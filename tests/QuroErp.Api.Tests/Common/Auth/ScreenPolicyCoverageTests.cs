@@ -172,6 +172,8 @@ public class ScreenPolicyCoverageTests
             "CartController.Summary",
             // TASK-MM-024: the vendor balance detail is a view of the vendor balance screen
             "VendorBalanceController.GetSummary", "VendorBalanceController.SummaryPdf", "VendorBalanceController.GetDetail",
-            "VendorBalanceController.DetailPdf");
+            "VendorBalanceController.DetailPdf",
+            // TASK-MM-032: the AP aging report guards its reads with its menu
+            "ApAgingController.GetSummary", "ApAgingController.SummaryPdf");
     }
 }
