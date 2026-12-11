@@ -1,0 +1,36 @@
+{
+  "id": "TASK-CORE-105",
+  "project": "core",
+  "release": "1.1",
+  "title": "대체 품목 목록 API 보완: 없는 그룹 404, 품목 카탈로그 경로 정책",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/BC/alternate-item-list.md",
+    "docs/architecture/security.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-BC-041",
+    "TASK-SD-034"
+  ],
+  "acceptance": [
+    "`GET /api/bc/alternate-item-groups/{id}/item-groups`: 없는 대체 품목 그룹 id와 다른 회사의 id는 404 Common-E-006이다. 있는 그룹에 다른 품목 그룹이 없으면 지금처럼 200 빈 목록이다 (SD-BR-608)",
+    "같은 API에 화면 경로 정책 `Screen:/sd/item-catalog`를 단다. 품목 카탈로그 메뉴가 역할에 배정되지 않은 사용자는 403 Common-E-007이다. 대체 품목 목록(`/bc/alternate-item-list`)의 메뉴·메뉴 시드는 만들지 않는다 (security.md, BC-BR-214)",
+    "테스트: 없는 id·다른 회사 id는 404, 다른 품목 그룹이 없는 그룹은 빈 목록, 카탈로그 메뉴가 없는 역할은 403, 있는 역할은 200. 빈 목록을 기대하던 기존 API 테스트(없는 id)를 404로 고친다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
