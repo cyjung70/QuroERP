@@ -8,6 +8,7 @@ using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Quro.Grid.Data;
 using QuroErp.Contracts.Bc.Items;
+using QuroErp.Contracts.Bc.FieldPolicies;
 using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Contracts.Bc.PurchasePrices;
 using QuroErp.Contracts.Bc.Tax;
@@ -60,6 +61,8 @@ public class PurchaseOrderScreenTests : BunitContext
         Services.AddHttpClient<PurchasePriceApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<ExchangeRateApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
+        Services.AddHttpClient<FieldPolicyApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
+        Services.AddScoped<FieldPolicyCache>();
         Services.AddHttpClient<TaxCodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<WarehouseApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<UserProfileApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
@@ -67,6 +70,34 @@ public class PurchaseOrderScreenTests : BunitContext
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
         Services.AddScoped<IScreenAccess, RoleScreenAccess>();
+    }
+
+    [Fact, Trait("Id", "MM-UC-003-T05"), Trait("Rule", "BC-BR-544"), Trait("Rule", "BC-BR-550"), Trait("Rule", "BC-BR-551")]
+    public void KoreanOrder_VatIncluded_ShowsSupplyTaxAndTotal_FromTheSamePrices()
+    {
+        _api.Order = Order();
+        var page = Open();
+        page.WaitForAssertion(() => page.Find("[data-testid=purchase-order-totals-total]").TextContent.Should().Contain("13,750.00"));
+
+        page.Find("[data-testid=purchase-order-header-tax-included]").Change(true);
+
+        // 12,500 includes VAT 10%: tax 1,136.36, supply 11,363.64, total 12,500 (BC-BR-544)
+        page.WaitForAssertion(() => page.Find("[data-testid=purchase-order-totals-subtotal]").TextContent.Should().Contain("공급가액").And.Contain("11,363.64"));
+        page.Find("[data-testid=purchase-order-totals-tax]").TextContent.Should().Contain("1,136.36");
+        page.Find("[data-testid=purchase-order-totals-total]").TextContent.Should().Contain("12,500.00");
+        page.FindAll("[data-testid=purchase-order-totals-discount]").Should().BeEmpty();
+        _confirm.Questions.Should().ContainSingle();
+        Frame(page).Lines.GetItem(Lines(page).KeyOf(0)).TaxAmt.Should().Be(1136.36m);
+    }
+
+    [Fact, Trait("Id", "MM-UC-003-T05"), Trait("Rule", "BC-BR-549")]
+    public void UsCompany_HidesTheVatIncludedFlag()
+    {
+        _api.Policies = [new("Mm.PurchaseOrder.TaxIncluded", FieldPolicyStates.Hidden, null, "Mm.PurchaseOrder.TaxIncluded", "CountryPack")];
+
+        var page = RenderAs("admin");
+
+        page.WaitForAssertion(() => page.FindAll("[data-testid=purchase-order-header-tax-included]").Should().BeEmpty());
     }
 
     [Fact, Trait("Id", "MM-UC-003-T01")]
@@ -343,7 +374,9 @@ public class PurchaseOrderScreenTests : BunitContext
         page.Find($"[data-testid={Screen}-toolbar-{action}], [data-testid={Screen}-line-{action}]");
 
     private static IReadOnlyList<string> Enabled(IRenderedComponent<PurchaseOrder> page) =>
-        [.. page.FindAll("[role=toolbar] button:not([disabled])").Select(b => b.GetAttribute("data-testid")!.Replace($"{Screen}-toolbar-", "").Replace($"{Screen}-line-", ""))];
+        [.. page.FindAll("[role=toolbar] button:not([disabled])")
+            .Select(b => b.GetAttribute("data-testid")!.Replace($"{Screen}-toolbar-", "").Replace($"{Screen}-line-", ""))
+            .Where(b => b != "show-all-fields")];
 
     private static void Configure(HttpClient http) => http.BaseAddress = new Uri("http://api.test");
 
@@ -380,10 +413,17 @@ public class PurchaseOrderScreenTests : BunitContext
 
         public HttpStatusCode SaveProblemStatus { get; set; } = HttpStatusCode.UnprocessableEntity;
 
+        /// <summary>The field policies of the screen; the US company hides the VAT included flag (BC-BR-549).</summary>
+        public IReadOnlyList<FieldPolicyDto> Policies { get; set; } = [];
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests.Add(request);
             var path = request.RequestUri!.AbsolutePath;
+            if (path.StartsWith("/" + FieldPolicyRoutes.Base, StringComparison.Ordinal))
+            {
+                return Json(Policies);
+            }
             var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
             switch (path)
             {

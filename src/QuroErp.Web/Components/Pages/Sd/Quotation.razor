@@ -30,6 +30,7 @@
 @inject LocalizationApiClient LocalizationApi
 @inject TaxCodeApiClient TaxCodeApi
 @inject IJSRuntime JS
+@inject IQuroConfirm Confirm
 @inject IStringLocalizer<SharedResource> L
 @inject ProblemMessages Messages
 @inject QuroErp.Web.Common.IScreenAccess ScreenAccess
@@ -53,7 +54,7 @@
                       FindKeywordLabel="@L["Sd.Quotation.QuotationNo"]"
                       DocumentNo="q => q.QuotationNo" Audit="q => q.ToAudit()"
                       Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine" Save="SaveAsync"
-                      Definition="sd.quotation.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
+                      PolicyScreen="Sd.Quotation" Definition="sd.quotation.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
                       LineOptionsFor="LineOptions" AddRowOnLastEnter="true" FillAddedLine="FillLine" OnLinesPasted="OnLinesPastedAsync"
                       OnLinesChanged="NumberLines"
                       ColumnFormats="QuotationColumns.Formats(_decimals)" IsLineRemovable="l => !l.IsConverted()"
@@ -99,6 +100,9 @@
                         LockMode="@(HasLines || q.HasConvertedLines ? LockMode.Always : LockMode.None)" TestId="quotation-header-currency-code" />
             <QuroNumber Label="@L["Sd.Quotation.ExchangeRate"]" Field="ExchangeRate" Required TestId="quotation-header-exchange-rate" />
             <QuroSelect Label="@L["Sd.Quotation.TaxCode"]" Field="TaxCode" Options="_taxCodeOptions" TestId="quotation-header-tax-code" />
+            @* VAT included, saved with the quotation; KR only by the field policy (BC-BR-549~552) *@
+            <QuroCheckbox Label="@L["Sd.Quotation.TaxIncluded"]" Policy="Sd.Quotation.TaxIncluded" Field="TaxIncluded"
+                          TestId="quotation-header-tax-included" />
             <QuroCodeSelect Major="DISCOUNT_STATUS" Label="@L["Sd.Quotation.DcStatus"]" Field="DcStatus" TestId="quotation-header-dc-status" />
             @* 3: visible status and lost reason (read-only, SD-BR-654, SD-BR-655), base currency total *@
             <QuroText Label="@L["Sd.Quotation.Status"]" Value="@StatusText(q.Status)" LockMode="LockMode.Always" TestId="quotation-header-status" />
@@ -507,6 +511,14 @@
         {
             return;
         }
+        if (Is(field, nameof(QuotationHeader.TaxIncluded)))
+        {
+            if (!_revertingTaxIncluded)
+            {
+                _ = InvokeAsync(TaxIncludedChangedAsync);
+            }
+            return;
+        }
         if (Is(field, nameof(QuotationHeader.CustomerName)))
         {
             var name = Header().CustomerName;
@@ -817,6 +829,31 @@
 
     // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
     private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
+
+    private bool _revertingTaxIncluded;
+
+    // BC-BR-551: with lines the user confirms first; no sets the flag back. Unit prices stay; supply, tax and total are calculated again
+    private async Task TaxIncludedChangedAsync()
+    {
+        if (await TaxIncludedSwitch.ConfirmAsync(Confirm, L, HasLines))
+        {
+            Header().TaxIncludedChosen = true;
+            TaxIncludedSwitch.Recalculate(_frame!.Lines, nameof(QuotationLine.TaxAmt), l => LineAmounts(l).Tax, (l, v) => l.TaxAmt = v);
+        }
+        else
+        {
+            _revertingTaxIncluded = true;
+            try
+            {
+                _frame!.SetHeaderValue(nameof(QuotationHeader.TaxIncluded), !Header().TaxIncluded);
+            }
+            finally
+            {
+                _revertingTaxIncluded = false;
+            }
+        }
+        StateHasChanged();
+    }
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 

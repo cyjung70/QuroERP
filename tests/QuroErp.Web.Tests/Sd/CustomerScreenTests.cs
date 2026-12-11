@@ -102,6 +102,31 @@ public class CustomerScreenTests : BunitContext
         _api.Requests.Should().NotContain(r => r.RequestUri!.AbsolutePath.EndsWith("/tax-exemptions", StringComparison.Ordinal));
     }
 
+    [Fact, Trait("Id", "SD-UC-001-T01"), Trait("Rule", "BC-BR-550")]
+    public void KrCompany_VatIncludedDefault_IsSaved_AndEmptyUsesTheCompanyValue()
+    {
+        _api.Country = "KR";
+        var page = RenderAs("admin");
+        Search(page, "ACME");
+        page.Field("customer-header-tax-included").Selected.Should().BeNullOrEmpty("empty uses the company default");
+        page.Field("customer-header-tax-included").Options.Select(o => o.Text).Should().Equal("VAT 포함", "VAT 별도");
+
+        page.Field("customer-header-tax-party-type").Change("BUSINESS");
+        page.Field("customer-header-tax-included").Change("Y");
+        page.Find("[data-testid=customer-toolbar-save]").Click();
+
+        page.WaitForAssertion(() => _api.Updated.Should().ContainSingle());
+        _api.Updated[0].TaxIncluded.Should().BeTrue();
+    }
+
+    [Fact, Trait("Id", "BC-UT-434"), Trait("Rule", "BC-BR-549")]
+    public void UsCompany_HidesTheVatIncludedDefault()
+    {
+        var page = RenderAs("admin");
+
+        page.FindAll("[data-testid=customer-header-tax-included]").Should().BeEmpty();
+    }
+
     [Fact, Trait("Id", "SD-UC-001-T01")]
     public void SaveNew_PostsTheCustomer_WithTheTaxCodeId_AndOpensTheExemptionSection()
     {
@@ -345,6 +370,8 @@ public class CustomerScreenTests : BunitContext
 
         public List<CreateCustomerRequest> Created { get; } = [];
 
+        public List<UpdateCustomerRequest> Updated { get; } = [];
+
         public List<BatchRequest<CustomerTaxExemptionSaveRow, CustomerTaxExemptionKey>> SavedExemptions { get; } = [];
 
         public string Country { get; set; } = "US";
@@ -401,6 +428,7 @@ public class CustomerScreenTests : BunitContext
             }
             if (request.Method == HttpMethod.Put)
             {
+                Updated.Add((await request.Content!.ReadFromJsonAsync<UpdateCustomerRequest>(cancellationToken))!);
                 return UpdateProblem is { } problem ? Problem(problem) : Json(Acme with { Warnings = Warnings });
             }
             if (request.Method == HttpMethod.Delete && path == "/api/sd/customers/801")
@@ -446,6 +474,7 @@ public class CustomerScreenTests : BunitContext
                 Policy("BusinessType", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
                 Policy("BusinessItem", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
                 Policy("TaxExemptions", kr ? FieldPolicyStates.Hidden : FieldPolicyStates.Optional),
+                Policy("TaxIncluded", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
             ];
         }
 

@@ -125,6 +125,9 @@
                             TestId="sales-invoice-header-freight-charge" />
             <QuroText Label="@L["Sd.SalesInvoice.TaxExemptionCertNo"]" Policy="Sd.SalesInvoice.TaxExemptionCertNo" Field="TaxExemptionCertNo"
                       TestId="sales-invoice-header-tax-exemption-cert-no" />
+            @* VAT included (No 14), KR only by the field policy; a receipt or credit applied to the invoice locks it (BC-BR-549~551) *@
+            <QuroCheckbox Label="@L["Sd.SalesInvoice.TaxIncluded"]" Policy="Sd.SalesInvoice.TaxIncluded" Field="TaxIncluded"
+                          LockMode="@(TaxIncludedLocked(s) ? LockMode.Always : LockMode.None)" TestId="sales-invoice-header-tax-included" />
             <QuroNumber Label="@L["Sd.SalesInvoice.AvailableCredit"]" Value="s.AvailableCredit" Decimals="_decimals.Amount"
                         LockMode="LockMode.Always" TestId="sales-invoice-header-available-credit" />
             @* 4: the default warehouse of order-import and added lines (general warehouses only, MM-BR-703); the base currency total
@@ -544,6 +547,14 @@
     {
         if (_applying)
         {
+            return;
+        }
+        if (Is(field, nameof(SalesInvoiceHeader.TaxIncluded)))
+        {
+            if (!_revertingTaxIncluded)
+            {
+                _ = InvokeAsync(TaxIncludedChangedAsync);
+            }
             return;
         }
         if (Is(field, nameof(SalesInvoiceHeader.CustomerName)))
@@ -1167,6 +1178,33 @@
 
     // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
     private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
+
+    // BC-BR-551: once a receipt or Credit Memo cleared part of the invoice, its flag stays, as the API checks
+    private static bool TaxIncludedLocked(SalesInvoiceHeader invoice) => invoice.IsSaved && invoice.BalAmt != invoice.TotDnAmt;
+
+    private bool _revertingTaxIncluded;
+
+    // BC-BR-551: with lines the user confirms first; no sets the flag back. Unit prices stay; supply, tax and total are calculated again
+    private async Task TaxIncludedChangedAsync()
+    {
+        if (await TaxIncludedSwitch.ConfirmAsync(Confirm, L, HasLines))
+        {
+            Header().TaxIncludedChosen = true;
+        }
+        else
+        {
+            _revertingTaxIncluded = true;
+            try
+            {
+                _frame!.SetHeaderValue(nameof(SalesInvoiceHeader.TaxIncluded), !Header().TaxIncluded);
+            }
+            finally
+            {
+                _revertingTaxIncluded = false;
+            }
+        }
+        StateHasChanged();
+    }
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 

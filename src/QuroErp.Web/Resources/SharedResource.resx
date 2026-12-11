@@ -139,6 +139,19 @@
   <data name="Common.Totals.Tax" xml:space="preserve"><value>세액</value></data>
   <data name="Common.Totals.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Common.Totals.BaseTotal" xml:space="preserve"><value>기준 통화 합계</value></data>
+  <data name="Common.Totals.SupplyAmt" xml:space="preserve"><value>공급가액</value></data>
+  <data name="Common.TaxIncluded.ConfirmChange" xml:space="preserve"><value>VAT 포함 여부를 바꾸면 단가는 그대로 두고 공급가액·세액·합계를 다시 계산합니다. 바꿀까요?</value></data>
+  <data name="Common.TaxIncluded.Included" xml:space="preserve"><value>VAT 포함</value></data>
+  <data name="Common.TaxIncluded.Excluded" xml:space="preserve"><value>VAT 별도</value></data>
+  <data name="Sd.Quotation.TaxIncluded" xml:space="preserve"><value>VAT 포함</value></data>
+  <data name="Sd.SalesOrder.TaxIncluded" xml:space="preserve"><value>VAT 포함</value></data>
+  <data name="Sd.SalesInvoice.TaxIncluded" xml:space="preserve"><value>VAT 포함</value></data>
+  <data name="Sd.CreditMemo.TaxIncluded" xml:space="preserve"><value>VAT 포함</value></data>
+  <data name="Mm.PurchaseOrder.TaxIncluded" xml:space="preserve"><value>VAT 포함</value></data>
+  <data name="Mm.GoodsReceipt.TaxIncluded" xml:space="preserve"><value>VAT 포함</value></data>
+  <data name="Mm.SupplierInvoice.TaxIncluded" xml:space="preserve"><value>VAT 포함</value></data>
+  <data name="Sd.Customer.TaxIncluded" xml:space="preserve"><value>VAT 포함 기본값</value></data>
+  <data name="Mm.Vendor.TaxIncluded" xml:space="preserve"><value>VAT 포함 기본값</value></data>
   <data name="Samples.Single.Title" xml:space="preserve"><value>샘플: 단일 (S)</value></data>
   <data name="Samples.Multi.Title" xml:space="preserve"><value>샘플: 다중 (M)</value></data>
   <data name="Samples.HeaderDetail.Title" xml:space="preserve"><value>샘플: 헤더·상세 (SM)</value></data>

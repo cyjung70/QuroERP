@@ -332,7 +332,7 @@ public class SalesOrderScreenTests : BunitContext
         fields.Except(["customer-lookup", "ship-to-toggle"]).Should().Equal(
             "customer-name", "so-dt", "exp-ship-dt",
             "currency-code", "exchange-rate", "due-dt", "billing-flow",
-            "tax-code", "rep", "terms", "dc-status",
+            "tax-code", "tax-included", "rep", "terms", "dc-status",
             "ship-via", "freight-charge", "tot-base-amt",
             "ship-to", "ship-name", "ship-addr1", "ship-addr2", "ship-city", "ship-state", "ship-zip-code", "ship-country", "ship-phone", "ship-fax",
             "remarks");
@@ -478,6 +478,60 @@ public class SalesOrderScreenTests : BunitContext
         page.Find("[data-testid=sales-order-totals-tax]").TextContent.Should().Contain("100");
         page.Find("[data-testid=sales-order-totals-total]").TextContent.Should().Contain("1,099").And.Contain("KRW");
         page.FindAll("[data-testid=sales-order-header-tot-base-amt]").Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "SD-UC-002-T06"), Trait("Rule", "BC-BR-544"), Trait("Rule", "BC-BR-551")]
+    public void KoreanOrder_VatIncluded_AfterTheConfirm_TakesTheTaxOutOfTheSamePrices_AndSavesTheFlag()
+    {
+        _api.Localization = KoreanCompany;
+        _api.Order = Order() with { CurrencyCode = "KRW", Lines = [OrderLine(9001, 1, 3m, 333m, null, 0m)] };
+        _confirm.Answer = true;
+        var page = Open();
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-order-totals-total]").TextContent.Should().Contain("1,099"));
+
+        page.Find("[data-testid=sales-order-header-tax-included]").Change(true);
+
+        // 999 includes VAT 10%: tax 999 × 10 / 110 = 90.8 → 91, supply 908 (BC-BR-544); the price stays 333
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-order-totals-subtotal]").TextContent.Should().Contain("908"));
+        page.Find("[data-testid=sales-order-totals-tax]").TextContent.Should().Contain("91");
+        page.Find("[data-testid=sales-order-totals-total]").TextContent.Should().Contain("999");
+        _confirm.Questions.Should().ContainSingle().Which.Should().Contain("VAT 포함");
+        var key = Lines(page).KeyOf(0);
+        (Frame(page).Lines.GetItem(key).SoPrc, Frame(page).Lines.GetItem(key).TaxAmt).Should().Be((333m, 91m));
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => _api.Saved.Should().ContainSingle());
+        _api.Saved[0].TaxIncluded.Should().BeTrue();
+    }
+
+    [Fact, Trait("Id", "SD-UC-002-T06"), Trait("Rule", "BC-BR-551")]
+    public void KoreanOrder_VatIncluded_AnsweredNo_KeepsTheOrderVatExcluded()
+    {
+        _api.Localization = KoreanCompany;
+        _api.Order = Order() with { CurrencyCode = "KRW", Lines = [OrderLine(9001, 1, 3m, 333m, null, 0m)] };
+        _confirm.Answer = false;
+        var page = Open();
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-order-totals-total]").TextContent.Should().Contain("1,099"));
+
+        page.Find("[data-testid=sales-order-header-tax-included]").Change(true);
+
+        page.WaitForAssertion(() => _confirm.Questions.Should().ContainSingle());
+        page.WaitForAssertion(() => Frame(page).Header.TaxIncluded.Should().BeFalse());
+        page.Find("[data-testid=sales-order-header-tax-included]").HasAttribute("checked").Should().BeFalse();
+        page.Find("[data-testid=sales-order-totals-total]").TextContent.Should().Contain("1,099");
+        page.Find("[data-testid=sales-order-totals-tax]").TextContent.Should().Contain("100");
+    }
+
+    [Fact, Trait("Id", "SD-UC-002-T09"), Trait("Rule", "BC-BR-549")]
+    public void UsCompany_HidesTheVatIncludedFlag()
+    {
+        _api.Policies = [new("Sd.SalesOrder.TaxIncluded", FieldPolicyStates.Hidden, null, "Sd.SalesOrder.TaxIncluded", "CountryPack")];
+
+        var page = Open();
+
+        page.WaitForAssertion(() => page.FindAll("[data-testid=sales-order-header-tax-included]").Should().BeEmpty());
+        page.FindAll("[data-testid=sales-order-header-tax-code]").Should().ContainSingle();
     }
 
     [Fact, Trait("Id", "SD-UC-002-T07"), Trait("Rule", "SD-BR-003")]
