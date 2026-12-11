@@ -601,6 +601,12 @@
   <data name="Bc.Currency.Decimals" xml:space="preserve"><value>금액 자릿수</value></data>
   <data name="Bc.Currency.CountryCode" xml:space="preserve"><value>국가</value></data>
   <data name="Bc.Currency.UseYn" xml:space="preserve"><value>사용</value></data>
+  <data name="Bc.ExchangeRate.Title" xml:space="preserve"><value>환율</value></data>
+  <data name="Bc.ExchangeRate.RateDt" xml:space="preserve"><value>일자</value></data>
+  <data name="Bc.ExchangeRate.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Bc.ExchangeRate.Rate" xml:space="preserve"><value>환율 (기준 통화)</value></data>
+  <data name="Bc.ExchangeRate.FromDt" xml:space="preserve"><value>시작 일자</value></data>
+  <data name="Bc.ExchangeRate.ToDt" xml:space="preserve"><value>종료 일자</value></data>
   <data name="Bc.TaxCode.Title" xml:space="preserve"><value>세금 코드</value></data>
   <data name="Bc.TaxCode.TaxCode" xml:space="preserve"><value>세금 코드</value></data>
   <data name="Bc.TaxCode.NameEn" xml:space="preserve"><value>이름 (English)</value></data>

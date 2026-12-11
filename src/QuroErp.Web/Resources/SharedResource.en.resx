@@ -601,6 +601,12 @@
   <data name="Bc.Currency.Decimals" xml:space="preserve"><value>Amount Decimals</value></data>
   <data name="Bc.Currency.CountryCode" xml:space="preserve"><value>Country</value></data>
   <data name="Bc.Currency.UseYn" xml:space="preserve"><value>In Use</value></data>
+  <data name="Bc.ExchangeRate.Title" xml:space="preserve"><value>Exchange Rates</value></data>
+  <data name="Bc.ExchangeRate.RateDt" xml:space="preserve"><value>Date</value></data>
+  <data name="Bc.ExchangeRate.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Bc.ExchangeRate.Rate" xml:space="preserve"><value>Rate (base currency)</value></data>
+  <data name="Bc.ExchangeRate.FromDt" xml:space="preserve"><value>From</value></data>
+  <data name="Bc.ExchangeRate.ToDt" xml:space="preserve"><value>To</value></data>
   <data name="Bc.TaxCode.Title" xml:space="preserve"><value>Tax Codes</value></data>
   <data name="Bc.TaxCode.TaxCode" xml:space="preserve"><value>Tax Code</value></data>
   <data name="Bc.TaxCode.NameEn" xml:space="preserve"><value>Name (English)</value></data>
