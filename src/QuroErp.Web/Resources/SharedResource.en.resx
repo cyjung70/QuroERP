@@ -1898,6 +1898,15 @@
   <data name="Sd.DailyReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
   <data name="Sd.DailyReport.Amount" xml:space="preserve"><value>Amount</value></data>
   <data name="Sd.DailyReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Mm.BackOrderList.Title" xml:space="preserve"><value>Back Orders</value></data>
+  <data name="Mm.BackOrderList.GrNo" xml:space="preserve"><value>GR No</value></data>
+  <data name="Mm.BackOrderList.ItemCd" xml:space="preserve"><value>Item</value></data>
+  <data name="Mm.BackOrderList.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.BackOrderList.GrQty" xml:space="preserve"><value>GR Qty</value></data>
+  <data name="Mm.BackOrderList.CName" xml:space="preserve"><value>Customer</value></data>
+  <data name="Mm.BackOrderList.SoNo" xml:space="preserve"><value>SO No</value></data>
+  <data name="Mm.BackOrderList.SoDt" xml:space="preserve"><value>SO Date</value></data>
+  <data name="Mm.BackOrderList.BoQty" xml:space="preserve"><value>BO Qty</value></data>
   <data name="Mm.VendorTransactionReport.Title" xml:space="preserve"><value>Vendor Transactions</value></data>
   <data name="Mm.VendorTransactionReport.VName" xml:space="preserve"><value>Vendor</value></data>
   <data name="Mm.VendorTransactionReport.FromDt" xml:space="preserve"><value>From</value></data>

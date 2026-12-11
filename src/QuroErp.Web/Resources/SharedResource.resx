@@ -1898,6 +1898,15 @@
   <data name="Sd.DailyReport.CurrencyCode" xml:space="preserve"><value>통화</value></data>
   <data name="Sd.DailyReport.Amount" xml:space="preserve"><value>금액</value></data>
   <data name="Sd.DailyReport.SearchFirst" xml:space="preserve"><value>먼저 조회하세요.</value></data>
+  <data name="Mm.BackOrderList.Title" xml:space="preserve"><value>Back Order 목록</value></data>
+  <data name="Mm.BackOrderList.GrNo" xml:space="preserve"><value>입고 번호</value></data>
+  <data name="Mm.BackOrderList.ItemCd" xml:space="preserve"><value>품목</value></data>
+  <data name="Mm.BackOrderList.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Mm.BackOrderList.GrQty" xml:space="preserve"><value>입고 수량</value></data>
+  <data name="Mm.BackOrderList.CName" xml:space="preserve"><value>고객</value></data>
+  <data name="Mm.BackOrderList.SoNo" xml:space="preserve"><value>수주 번호</value></data>
+  <data name="Mm.BackOrderList.SoDt" xml:space="preserve"><value>수주일</value></data>
+  <data name="Mm.BackOrderList.BoQty" xml:space="preserve"><value>남은 수량</value></data>
   <data name="Mm.VendorTransactionReport.Title" xml:space="preserve"><value>공급자 거래 내역</value></data>
   <data name="Mm.VendorTransactionReport.VName" xml:space="preserve"><value>공급자</value></data>
   <data name="Mm.VendorTransactionReport.FromDt" xml:space="preserve"><value>시작일</value></data>
