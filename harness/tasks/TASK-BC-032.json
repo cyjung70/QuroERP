@@ -30,7 +30,9 @@
   "acceptance": [
     "화면유형 공통 컴포넌트 사용",
     "명세 화면 필드 반영",
-    "ko·en 리소스"
+    "ko·en 리소스",
+    "API 보완: `POST /api/bc/change-customer-name`에 `expectedMode`·`expectedTargetCustomerId`를 더한다. 고객 행을 잠근 뒤 정한 방식·대상 고객과 다르거나 `expectedMode`가 없으면 아무것도 바꾸지 않고 409 Common-E-004 (SD-BR-313). 테스트: 이름 변경→합치기, 합치기→이름 변경, 다른 대상 고객, 값 없음은 409이고 자료 그대로, 같으면 200. 기존 API 테스트도 새 요청에 맞춘다",
+    "화면: 실행 전 확인이 준 `mode`·`targetCustomerId`를 그대로 보낸다. 409 Common-E-004면 메시지를 보이고 실행 전 확인을 다시 불러 새 방식·건수로 확인을 받는다. 자동으로 다시 실행하지 않는다 (SD-BR-313). bUnit으로 확인한다"
   ],
   "estimateHours": 2,
   "status": "todo"
