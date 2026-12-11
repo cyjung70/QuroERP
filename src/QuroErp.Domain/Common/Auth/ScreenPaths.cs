@@ -27,6 +27,7 @@ public static class ScreenPaths
     public const string TaxArea = "/bc/tax-area";
     public const string LocalizationSetting = "/bc/localization-setting";
     public const string SetItem = "/bc/set-item";
+    public const string SetItemDownload = "/bc/set-item-download";
     public const string SalesPrice = "/bc/sales-price";
     public const string AlternateItem = "/bc/alternate-item";
     public const string AlternateItemGroup = "/bc/alternate-item-group";
@@ -125,6 +126,7 @@ public static class ScreenPaths
         ChangeCustomerName,
         Cart,
         CartDetail,
+        SetItemDownload,
         VendorBalanceReport,
         ApAgingReport,
         InventoryClosing,

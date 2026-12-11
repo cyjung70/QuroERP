@@ -28,7 +28,7 @@ public abstract class QuroScreenBase : ComponentBase
     /// <summary>Required input is empty. Arg: field label.</summary>
     public const string RequiredCode = "Common-E-005";
 
-    private const string UnavailableCode = "BC-E-003";
+    protected const string UnavailableCode = "BC-E-003";
 
     /// <summary>"Show all fields" needs write access on the localization setting menu (BC-BR-435).</summary>
     private const string LocalizationSettingPath = "/bc/localization-setting";

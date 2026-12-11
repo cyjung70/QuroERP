@@ -42,6 +42,17 @@ public class SetItemApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Theory, Trait("Id", "BC-UC-018-T05"), Trait("Id", "BC-UT-214"), Trait("Rule", "BC-BR-214")]
+    [InlineData(SetItemRoutes.Components)]
+    [InlineData(SetItemRoutes.ComponentsXlsx)]
+    public async Task Download_WithoutItsMenu_Returns403(string route)
+    {
+        using var response = await factory.NonAdmin().GetAsync($"{SetItemRoutes.Base}/{route}?itemCd=KIT");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await response.ReadProblemAsync()).GetProperty("code").GetString().Should().Be("Common-E-007");
+    }
+
     [Fact, Trait("Id", "SD-UT-501")]
     public async Task Get_WithoutASetCode_Returns422()
     {

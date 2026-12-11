@@ -54,6 +54,8 @@
     --quro-error: var(--q-danger-tint); --quro-error-line: var(--q-danger); --quro-warning: var(--q-warn-tint); --quro-warning-line: var(--q-warn);
     --quro-tone-danger: var(--q-danger); --quro-tone-success: var(--q-ok); --quro-tone-muted: var(--q-ink-muted); --quro-tone-highlight: var(--q-warn-tint);
 }
+/* A server-paged grid scrolls inside itself, so that it reads only the pages in view (without a height it would read them all) */
+.quro-grid-host .quro-paged { max-height: 65vh; }
 /* Editable grids (entry-frame.md 5): editable cells white, read-only and computed cells gray. Required columns get the light
    yellow from the grid's own style (GridColors). Error, warning and highlight marks keep their colors */
 .quro-grid-entry .quro-body-cell:not(.quro-mark-error, .quro-mark-warning, .quro-tone-highlight) { background: var(--q-field-input); }
