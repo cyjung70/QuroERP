@@ -22,7 +22,7 @@
     </TitleContent>
     <Toolbar>
         @* Read-only users see new, save and delete disabled (BC-BR-214, screen-templates.md 0) *@
-        <QuroToolbar TestId="@TestId" Busy="Busy" CanMove="!_form.IsNew" CanShowAllFields="CanShowAllFields" ShowAllFields="Policies.ShowAllFields" OnToggleShowAllFields="ToggleShowAllFields" CanNew="!ReadOnly" CanSave="!ReadOnly"
+        <QuroToolbar TestId="@TestId" Busy="Busy" CanMove="!_form.IsNew" CanShowAllFields="CanShowAllFields" ShowAllFields="Policies.ShowAllFields" OnToggleShowAllFields="ToggleShowAllFields" CanNew="!ReadOnly" CanSave="!ReadOnly && CanSave"
                      CanDelete="!_form.IsNew && !ReadOnly"
                      OnSearch="SearchAsync"
                      OnPrevious="@(LoadPrevious is null ? default : EventCallback.Factory.Create(this, () => MoveAsync(LoadPrevious, "Common.FirstRecord")))"
@@ -171,6 +171,10 @@
     [Parameter]
     public bool ReadOnly { get; set; }
 
+    /// <summary>False while save is blocked but inputs stay open, e.g. the cart without an item group to add.</summary>
+    [Parameter]
+    public bool CanSave { get; set; } = true;
+
     // Inputs bound with @bind-Value change the record object without the data set knowing, so the snapshot still counts
     public override bool IsDirty =>
         _data.DataSet.HasChanges || Snapshot.Of(_model) != _snapshot || HasSectionChanges?.Invoke() == true;
@@ -308,7 +312,7 @@
 
     private async Task SaveAsync()
     {
-        if (ReadOnly || !CheckRequired(_form.FirstMissing()) || !CheckValid())
+        if (ReadOnly || !CanSave || !CheckRequired(_form.FirstMissing()) || !CheckValid())
         {
             return;
         }

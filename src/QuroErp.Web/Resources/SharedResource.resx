@@ -410,6 +410,17 @@
   <data name="Bc.ItemBarcode.Generate" xml:space="preserve"><value>바코드 생성</value></data>
   <data name="Bc.ItemBarcode.ConfirmGenerate" xml:space="preserve"><value>대상 품목 {0}건 중 {1}건은 바코드가 있어 덮어씁니다. 품목 코드 순으로 {2}~{3}을 넣을까요?</value></data>
   <data name="Bc.ItemBarcode.Generated" xml:space="preserve"><value>바코드 {0}건을 만들었습니다.</value></data>
+  <data name="Bc.Cart.Title" xml:space="preserve"><value>장바구니</value></data>
+  <data name="Bc.Cart.ItemGroupCd" xml:space="preserve"><value>품목 그룹</value></data>
+  <data name="Bc.Cart.ItemName" xml:space="preserve"><value>품목 이름</value></data>
+  <data name="Bc.Cart.CartNo" xml:space="preserve"><value>장바구니 번호</value></data>
+  <data name="Bc.Cart.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Bc.Cart.TotalQty" xml:space="preserve"><value>장바구니 합계 수량</value></data>
+  <data name="Bc.Cart.Clear" xml:space="preserve"><value>비우기</value></data>
+  <data name="Bc.Cart.Contents" xml:space="preserve"><value>내용 보기</value></data>
+  <data name="Bc.Cart.ConfirmClear" xml:space="preserve"><value>장바구니 {0}의 줄을 모두 지울까요?</value></data>
+  <data name="Bc.Cart.Cleared" xml:space="preserve"><value>장바구니 {0}을(를) 비웠습니다.</value></data>
+  <data name="Bc.Cart.NoItemGroup" xml:space="preserve"><value>품목을 담으려면 품목 카탈로그에서 담기를 누르세요.</value></data>
   <data name="Bc.ChangePassword.Title" xml:space="preserve"><value>비밀번호 변경</value></data>
   <data name="Bc.ChangePassword.CurrentPassword" xml:space="preserve"><value>현재 비밀번호</value></data>
   <data name="Bc.ChangePassword.NewPassword" xml:space="preserve"><value>새 비밀번호</value></data>

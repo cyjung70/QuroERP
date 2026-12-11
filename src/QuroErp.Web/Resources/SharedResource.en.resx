@@ -410,6 +410,17 @@
   <data name="Bc.ItemBarcode.Generate" xml:space="preserve"><value>Generate Barcodes</value></data>
   <data name="Bc.ItemBarcode.ConfirmGenerate" xml:space="preserve"><value>Of {0} selected items, {1} already have a barcode, which will be overwritten. Assign {2} to {3} in item code order?</value></data>
   <data name="Bc.ItemBarcode.Generated" xml:space="preserve"><value>Generated {0} barcodes.</value></data>
+  <data name="Bc.Cart.Title" xml:space="preserve"><value>Cart</value></data>
+  <data name="Bc.Cart.ItemGroupCd" xml:space="preserve"><value>Item Group</value></data>
+  <data name="Bc.Cart.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Bc.Cart.CartNo" xml:space="preserve"><value>Cart No</value></data>
+  <data name="Bc.Cart.Qty" xml:space="preserve"><value>Quantity</value></data>
+  <data name="Bc.Cart.TotalQty" xml:space="preserve"><value>Quantity in Cart</value></data>
+  <data name="Bc.Cart.Clear" xml:space="preserve"><value>Empty Cart</value></data>
+  <data name="Bc.Cart.Contents" xml:space="preserve"><value>Cart Contents</value></data>
+  <data name="Bc.Cart.ConfirmClear" xml:space="preserve"><value>Remove every line from cart {0}?</value></data>
+  <data name="Bc.Cart.Cleared" xml:space="preserve"><value>Cart {0} is now empty.</value></data>
+  <data name="Bc.Cart.NoItemGroup" xml:space="preserve"><value>To add an item, use Add to Cart in the item catalog.</value></data>
   <data name="Bc.ChangePassword.Title" xml:space="preserve"><value>Change Password</value></data>
   <data name="Bc.ChangePassword.CurrentPassword" xml:space="preserve"><value>Current Password</value></data>
   <data name="Bc.ChangePassword.NewPassword" xml:space="preserve"><value>New Password</value></data>

@@ -6,15 +6,19 @@ using Bunit;
 using Bunit.TestDoubles;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using QuroErp.Contracts.Bc.Carts;
 using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Contracts.Common.Auth;
 using QuroErp.Contracts.Common.Codes;
 using QuroErp.Contracts.Sd.Catalog;
 using QuroErp.Web.Auth;
+using QuroErp.Web.Bc.Carts;
 using QuroErp.Web.Bc.Localization;
 using QuroErp.Web.Common;
 using QuroErp.Web.Components.Pages.Sd;
+using QuroErp.Web.Components.Screens;
 using QuroErp.Web.Sd.Catalog;
+using QuroErp.Web.Tests.Screens;
 
 namespace QuroErp.Web.Tests.Sd;
 
@@ -29,14 +33,18 @@ public class ItemCatalogScreenTests : BunitContext
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("ko");
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddWebLocalization();
+        Services.AddCompanyTime();
+        Services.AddSingleton<IQuroConfirm>(new FakeConfirm());
         Services.AddSingleton(TimeProvider.System);
         Services.AddSingleton<AccessTokenStore>();
         Services.AddScoped<AccessTokenProvider>();
         Services.AddHttpClient<AuthApiClient>(Configure);
         Services.AddHttpClient<ItemCatalogApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
+        Services.AddHttpClient<CartApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<CodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "SD-UC-028-T01"), Trait("Id", "SD-UT-606")]
@@ -100,15 +108,44 @@ public class ItemCatalogScreenTests : BunitContext
         cards[1].QuerySelector("[data-testid=item-catalog-card-no-image]")!.TextContent.Should().Be("이미지 없음");
     }
 
-    [Fact, Trait("Id", "SD-UT-602"), Trait("Id", "SD-UT-607")]
-    public void Card_HasAddToCart_AndAlternatesOnlyWithAnAlternateGroup_BothDisabledUntilTheirScreensExist()
+    [Fact, Trait("Id", "SD-UT-607")]
+    public void Card_HasAlternatesOnlyWithAnAlternateGroup_DisabledUntilItsScreenExists()
     {
         var page = Search();
 
         var cards = page.FindAll("[data-testid=item-catalog-card]");
-        cards[0].QuerySelector("[data-testid=item-catalog-card-add-to-cart]")!.HasAttribute("disabled").Should().BeTrue();
         cards[0].QuerySelector("[data-testid=item-catalog-card-alternates]")!.HasAttribute("disabled").Should().BeTrue();
         cards[1].QuerySelector("[data-testid=item-catalog-card-alternates]").Should().BeNull();
+    }
+
+    [Fact, Trait("Id", "SD-UT-602"), Trait("Id", "SD-UT-607")]
+    public void AddToCart_IsDisabled_OnlyOnACardWithNoItemToAdd()
+    {
+        var page = Search();
+        page.FindAll("[data-testid=item-catalog-card-add-to-cart]").Select(b => b.HasAttribute("disabled")).Should().Equal(false, false);
+
+        page.Find("[data-testid=item-catalog-page][data-page='2']").Click();
+
+        page.WaitForAssertion(() => page.FindAll("[data-testid=item-catalog-card-group]").Select(e => e.TextContent).Should().Equal("C300"));
+        page.Find("[data-testid=item-catalog-card-add-to-cart]").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Fact, Trait("Id", "SD-UT-602"), Trait("Id", "SD-UT-607")]
+    public void AddToCart_OpensTheCartWindow_WithTheCardsItemGroup_AndCloseClosesIt()
+    {
+        var page = Search();
+        page.FindAll("[data-testid=cart-window]").Should().BeEmpty();
+
+        // The second card is a group whose code is not the code of its item
+        page.FindAll("[data-testid=item-catalog-card-add-to-cart]")[1].Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=cart-total-qty]").GetAttribute("value").Should().Be("7.0000"));
+        page.Find("[data-testid=cart-item-group-cd]").GetAttribute("value").Should().Be("B200");
+        page.Find("[data-testid=cart-item-name]").GetAttribute("value").Should().Be("BOLT");
+        page.Find("[data-testid=item-catalog-title] h1").TextContent.Should().Be("품목 카탈로그");
+
+        page.Find("[data-testid=cart-window-close]").Click();
+        page.FindAll("[data-testid=cart-window]").Should().BeEmpty();
     }
 
     [Fact, Trait("Id", "SD-UC-028-T01")]
@@ -169,7 +206,7 @@ public class ItemCatalogScreenTests : BunitContext
             new(3, "A100X", "APPLE OLD", "FR", null, null, 3m, true),
         ]);
 
-        private static readonly ItemCatalogCardDto B200 = new("B200", "HW", false, "B200", null, [new(4, "B200", "BOLT", "HW", null, 1.5m, 40m, false)]);
+        private static readonly ItemCatalogCardDto B200 = new("B200", "HW", false, "B200R", null, [new(4, "B200R", "BOLT", "HW", null, 1.5m, 40m, false)]);
 
         private static readonly ItemCatalogCardDto C300 = new("C300", "HW", false, null, null, [new(5, "C300", "NUT", "HW", "G", 0.5m, 0m, false)]);
 
@@ -194,7 +231,11 @@ public class ItemCatalogScreenTests : BunitContext
                 return Json(new LocalizationDto("US", "USD", "en", "America/New_York", "SALES_TAX", "MM/dd/yyyy", "DOCUMENT", [],
                     [new CurrencyDto("USD", "US Dollar", 2, "US")],
                     [new CountryDecimalDto("US", "MM", 2), new CountryDecimalDto("US", "SD", 4)],
-                    [new DecimalSettingDto("MM", 3, "HALF_UP")]));
+                    [new DecimalSettingDto("MM", 3, "HALF_UP"), new DecimalSettingDto("SD", 4, "HALF_UP")]));
+            }
+            if (path == "/" + CartRoutes.SummaryOf(1))
+            {
+                return Json(new CartSummaryDto(1, 7m, 2));
             }
             if (path == "/" + ItemCatalogRoutes.Base)
             {
