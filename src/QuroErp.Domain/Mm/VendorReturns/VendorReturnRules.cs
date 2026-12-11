@@ -44,7 +44,7 @@ public sealed record VendorReturnLine(
 /// </summary>
 public sealed record DebitSource(
     long GoodsReceiptLineId, long SupplierInvoiceId, string InvoiceNo, DateOnly InvoiceDt, string CurrencyCode, decimal ExchangeRate,
-    decimal Qty, decimal Prc, long TaxCodeId, bool Deductible);
+    decimal Qty, decimal Prc, long TaxCodeId, bool Deductible, bool TaxIncluded = false);
 
 /// <summary>The part of a return line's Debit qty one source invoice line gives back.</summary>
 public sealed record DebitPick(DebitSource Source, decimal Qty);
@@ -190,7 +190,8 @@ public static class VendorReturnRules
     }
 
     /// <summary>
-    /// MM-BR-787: the Debit Memo of a return: vendor, dates = the return, currency and rate = the newest source invoice, one line per
+    /// MM-BR-787: the Debit Memo of a return: vendor, dates = the return, currency, rate and VAT included = the newest source invoice (the
+    /// caller checks that the sources do not mix the flag, BC-BR-556), one line per
     /// pick with qty −pick, the source line's price, tax code and deductible. Tax is computed over the memo as on an invoice
     /// (MM-BR-755) and each line gets the price variance that undoes its share of the source variance (MM-BR-758). Null when no
     /// line has a Debit qty.
@@ -209,14 +210,15 @@ public static class VendorReturnRules
         }
         var newest = picks.Select(p => p.Pick.Source).OrderByDescending(s => s.InvoiceDt).ThenByDescending(s => s.SupplierInvoiceId).First();
         var header = new SupplierInvoiceHeader(
-            vendorId, returnNo, returnDt, returnDt, null, newest.CurrencyCode, newest.ExchangeRate, false, remarks);
+            vendorId, returnNo, returnDt, returnDt, null, newest.CurrencyCode, newest.ExchangeRate, false, remarks, newest.TaxIncluded);
         var amountDecimals = rounder.DecimalsOf(header.CurrencyCode);
         var lines = picks.Select((p, i) => new SupplierInvoiceLine(
             null, i + 1, p.Pick.Source.GoodsReceiptLineId, receiptLines[p.Pick.Source.GoodsReceiptLineId].ItemId, -p.Pick.Qty,
             p.Pick.Source.Prc, p.Pick.Source.TaxCodeId, 0m, 0m, p.Pick.Source.Deductible, 0m)).ToList();
         var tax = new TaxCalculator(rounder).Calculate(
             [.. lines.Select(l => new TaxLineInput(l.TaxCodeId, Rounding.Round(l.Qty * l.Prc, amountDecimals, settings.RoundingMode)))],
-            taxCodes.ToDictionary(t => t.Key, t => t.Value.Rate), settings.TaxCalcMode, header.CurrencyCode, settings.RoundingMode);
+            taxCodes.ToDictionary(t => t.Key, t => t.Value.Rate), settings.TaxCalcMode, header.CurrencyCode, settings.RoundingMode,
+            header.TaxIncluded);
         lines = [.. lines.Select((l, i) => l with { SupplyAmt = tax.Lines[i].SupplyAmt, TaxAmt = tax.Lines[i].TaxAmt })];
         lines = [.. lines.Select(l => l with
         {

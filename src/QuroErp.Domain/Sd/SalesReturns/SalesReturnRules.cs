@@ -59,7 +59,7 @@ public sealed record SalesReturnLine(
 /// </summary>
 public sealed record CreditSource(
     long ShipmentLineId, long SalesInvoiceId, string DnNo, DateOnly DnDt, string CurrencyCode, decimal ExchangeRate, decimal Qty,
-    decimal Prc, decimal DcRate, long TaxCodeId, long WarehouseId, string? Rep);
+    decimal Prc, decimal DcRate, long TaxCodeId, long WarehouseId, string? Rep, bool TaxIncluded = false);
 
 /// <summary>The part of a return line's Credit qty one source invoice line gives back.</summary>
 public sealed record CreditPick(CreditSource Source, decimal Qty);

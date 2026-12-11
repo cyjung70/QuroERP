@@ -21,7 +21,7 @@ public class QuotationRulesTests
             new Dictionary<string, string?> { ["USD"] = "US" });
         var masters = new SalesOrderMasters(
             new Dictionary<long, string> { [1] = "INVENTORY" }, new Dictionary<string, decimal> { ["A"] = -10m },
-            new Dictionary<long, TaxCodeRate> { [10] = new(10, 10m, false) });
+            new Dictionary<long, TaxCodeRate> { [10] = new(10, 10m) });
 
         var (lines, totals) = SalesOrderEntryRules.CalculateLines(
             "USD", 1m,

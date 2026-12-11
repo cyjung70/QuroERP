@@ -495,6 +495,11 @@
         {
             _frame!.SetHeaderValue(nameof(ShipmentHeader.CustomerName), customer.CName);
             _frame.SetHeaderValue(nameof(ShipmentHeader.CustomerId), customer.Id);
+            // A new document starts with the customer's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+            if (Header().Id == 0)
+            {
+                Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (customer.TaxIncluded ?? company.TaxIncludedDefault);
+            }
             _frame.SetHeaderValue(nameof(ShipmentHeader.BillingFlow), customer.BillingFlow);
             _frame.SetHeaderValue(nameof(ShipmentHeader.CurrencyCode), customer.CurrencyCode ?? _localization?.BaseCurrencyCode);
             SetShipTo(customer.ShipName, customer.ShipAddr1, customer.ShipAddr2, customer.ShipCity, customer.ShipState, customer.ShipZipCode,
@@ -1074,7 +1079,7 @@
         SalesOrderLineDefaultsDto defaults;
         try
         {
-            defaults = await OrderApi.LineDefaultsAsync(new SalesOrderLineDefaultsQuery(customerId, itemCd, s.ShipState, s.ShipDt), CancellationToken.None);
+            defaults = await OrderApi.LineDefaultsAsync(new SalesOrderLineDefaultsQuery(customerId, itemCd, s.ShipState, s.ShipDt, TaxIncludedPreview), CancellationToken.None);
         }
         catch (ApiProblemException e)
         {
@@ -1117,10 +1122,8 @@
             : new SoLineInput(l.ShipQty ?? 0, l.ShipPrc ?? 0, l.DcRate ?? 0, l.TaxCodeId ?? 0, 0m)),
         _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
 
-
-    // Tax codes no longer say whether prices include VAT; the document header does (BC-BR-551). The screen previews VAT excluded
-    // amounts; the server computes the saved amounts from the document flag
-    private const bool TaxIncludedPreview = false;
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
@@ -1128,7 +1131,6 @@
         code is null ? null : _allWarehouses.FirstOrDefault(w => Is(w.WarehouseCode, code));
 
     private TaxCodeDto? TaxOf(long? taxCodeId) => taxCodeId is { } id ? _taxCodes.FirstOrDefault(t => t.Id == id) : null;
-
 
     // The line formats are a frame parameter, so the page draws again when the currency changes
     private void UseDecimals(string? currencyCode)

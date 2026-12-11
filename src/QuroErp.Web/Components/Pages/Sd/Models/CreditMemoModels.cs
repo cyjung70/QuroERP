@@ -14,6 +14,10 @@ public sealed class CreditMemoHeader
     public const int ReasonCount = 8;
 
     public long Id { get; set; }
+
+    /// <summary>VAT included document (BC-BR-549): totals are previewed with it.</summary>
+    public bool TaxIncluded { get; set; }
+
     public string? DnNo { get; set; }
     public string? Status { get; set; }
     public long? CustomerId { get; set; }
@@ -95,6 +99,7 @@ public sealed class CreditMemoHeader
         return new CreditMemoHeader
         {
             Id = memo.Id,
+            TaxIncluded = memo.TaxIncluded,
             DnNo = memo.DnNo,
             Status = memo.Status,
             CustomerId = memo.CustomerId,

@@ -2,10 +2,12 @@ using System.Data;
 
 namespace QuroErp.Application.Bc.Localization;
 
-/// <summary>Country values of the single company (bc_company, BC-BR-312~314, BC-BR-318, BC-BR-543).</summary>
-/// <param name="TaxIncludedDefault">bc_company.tax_included_default: VAT included for new documents when no earlier document or partner decides (BC-BR-550).</param>
+/// <summary>
+/// Country values of the company (bc_company, BC-BR-312~314, BC-BR-318, BC-BR-438, BC-BR-543, BC-BR-550).
+/// </summary>
 public sealed record CompanyLocalizationRow(
-    string CountryCode, string BaseCurrencyCode, string DefaultLangCode, string TaxCalcMode, string TimeZone, bool TaxIncludedDefault = false);
+    string CountryCode, string BaseCurrencyCode, string DefaultLangCode, string TaxCalcMode, string TimeZone,
+    string DateFormat = "MM/dd/yyyy", bool TaxIncludedDefault = false);
 
 /// <summary>sys_language row.</summary>
 public sealed record LanguageRow(string LangCode, int SortOrder, bool UseYn);

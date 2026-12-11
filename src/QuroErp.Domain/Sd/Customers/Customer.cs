@@ -219,13 +219,11 @@ public sealed partial class Customer
     };
 
     /// <summary>
-    /// The company billing setting as a billing flow (BC-BR-316): WITH_SHIPMENT is SHIP_AND_BILL and SEPARATE is SHIP_THEN_BILL.
-    /// A billing flow value is kept as it is; anything else is SHIP_AND_BILL.
+    /// The company default billing flow (BC-BR-316) as a new customer's billing flow default. No company value is SHIP_AND_BILL.
     /// </summary>
-    public static string BillingFlowOf(string? companyBilling) => companyBilling switch
+    public static string BillingFlowOf(string? companyDefaultFlow) => companyDefaultFlow switch
     {
-        "SEPARATE" => ShipThenBill,
-        ShipThenBill or BillThenShip => companyBilling,
+        ShipThenBill or BillThenShip => companyDefaultFlow,
         _ => ShipAndBill,
     };
 

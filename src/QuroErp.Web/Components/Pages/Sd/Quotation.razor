@@ -556,6 +556,11 @@
         {
             _frame!.SetHeaderValue(nameof(QuotationHeader.CustomerName), customer.CName);
             _frame.SetHeaderValue(nameof(QuotationHeader.CustomerId), customer.Id);
+            // A new document starts with the customer's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+            if (Header().Id == 0)
+            {
+                Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (customer.TaxIncluded ?? company.TaxIncludedDefault);
+            }
             _frame.SetHeaderValue(nameof(QuotationHeader.ShipName), customer.ShipName);
             _frame.SetHeaderValue(nameof(QuotationHeader.ShipAddr1), customer.ShipAddr1);
             _frame.SetHeaderValue(nameof(QuotationHeader.ShipAddr2), customer.ShipAddr2);
@@ -745,7 +750,7 @@
         try
         {
             defaults = await SalesOrderApi.LineDefaultsAsync(
-                new SalesOrderLineDefaultsQuery(customerId, itemCd, q.ShipState, q.QuotationDt), CancellationToken.None);
+                new SalesOrderLineDefaultsQuery(customerId, itemCd, q.ShipState, q.QuotationDt, TaxIncludedPreview), CancellationToken.None);
         }
         catch (ApiProblemException e)
         {
@@ -807,14 +812,17 @@
         var tax = TaxOf(line.TaxCodeId);
         return (amount, tax is null
             ? 0m
-            : SalesOrderCalculator.Tax(amount, tax.Rate, tax.PriceIncluded, _decimals.Amount, _decimals.RoundingMode));
+            : SalesOrderCalculator.Tax(amount, tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode));
     }
+
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private SoDisplayTotals TotalsOf(IEnumerable<QuotationLine> lines) => SalesOrderCalculator.Totals(
         lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-            ? new SoLineInput(l.Qty ?? 0, l.Prc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, tax.PriceIncluded)
+            ? new SoLineInput(l.Qty ?? 0, l.Prc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, TaxIncludedPreview)
             : new SoLineInput(l.Qty ?? 0, l.Prc ?? 0, l.DcRate ?? 0, l.TaxCodeId ?? 0, 0m)),
         _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
 

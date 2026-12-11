@@ -146,7 +146,7 @@ public class VendorReturnRulesTests
         var memo = VendorReturnRules.BuildDebitMemo(
             9, "VR2611000001", ReturnDt, "back", [(1, new DebitPick(source, 2m))],
             new Dictionary<long, InvoiceReceiptLine> { [Line] = receipt },
-            new Dictionary<long, ReceiptTaxCode> { [Vat10] = new(new(Vat10, 10m, false), TaxKind.VatStandard) }, UsdBase, Rounder)!;
+            new Dictionary<long, ReceiptTaxCode> { [Vat10] = new(new(Vat10, 10m), TaxKind.VatStandard) }, UsdBase, Rounder)!;
 
         (memo.Header.RefNo, memo.Header.InvoiceDt, memo.Header.DueDt, memo.Header.CurrencyCode, memo.Header.ExchangeRate)
             .Should().Be(("VR2611000001", ReturnDt, ReturnDt, "EUR", 1.2m));

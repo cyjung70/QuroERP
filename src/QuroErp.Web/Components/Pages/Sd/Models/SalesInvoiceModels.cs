@@ -14,6 +14,10 @@ namespace QuroErp.Web.Components.Pages.Sd.Models;
 public sealed class SalesInvoiceHeader
 {
     public long Id { get; set; }
+
+    /// <summary>VAT included document (BC-BR-549): totals are previewed with it.</summary>
+    public bool TaxIncluded { get; set; }
+
     public string? DnNo { get; set; }
     public string? Status { get; set; }
     public string? BillingFlow { get; set; }
@@ -87,6 +91,7 @@ public sealed class SalesInvoiceHeader
     public static SalesInvoiceHeader From(SalesInvoiceDto invoice, IReadOnlyDictionary<long, string> warehouseCodes) => new()
     {
         Id = invoice.Id,
+        TaxIncluded = invoice.TaxIncluded,
         DnNo = invoice.DnNo,
         Status = invoice.Status,
         BillingFlow = invoice.BillingFlow,

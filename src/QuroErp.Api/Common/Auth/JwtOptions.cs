@@ -14,6 +14,12 @@ public sealed class JwtOptions
 
     public string SigningKey { get; set; } = "";
 
-    /// <summary>토큰 만료 시간. 기본 24시간 (TASK-CORE-003 결정). Web 세션이 살아 있으면 재발급한다.</summary>
-    public TimeSpan Lifetime { get; set; } = TimeSpan.FromHours(24);
+    /// <summary>Default token lifetime (security.md "인증 경로", TASK-CORE-016).</summary>
+    public static readonly TimeSpan DefaultLifetime = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// Token lifetime. Default 30 minutes; the Web refreshes it while its session lives, so a revoked token
+    /// (token version changed, BC-BR-130) stops working within this time.
+    /// </summary>
+    public TimeSpan Lifetime { get; set; } = DefaultLifetime;
 }

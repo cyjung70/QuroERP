@@ -17,8 +17,11 @@ public static class TaxIncludedRules
     /// </summary>
     public const string ClearedCode = "BC-E-551";
 
-    /// <summary>A Credit Memo, Debit Memo or return sends another flag than its original document (BC-BR-553). 400. Arg: document number of the original.</summary>
+    /// <summary>A Credit Memo or Debit Memo sends another flag than its original document (BC-BR-553). 400. Arg: document number of the original.</summary>
     public const string OriginalCode = "BC-E-553";
+
+    /// <summary>The original invoices of one return's Credit or Debit qty mix VAT included and excluded (BC-BR-556). 400. No args.</summary>
+    public const string MixedOriginalsCode = "BC-E-556";
 
     /// <summary>BC-BR-549: only KR company documents may be VAT included.</summary>
     public static bool Allowed(string countryCode, bool taxIncluded) => !taxIncluded || countryCode == CountryProfiles.Kr;
@@ -58,10 +61,17 @@ public static class TaxIncludedRules
     public static bool ChangeLocked(bool stored, bool taxIncluded, bool cleared) => cleared && stored != taxIncluded;
 
     /// <summary>
-    /// BC-BR-553: a Credit Memo, Debit Memo or return takes its original document's flag.
+    /// BC-BR-553: a Credit Memo or Debit Memo takes its original document's flag.
     /// </summary>
     /// <returns>True when the request sends another value than the original's: the API answers 400 BC-E-553.</returns>
     public static bool DiffersFromOriginal(bool original, bool? sent) => sent is { } value && value != original;
+
+    /// <summary>
+    /// BC-BR-556: the memo a return makes has one flag, so every original invoice line it uses must have the same.
+    /// </summary>
+    /// <param name="originals">Flags of the original invoices of the Credit or Debit qty; lines that only reduce unbilled or unmatched qty are not given.</param>
+    /// <returns>True when they differ: the API answers 400 BC-E-556 and saves nothing.</returns>
+    public static bool Mixed(IEnumerable<bool> originals) => originals.Distinct().Skip(1).Any();
 
     /// <summary>
     /// BC-BR-552: price lists and standard prices are VAT excluded. On a VAT included document, a taxed line's default price is

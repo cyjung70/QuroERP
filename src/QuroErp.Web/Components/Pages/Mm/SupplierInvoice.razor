@@ -364,6 +364,11 @@
     {
         SetHeader(nameof(SupplierInvoiceHeader.VendorName), vendor.VName);
         SetHeader(nameof(SupplierInvoiceHeader.VendorId), vendor.Id);
+        // A new document starts with the vendor's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+        if (Header().Id == 0)
+        {
+            Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (vendor.TaxIncluded ?? company.TaxIncludedDefault);
+        }
         SetHeader(nameof(SupplierInvoiceHeader.Terms), vendor.Terms);
         if (!HasLines)
         {
@@ -494,9 +499,8 @@
         ? PurchaseOrderCalculator.Tax(amount, tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode)
         : 0m;
 
-    // Tax codes no longer say whether prices include VAT; the document header does (BC-BR-551). The screen previews VAT excluded
-    // amounts; the server computes the saved amounts from the document flag
-    private const bool TaxIncludedPreview = false;
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 

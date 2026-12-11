@@ -63,7 +63,7 @@ public class SalesReturnScreenTests : BunitContext
         Services.AddHttpClient<FieldPolicyApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddScoped<FieldPolicyCache>();
         _auth = AddAuthorization();
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "SD-UC-052-T04"), Trait("Rule", "MM-BR-703"), Trait("Rule", "SD-BR-554")]

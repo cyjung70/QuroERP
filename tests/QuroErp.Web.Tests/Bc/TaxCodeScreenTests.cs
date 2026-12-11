@@ -45,7 +45,7 @@ public class TaxCodeScreenTests : BunitContext
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "BC-UT-501")]
@@ -130,7 +130,6 @@ public class TaxCodeScreenTests : BunitContext
             TaxKind = "VAT_ZERO",
             Rate = (decimal?)null,
             TaxAreaId = (long?)null,
-            PriceIncluded = (bool?)null,
             UseYn = true,
             UpdatedAt = (DateTimeOffset?)null,
             Names = new Dictionary<string, string?> { ["en"] = "Zero rated", ["ko"] = null },
@@ -142,7 +141,6 @@ public class TaxCodeScreenTests : BunitContext
             TaxKind = "VAT_STANDARD",
             Rate = 12.5m,
             TaxAreaId = (long?)null,
-            PriceIncluded = (bool?)null,
             UseYn = false,
             UpdatedAt = Read,
             Names = new Dictionary<string, string?> { ["en"] = "VAT 10%", ["ko"] = "과세 10%" },
@@ -281,13 +279,13 @@ public class TaxCodeScreenTests : BunitContext
         private IReadOnlyList<TaxCodeDto> Codes => Country == "US"
             ?
             [
-                new(1, "NONE", "No tax", new Dictionary<string, string> { ["en"] = "No tax" }, "NONE", 0, null, null, false, true, false, Read),
-                new(3, "NY", "New York", new Dictionary<string, string> { ["en"] = "New York" }, "SALES_TAX", 0, 7, "NYC", false, true, true, Read),
+                new(1, "NONE", "No tax", new Dictionary<string, string> { ["en"] = "No tax" }, "NONE", 0, null, null, true, false, Read),
+                new(3, "NY", "New York", new Dictionary<string, string> { ["en"] = "New York" }, "SALES_TAX", 0, 7, "NYC", true, true, Read),
             ]
             :
             [
-                new(1, "NONE", "세금 없음", new Dictionary<string, string> { ["en"] = "No tax", ["ko"] = "세금 없음" }, "NONE", 0, null, null, false, true, false, Read),
-                new(2, "VAT10", "과세 10%", new Dictionary<string, string> { ["en"] = "VAT 10%", ["ko"] = "과세 10%" }, "VAT_STANDARD", 10, null, null, false, true, true, Read),
+                new(1, "NONE", "세금 없음", new Dictionary<string, string> { ["en"] = "No tax", ["ko"] = "세금 없음" }, "NONE", 0, null, null, true, false, Read),
+                new(2, "VAT10", "과세 10%", new Dictionary<string, string> { ["en"] = "VAT 10%", ["ko"] = "과세 10%" }, "VAT_STANDARD", 10, null, null, true, true, Read),
             ];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

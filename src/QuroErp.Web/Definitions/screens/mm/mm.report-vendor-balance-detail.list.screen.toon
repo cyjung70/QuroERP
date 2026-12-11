@@ -1,0 +1,37 @@
+# MM-UC-023 vendor balance detail (TASK-MM-034, merged into MM-024): the "Show detail" view of the vendor balance screen. Read
+# only: one row per supplier invoice or Debit Memo of the period whose current balance is not 0, by currency, vendor and invoice
+# date, with the total, paid, balance and the vendor's running balance (MM-BR-975); then a total row per currency and the total
+# in the base currency (MM-BR-981). A Debit Memo's amounts are negative.
+screen:
+  id: mm.report-vendor-balance-detail.list
+  module: MM
+  title: Mm.VendorBalanceDetailReport.Title
+  version: 1
+  api: /api/mm/reports/vendor-balance-detail
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[11]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      currencyCode,Mm.VendorBalanceDetailReport.CurrencyCode,text,70,false,false,"","",false,false
+      vName,Mm.VendorBalanceDetailReport.VName,text,200,false,false,"","",false,false
+      typeName,Mm.VendorBalanceDetailReport.Type,text,100,false,false,"","",false,false
+      invoiceDt,Mm.VendorBalanceDetailReport.InvoiceDt,date,100,false,false,"","",false,false
+      invoiceNo,Mm.VendorBalanceDetailReport.InvoiceNo,text,120,false,false,"","",false,false
+      refNo,Mm.VendorBalanceDetailReport.RefNo,text,130,false,false,"","",false,false
+      dueDt,Mm.VendorBalanceDetailReport.DueDt,date,100,false,false,"","",false,false
+      totAmt,Mm.VendorBalanceDetailReport.TotAmt,number,120,false,false,N2,"",false,false
+      clsAmt,Mm.VendorBalanceDetailReport.ClsAmt,number,120,false,false,N2,"",false,false
+      balAmt,Mm.VendorBalanceDetailReport.BalAmt,number,120,false,false,N2,"",false,false
+      runAmt,Mm.VendorBalanceDetailReport.RunAmt,number,120,false,false,N2,"",false,false

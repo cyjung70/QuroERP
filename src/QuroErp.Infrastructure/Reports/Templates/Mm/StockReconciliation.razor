@@ -1,0 +1,70 @@
+@* Stock reconciliation (MM-UC-019): the conditions, then the rows exactly as the screen shows them (MM-BR-605), or "no
+   differences" when no row has one. Values use Razor output only. *@
+@using QuroErp.Application.Mm.Reports
+
+<PrintLayout Company="Print.Company" Title="@T("Print.StockReconciliation.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+            <tr>
+                <th>@T("Print.StockReconciliation.OnlyDifferences")</th>
+                <td>@T(Print.OnlyDifferences ? "Print.StockReconciliation.Yes" : "Print.StockReconciliation.No")</td>
+            </tr>
+        </tbody>
+    </table>
+
+    @if (!Print.Rows.Any(r => r.DiffQty != 0))
+    {
+        <p class="none">@T("Print.StockReconciliation.NoDifferences")</p>
+    }
+
+    @if (Print.Rows.Count > 0)
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.StockReconciliation.Kind")</th>
+                    <th>@T("Print.StockReconciliation.ItemCd")</th>
+                    <th>@T("Print.StockReconciliation.ItemName")</th>
+                    <th>@T("Print.StockReconciliation.Warehouse")</th>
+                    <th class="num">@T("Print.StockReconciliation.OnhandQty")</th>
+                    <th class="num">@T("Print.StockReconciliation.LedgerQty")</th>
+                    <th class="num">@T("Print.StockReconciliation.DiffQty")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Rows)
+                {
+                    <tr>
+                        <td>@T("Print.StockReconciliation.Kind." + r.Kind)</td>
+                        <td class="mono">@r.ItemCd</td>
+                        <td>@r.ItemName</td>
+                        <td class="mono">@r.WarehouseCode</td>
+                        <td class="num">@Number(r.OnhandQty)</td>
+                        <td class="num">@Number(r.LedgerQty)</td>
+                        <td class="num">@Number(r.DiffQty)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        p.none { margin: 8px 0; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public StockReconciliationPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Number(decimal value) => value.ToString("N" + Print.QtyDecimals.ToString(CultureInfo.InvariantCulture), Culture);
+}

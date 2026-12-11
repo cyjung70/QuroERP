@@ -12,6 +12,10 @@ namespace QuroErp.Web.Components.Pages.Sd.Models;
 public sealed class ShipmentHeader
 {
     public long Id { get; set; }
+
+    /// <summary>VAT included document (BC-BR-549): totals are previewed with it.</summary>
+    public bool TaxIncluded { get; set; }
+
     public string? ShipNo { get; set; }
     public string? Status { get; set; }
     public string? BillingFlow { get; set; }
@@ -74,6 +78,7 @@ public sealed class ShipmentHeader
     public static ShipmentHeader From(ShipmentDto shipment, IReadOnlyDictionary<long, string> warehouseCodes) => new()
     {
         Id = shipment.Id,
+        TaxIncluded = shipment.TaxIncluded,
         ShipNo = shipment.ShipNo,
         Status = shipment.Status,
         BillingFlow = shipment.BillingFlow,

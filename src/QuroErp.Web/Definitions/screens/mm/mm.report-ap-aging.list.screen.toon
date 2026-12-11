@@ -1,0 +1,35 @@
+# MM-UC-021 AP aging (TASK-MM-032), screen type M. Read only: one row per vendor and document currency with the total, paid and
+# as-of balance and the balance per aging bucket from the due date (MM-BR-971 to MM-BR-973), then a total row per currency and the
+# total in the base currency (MM-BR-981). The page titles the bucket columns for the bucket days N. Print gives the same rows as PDF.
+screen:
+  id: mm.report-ap-aging.list
+  module: MM
+  title: Mm.ApAgingReport.Title
+  version: 1
+  api: /api/mm/reports/ap-aging
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[10]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      vName,Mm.ApAgingReport.VName,text,220,false,false,"","",false,false
+      currencyCode,Mm.ApAgingReport.CurrencyCode,text,70,false,false,"","",false,false
+      apAmt,Mm.ApAgingReport.ApAmt,number,120,false,false,N2,"",false,false
+      closedAmt,Mm.ApAgingReport.ClosedAmt,number,120,false,false,N2,"",false,false
+      balAmt,Mm.ApAgingReport.BalAmt,number,120,false,false,N2,"",false,false
+      curAmt,Mm.ApAgingReport.CurAmt,number,110,false,false,N2,"",false,false
+      oneAmt,Mm.ApAgingReport.OneAmt,number,110,false,false,N2,"",false,false
+      twoAmt,Mm.ApAgingReport.TwoAmt,number,110,false,false,N2,"",false,false
+      threeAmt,Mm.ApAgingReport.ThreeAmt,number,110,false,false,N2,"",false,false
+      fourAmt,Mm.ApAgingReport.FourAmt,number,110,false,false,N2,"",false,false

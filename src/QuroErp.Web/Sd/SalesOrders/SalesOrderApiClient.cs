@@ -72,6 +72,7 @@ public sealed class SalesOrderApiClient(HttpClient http, AccessTokenProvider tok
         Add(parameters, "itemCd", query.ItemCd.Trim());
         Add(parameters, "shipState", query.ShipState);
         Add(parameters, "soDt", Date(query.SoDt));
+        Add(parameters, "taxIncluded", query.TaxIncluded == true ? "true" : null);
         var uri = Uri($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.LineDefaults}", parameters);
         using var response = await http.SendAuthorizedAsync(tokens, new HttpRequestMessage(HttpMethod.Get, uri), cancellationToken);
         return await response.Content.ReadFromJsonAsync<SalesOrderLineDefaultsDto>(cancellationToken)
@@ -88,6 +89,7 @@ public sealed class SalesOrderApiClient(HttpClient http, AccessTokenProvider tok
         Add(parameters, "kind", query.Kind);
         Add(parameters, "shipState", query.ShipState);
         Add(parameters, "soDt", Date(query.SoDt));
+        Add(parameters, "taxIncluded", query.TaxIncluded == true ? "true" : null);
         using var content = new MultipartFormDataContent();
         var part = new StreamContent(file);
         part.Headers.ContentType = new MediaTypeHeaderValue("text/plain");
@@ -137,6 +139,7 @@ public sealed class SalesOrderApiClient(HttpClient http, AccessTokenProvider tok
         Add(parameters, "customerId", query.CustomerId?.ToString(CultureInfo.InvariantCulture));
         Add(parameters, "shipState", query.ShipState);
         Add(parameters, "soDt", Date(query.SoDt));
+        Add(parameters, "taxIncluded", query.TaxIncluded == true ? "true" : null);
         using var content = new MultipartFormDataContent();
         var part = new ByteArrayContent(file);
         part.Headers.ContentType = new MediaTypeHeaderValue("text/csv");

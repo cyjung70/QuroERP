@@ -75,7 +75,7 @@ public sealed class CustomerUploadService(
     {
         var companyId = companyContext.CompanyId;
         var country = (await localization.FindCompanyAsync(companyId, tx, cancellationToken))?.CountryCode ?? CountryProfiles.Us;
-        var billingFlow = Customer.BillingFlowOf((await companies.FindAsync(forUpdate: false, companyId, tx, cancellationToken))?.BillingMode);
+        var billingFlow = Customer.BillingFlowOf((await companies.FindAsync(forUpdate: false, companyId, tx, cancellationToken))?.DefaultBillingFlow);
         var currencies = (await localization.FindCurrenciesAsync(tx, cancellationToken))
             .Where(c => c.UseYn).Select(c => c.CurrencyCode).ToHashSet(StringComparer.Ordinal);
         var allTaxCodes = await taxCodes.FindAllAsync(forUpdate: false, companyId, tx, cancellationToken);

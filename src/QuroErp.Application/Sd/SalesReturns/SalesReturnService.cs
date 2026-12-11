@@ -78,6 +78,7 @@ public sealed class SalesReturnService(
     /// MM-E-355 a lot the item does not have, MM-E-363 a lot for an item without lot management, MM-E-713 Location; Common-E-005;
     /// BC-E-423.
     /// </exception>
+    /// <exception cref="BadRequestException">400 BC-E-556 when the original invoices mix VAT included and excluded (BC-BR-556).</exception>
     public async Task<SalesReturnCreatedDto> CreateAsync(SaveSalesReturnRequest request, string user, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
@@ -237,6 +238,11 @@ public sealed class SalesReturnService(
             CreditMemoRules.EnsureCurrency(newest.CurrencyCode, pick.Source.CurrencyCode);
         }
 
+        if (TaxIncludedRules.Mixed(picks.Select(p => p.Pick.Source.TaxIncluded)))
+        {
+            throw new BadRequestException(TaxIncludedRules.MixedOriginalsCode);
+        }
+
         // SD-BR-231: the rate of each tax code on the date of the newest invoice that uses it
         var taxCodeDates = picks.GroupBy(p => p.Pick.Source.TaxCodeId).ToDictionary(g => g.Key, g => g.Max(p => p.Pick.Source.DnDt));
         var rates = new Dictionary<long, TaxCodeRate>();
@@ -247,7 +253,7 @@ public sealed class SalesReturnService(
         var inputs = picks.Select((p, i) => new ShipmentInvoiceInput(
             i + 1, p.Pick.Qty, SalesReturnRules.NetPrice(p.Pick.Source.Prc, p.Pick.Source.DcRate), 0m, p.Pick.Source.TaxCodeId)).ToList();
         var (amounts, totals) = ShipmentInvoice.Calculate(
-            inputs, newest.CurrencyCode, newest.ExchangeRate, rates, context.Settings, context.Rounder);
+            inputs, newest.CurrencyCode, newest.ExchangeRate, rates, context.Settings, context.Rounder, newest.TaxIncluded);
         var stored = amounts.Select(CreditMemoRules.Stored).ToList();
         var memoLines = picks.Select((p, i) => new SalesReturnMemoLine(
             new CreditMemoLineSave(
@@ -257,7 +263,7 @@ public sealed class SalesReturnService(
         var storedTotals = CreditMemoRules.Stored(totals);
         var header = new CreditMemoSave(
             shipment.CustomerId, returnDt, newest.CurrencyCode, newest.ExchangeRate, newest.WarehouseId, newest.Rep, remarks, reasons,
-            storedTotals.SupplyAmt, storedTotals.TaxAmt, storedTotals.TotDnAmt, storedTotals.TotBaseAmt);
+            storedTotals.SupplyAmt, storedTotals.TaxAmt, storedTotals.TotDnAmt, storedTotals.TotBaseAmt, newest.TaxIncluded);
         return (header, memoLines);
     }
 

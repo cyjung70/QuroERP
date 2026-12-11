@@ -12,6 +12,7 @@ public static class ScreenPaths
     public const string ItemBarcode = "/bc/item-barcode";
     public const string PurchasePrice = "/bc/purchase-price";
     public const string PurchaseOrder = "/mm/purchase-order";
+    public const string PurchaseSimulation = "/mm/purchase-simulation";
     public const string GoodsReceipt = "/mm/goods-receipt";
     public const string SupplierInvoice = "/mm/supplier-invoice";
     public const string ApPayment = "/mm/ap-payment";
@@ -30,6 +31,8 @@ public static class ScreenPaths
     public const string AlternateItem = "/bc/alternate-item";
     public const string AlternateItemGroup = "/bc/alternate-item-group";
     public const string ChangeCustomerName = "/bc/change-customer-name";
+    public const string Cart = "/bc/cart";
+    public const string CartDetail = "/bc/cart-detail";
     public const string Vendor = "/mm/vendor";
     public const string Warehouse = "/mm/warehouse";
     public const string Location = "/mm/location";
@@ -53,6 +56,11 @@ public static class ScreenPaths
     public const string VendorReturn = "/mm/vendor-return";
     public const string SalesReturn = "/sd/sales-return";
     public const string InventoryStatementReport = "/mm/report-inventory-statement";
+    public const string StockReconciliation = "/mm/stock-reconciliation";
+    public const string InventoryClosing = "/mm/inventory-closing";
+
+    /// <summary>The closing cancel has its own menu, so roles get closing and cancel apart (MM-BR-415).</summary>
+    public const string InventoryClosingCancel = "/mm/inventory-closing-cancel";
     public const string OpenSalesOrderReport = "/sd/report-open-sales-order";
     public const string ArAgingReport = "/sd/report-ar-aging";
     public const string OpenBalanceReport = "/sd/report-open-balance";
@@ -78,6 +86,11 @@ public static class ScreenPaths
     public const string Quotation = "/sd/quotation";
     public const string SalesTaxReport = "/sd/report-sales-tax";
     public const string VatSalesReport = "/sd/report-vat-sales";
+    public const string VendorBalanceReport = "/mm/report-vendor-balance";
+    public const string ApAgingReport = "/mm/report-ap-aging";
+    public const string BackOrderList = "/mm/back-order-list";
+    public const string InventoryAgingReport = "/mm/report-inventory-aging";
+    public const string ItemListReport = "/mm/report-item-list";
 
     /// <summary>Every path above. A test checks the seed gives the admin role Full Access to each.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -108,6 +121,17 @@ public static class ScreenPaths
         SalesTaxReport,
         VatSalesReport,
         SalesReturn,
+        StockReconciliation,
         ChangeCustomerName,
+        Cart,
+        CartDetail,
+        VendorBalanceReport,
+        ApAgingReport,
+        InventoryClosing,
+        InventoryClosingCancel,
+        PurchaseSimulation,
+        BackOrderList,
+        InventoryAgingReport,
+        ItemListReport,
     ];
 }

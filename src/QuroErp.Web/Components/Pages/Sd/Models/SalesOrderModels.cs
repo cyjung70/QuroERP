@@ -10,6 +10,10 @@ namespace QuroErp.Web.Components.Pages.Sd.Models;
 public sealed class SalesOrderHeader
 {
     public long Id { get; set; }
+
+    /// <summary>VAT included document (BC-BR-549): totals are previewed with it.</summary>
+    public bool TaxIncluded { get; set; }
+
     public string? SoNo { get; set; }
     public string? Status { get; set; }
     public long? CustomerId { get; set; }
@@ -73,6 +77,7 @@ public sealed class SalesOrderHeader
     {
         TaxCode = defaultTaxCode,
         Id = order.Id,
+        TaxIncluded = order.TaxIncluded,
         SoNo = order.SoNo,
         Status = order.Status,
         CustomerId = order.CustomerId,

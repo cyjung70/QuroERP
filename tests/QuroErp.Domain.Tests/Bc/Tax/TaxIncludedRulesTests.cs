@@ -71,4 +71,13 @@ public class TaxIncludedRulesTests
         TaxIncludedRules.DefaultPrice(decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture),
                 decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture), taxIncluded, decimals)
             .Should().Be(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture));
+
+    [Theory, Trait("Id", "BC-UT-556"), Trait("Rule", "BC-BR-556")]
+    [InlineData(new[] { true }, false)]
+    [InlineData(new[] { true, true }, false)]
+    [InlineData(new[] { false, false }, false)]
+    [InlineData(new[] { true, false }, true)]
+    [InlineData(new bool[0], false)]
+    public void Mixed_OriginalInvoicesOfOneReturnMustAgree(bool[] originals, bool expected) =>
+        TaxIncludedRules.Mixed(originals).Should().Be(expected);
 }

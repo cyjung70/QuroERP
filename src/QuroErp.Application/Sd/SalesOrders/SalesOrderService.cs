@@ -358,12 +358,11 @@ public sealed class SalesOrderService(
             ?? (currency == baseCurrency ? 1m : await exchangeRates.DefaultRateAsync(currency, request.SoDt, transaction, cancellationToken))
             ?? throw new DomainException(SalesOrderEntryRules.CurrencyCode, currency, "0");
         var terms = Clean(request.Terms) ?? (stored is null ? Clean(c.Terms) : null);
-        var taxIncluded = TaxIncluded(request.TaxIncluded, stored, c, company);
         var header = new SalesOrderHeader(
             request.CustomerId, request.SoDt, request.ExpShipDt ?? request.SoDt, request.DueDt ?? SalesOrderDefaults.DueDate(terms, request.SoDt),
             currency, rate, Clean(request.BillingFlow) ?? stored?.BillingFlow ?? Clean(c.BillingFlow) ?? Customer.ShipAndBill,
             Clean(request.Rep) ?? (stored is null ? Clean(c.Rep) : null), terms, Clean(request.ShipVia), ShipTo(request, stored is null ? c : null),
-            Clean(request.Remarks), taxIncluded);
+            Clean(request.Remarks));
 
         var context = await LineContextAsync(customer, header.ShipTo.ShipState, request.SoDt, company?.CountryCode, transaction, cancellationToken);
         var items = (await orders.FindItemsByIdAsync([.. request.Lines.Select(l => l.ItemId).Distinct()], context.PriceLevel, companyContext.CompanyId, transaction, cancellationToken))
@@ -376,7 +375,11 @@ public sealed class SalesOrderService(
         var sources = (await quotations.LockSourceLinesAsync(
                 [.. request.Lines.Select(LinkOf).OfType<long>().Concat(storedLinks.Values).Distinct()], companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(x => x.Id);
-        var lines = request.Lines.Select(l =>
+        // BC-BR-550: a new order takes the flag of the quotations its lines come from
+        var taxIncluded = TaxIncluded(
+            request.TaxIncluded, stored, [.. sources.Values.Select(x => (x.QuotationId, x.TaxIncluded)).Distinct().Select(x => x.TaxIncluded)], c, company);
+        header = header with { TaxIncluded = taxIncluded };
+        var drafts = request.Lines.Select(l =>
         {
             var item = items.GetValueOrDefault(l.ItemId);
             if (LinkOf(l) is { } link && sources.TryGetValue(link, out var source))
@@ -405,8 +408,9 @@ public sealed class SalesOrderService(
             decimalSettings.Select(s => new DecimalSetting(s.Module, s.QtyDecimals, Rounding.ParseMode(s.RoundingMode))),
             (await localization.FindCountryDecimalsAsync(transaction, cancellationToken)).Select(d => new CountryDecimal(d.CountryCode, d.Module, d.UnitPriceDecimals)),
             currencies.ToDictionary(x => x.CurrencyCode, x => x.CountryCode));
-        // BC-BR-552: price levels and standard prices exclude VAT, so a defaulted price on a VAT included order gets the line's VAT
-        var lines = drafts.Select((l, i) => request.Lines[i].SoPrc is null && taxIncluded && rates.TryGetValue(l.TaxCodeId, out var rate)
+        // BC-BR-552: price levels and standard prices exclude VAT, so a defaulted price on a VAT included order gets the line's VAT;
+        // a quotation line's price stays as it is (SD-BR-657)
+        var lines = drafts.Select((l, i) => request.Lines[i].SoPrc is null && l.QuotationLineId is null && taxIncluded && rates.TryGetValue(l.TaxCodeId, out var rate)
             ? l with
             {
                 SoPrc = TaxIncludedRules.DefaultPrice(
@@ -537,8 +541,10 @@ public sealed class SalesOrderService(
             r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
     }
 
-    // BC-BR-549, BC-BR-550: the sent flag, else the saved order's, else the customer's, else the company default. US is always false
-    private static bool TaxIncluded(bool? sent, SalesOrderRow? stored, CustomerFields customer, CompanyLocalizationRow? company)
+    // BC-BR-549, BC-BR-550: the sent flag, else the saved order's, else its quotations' (company default when they differ), else the
+    // customer's, else the company default. US is always false
+    private static bool TaxIncluded(
+        bool? sent, SalesOrderRow? stored, IReadOnlyCollection<bool> quotations, CustomerFields customer, CompanyLocalizationRow? company)
     {
         var country = company?.CountryCode ?? CountryProfiles.Us;
         if (!TaxIncludedRules.Allowed(country, sent == true))
@@ -546,7 +552,7 @@ public sealed class SalesOrderService(
             throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
         }
         return TaxIncludedRules.Resolve(
-            sent, stored?.TaxIncluded, () => TaxIncludedRules.Default(country, [], customer.TaxIncluded, company?.TaxIncludedDefault ?? false));
+            sent, stored?.TaxIncluded, () => TaxIncludedRules.Default(country, quotations, customer.TaxIncluded, company?.TaxIncludedDefault ?? false));
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

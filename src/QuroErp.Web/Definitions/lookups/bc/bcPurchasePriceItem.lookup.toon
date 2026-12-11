@@ -1,0 +1,17 @@
+# Items a vendor price group can hold (TASK-BC-030): Inventory items in use (MM-BR-902), with the standard purchase price shown
+# next to the group price (MM-BR-905). The purchase price screen answers it from the item lookup API and keeps only those
+# items; the API checks the rule again when the group is saved.
+lookup:
+  id: bcPurchasePriceItem
+  title: Bc.PurchasePrice.FindItem
+  version: 1
+  api: /api/bc/items
+  key: itemCd
+  text: itemName
+  minChars: 1
+queries[1]{id,params}:
+  all,""
+columns[3]{id,label,type,width,fmt}:
+  itemCd,Bc.PurchasePrice.ItemCd,text,140,""
+  itemName,Bc.PurchasePrice.ItemName,text,240,""
+  stdPrc,Bc.PurchasePrice.StdPrc,number,110,""

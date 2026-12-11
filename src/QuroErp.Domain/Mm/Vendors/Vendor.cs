@@ -208,7 +208,8 @@ public sealed partial class Vendor
         ShipState = Text(f.ShipState),
         ShipCountry = Text(f.ShipCountry),
         ShipZipCode = Text(f.ShipZipCode),
-        VendorPrice = Text(f.VendorPrice),
+        // MM-BR-854: the purchase price table finds the group in upper case (MM-BR-901)
+        VendorPrice = Text(f.VendorPrice)?.ToUpperInvariant(),
         CurrencyCode = Text(f.CurrencyCode)?.ToUpperInvariant(),
         TaxPartyType = Text(f.TaxPartyType)?.ToUpperInvariant(),
         BusinessRegNo = Text(f.BusinessRegNo),

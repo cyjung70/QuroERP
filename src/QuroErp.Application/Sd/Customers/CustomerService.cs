@@ -1,5 +1,6 @@
 using System.Data;
 using QuroErp.Application.Bc.Companies;
+using QuroErp.Application.Bc.FieldPolicies;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
@@ -7,6 +8,7 @@ using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Sd.Customers;
+using QuroErp.Domain.Bc.FieldPolicies;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
@@ -20,8 +22,11 @@ namespace QuroErp.Application.Sd.Customers;
 public sealed class CustomerService(
     ICustomerRepository customers, ICompanyRepository companies, ILocalizationRepository localization, ITaxCodeRepository taxCodes,
     ICodeValidator codes, IBusinessClock clock, IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext, FieldPolicyService fieldPolicies)
 {
+    /// <summary>The field policy screen code (field-policy.md "필드 키").</summary>
+    public const string ScreenCode = "Sd.Customer";
+
     /// <summary>The customer does not exist, or a KR company asks for exemption certificates. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
 
@@ -32,8 +37,9 @@ public sealed class CustomerService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var (rows, total) = await customers.SearchAsync(
             new CustomerSearch(query.CName, query.ValidFlag, (page - 1) * size, size), companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var policy = await fieldPolicies.LoadAsync(ScreenCode, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return new CustomerListDto(rows.Select(r => ToDto(r)).ToList(), total);
+        return new CustomerListDto(rows.Select(r => ToDto(policy, r)).ToList(), total);
     }
 
     /// <exception cref="NotFoundException">Common-E-006.</exception>
@@ -41,15 +47,20 @@ public sealed class CustomerService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await customers.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var policy = await fieldPolicies.LoadAsync(ScreenCode, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return ToDto(row);
+        return ToDto(policy, row);
     }
 
     /// <exception cref="DomainException">
-    /// SD-E-301, 302, 303, 314, 331, 332, 335; BC-E-415, 521, 522, 523; Common-E-002 for an unknown code value.
+    /// SD-E-301, 302, 303, 314, 331, 332, 335; BC-E-415, 521, 522, 523; BC-E-432 for an empty REQUIRED field; Common-E-002 for an
+    /// unknown code value.
     /// </exception>
     public async Task<CustomerDto> CreateAsync(CreateCustomerRequest request, string createdBy, CancellationToken cancellationToken)
     {
+        // BC-BR-432, BC-BR-434: the screen's field policy first; the country checks (BC-BR-521, 524) stay in the domain
+        var policy = await fieldPolicies.LoadAsync(ScreenCode, cancellationToken);
+        request = FieldPolicyService.Validate(policy, request, null);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
@@ -57,7 +68,7 @@ public sealed class CustomerService(
         EnsureTaxIncludedAllowed(request, country);
         var company = await companies.FindAsync(forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         var fields = await ResolveCurrencyAndTaxCodeAsync(ToFields(request), country, tx, cancellationToken);
-        var customer = Customer.Create(request.CName, fields, country, clock.Today(), Customer.BillingFlowOf(company?.BillingMode));
+        var customer = Customer.Create(request.CName, fields, country, clock.Today(), Customer.BillingFlowOf(company?.DefaultBillingFlow));
         if (await customers.NameExistsAsync(customer.CName, companyContext.CompanyId, tx, cancellationToken))
         {
             throw new DomainException(Customer.DuplicateNameCode, customer.CName);
@@ -66,18 +77,21 @@ public sealed class CustomerService(
         var id = await customers.InsertAsync(customer, createdBy, companyContext.CompanyId, tx, cancellationToken);
         var saved = await customers.FindAsync(id, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return ToDto(saved!, warnings);
+        return ToDto(policy, saved!, warnings);
     }
 
     /// <exception cref="DomainException">
-    /// SD-E-301, 303, 314, 331, 332, 335; BC-E-415, 521, 522, 523; Common-E-002 for an unknown code value.
+    /// SD-E-301, 303, 314, 331, 332, 335; BC-E-415, 521, 522, 523; BC-E-432 for an empty REQUIRED field; Common-E-002 for an
+    /// unknown code value.
     /// </exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
     public async Task<CustomerDto> UpdateAsync(
         long id, UpdateCustomerRequest request, string updatedBy, CancellationToken cancellationToken)
     {
-        await EnsureCodesAsync(request, cancellationToken);
+        // The codes are checked without the ignored HIDDEN input; the REQUIRED check follows the 404 and 409 checks
+        var policy = await fieldPolicies.LoadAsync(ScreenCode, cancellationToken);
+        await EnsureCodesAsync(FieldPolicyService.Mask(policy, request), cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
         var row = await customers.FindAsync(id, forUpdate: true, companyContext.CompanyId, tx, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
@@ -85,6 +99,8 @@ public sealed class CustomerService(
         {
             throw new ConcurrencyException();
         }
+        // BC-BR-432, BC-BR-434: REQUIRED fields have a value; HIDDEN and READONLY fields keep the stored values
+        request = FieldPolicyService.Validate(policy, request, StoredRequest(row.Fields, request.UpdatedAt));
         var country = await CountryAsync(tx, cancellationToken);
         EnsureTaxIncludedAllowed(request, country);
         var customer = Customer.Restore(row.Id, row.CName, row.Fields);
@@ -96,7 +112,7 @@ public sealed class CustomerService(
         }
         var saved = await customers.FindAsync(id, forUpdate: false, companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return ToDto(saved!, warnings);
+        return ToDto(policy, saved!, warnings);
     }
 
     /// <exception cref="DomainException">SD-E-307 when the customer has documents.</exception>
@@ -258,10 +274,61 @@ public sealed class CustomerService(
         r.ShipCity, r.ShipState, r.ShipCountry, r.ShipZipCode, r.ShipPhone, r.ShipFax, r.CreditLimit, r.DcStatus, r.StartDt,
         r.BillingFlow, r.CurrencyCode, r.TaxCodeId, r.TaxPartyType, r.BusinessRegNo, r.CeoName, r.BusinessType, r.BusinessItem, r.TaxIncluded);
 
+    // The stored customer as a request, for the fields whose input the policy ignores
+    private static UpdateCustomerRequest StoredRequest(CustomerFields f, DateTimeOffset updatedAt) => new()
+    {
+        ShipName = f.ShipName,
+        Contact = f.Contact,
+        Contact2 = f.Contact2,
+        Phone1 = f.Phone1,
+        Phone2 = f.Phone2,
+        Phone3 = f.Phone3,
+        FaxNo = f.FaxNo,
+        Email = f.Email,
+        Rep = f.Rep,
+        PriceLevel = f.PriceLevel,
+        FreightCharge = f.FreightCharge,
+        Remarks = f.Remarks,
+        Memo2 = f.Memo2,
+        Memo3 = f.Memo3,
+        Terms = f.Terms,
+        ValidFlag = f.ValidFlag,
+        Addr1 = f.Addr1,
+        Addr2 = f.Addr2,
+        City = f.City,
+        State = f.State,
+        Country = f.Country,
+        ZipCode = f.ZipCode,
+        ShipAddr1 = f.ShipAddr1,
+        ShipAddr2 = f.ShipAddr2,
+        ShipCity = f.ShipCity,
+        ShipState = f.ShipState,
+        ShipCountry = f.ShipCountry,
+        ShipZipCode = f.ShipZipCode,
+        ShipPhone = f.ShipPhone,
+        ShipFax = f.ShipFax,
+        CreditLimit = f.CreditLimit,
+        DcStatus = f.DcStatus,
+        StartDt = f.StartDt,
+        BillingFlow = f.BillingFlow,
+        CurrencyCode = f.CurrencyCode,
+        TaxCodeId = f.TaxCodeId,
+        TaxPartyType = f.TaxPartyType,
+        BusinessRegNo = f.BusinessRegNo,
+        CeoName = f.CeoName,
+        BusinessType = f.BusinessType,
+        BusinessItem = f.BusinessItem,
+        UpdatedAt = updatedAt,
+    };
+
     private static CustomerTaxExemptionDto ToDto(CustomerTaxExemptionRow r) =>
         new(r.Id, r.Certificate.CertificateNo, r.Certificate.StateCode, r.Certificate.ValidTo, r.UpdatedAt);
 
-    private static CustomerDto ToDto(CustomerRow r, IReadOnlyList<ApiWarning>? warnings = null)
+    // BC-BR-434: HIDDEN fields are null in a response
+    private static CustomerDto ToDto(FieldPolicy policy, CustomerRow r, IReadOnlyList<ApiWarning>? warnings = null) =>
+        FieldPolicyService.Mask(policy, ToDto(r, warnings));
+
+    private static CustomerDto ToDto(CustomerRow r, IReadOnlyList<ApiWarning>? warnings)
     {
         var f = r.Fields;
         return new CustomerDto(

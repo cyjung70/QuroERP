@@ -1,0 +1,67 @@
+@* Item stock list (MM-UC-009): the conditions, then the rows exactly as the screen shows them (MM-BR-652, MM-BR-653). Values use
+   Razor output only. *@
+@using QuroErp.Application.Mm.Reports
+@using QuroErp.Infrastructure.Reports.Mm
+
+<PrintLayout Company="Print.Company" Title="@T(ItemListText.Title)" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@ItemListText.ConditionValue(c, Culture)</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.Rows.Count == 0)
+    {
+        <p>@T("Print.ItemList.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    @for (var i = 0; i < ItemListText.ColumnKeys.Count; i++)
+                    {
+                        <th class="@(ItemListText.DecimalsOf(i, Print) is null ? "" : "num")">@T(ItemListText.ColumnKeys[i])</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Rows)
+                {
+                    <tr>
+                        @{ var values = ItemListText.Values(r); }
+                        @for (var i = 0; i < values.Count; i++)
+                        {
+                            @if (ItemListText.DecimalsOf(i, Print) is { } decimals)
+                            {
+                                <td class="num">@Number(values[i] as decimal?, decimals)</td>
+                            }
+                            else
+                            {
+                                <td class="@(i is 1 or 2 ? "mono" : "")">@values[i]</td>
+                            }
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public ItemListPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Number(decimal? value, int decimals) => value?.ToString("N" + decimals, Culture) ?? string.Empty;
+}

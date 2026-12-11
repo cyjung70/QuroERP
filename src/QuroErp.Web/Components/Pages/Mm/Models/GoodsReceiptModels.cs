@@ -11,6 +11,10 @@ namespace QuroErp.Web.Components.Pages.Mm.Models;
 public sealed class GoodsReceiptHeader
 {
     public long Id { get; set; }
+
+    /// <summary>VAT included document (BC-BR-549): totals are previewed with it.</summary>
+    public bool TaxIncluded { get; set; }
+
     public string? GrNo { get; set; }
     public string? Status { get; set; }
     public long? VendorId { get; set; }
@@ -63,6 +67,7 @@ public sealed class GoodsReceiptHeader
     public static GoodsReceiptHeader From(GoodsReceiptDto receipt, IReadOnlyDictionary<long, string> warehouseCodes, string? vendorTaxCode) => new()
     {
         Id = receipt.Id,
+        TaxIncluded = receipt.TaxIncluded,
         GrNo = receipt.GrNo,
         Status = receipt.Status,
         VendorId = receipt.VendorId,

@@ -9,6 +9,7 @@
 @using Quro.Grid.Definition
 @using QuroErp.Web.Common
 @inject IStringLocalizer<SharedResource> L
+@inject IServiceProvider ScopeServices
 
 @* The package rows take no test id or row index yet: the id is on this element and rows are found by data-row (TODO(QuroGrid-R3)) *@
 @* Cell colors of an editable grid; the required columns get their color from this grid's style (TODO(QuroGrid-R5)) *@
@@ -17,7 +18,7 @@
     {
         <style>@requiredStyle</style>
     }
-    <QuroGrid @ref="_grid" TItem="TLine" DataSet="Data" Definition="GridDefinition" Localizer="L" Culture="DisplayCulture.Current"
+    <QuroGrid @ref="_grid" TItem="TLine" DataSet="Data" Definition="GridDefinition" Localizer="L" Culture="CompanyDateFormat.CultureOf(ScopeServices)"
                         ConfirmLeave="false" AddRowsOnPaste="@(CanEdit && CanAddRows)" LookupFor="LookupFor" OptionsFor="OptionsFor"
                         AddRowOnLastEnter="@(AddRowOnLastEnter && CanEdit && CanAddRows)" OnRowAdding="OnRowAdding"
                         OnCellValueChanging="OnCellValueChanging" OnCellValueChanged="OnCellValueChanged" OnRowAdded="OnRowAdded"

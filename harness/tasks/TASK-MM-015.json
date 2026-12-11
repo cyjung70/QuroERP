@@ -90,5 +90,5 @@
     "마감 취소는 CONFIRMED → CANCELLED, DRAFT 삭제 (MM-BR-403·419)"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

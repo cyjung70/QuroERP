@@ -3,6 +3,7 @@
 @using QuroErp.Web.Common
 @inject IStringLocalizer<SharedResource> L
 @inject CompanyTime CompanyTime
+@inject IServiceProvider ScopeServices
 
 <footer class="quro-entry-audit" data-testid="@TestId">
     @if (Audit is not null)
@@ -28,7 +29,7 @@
 
     protected override async Task OnInitializedAsync() => _zone = await CompanyTime.GetZoneAsync(CancellationToken.None);
 
-    // In the company time zone and the user's language format (screen-templates.md 0, BC-BR-318)
+    // In the company time zone and date format, with the user language's time format (screen-templates.md 0, BC-BR-318, BC-BR-438)
     private string Stamp(DateTimeOffset? at, string? by) =>
-        string.Join(' ', new[] { at is { } time ? CompanyTime.Format(time, _zone) : null, by }.Where(s => !string.IsNullOrEmpty(s)));
+        string.Join(' ', new[] { at is { } time ? CompanyTime.Format(time, _zone, CompanyDateFormat.CultureOf(ScopeServices)) : null, by }.Where(s => !string.IsNullOrEmpty(s)));
 }

@@ -41,7 +41,7 @@ public class CompanyManagementApiTests
         created.Id.Should().Be(2);
         created.AdminTempPassword.Should().NotBeNullOrWhiteSpace();
         factory.CompanyList.Inserted.Should().ContainSingle().Which.Should().Be(
-            new QuroErp.Application.Bc.Companies.NewCompanyRow("KRCO", "Quro Korea", "KR", "KRW", "ko", "Asia/Seoul"));
+            new QuroErp.Application.Bc.Companies.NewCompanyRow("KRCO", "Quro Korea", "KR", "KRW", "ko", "Asia/Seoul", "yyyy-MM-dd"));
         (await client.GetFromJsonAsync<List<CompanySummaryDto>>(CompanyRoutes.List))!.Select(c => c.CompanyCode)
             .Should().Equal("KRCO", ApiFactory.CompanyCode);
     }
