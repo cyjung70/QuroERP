@@ -1920,6 +1920,31 @@
   <data name="Sd.CustomerPaymentReport.TotalAmt" xml:space="preserve"><value>Amount</value></data>
   <data name="Sd.CustomerPaymentReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
   <data name="Sd.CustomerPaymentReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Mm.VendorBalanceReport.Title" xml:space="preserve"><value>Vendor Balance</value></data>
+  <data name="Mm.VendorBalanceReport.VName" xml:space="preserve"><value>Vendor Name</value></data>
+  <data name="Mm.VendorBalanceReport.FromDt" xml:space="preserve"><value>From</value></data>
+  <data name="Mm.VendorBalanceReport.ToDt" xml:space="preserve"><value>To</value></data>
+  <data name="Mm.VendorBalanceReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Mm.VendorBalanceReport.ShowDetail" xml:space="preserve"><value>Show Detail</value></data>
+  <data name="Mm.VendorBalanceReport.BalAmt" xml:space="preserve"><value>Amount Due</value></data>
+  <data name="Mm.VendorBalanceReport.CurrencyTotal" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="Mm.VendorBalanceReport.BaseTotal" xml:space="preserve"><value>Total in base currency ({0})</value></data>
+  <data name="Mm.VendorBalanceReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Mm.VendorBalanceDetailReport.Title" xml:space="preserve"><value>Vendor Balance Detail</value></data>
+  <data name="Mm.VendorBalanceDetailReport.Vendor" xml:space="preserve"><value>Vendor (Opened)</value></data>
+  <data name="Mm.VendorBalanceDetailReport.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Mm.VendorBalanceDetailReport.VName" xml:space="preserve"><value>Vendor Name</value></data>
+  <data name="Mm.VendorBalanceDetailReport.Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Mm.VendorBalanceDetailReport.Type.Invoice" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Mm.VendorBalanceDetailReport.Type.DebitMemo" xml:space="preserve"><value>Debit Memo</value></data>
+  <data name="Mm.VendorBalanceDetailReport.InvoiceDt" xml:space="preserve"><value>Invoice Date</value></data>
+  <data name="Mm.VendorBalanceDetailReport.InvoiceNo" xml:space="preserve"><value>Invoice No</value></data>
+  <data name="Mm.VendorBalanceDetailReport.RefNo" xml:space="preserve"><value>Vendor Invoice No</value></data>
+  <data name="Mm.VendorBalanceDetailReport.DueDt" xml:space="preserve"><value>Due Date</value></data>
+  <data name="Mm.VendorBalanceDetailReport.TotAmt" xml:space="preserve"><value>Total Amount</value></data>
+  <data name="Mm.VendorBalanceDetailReport.ClsAmt" xml:space="preserve"><value>Payment</value></data>
+  <data name="Mm.VendorBalanceDetailReport.BalAmt" xml:space="preserve"><value>Balance</value></data>
+  <data name="Mm.VendorBalanceDetailReport.RunAmt" xml:space="preserve"><value>Running Balance</value></data>
   <data name="Mm.LabelPrint.Title" xml:space="preserve"><value>Barcode Label Printing</value></data>
   <data name="Mm.LabelPrint.LabelType" xml:space="preserve"><value>Label Type</value></data>
   <data name="Mm.LabelPrint.LabelType.PALLET" xml:space="preserve"><value>Pallet</value></data>
@@ -1960,6 +1985,7 @@
   <data name="Menu.G4RP04" xml:space="preserve"><value>Vendor Transactions</value></data>
   <data name="Menu.G4RP26" xml:space="preserve"><value>Customer Transactions</value></data>
   <data name="Menu.G4RP20" xml:space="preserve"><value>Customer Payments</value></data>
+  <data name="Menu.G4RP37" xml:space="preserve"><value>Vendor Balance</value></data>
   <data name="Menu.G3SD06" xml:space="preserve"><value>PDA Issue</value></data>
   <data name="Menu.G3SD07" xml:space="preserve"><value>AR Receipt</value></data>
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>

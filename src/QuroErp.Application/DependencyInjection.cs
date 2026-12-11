@@ -196,6 +196,8 @@ public static class DependencyInjection
         services.AddScoped<CustomerPaymentPrintService>();
         services.AddScoped<VendorTransactionService>();
         services.AddScoped<VendorTransactionPrintService>();
+        services.AddScoped<VendorBalanceService>();
+        services.AddScoped<VendorBalancePrintService>();
         services.AddScoped<LabelPrintService>();
         services.AddScoped<LabelFormatService>();
         services.AddScoped<LabelPrintRequestService>();

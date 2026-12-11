@@ -169,6 +169,9 @@ public class ScreenPolicyCoverageTests
             // TASK-BC-031: the customer name change preview is for the users the name change menu is assigned to (SD-BR-313)
             "CustomerNameChangeController.Preview",
             // TASK-BC-033: users the cart menu is assigned to read their cart (BC-UC-017)
-            "CartController.Summary");
+            "CartController.Summary",
+            // TASK-MM-024: the vendor balance detail is a view of the vendor balance screen
+            "VendorBalanceController.GetSummary", "VendorBalanceController.SummaryPdf", "VendorBalanceController.GetDetail",
+            "VendorBalanceController.DetailPdf");
     }
 }
