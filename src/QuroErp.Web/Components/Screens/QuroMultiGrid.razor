@@ -48,7 +48,7 @@
                 }
                 <QuroGrid @ref="_dataGrid" TItem="TRow" DataSet="_data" Definition="GridDefinition" Localizer="L" OptionsFor="OptionsOf"
                           Culture="CompanyDateFormat.CultureOf(Services)" ConfirmLeave="false" AddRowsOnPaste="CanChangeRows"LookupFor="LookupFor"
-                          ItemsProvider="LoadPage" PageSize="@(_definition.PageSize > 0 ? _definition.PageSize : 100)"
+                          ItemsProvider="PageProvider" PageSize="@(_definition.PageSize > 0 ? _definition.PageSize : 100)"
                           OnCellValueChanging="OnCellValueChanging" OnCellValueChanged="OnCellValueChanged"
                           OnRowAdded="OnRowAdded" OnRowDeleting="OnRowDeleting" OnPasting="OnPasting" OnPasted="OnPasted"
                           OnPopupRequested="OnPopupRequested" OnCellButtonClick="OnCellButtonClick" RowReadOnly="IsRowReadOnly"
@@ -69,7 +69,7 @@
             {
                 @* The row count and how to open a row (screen-templates.md 2) *@
                 <p class="quro-list-footer" role="status" data-testid="@Id("count")">
-                    <span data-testid="@Id("count-rows")">@L["Common.ListCount", _data.RowKeys.Count()]</span>
+                    <span data-testid="@Id("count-rows")">@L["Common.ListCount", LoadPage is null ? _data.RowKeys.Count() : _pageTotal]</span>
                     @if (OpenRow.HasDelegate)
                     {
                         <span aria-hidden="true"> · </span>
@@ -120,6 +120,8 @@
     private IJSObjectReference? _rowOpen;
     private bool _rowOpenWatched;
     private bool _opening;
+    private int _pageTotal;
+    private bool _announceEmpty;
 
     /// <summary>
     /// Id of the screen definition (<c>Definitions/screens/**/{id}.screen.toon</c>) whose first grid gives the columns and
@@ -211,6 +213,13 @@
     /// </summary>
     [Parameter]
     public Func<GridItemsRequest, Task<GridItemsResult<TRow>>>? LoadPage { get; set; }
+
+    /// <summary>
+    /// A search starts reading pages with <see cref="LoadPage"/>: the screen keeps its conditions, so that the pages read later by
+    /// scrolling belong to the same search.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnSearching { get; set; }
 
     /// <summary>A new row. An editable grid needs this or <see cref="OnAddRequested"/>.</summary>
     [Parameter]
@@ -698,12 +707,42 @@
         return QuroExcel.Create(Title, [.. columns.Select(c => L[c.Label].Value)], rows);
     }
 
+    private Func<GridItemsRequest, Task<GridItemsResult<TRow>>>? PageProvider => LoadPage is null ? null : ReadPageAsync;
+
+    // The grid reads pages while it renders and scrolls, outside RunAsync: an error must become the screen's message here too
+    private async Task<GridItemsResult<TRow>> ReadPageAsync(GridItemsRequest request)
+    {
+        var result = new GridItemsResult<TRow>([], 0);
+        try
+        {
+            result = await LoadPage!(request);
+            if (_announceEmpty && result.TotalCount == 0)
+            {
+                Notice = L["Common.NoData"];
+            }
+        }
+        catch (ApiProblemException e)
+        {
+            Error = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            Error = Messages.Get(UnavailableCode);
+        }
+        _announceEmpty = false;
+        _pageTotal = result.TotalCount;
+        StateHasChanged();
+        return result;
+    }
+
     private async Task LoadRowsAsync()
     {
         if (LoadPage is not null)
         {
             if (_dataGrid is not null)
             {
+                await OnSearching.InvokeAsync();
+                _announceEmpty = true;
                 await _dataGrid.ReloadAsync();
             }
             return;
