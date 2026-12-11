@@ -1,9 +1,13 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using QuroErp.Application.Bc.Carts;
+using QuroErp.Application.Bc.Roles;
 using QuroErp.Contracts.Bc.Carts;
+using QuroErp.Contracts.Common.Auth;
+using QuroErp.Domain.Common.Auth;
 
 namespace QuroErp.Api.Tests.Bc.Carts;
 
@@ -61,6 +65,32 @@ public class CartContentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         apiClient.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Fact, Trait("Id", "BC-UC-020-T04"), Trait("Id", "BC-UT-214"), Trait("Rule", "BC-BR-214")]
+    public async Task WithoutTheCartContentsMenu_BothReadsReturn403_EvenWithFullAccessOnTheCart()
+    {
+        await using var fresh = Granted(new RoleMenuGrant(ScreenPaths.Cart, true));
+        var client = await UserAsync(fresh);
+
+        foreach (var url in new[] { CartRoutes.ItemsOf(1), CartRoutes.ItemsOf(null) })
+        {
+            using var response = await client.GetAsync(url);
+
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await response.ReadProblemAsync()).GetProperty("code").GetString().Should().Be("Common-E-007");
+        }
+    }
+
+    [Fact, Trait("Id", "BC-UC-020-T04"), Trait("Id", "BC-UT-214"), Trait("Rule", "BC-BR-214")]
+    public async Task WithTheCartContentsMenuReadOnly_BothReadsReturn200_ButTheCartDoesNotOpen()
+    {
+        await using var fresh = Granted(new RoleMenuGrant(ScreenPaths.CartDetail, false));
+        var client = await UserAsync(fresh);
+
+        (await client.GetAsync(CartRoutes.ItemsOf(1))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync(CartRoutes.ItemsOf(null))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync(CartRoutes.SummaryOf(1))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     [Fact, Trait("Id", "BC-UC-020-T02")]
     public async Task ACartNumberThatIsNotANumber_IsNotFound()
     {
@@ -69,5 +99,24 @@ public class CartContentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var response = await client.GetAsync(CartRoutes.Base + "/x/items");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    // A fresh host whose user role has the given screen too
+    private static ApiFactory Granted(RoleMenuGrant grant)
+    {
+        var fresh = new ApiFactory();
+        fresh.Roles.ExtraGrants.Add(("user", grant));
+        return fresh;
+    }
+
+    private static async Task<HttpClient> UserAsync(ApiFactory factory)
+    {
+        var client = factory.CreateClient();
+        using var response = await client.PostAsJsonAsync(
+            AuthRoutes.Login, new LoginRequest(ApiFactory.CompanyCode, ApiFactory.ProfileUserId, ApiFactory.Password));
+        response.EnsureSuccessStatusCode();
+        var login = (await response.Content.ReadFromJsonAsync<LoginResponse>())!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.AccessToken);
+        return client;
     }
 }

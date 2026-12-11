@@ -184,6 +184,8 @@ public class ScreenPolicyCoverageTests
             "InventoryAgingController.GetSummary", "InventoryAgingController.SummaryPdf", "InventoryAgingController.GetDetail",
             "InventoryAgingController.DetailPdf",
             // TASK-MM-017: the item stock list guards its reads with its menu (BC-BR-214)
-            "ItemListController.Get", "ItemListController.Pdf", "ItemListController.Xlsx");
+            "ItemListController.Get", "ItemListController.Pdf", "ItemListController.Xlsx",
+            // TASK-BC-039: the cart lines are read with the cart contents menu (BC-UC-020)
+            "CartController.GetItems");
     }
 }

@@ -2078,6 +2078,7 @@
   <data name="Menu.G3SD09" xml:space="preserve"><value>Credit Memo 적용</value></data>
   <data name="Menu.G3SD10" xml:space="preserve"><value>Credit Memo 적용 (입금)</value></data>
   <data name="Menu.G3SD16" xml:space="preserve"><value>장바구니</value></data>
+  <data name="Menu.G3SD17" xml:space="preserve"><value>장바구니 내용</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ 메뉴</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>스캔</value></data>
   <data name="Pda.ScanHint" xml:space="preserve"><value>바코드를 스캔하세요</value></data>
