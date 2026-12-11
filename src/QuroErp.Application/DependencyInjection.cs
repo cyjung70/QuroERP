@@ -91,6 +91,7 @@ public static class DependencyInjection
         services.AddScoped<ITaxRateProvider, TaxAreaRateProvider>();
         services.AddScoped<TaxAreaService>();
         services.AddScoped<InventorySettingService>();
+        services.AddScoped<InventoryClosingService>();
         services.AddScoped<ItemService>();
         services.AddScoped<ItemImageService>();
         services.AddScoped<ItemUploadService>();

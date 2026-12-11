@@ -282,6 +282,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IItemTransactionRepository>(new InMemoryItemTransactionRepository());
             services.AddSingleton<IVendorCenterRepository>(new InMemoryVendorCenterRepository());
             services.AddSingleton<IStockReconciliationRepository>(new InMemoryStockReconciliationRepository());
+            services.AddSingleton<IInventoryClosingRepository>(new QuroErp.Api.Tests.Mm.Inventory.InMemoryInventoryClosingRepository());
             services.AddSingleton<IOpenSalesOrderRepository>(new InMemoryOpenSalesOrderRepository());
             services.AddSingleton<IMonthlyAverageSalesRepository>(new InMemoryMonthlyAverageSalesRepository());
             services.AddSingleton<ISalesAnalysisRepository>(new InMemorySalesAnalysisRepository());

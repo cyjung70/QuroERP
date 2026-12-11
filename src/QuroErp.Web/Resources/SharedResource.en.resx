@@ -48,6 +48,15 @@
   <data name="BC-E-003" xml:space="preserve"><value>Cannot connect to the server. Try again later.</value></data>
   <data name="MM-E-001" xml:space="preserve"><value>Item {0} in warehouse {1} has {2} on hand and cannot be reduced by {3}.</value></data>
   <data name="MM-E-002" xml:space="preserve"><value>{0} is in a closed month (closed through {1}), so stock movements cannot be saved.</value></data>
+  <data name="MM-E-401" xml:space="preserve"><value>There is no stock movement, so there is no month to close.</value></data>
+  <data name="MM-E-402" xml:space="preserve"><value>{0} cannot be closed yet. Only a month before the current month can be closed.</value></data>
+  <data name="MM-E-407" xml:space="preserve"><value>These items end the month below zero in a warehouse. Fix them with a stock count, then close again: {0}</value></data>
+  <data name="MM-E-408" xml:space="preserve"><value>On-hand and ledger stock differ (item / warehouse: on hand, ledger), so the month cannot be closed: {0}</value></data>
+  <data name="MM-E-418" xml:space="preserve"><value>Stock movements of the month changed after the calculation. Calculate again.</value></data>
+  <data name="MM-E-419" xml:space="preserve"><value>The cost adjustment is not a draft of the month to close, so it cannot be changed or confirmed.</value></data>
+  <data name="MM-E-420" xml:space="preserve"><value>The inventory setting does not allow editing the adjustment amount.</value></data>
+  <data name="MM-E-421" xml:space="preserve"><value>Enter the reason for the edited adjustment amount.</value></data>
+  <data name="MM-E-422" xml:space="preserve"><value>The adjustment amount of item {0} cannot be edited because its closing quantity is 0 or less.</value></data>
   <data name="MM-E-606" xml:space="preserve"><value>The stock movement quantity does not match its type, or the movement is already cancelled. Type: {0}, quantity: {1}</value></data>
   <data name="MM-E-009" xml:space="preserve"><value>Item {0} in warehouse {1} would have {3} on {2}, below zero, so the movement cannot be saved.</value></data>
   <data name="MM-E-011" xml:space="preserve"><value>Line {0}: quantity must be greater than 0.</value></data>
@@ -1994,6 +2003,8 @@
   <data name="Menu.G2MM13" xml:space="preserve"><value>Unplanned Receipts</value></data>
   <data name="Menu.G2MM14" xml:space="preserve"><value>Vendor Return</value></data>
   <data name="Menu.G2MM15" xml:space="preserve"><value>Stock Reconciliation</value></data>
+  <data name="Menu.G2MM17" xml:space="preserve"><value>Inventory Closing</value></data>
+  <data name="Menu.G2MM18" xml:space="preserve"><value>Inventory Closing Cancel</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Menu.G4RP12" xml:space="preserve"><value>Lost Sales Orders</value></data>

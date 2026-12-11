@@ -48,6 +48,15 @@
   <data name="BC-E-003" xml:space="preserve"><value>서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.</value></data>
   <data name="MM-E-001" xml:space="preserve"><value>품목 {0}의 창고 {1} 현재고({2})보다 많이 줄일 수 없습니다. 요청 수량: {3}</value></data>
   <data name="MM-E-002" xml:space="preserve"><value>{0}은(는) 마감된 기간({1}까지)의 날짜라 재고 이동을 저장할 수 없습니다.</value></data>
+  <data name="MM-E-401" xml:space="preserve"><value>재고 이동이 없어 마감할 달이 없습니다.</value></data>
+  <data name="MM-E-402" xml:space="preserve"><value>{0}은(는) 아직 마감할 수 없습니다. 이번 달 이전 달만 마감할 수 있습니다.</value></data>
+  <data name="MM-E-407" xml:space="preserve"><value>기말 수량이 음수인 품목·창고가 있어 마감할 수 없습니다. 실사로 맞춘 뒤 다시 마감하세요: {0}</value></data>
+  <data name="MM-E-408" xml:space="preserve"><value>현재고와 원장 잔고가 다른 품목·창고가 있어 마감할 수 없습니다 (품목 / 창고: 현재고, 원장 잔고): {0}</value></data>
+  <data name="MM-E-418" xml:space="preserve"><value>계산 뒤 그 달 재고 이동이 바뀌었습니다. 다시 계산하세요.</value></data>
+  <data name="MM-E-419" xml:space="preserve"><value>마감 대상 달의 DRAFT 원가 조정 문서가 아니라 고치거나 확인할 수 없습니다.</value></data>
+  <data name="MM-E-420" xml:space="preserve"><value>재고 설정이 조정 금액 수정을 허용하지 않습니다.</value></data>
+  <data name="MM-E-421" xml:space="preserve"><value>조정 금액을 고친 사유를 넣으세요.</value></data>
+  <data name="MM-E-422" xml:space="preserve"><value>품목 {0}은(는) 기말 수량이 0 이하라 조정 금액을 고칠 수 없습니다.</value></data>
   <data name="MM-E-606" xml:space="preserve"><value>재고 이동 수량이 이동 유형과 맞지 않거나 이미 취소된 이동입니다. 유형: {0}, 수량: {1}</value></data>
   <data name="MM-E-009" xml:space="preserve"><value>품목 {0}의 창고 {1} 재고가 {2}에 {3}(으)로 음수가 되어 저장할 수 없습니다.</value></data>
   <data name="MM-E-011" xml:space="preserve"><value>발주 {0}번 줄의 수량은 0보다 커야 합니다.</value></data>
@@ -1994,6 +2003,8 @@
   <data name="Menu.G2MM13" xml:space="preserve"><value>예외 입고</value></data>
   <data name="Menu.G2MM14" xml:space="preserve"><value>공급자 반품</value></data>
   <data name="Menu.G2MM15" xml:space="preserve"><value>재고 대사 점검</value></data>
+  <data name="Menu.G2MM17" xml:space="preserve"><value>재고 월 마감</value></data>
+  <data name="Menu.G2MM18" xml:space="preserve"><value>재고 마감 취소</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>재고 수불부</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Menu.G4RP12" xml:space="preserve"><value>실주 현황</value></data>
