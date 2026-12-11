@@ -673,4 +673,12 @@
   <data name="Print.VatSales.Items" xml:space="preserve"><value>품목</value></data>
   <data name="Print.VatSales.ItemsMore" xml:space="preserve"><value>{0} 외 {1}건</value></data>
   <data name="Print.VatSales.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Print.SetItemDownload.Title" xml:space="preserve"><value>세트 품목 구성</value></data>
+  <data name="Print.SetItemDownload.ItemCdCondition" xml:space="preserve"><value>세트 코드</value></data>
+  <data name="Print.SetItemDownload.SetItemCd" xml:space="preserve"><value>세트</value></data>
+  <data name="Print.SetItemDownload.Seq" xml:space="preserve"><value>순번</value></data>
+  <data name="Print.SetItemDownload.ItemCd" xml:space="preserve"><value>품목</value></data>
+  <data name="Print.SetItemDownload.ItemName" xml:space="preserve"><value>품명</value></data>
+  <data name="Print.SetItemDownload.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Print.SetItemDownload.Qty" xml:space="preserve"><value>수량</value></data>
 </root>
