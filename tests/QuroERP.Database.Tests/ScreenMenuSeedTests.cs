@@ -425,6 +425,29 @@ public partial class MigrationTests
         added.Rows(Menus).Should().Equal("G3SD07 /sd/ar-receipt Y");
     }
 
+    // 0789 (TASK-MM-029): the stock reconciliation gets menu G2MM15 under Purchasing & Inventory with admin Full Access, once
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_StockReconciliationMenu_IsAddedOnce_WithAdminFullAccess()
+    {
+        using var schema = new ScratchSchema();
+        schema.ApplySchemaScriptsBefore("9999");
+        schema.Execute("""
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G2MM', 'Purchasing & Inventory', 'M', 'mm', 'Y', 't', 't');
+            """);
+
+        schema.ApplyScript("Seed", "0789_seed_sys_menu_stock_reconciliation.sql");
+        schema.ApplyScript("Seed", "0789_seed_sys_menu_stock_reconciliation.sql");
+
+        schema.Rows("""
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """).Should().Equal("G2MM15 /mm/stock-reconciliation Y");
+    }
+
     // 0729 (TASK-SD-071): a database where G3SD06 held another program before 0728 gets the PDA Issue menu back
     [DatabaseFact, Trait("Id", "SD-071-IT-01"), Trait("Rule", "BC-BR-214")]
     public void Seed_PdaIssueFix_SetsG3SD06ToThePdaIssueScreen_WhenNoMenuOpensIt()

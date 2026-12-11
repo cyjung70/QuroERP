@@ -260,7 +260,7 @@
   <data name="MM-E-857" xml:space="preserve"><value>Vendor {0} has purchase orders, goods receipts, payments or purchase prices and cannot be deleted. Set it to not in use instead.</value></data>
   <data name="MM-E-859" xml:space="preserve"><value>Enter {0} in the right form, up to {1} characters.</value></data>
   <data name="MM-E-872" xml:space="preserve"><value>For a KR vendor, choose {0}: BUSINESS or INDIVIDUAL.</value></data>
-  <data name="MM-E-901" xml:space="preserve"><value>Price group {0} / item {1}: a price group is up to 5 uppercase characters, and each item appears once in it.</value></data>
+  <data name="MM-E-901" xml:space="preserve"><value>Price group {0} / item {1}: a price group is up to 100 uppercase characters, and each item appears once in it.</value></data>
   <data name="MM-E-902" xml:space="preserve"><value>Item {0} does not exist, is not an inventory item, or is not in use.</value></data>
   <data name="MM-E-903" xml:space="preserve"><value>The purchase price of item {0} must be above 0.</value></data>
   <data name="SD-E-301" xml:space="preserve"><value>Enter the required field {0}.</value></data>
@@ -344,6 +344,15 @@
   <data name="Bc.SetItem.FindSet" xml:space="preserve"><value>Find Set Item</value></data>
   <data name="Bc.SetItem.FindItem" xml:space="preserve"><value>Find Component</value></data>
   <data name="Bc.SetItem.CopySet" xml:space="preserve"><value>Copy Set</value></data>
+  <data name="Bc.AlternateItem.Title" xml:space="preserve"><value>Alternate Items</value></data>
+  <data name="Bc.AlternateItem.AltItemGroupCd" xml:space="preserve"><value>Alternate Item Group</value></data>
+  <data name="Bc.AlternateItem.AltItemGroupName" xml:space="preserve"><value>Alternate Item Group Name</value></data>
+  <data name="Bc.AlternateItem.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Bc.AlternateItem.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Bc.AlternateItem.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Bc.AlternateItem.FindGroup" xml:space="preserve"><value>Find Alternate Item Group</value></data>
+  <data name="Bc.AlternateItem.FindItem" xml:space="preserve"><value>Find Item</value></data>
+  <data name="Bc.AlternateItem.ConfirmMove" xml:space="preserve"><value>Item {0} is in alternate item group {1}. Move it to this group and save?</value></data>
   <data name="Bc.SalesPrice.Title" xml:space="preserve"><value>Sales Prices</value></data>
   <data name="Bc.SalesPrice.PriceLevel" xml:space="preserve"><value>Price level</value></data>
   <data name="Bc.SalesPrice.ItemCd" xml:space="preserve"><value>Item code</value></data>
@@ -355,6 +364,13 @@
   <data name="Bc.AlternateItemGroup.ItemClass" xml:space="preserve"><value>Item Class</value></data>
   <data name="Bc.AlternateItemGroup.AltItemGroupCd" xml:space="preserve"><value>Alt Item Group Code</value></data>
   <data name="Bc.AlternateItemGroup.AltItemGroupName" xml:space="preserve"><value>Alt Item Group Name</value></data>
+  <data name="Bc.PurchasePrice.Title" xml:space="preserve"><value>Purchase Prices</value></data>
+  <data name="Bc.PurchasePrice.VendorPrice" xml:space="preserve"><value>Price group</value></data>
+  <data name="Bc.PurchasePrice.ItemCd" xml:space="preserve"><value>Item code</value></data>
+  <data name="Bc.PurchasePrice.ItemName" xml:space="preserve"><value>Item name</value></data>
+  <data name="Bc.PurchasePrice.PurchasePrc" xml:space="preserve"><value>Purchase price</value></data>
+  <data name="Bc.PurchasePrice.StdPrc" xml:space="preserve"><value>Standard price</value></data>
+  <data name="Bc.PurchasePrice.FindItem" xml:space="preserve"><value>Find item</value></data>
   <data name="Bc.ItemBarcode.ItemClass" xml:space="preserve"><value>Item Class</value></data>
   <data name="Bc.ItemBarcode.ValidFlag" xml:space="preserve"><value>Valid Flag</value></data>
   <data name="Bc.ItemBarcode.StartNo" xml:space="preserve"><value>Start No.</value></data>
@@ -585,6 +601,12 @@
   <data name="Bc.Currency.Decimals" xml:space="preserve"><value>Amount Decimals</value></data>
   <data name="Bc.Currency.CountryCode" xml:space="preserve"><value>Country</value></data>
   <data name="Bc.Currency.UseYn" xml:space="preserve"><value>In Use</value></data>
+  <data name="Bc.ExchangeRate.Title" xml:space="preserve"><value>Exchange Rates</value></data>
+  <data name="Bc.ExchangeRate.RateDt" xml:space="preserve"><value>Date</value></data>
+  <data name="Bc.ExchangeRate.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Bc.ExchangeRate.Rate" xml:space="preserve"><value>Rate (base currency)</value></data>
+  <data name="Bc.ExchangeRate.FromDt" xml:space="preserve"><value>From</value></data>
+  <data name="Bc.ExchangeRate.ToDt" xml:space="preserve"><value>To</value></data>
   <data name="Bc.TaxCode.Title" xml:space="preserve"><value>Tax Codes</value></data>
   <data name="Bc.TaxCode.TaxCode" xml:space="preserve"><value>Tax Code</value></data>
   <data name="Bc.TaxCode.NameEn" xml:space="preserve"><value>Name (English)</value></data>
@@ -919,6 +941,11 @@
   <data name="MM-W-102" xml:space="preserve"><value>This receives more than the remaining quantity ({2}) of purchase order {0} (receipt line {1}). Save anyway?</value></data>
   <data name="MM-E-103" xml:space="preserve"><value>Line {0}: unit price cannot be 0.</value></data>
   <data name="MM-E-104" xml:space="preserve"><value>Goods receipt {0} cannot be changed or deleted because a supplier invoice matched it or it has a vendor return.</value></data>
+  <data name="MM-E-201" xml:space="preserve"><value>The qty of unplanned receipt line {0} must be above 0.</value></data>
+  <data name="MM-E-202" xml:space="preserve"><value>Item {1} of unplanned receipt line {0} does not exist, is not in use or does not keep stock.</value></data>
+  <data name="MM-E-203" xml:space="preserve"><value>The amount of unplanned receipt line {0} must be 0 or more. 0 is a free receipt.</value></data>
+  <data name="MM-E-205" xml:space="preserve"><value>Unplanned receipt {0} has lines, so its date cannot be changed. Delete the lines and add them again.</value></data>
+  <data name="MM-E-206" xml:space="preserve"><value>Saved unplanned receipt line {0} cannot be changed. Delete the line and add it again.</value></data>
   <data name="MM-E-209" xml:space="preserve"><value>A line file must be at most {0} bytes and {1} lines.</value></data>
   <data name="MM-E-210" xml:space="preserve"><value>The line file has {0} rows that cannot be used, so no line was added.</value></data>
   <data name="MM-E-107" xml:space="preserve"><value>Saved receipt line {0} cannot be changed. Delete the line and add it again.</value></data>
@@ -1280,6 +1307,7 @@
   <data name="SD-E-254" xml:space="preserve"><value>Credit Memo {0} is already on this application.</value></data>
   <data name="SD-E-255" xml:space="preserve"><value>Credit Memo {0}: a saved application line can&apos;t be changed. Delete the line and add it again.</value></data>
   <data name="SD-E-262" xml:space="preserve"><value>Credit Memo {0} is in {1}, but the invoice is in {2}. Credit is applied only between documents of the same currency.</value></data>
+  <data name="SD-E-602" xml:space="preserve"><value>Can't add to the cart. Enter a quantity over 0, and an item group {0} that has an item in use with plating R or none.</value></data>
   <data name="Sd.SalesInvoice.Title" xml:space="preserve"><value>Sales Invoice</value></data>
   <data name="Sd.SalesInvoice.DnNo" xml:space="preserve"><value>Invoice No.</value></data>
   <data name="Sd.SalesInvoice.DnDt" xml:space="preserve"><value>Invoice Date</value></data>
@@ -1644,6 +1672,23 @@
   <data name="Mm.InventoryStatementReport.StockAmt" xml:space="preserve"><value>Stock Amount</value></data>
   <data name="Mm.InventoryStatementReport.SalesAmt" xml:space="preserve"><value>Sales Amount</value></data>
   <data name="Mm.InventoryStatementReport.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
+  <data name="Mm.StockReconciliation.Title" xml:space="preserve"><value>Stock Reconciliation</value></data>
+  <data name="Mm.StockReconciliation.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.StockReconciliation.ItemId" xml:space="preserve"><value>Item</value></data>
+  <data name="Mm.StockReconciliation.OnlyDifferences" xml:space="preserve"><value>Only Differences</value></data>
+  <data name="Mm.StockReconciliation.FindItem" xml:space="preserve"><value>Find Item</value></data>
+  <data name="Mm.StockReconciliation.ClearItem" xml:space="preserve"><value>Clear Item</value></data>
+  <data name="Mm.StockReconciliation.Kind" xml:space="preserve"><value>Check</value></data>
+  <data name="Mm.StockReconciliation.Kind.WAREHOUSE" xml:space="preserve"><value>Warehouse Stock</value></data>
+  <data name="Mm.StockReconciliation.Kind.ITEM" xml:space="preserve"><value>Item Total</value></data>
+  <data name="Mm.StockReconciliation.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.StockReconciliation.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.StockReconciliation.WarehouseCode" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.StockReconciliation.OnhandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Mm.StockReconciliation.LedgerQty" xml:space="preserve"><value>Ledger Balance</value></data>
+  <data name="Mm.StockReconciliation.DiffQty" xml:space="preserve"><value>Difference</value></data>
+  <data name="Mm.StockReconciliation.NoDifferences" xml:space="preserve"><value>No differences</value></data>
+  <data name="Mm.StockReconciliation.SearchFirst" xml:space="preserve"><value>Search first.</value></data>
   <data name="Sd.OpenSalesOrderReport.Title" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Sd.OpenSalesOrderReport.CName" xml:space="preserve"><value>Customer</value></data>
   <data name="Sd.OpenSalesOrderReport.FromDt" xml:space="preserve"><value>SO Date From</value></data>
@@ -1931,6 +1976,7 @@
   <data name="Menu.G2MM11" xml:space="preserve"><value>Pay Bills</value></data>
   <data name="Menu.G2MM13" xml:space="preserve"><value>Unplanned Receipts</value></data>
   <data name="Menu.G2MM14" xml:space="preserve"><value>Vendor Return</value></data>
+  <data name="Menu.G2MM15" xml:space="preserve"><value>Stock Reconciliation</value></data>
   <data name="Menu.G4RP03" xml:space="preserve"><value>Inventory Statement</value></data>
   <data name="Menu.G4RP01" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Menu.G4RP12" xml:space="preserve"><value>Lost Sales Orders</value></data>
@@ -1945,6 +1991,7 @@
   <data name="Menu.G3SD08" xml:space="preserve"><value>Credit Memo</value></data>
   <data name="Menu.G3SD09" xml:space="preserve"><value>Credit Memo Apply</value></data>
   <data name="Menu.G3SD10" xml:space="preserve"><value>Credit Memo Apply (Receipt)</value></data>
+  <data name="Menu.G3SD16" xml:space="preserve"><value>Cart</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ Menu</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>Scan</value></data>
   <data name="Pda.ScanHint" xml:space="preserve"><value>Scan a barcode</value></data>
@@ -2659,4 +2706,32 @@
   <data name="Sd.SalesOrder.ImportQuotationPickOne" xml:space="preserve"><value>Pick at least one line.</value></data>
   <data name="Sd.SalesOrder.ImportQuotationQtyInvalid" xml:space="preserve"><value>The quantity to import must be above 0 and not more than the remaining quantity.</value></data>
   <data name="Sd.SalesOrder.QuotationLinesAdded" xml:space="preserve"><value>{0} lines were added from quotations. Save to keep them.</value></data>
+  <data name="Bc.LocalizationSetting.Title" xml:space="preserve"><value>Localization Setting</value></data>
+  <data name="Bc.LocalizationSetting.Defaults" xml:space="preserve"><value>Defaults</value></data>
+  <data name="Bc.LocalizationSetting.CountryCode" xml:space="preserve"><value>Country</value></data>
+  <data name="Bc.LocalizationSetting.BaseCurrencyCode" xml:space="preserve"><value>Base currency</value></data>
+  <data name="Bc.LocalizationSetting.DefaultLangCode" xml:space="preserve"><value>Default language</value></data>
+  <data name="Bc.LocalizationSetting.TimeZone" xml:space="preserve"><value>Time zone</value></data>
+  <data name="Bc.LocalizationSetting.DateFormat" xml:space="preserve"><value>Date format</value></data>
+  <data name="Bc.LocalizationSetting.Tax" xml:space="preserve"><value>Tax</value></data>
+  <data name="Bc.LocalizationSetting.TaxCalcMode" xml:space="preserve"><value>Tax calculation unit</value></data>
+  <data name="Bc.LocalizationSetting.TaxCalcMode.DOCUMENT" xml:space="preserve"><value>Per document</value></data>
+  <data name="Bc.LocalizationSetting.TaxCalcMode.LINE" xml:space="preserve"><value>Per line</value></data>
+  <data name="Bc.LocalizationSetting.TaxIncludedDefault" xml:space="preserve"><value>VAT included by default</value></data>
+  <data name="Bc.LocalizationSetting.Languages" xml:space="preserve"><value>Languages</value></data>
+  <data name="Bc.LocalizationSetting.LangCode" xml:space="preserve"><value>Language</value></data>
+  <data name="Bc.LocalizationSetting.UseYn" xml:space="preserve"><value>In use</value></data>
+  <data name="Bc.LocalizationSetting.CountryDecimals" xml:space="preserve"><value>Unit price decimals</value></data>
+  <data name="Bc.LocalizationSetting.Module" xml:space="preserve"><value>Module</value></data>
+  <data name="Bc.LocalizationSetting.UnitPriceDecimals" xml:space="preserve"><value>Unit price decimals</value></data>
+  <data name="Bc.LocalizationSetting.ModuleDecimals" xml:space="preserve"><value>Module decimals</value></data>
+  <data name="Bc.LocalizationSetting.QtyDecimals" xml:space="preserve"><value>Quantity decimals</value></data>
+  <data name="Bc.LocalizationSetting.RoundingMode" xml:space="preserve"><value>Rounding</value></data>
+  <data name="Bc.LocalizationSetting.RoundingMode.HALF_UP" xml:space="preserve"><value>Round half up</value></data>
+  <data name="Bc.LocalizationSetting.RoundingMode.DOWN" xml:space="preserve"><value>Round down</value></data>
+  <data name="Bc.LocalizationSetting.DateFormatHint" xml:space="preserve"><value>Every screen enters and shows dates in this format. The API always uses yyyy-MM-dd.</value></data>
+  <data name="Bc.Company.LocalizationSettingLink" xml:space="preserve"><value>Change the default language and time zone in Localization Setting</value></data>
+  <data name="BC-E-438" xml:space="preserve"><value>Date format {0} is not valid. Choose yyyy-MM-dd, MM/dd/yyyy or dd/MM/yyyy.</value></data>
+  <data name="BC-E-439" xml:space="preserve"><value>{0} is changed in Localization Setting, not in Company.</value></data>
+  <data name="BC-E-549" xml:space="preserve"><value>VAT included by default is for KR companies only; a {0} company keeps VAT excluded.</value></data>
 </root>

@@ -2,6 +2,7 @@ using Dapper;
 using FluentAssertions;
 using Npgsql;
 using QuroErp.Application.Bc.Companies;
+using QuroErp.Application.Bc.FieldPolicies;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
@@ -10,6 +11,7 @@ using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Sd.Customers;
+using QuroErp.Domain.Bc.FieldPolicies;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.Customers;
 using QuroErp.Infrastructure.Tests.Common.Auth;
@@ -39,7 +41,10 @@ public class CustomerServiceTests : IAsyncLifetime
 
     private CustomerService Service => new(
         _db.Get<ICustomerRepository>(), _db.Get<ICompanyRepository>(), _db.Get<ILocalizationRepository>(), _db.Get<ITaxCodeRepository>(),
-        new CodeValidator(_db.Get<ICodeRepository>(), _db.Get<IUnitOfWorkFactory>(), _db.Company), new FixedClock(), _db.Get<IUnitOfWorkFactory>(), _db.Company);
+        new CodeValidator(_db.Get<ICodeRepository>(), _db.Get<IUnitOfWorkFactory>(), _db.Company), new FixedClock(), _db.Get<IUnitOfWorkFactory>(), _db.Company,
+        new FieldPolicyService(
+            _db.Get<IFieldPolicyRepository>(), _db.Get<ICountryPackProvider>(), _db.Get<ILocalizationRepository>(), _db.Get<IUnitOfWorkFactory>(),
+            _db.Company));
 
     public Task InitializeAsync() =>
         ExecuteAsync(
@@ -204,6 +209,56 @@ public class CustomerServiceTests : IAsyncLifetime
             await ExecuteAsync(TestDatabase.RemoveCompaniesSql);
         }
     }
+
+    [DatabaseFact, Trait("Id", "BC-UT-432"), Trait("Id", "BC-UT-434"), Trait("Rule", "BC-BR-432"), Trait("Rule", "BC-BR-434")]
+    public async Task TheCountryPackPolicy_RequiresTheUsStateAndZip_IgnoresHiddenInput_AndKeepsTheStoredValueOnAnEdit()
+    {
+        await SetCompanyCountryAsync("KR", "KRW", "ko", "Asia/Seoul");
+        try
+        {
+            // KR: State is HIDDEN (input ignored, response null), ZipCode REQUIRED
+            (await CodeOfAsync(() => Service.CreateAsync(New(NewName()) with { ZipCode = " ", TaxCodeId = null }, "kim", None)))
+                .Should().Be(FieldPolicyRules.RequiredEmptyCode);
+            var kr = await Service.CreateAsync(
+                New(NewName()) with
+                {
+                    ZipCode = "04524",
+                    State = "NY",
+                    TaxCodeId = null,
+                    TaxPartyType = "BUSINESS",
+                    BusinessRegNo = "123-45-67891",
+                    CeoName = "Hong",
+                }, "kim", None);
+            (kr.State, kr.BusinessRegNo).Should().Be(((string?)null, "1234567891"));
+
+            // US: State and ZipCode REQUIRED; the business number is HIDDEN, so an edit keeps the stored one and the response hides it
+            await SetCompanyCountryAsync("US", "USD", "en", "America/New_York");
+            var missing = await FluentActions.Invoking(() => Service.CreateAsync(New(NewName()) with { State = null }, "kim", None))
+                .Should().ThrowAsync<DomainException>();
+            (missing.Which.Code, missing.Which.Args[0]).Should().Be((FieldPolicyRules.RequiredEmptyCode, (object)"Sd.Customer.State"));
+            (await Service.CreateAsync(New(NewName()) with { BusinessRegNo = "999" }, "kim", None)).BusinessRegNo.Should().BeNull();
+
+            var edited = await Service.UpdateAsync(kr.Id, Change(kr) with { State = "NY", BusinessRegNo = null }, "kim", None);
+            (edited.State, edited.BusinessRegNo).Should().Be(("NY", (string?)null));
+            await using var connection = new NpgsqlConnection(_db.ConnectionString);
+            (await connection.QuerySingleAsync<string?>("SELECT business_reg_no FROM bc_customer WHERE id = @id", new { id = kr.Id }))
+                .Should().Be("1234567891");
+        }
+        finally
+        {
+            await ExecuteAsync(TestDatabase.RemoveCompaniesSql);
+        }
+    }
+
+    private Task SetCompanyCountryAsync(string country, string currency, string lang, string timeZone) =>
+        ExecuteAsync(
+            """
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, billing_mode, created_by, updated_by)
+            SELECT 'MAIN', 'Quro', @country, @currency, @lang, @timeZone, 'SEPARATE', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+            UPDATE bc_company SET country_code = @country, base_currency_code = @currency, default_lang_code = @lang, time_zone = @timeZone;
+            INSERT INTO bc_tax_code (tax_code, tax_kind, rate, created_by, updated_by)
+            SELECT 'VAT10', 'VAT_STANDARD', 10, 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_tax_code WHERE tax_code = 'VAT10');
+            """, new { country, currency, lang, timeZone });
 
     private static string NewName() => "CUST " + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
 

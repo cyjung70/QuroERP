@@ -30,6 +30,7 @@ public static class ScreenPaths
     public const string AlternateItem = "/bc/alternate-item";
     public const string AlternateItemGroup = "/bc/alternate-item-group";
     public const string ChangeCustomerName = "/bc/change-customer-name";
+    public const string Cart = "/bc/cart";
     public const string Vendor = "/mm/vendor";
     public const string Warehouse = "/mm/warehouse";
     public const string Location = "/mm/location";
@@ -53,6 +54,7 @@ public static class ScreenPaths
     public const string VendorReturn = "/mm/vendor-return";
     public const string SalesReturn = "/sd/sales-return";
     public const string InventoryStatementReport = "/mm/report-inventory-statement";
+    public const string StockReconciliation = "/mm/stock-reconciliation";
     public const string OpenSalesOrderReport = "/sd/report-open-sales-order";
     public const string ArAgingReport = "/sd/report-ar-aging";
     public const string OpenBalanceReport = "/sd/report-open-balance";
@@ -109,7 +111,9 @@ public static class ScreenPaths
         SalesTaxReport,
         VatSalesReport,
         SalesReturn,
+        StockReconciliation,
         ChangeCustomerName,
+        Cart,
         VendorBalanceReport,
     ];
 }

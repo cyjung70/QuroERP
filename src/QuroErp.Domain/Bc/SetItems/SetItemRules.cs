@@ -98,6 +98,27 @@ public static class SetItemRules
         }
     }
 
+    /// <summary>
+    /// SD-BR-510: the set code condition of the set item download, trimmed and upper case like a stored code. Null (every set)
+    /// when empty.
+    /// </summary>
+    public static string? NormalizePrefix(string? itemCd) =>
+        string.IsNullOrWhiteSpace(itemCd) ? null : itemCd.Trim().ToUpperInvariant();
+
+    /// <summary>
+    /// SD-BR-510: the item types the set item download lists, the parents of SD-BR-501. AS IS Set items are Kits after the
+    /// migration (SD-BR-511), so both Kit and Set are listed.
+    /// </summary>
+    public static IReadOnlyList<string> DownloadTypes { get; } = [ItemStock.Kit, ItemStock.Set];
+
+    /// <summary>SD-BR-510: page and size of the download list; size 1 to <paramref name="maxSize"/>, page from 1.</summary>
+    /// <returns>The rows to skip and to take.</returns>
+    public static (int Offset, int Limit) PageOf(int page, int size, int maxSize)
+    {
+        var limit = Math.Clamp(size, 1, maxSize);
+        return ((int)Math.Min((long)(Math.Max(page, 1) - 1) * limit, int.MaxValue), limit);
+    }
+
     /// <summary>SD-BR-505: new rows get the set's largest sequence + 1, + 2 and so on in the order given.</summary>
     /// <param name="maxSeq">The largest stored sequence of the set, 0 when it has none.</param>
     public static IReadOnlyList<int> NextSeqs(int maxSeq, int count) => [.. Enumerable.Range(maxSeq + 1, count)];

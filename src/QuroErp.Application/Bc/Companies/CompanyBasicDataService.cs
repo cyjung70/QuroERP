@@ -83,7 +83,7 @@ public sealed class CompanyBasicDataService(
         }
 
         var companyId = await companies.InsertCompanyAsync(
-            new NewCompanyRow(code, name, profile.CountryCode, currency, language, timeZone),
+            new NewCompanyRow(code, name, profile.CountryCode, currency, language, timeZone, profile.DateFormat),
             createdBy, tx, cancellationToken);
         await companies.CreateBasicDataAsync(profile.CountryCode, profile.DefaultDecimalSettings, createdBy, companyId, tx, cancellationToken);
 

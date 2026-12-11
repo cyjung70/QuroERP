@@ -14,6 +14,28 @@ public sealed class LocalizationApiClient(HttpClient http, AccessTokenProvider t
         return await response.Content.ReadFromJsonAsync<LocalizationDto>(cancellationToken)
             ?? throw new InvalidOperationException("Localization API returned an empty body.");
     }
+
+    /// <summary>GET api/bc/localization-setting: the localization setting screen (BC-UC-027).</summary>
+    public async Task<LocalizationSettingDto> GetSettingAsync(CancellationToken cancellationToken)
+    {
+        using var response = await http.SendAuthorizedAsync(
+            tokens, new HttpRequestMessage(HttpMethod.Get, LocalizationRoutes.Setting), cancellationToken);
+        return await ReadSettingAsync(response, cancellationToken);
+    }
+
+    /// <exception cref="ApiProblemException">
+    /// 400 BC-E-314, 318, 438, 549; 422 BC-E-401, 403, 422, 424; 409 BC-E-425 or Common-E-004; 403 without Full Access (BC-BR-427).
+    /// </exception>
+    public async Task<LocalizationSettingDto> UpdateSettingAsync(UpdateLocalizationSettingRequest request, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Put, LocalizationRoutes.Setting) { Content = JsonContent.Create(request) };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await ReadSettingAsync(response, cancellationToken);
+    }
+
+    private static async Task<LocalizationSettingDto> ReadSettingAsync(HttpResponseMessage response, CancellationToken cancellationToken) =>
+        await response.Content.ReadFromJsonAsync<LocalizationSettingDto>(cancellationToken)
+            ?? throw new InvalidOperationException("Localization setting API returned an empty body.");
 }
 
 /// <summary>Decimals the screens read from <see cref="LocalizationDto"/>.</summary>
