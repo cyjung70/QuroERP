@@ -2824,4 +2824,13 @@
   <data name="Bc.Company.LocalizationSettingLink" xml:space="preserve"><value>기본 언어와 시간대는 지역화 설정에서 바꿉니다</value></data>
   <data name="BC-E-438" xml:space="preserve"><value>날짜 형식 {0}이(가) 올바르지 않습니다. yyyy-MM-dd, MM/dd/yyyy, dd/MM/yyyy 중에서 고르세요.</value></data>
   <data name="BC-E-439" xml:space="preserve"><value>{0}은(는) 회사 정보가 아니라 지역화 설정에서 바꿉니다.</value></data>
+  <data name="Bc.ChangeCustomerName.Title" xml:space="preserve"><value>고객 이름 변경</value></data>
+  <data name="Bc.ChangeCustomerName.FromCName" xml:space="preserve"><value>원 고객 이름</value></data>
+  <data name="Bc.ChangeCustomerName.ToCName" xml:space="preserve"><value>새 고객 이름</value></data>
+  <data name="Bc.ChangeCustomerName.FindCustomer" xml:space="preserve"><value>고객 찾기</value></data>
+  <data name="Bc.ChangeCustomerName.Counts" xml:space="preserve"><value>수주 {0}건, 출하 {1}건, 송장·Credit Memo {2}건, 입금 {3}건, 기초 잔액 {4}건</value></data>
+  <data name="Bc.ChangeCustomerName.RenameConfirm" xml:space="preserve"><value>고객 {0}의 이름을 {1}(으)로 바꿉니다. 이 고객의 문서는 새 이름을 따라갑니다. {2}. 실행할까요?</value></data>
+  <data name="Bc.ChangeCustomerName.RenameDone" xml:space="preserve"><value>고객 {0}의 이름을 {1}(으)로 바꿨습니다. {2}</value></data>
+  <data name="Bc.ChangeCustomerName.MergeConfirm" xml:space="preserve"><value>{1}은(는) 이미 있는 고객입니다. 고객 {0}의 문서를 {1}(으)로 옮겨 합치고, {0}은(는) 사용 안 함으로 바꿉니다. 옮길 건수: {2}. 실행할까요?</value></data>
+  <data name="Bc.ChangeCustomerName.MergeDone" xml:space="preserve"><value>고객 {0}을(를) {1}(으)로 합쳤습니다. {2}</value></data>
 </root>
