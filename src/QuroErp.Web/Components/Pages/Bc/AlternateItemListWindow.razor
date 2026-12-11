@@ -1,0 +1,33 @@
+@using QuroErp.Web.Components.Layout
+@inject IStringLocalizer<SharedResource> L
+
+@* The alternate item list (BC-UC-021) of one alternate item group, over the item catalog whose card opens it. The screen inside is
+   not the tab's screen, so it gets no tab state: the tab keeps the calling screen's title. *@
+
+@if (AlternateItemGroupId is not null)
+{
+    <div class="quro-dialog-backdrop">
+        <div class="quro-dialog alternate-item-list-window" role="dialog" aria-modal="true" aria-label="@L["Bc.AlternateItemList.Title"]"
+             data-testid="alternate-item-list-window">
+            <CascadingValue TValue="ShellTabState" Value="null" IsFixed="true">
+                <AlternateItemList AlternateItemGroupId="AlternateItemGroupId" ExcludeItemGroup="@ExcludeItemGroup" InWindow="true" />
+            </CascadingValue>
+            <div class="quro-dialog-actions">
+                <button type="button" data-testid="alternate-item-list-window-close" @onclick="OnClosed">@L["Common.Close"]</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The alternate item group to list; the window is open while it is set.</summary>
+    [Parameter]
+    public long? AlternateItemGroupId { get; set; }
+
+    /// <summary>The item group of the calling card, left out of the list.</summary>
+    [Parameter]
+    public string? ExcludeItemGroup { get; set; }
+
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+}

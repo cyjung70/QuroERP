@@ -387,6 +387,15 @@
   <data name="Bc.AlternateItemGroup.ItemClass" xml:space="preserve"><value>품목군</value></data>
   <data name="Bc.AlternateItemGroup.AltItemGroupCd" xml:space="preserve"><value>대체 품목 그룹 코드</value></data>
   <data name="Bc.AlternateItemGroup.AltItemGroupName" xml:space="preserve"><value>대체 품목 그룹 이름</value></data>
+  <data name="Bc.AlternateItemList.Title" xml:space="preserve"><value>대체 품목 목록</value></data>
+  <data name="Bc.AlternateItemList.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Bc.AlternateItemList.ItemGroupCd" xml:space="preserve"><value>품목 그룹</value></data>
+  <data name="Bc.AlternateItemList.RSoUsdPrc" xml:space="preserve"><value>R 판매가</value></data>
+  <data name="Bc.AlternateItemList.ROnhandQty" xml:space="preserve"><value>R 현재고</value></data>
+  <data name="Bc.AlternateItemList.GSoUsdPrc" xml:space="preserve"><value>G 판매가</value></data>
+  <data name="Bc.AlternateItemList.GOnhandQty" xml:space="preserve"><value>G 현재고</value></data>
+  <data name="Bc.AlternateItemList.AddToCart" xml:space="preserve"><value>담기</value></data>
+  <data name="Bc.AlternateItemList.NoGroup" xml:space="preserve"><value>대체 품목을 보려면 품목 카탈로그에서 대체 품목을 누르세요.</value></data>
   <data name="Bc.CartDetail.Title" xml:space="preserve"><value>장바구니 내용</value></data>
   <data name="Bc.CartDetail.RowNo" xml:space="preserve"><value>줄 번호</value></data>
   <data name="Bc.CartDetail.CartNo" xml:space="preserve"><value>장바구니 번호</value></data>

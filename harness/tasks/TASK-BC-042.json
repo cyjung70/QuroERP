@@ -36,5 +36,5 @@
     "이 창은 자기 메뉴가 없다. 화면 권한 판단(행의 담기 버튼 포함)은 품목 카탈로그 경로(`/sd/item-catalog`)로 한다. API가 404 Common-E-006이면 그 메시지를 보이고 빈 목록으로 둔다 (SD-BR-608)"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

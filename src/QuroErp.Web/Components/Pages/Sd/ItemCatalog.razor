@@ -19,7 +19,8 @@
    price and stock of all warehouses, and items not in use in red (SD-BR-606). The pages are named by their first and last item
    group code. The card image is the item image API with the item group code (SD-BR-607); without one the card shows an empty
    image place, and hovering an image enlarges it. Add to cart (SD-BR-602) opens the cart window for the card's item group, and is
-   disabled when the group has no item to add. The alternate item list (SD-BR-608) is not built yet, so its button is disabled. *@
+   disabled when the group has no item to add. Alternates, on a card with an alternate item group, opens the alternate item list
+   (SD-BR-608) of that group without the card's item group. *@
 
 <PageTitle>@L["Sd.ItemCatalog.Title"]</PageTitle>
 
@@ -80,8 +81,8 @@
                                     @onclick="() => _cartCard = card">@L["Sd.ItemCatalog.AddToCart"]</button>
                             @if (card.AlternateItemGroupId is not null)
                             {
-                                @* The alternate item list screen comes with its own task; until then the button stays disabled *@
-                                <button type="button" disabled data-testid="item-catalog-card-alternates">@L["Sd.ItemCatalog.Alternates"]</button>
+                                <button type="button" data-testid="item-catalog-card-alternates"
+                                        @onclick="() => _alternatesCard = card">@L["Sd.ItemCatalog.Alternates"]</button>
                             }
                         </div>
                     </article>
@@ -107,6 +108,9 @@
 
 <CartWindow ItemGroupCd="@_cartCard?.ItemGroupCd" ItemName="@CartItemName(_cartCard)" OnClosed="() => _cartCard = null" />
 
+<AlternateItemListWindow AlternateItemGroupId="@_alternatesCard?.AlternateItemGroupId" ExcludeItemGroup="@_alternatesCard?.ItemGroupCd"
+                         OnClosed="() => _alternatesCard = null" />
+
 @code {
     private const string SdModule = "SD";
     private const string MmModule = "MM";
@@ -122,6 +126,7 @@
     private ItemCatalogPageDto? _page;
     private ItemCatalogQuery? _searched;
     private ItemCatalogCardDto? _cartCard;
+    private ItemCatalogCardDto? _alternatesCard;
     private bool _busy;
     private string? _error;
     private string? _notice;
