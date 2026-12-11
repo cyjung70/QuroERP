@@ -67,7 +67,8 @@
 }
 
 @code {
-    private const string ScreenPath = "/bc/item-image-upload";
+    // This screen has no menu: changing an image needs write access of the item master, as the API checks (MM-BR-824)
+    private const string ItemScreenPath = "/bc/item";
 
     /// <summary>No file, not JPEG, larger than 10 MB, or no item (MM-BR-821).</summary>
     private const string InvalidFileCode = "MM-E-821";
@@ -91,8 +92,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        // Write access of this screen (security.md "화면 쓰기 권한")
-        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        // Write access of the item master screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ItemScreenPath);
         _searchCd = ItemCd?.Trim().ToUpperInvariant();
         _ready = true;
     }

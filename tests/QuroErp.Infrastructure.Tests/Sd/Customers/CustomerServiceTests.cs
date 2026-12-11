@@ -175,11 +175,11 @@ public class CustomerServiceTests : IAsyncLifetime
     {
         await ExecuteAsync(
             """
-            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, billing_mode, created_by, updated_by)
-            SELECT 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 'SEPARATE', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, default_billing_flow, created_by, updated_by)
+            SELECT 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 'SHIP_THEN_BILL', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
             -- The signed-in company may already exist (the code check reads it, TASK-CORE-091): it becomes the KR company
             UPDATE bc_company SET country_code = 'KR', base_currency_code = 'KRW', default_lang_code = 'ko', time_zone = 'Asia/Seoul',
-                                  billing_mode = 'SEPARATE';
+                                  default_billing_flow = 'SHIP_THEN_BILL';
             INSERT INTO bc_tax_code (tax_code, tax_kind, rate, created_by, updated_by)
             SELECT 'VAT10', 'VAT_STANDARD', 10, 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_tax_code WHERE tax_code = 'VAT10');
             """);
@@ -253,8 +253,8 @@ public class CustomerServiceTests : IAsyncLifetime
     private Task SetCompanyCountryAsync(string country, string currency, string lang, string timeZone) =>
         ExecuteAsync(
             """
-            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, billing_mode, created_by, updated_by)
-            SELECT 'MAIN', 'Quro', @country, @currency, @lang, @timeZone, 'SEPARATE', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, default_billing_flow, created_by, updated_by)
+            SELECT 'MAIN', 'Quro', @country, @currency, @lang, @timeZone, 'SHIP_THEN_BILL', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
             UPDATE bc_company SET country_code = @country, base_currency_code = @currency, default_lang_code = @lang, time_zone = @timeZone;
             INSERT INTO bc_tax_code (tax_code, tax_kind, rate, created_by, updated_by)
             SELECT 'VAT10', 'VAT_STANDARD', 10, 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_tax_code WHERE tax_code = 'VAT10');

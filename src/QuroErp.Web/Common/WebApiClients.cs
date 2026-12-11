@@ -92,6 +92,8 @@ public static class WebApiClients
         services.AddHttpClient<VendorCenterApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VatPurchaseApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<StockReconciliationApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<InventoryAgingApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<ItemListApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<OpenSalesOrderApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<MonthlyAverageSalesApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesAnalysisApiClient>(http => http.BaseAddress = apiBaseUrl);
@@ -134,6 +136,7 @@ public static class WebApiClients
         services.AddHttpClient<PurchasePriceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ExchangeRateApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<FieldPolicyApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<ScreenAccessApiClient>(http => http.BaseAddress = apiBaseUrl);
         // Code lists for combo boxes, read once per circuit
         services.AddScoped<CodeDataSets>();
         // Field policies of a screen, read once per circuit (field-policy.md 3)
@@ -141,7 +144,7 @@ public static class WebApiClients
         // Company time zone for every shown time (BC-BR-318)
         services.AddScoped(CompanyTime.Create);
         services.AddScoped<CompanyDateFormat>();
-        // Write access of the screens (security.md "화면 쓰기 권한")
+        // Write access of the screens, read once per screen path per circuit (security.md "화면 쓰기 권한")
         services.AddScoped<IScreenAccess, ScreenAccess>();
         return services;
     }

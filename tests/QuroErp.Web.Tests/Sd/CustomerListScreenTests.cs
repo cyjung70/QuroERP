@@ -41,7 +41,7 @@ public class CustomerListScreenTests : BunitContext
         Services.AddHttpClient<CustomerListApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<CodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
         _auth = AddAuthorization();
     }
 

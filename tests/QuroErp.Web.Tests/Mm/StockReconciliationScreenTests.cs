@@ -44,7 +44,7 @@ public class StockReconciliationScreenTests : BunitContext
         Services.AddHttpClient<WarehouseApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<ItemApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
         _auth = AddAuthorization();
     }
 

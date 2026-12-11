@@ -66,8 +66,9 @@
             <a href="@LocalizationSettingPath" data-testid="company-localization-setting-link">
                 @L["Bc.Company.LocalizationSettingLink"]
             </a>
-            <QuroSelect Label="@L["Bc.Company.BillingMode"]" Field="BillingMode" Options="_billingModes" Radio Required
-                        TestId="company-header-billing-mode" />
+            @* BC-BR-316: new customers' default; existing customers, orders and shipments keep their own flow *@
+            <QuroSelect Label="@L["Bc.Company.DefaultBillingFlow"]" Field="DefaultBillingFlow" Options="_billingFlows" Radio Required
+                        TestId="company-header-default-billing-flow" />
         </Fields>
     </QuroSingleForm>
 
@@ -252,9 +253,9 @@
     private const string InvalidSecurityValueCode = "BC-E-309";
     private const string InvalidBusinessPlaceCode = "BC-E-320";
 
-    // MVP countries (BC-BR-313) and billing modes (BC-BR-316); the API rejects any other value
+    // MVP countries (BC-BR-313) and billing flows (BC-BR-316); the API rejects any other value
     private static readonly string[] Countries = ["US", KrCountry];
-    private static readonly string[] BillingModes = ["WITH_SHIPMENT", "SEPARATE"];
+    private static readonly string[] BillingFlows = ["SHIP_AND_BILL", "SHIP_THEN_BILL", "BILL_THEN_SHIP"];
     private static readonly string[] ResetModes = ["ADMIN_ONLY", "EMAIL"];
 
     private readonly QuroFormContext _securityForm = new() { IsNew = false };
@@ -262,7 +263,7 @@
     private IReadOnlyList<CodeItemDto> _countries = [];
     private IReadOnlyList<CodeItemDto> _currencies = [];
     private IReadOnlyList<CodeItemDto> _languages = [];
-    private IReadOnlyList<CodeItemDto> _billingModes = [];
+    private IReadOnlyList<CodeItemDto> _billingFlows = [];
     private IReadOnlyList<CodeItemDto> _resetModes = [];
     private CompanyLogoImage? _logo;
     private IBrowserFile? _logoFile;
@@ -291,7 +292,7 @@
         _securityForm.ReadOnly = !(_canEdit && _systemAdmin);
         _placeForm.ReadOnly = !_canEdit;
         _countries = Countries.Select(c => new CodeItemDto(c, L[$"Bc.Company.Country.{c}"])).ToList();
-        _billingModes = BillingModes.Select(m => new CodeItemDto(m, L[$"Bc.Company.BillingMode.{m}"])).ToList();
+        _billingFlows = BillingFlows.Select(f => new CodeItemDto(f, L[$"Common.BillingFlow.{f}"])).ToList();
         _resetModes = ResetModes.Select(m => new CodeItemDto(m, L[$"Bc.Company.PasswordResetMode.{m}"])).ToList();
         try
         {

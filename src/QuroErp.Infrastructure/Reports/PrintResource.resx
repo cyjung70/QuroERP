@@ -138,6 +138,16 @@
   <data name="Print.StockReconciliation.OnhandQty" xml:space="preserve"><value>현재고</value></data>
   <data name="Print.StockReconciliation.LedgerQty" xml:space="preserve"><value>원장 잔고</value></data>
   <data name="Print.StockReconciliation.DiffQty" xml:space="preserve"><value>차이</value></data>
+  <data name="Print.InventoryAging.Title" xml:space="preserve"><value>재고 연령 분석</value></data>
+  <data name="Print.InventoryAging.Title.Detail" xml:space="preserve"><value>재고 연령 분석 상세</value></data>
+  <data name="Print.InventoryAging.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.InventoryAging.CurDt" xml:space="preserve"><value>기준일</value></data>
+  <data name="Print.InventoryAging.Terms" xml:space="preserve"><value>구간 일수</value></data>
+  <data name="Print.InventoryAging.Warehouse" xml:space="preserve"><value>창고</value></data>
+  <data name="Print.InventoryAging.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Print.InventoryAging.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Print.InventoryAging.ItemName" xml:space="preserve"><value>품명</value></data>
+  <data name="Print.InventoryAging.Total" xml:space="preserve"><value>합계</value></data>
   <data name="Print.OpenSalesOrder.Title" xml:space="preserve"><value>미결 수주 현황</value></data>
   <data name="Print.OpenSalesOrder.Title.Detail" xml:space="preserve"><value>미결 수주 상세</value></data>
   <data name="Print.OpenSalesOrder.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
@@ -743,4 +753,26 @@
   <data name="Print.SetItemDownload.ItemName" xml:space="preserve"><value>품명</value></data>
   <data name="Print.SetItemDownload.Unit" xml:space="preserve"><value>단위</value></data>
   <data name="Print.SetItemDownload.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Print.ItemList.Title" xml:space="preserve"><value>품목 재고 목록</value></data>
+  <data name="Print.ItemList.None" xml:space="preserve"><value>조회 결과가 없습니다.</value></data>
+  <data name="Print.ItemList.ItemType" xml:space="preserve"><value>품목 유형</value></data>
+  <data name="Print.ItemList.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Print.ItemList.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Print.ItemList.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Print.ItemList.ValidFlag.All" xml:space="preserve"><value>전체</value></data>
+  <data name="Print.ItemList.StockOption" xml:space="preserve"><value>재고 옵션</value></data>
+  <data name="Print.ItemList.StockOption.Minus" xml:space="preserve"><value>재고 &lt; 0</value></data>
+  <data name="Print.ItemList.StockOption.Zero" xml:space="preserve"><value>재고 = 0</value></data>
+  <data name="Print.ItemList.StockOption.MinusZero" xml:space="preserve"><value>재고 ≤ 0</value></data>
+  <data name="Print.ItemList.StockOption.All" xml:space="preserve"><value>전체</value></data>
+  <data name="Print.ItemList.Warehouse" xml:space="preserve"><value>창고</value></data>
+  <data name="Print.ItemList.SalesMonth" xml:space="preserve"><value>판매 수량 월</value></data>
+  <data name="Print.ItemList.Unused" xml:space="preserve"><value>미사용</value></data>
+  <data name="Print.ItemList.ItemName" xml:space="preserve"><value>품명</value></data>
+  <data name="Print.ItemList.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Print.ItemList.SoUsdPrc" xml:space="preserve"><value>판매 단가</value></data>
+  <data name="Print.ItemList.UsdPrc" xml:space="preserve"><value>F.O.B</value></data>
+  <data name="Print.ItemList.SalesQty" xml:space="preserve"><value>이번 달 판매 수량</value></data>
+  <data name="Print.ItemList.Location" xml:space="preserve"><value>위치</value></data>
+  <data name="Print.ItemList.UpcCode" xml:space="preserve"><value>바코드</value></data>
 </root>

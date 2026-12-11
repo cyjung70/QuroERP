@@ -120,7 +120,7 @@ public class CompanyPageTests(WebFactory factory) : IClassFixture<WebFactory>
         "/" + CompanyRoutes.Base => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = JsonContent.Create(new CompanyDto("Quro", null, null, null, null, null, null, null, "US", "USD", "en", "America/New_York",
-                "WITH_SHIPMENT", withLogo, DateTimeOffset.UnixEpoch, "setup", DateTimeOffset.UnixEpoch, "setup")),
+                "SHIP_AND_BILL", withLogo, DateTimeOffset.UnixEpoch, "setup", DateTimeOffset.UnixEpoch, "setup")),
         },
         "/" + LocalizationRoutes.Base => new HttpResponseMessage(HttpStatusCode.OK)
         {
@@ -134,6 +134,11 @@ public class CompanyPageTests(WebFactory factory) : IClassFixture<WebFactory>
         "/" + AuthSettingRoutes.Base => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = JsonContent.Create(new AuthSettingDto(5, 30, true, true, 30, 60, true, 8, 2, 0, 0, "ADMIN_ONLY", DateTimeOffset.UnixEpoch)),
+        },
+        // The screen access API (BC-BR-214): the admin's role has the company menu with Full Access, the user's role read only
+        "/" + AuthRoutes.ScreenAccess => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = JsonContent.Create(new ScreenAccessResponse(true, request.Headers.Authorization?.Parameter == "token-admin")),
         },
         _ => new HttpResponseMessage(HttpStatusCode.NotFound),
     };

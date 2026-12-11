@@ -283,6 +283,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IVendorCenterRepository>(new InMemoryVendorCenterRepository());
             services.AddSingleton<IStockReconciliationRepository>(new InMemoryStockReconciliationRepository());
             services.AddSingleton<IInventoryClosingRepository>(new QuroErp.Api.Tests.Mm.Inventory.InMemoryInventoryClosingRepository());
+            services.AddSingleton<IBackOrderListRepository>(new InMemoryBackOrderListRepository());
+            services.AddSingleton<IInventoryAgingRepository>(new InMemoryInventoryAgingRepository());
+            services.AddSingleton<IItemListRepository>(new InMemoryItemListRepository());
             services.AddSingleton<IOpenSalesOrderRepository>(new InMemoryOpenSalesOrderRepository());
             services.AddSingleton<IMonthlyAverageSalesRepository>(new InMemoryMonthlyAverageSalesRepository());
             services.AddSingleton<ISalesAnalysisRepository>(new InMemorySalesAnalysisRepository());
@@ -664,15 +667,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public static readonly DateTimeOffset Created = new(2026, 10, 29, 0, 0, 0, TimeSpan.Zero);
 
         public CompanyDto? Company { get; set; } = new(
-            "Quro", null, null, null, null, null, null, null, "KR", "KRW", "ko", "Asia/Seoul", "WITH_SHIPMENT", false, Created, "setup", Created, "setup");
+            "Quro", null, null, null, null, null, null, null, "KR", "KRW", "ko", "Asia/Seoul", "SHIP_AND_BILL", false, Created, "setup", Created, "setup");
 
         public CompanyLogoRow? Logo { get; set; }
 
         public string? UpdatedBy { get; private set; }
 
         public bool HasTransactions { get; set; }
-
-        public bool HasUnbilledShipments { get; set; }
 
         public Task<CompanyDto?> FindAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Company is null ? null : Company with { HasLogo = Logo is not null });
@@ -687,15 +688,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             Company = new CompanyDto(
                 fields.Name!, fields.Billto, fields.Shipto, fields.Contact, fields.TelNo, fields.FaxNo, fields.Represent, fields.Email,
                 fields.CountryCode!, fields.BaseCurrencyCode!, fields.DefaultLangCode!, fields.TimeZone!,
-                fields.BillingMode!, false, Company.CreatedAt, Company.CreatedBy, Company.UpdatedAt.AddMinutes(1), updatedBy);
+                fields.DefaultBillingFlow!, false, Company.CreatedAt, Company.CreatedBy, Company.UpdatedAt.AddMinutes(1), updatedBy);
             UpdatedBy = updatedBy;
             return Task.FromResult(true);
         }
 
         public Task<bool> HasTransactionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(HasTransactions);
-
-        public Task<bool> HasUnbilledShipmentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult(HasUnbilledShipments);
 
         public Task<CompanyLogoRow?> FindLogoAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(Logo);
 

@@ -1,0 +1,37 @@
+# MM-UC-009 item stock list (TASK-MM-017), screen type M. Read only: the items of the conditions with on hand, prices, this month's
+# sales qty, location and bar code, item class then item code (MM-BR-651, MM-BR-652). On hand and sales qty follow the chosen
+# warehouse. The page sets the number formats from the localization settings. Print gives the same rows as PDF; Excel the same
+# columns (MM-BR-653).
+screen:
+  id: mm.report-item-list.list
+  module: MM
+  title: Mm.ItemListReport.Title
+  version: 1
+  api: /api/mm/reports/item-list
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[11]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      unused,Mm.ItemListReport.Unused,checkbox,70,false,false,"","",false,false
+      itemClass,Mm.ItemListReport.ItemClass,text,110,false,false,"","",false,false
+      itemCd,Mm.ItemListReport.ItemCd,text,130,false,false,"","",false,false
+      itemName,Mm.ItemListReport.ItemName,text,200,false,false,"","",false,false
+      onhandQty,Mm.ItemListReport.OnhandQty,number,110,false,false,N2,"",true,false
+      soUsdPrc,Mm.ItemListReport.SoUsdPrc,number,110,false,false,N2,"",false,false
+      usdPrc,Mm.ItemListReport.UsdPrc,number,110,false,false,N2,"",false,false
+      salesQty,Mm.ItemListReport.SalesQty,number,110,false,false,N2,"",true,false
+      location,Mm.ItemListReport.Location,text,110,false,false,"","",false,false
+      upcCode,Mm.ItemListReport.UpcCode,text,140,false,false,"","",false,false
+      hasImage,Mm.ItemListReport.HasImage,checkbox,70,false,false,"","",false,false

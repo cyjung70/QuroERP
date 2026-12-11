@@ -177,6 +177,13 @@ public class ScreenPolicyCoverageTests
             "ApAgingController.GetSummary", "ApAgingController.SummaryPdf",
             // TASK-MM-003: the source list, its export and the saved simulations are the purchase simulation screen's (MM-UC-002)
             "PurchaseSimulationController.Sources", "PurchaseSimulationController.SourcesXlsx", "PurchaseSimulationController.Search",
-            "PurchaseSimulationController.Get");
+            "PurchaseSimulationController.Get",
+            // TASK-MM-013: the back order list guards its read with its menu
+            "BackOrderListController.List",
+            // TASK-MM-020: the inventory aging detail is a view of the inventory aging screen
+            "InventoryAgingController.GetSummary", "InventoryAgingController.SummaryPdf", "InventoryAgingController.GetDetail",
+            "InventoryAgingController.DetailPdf",
+            // TASK-MM-017: the item stock list guards its reads with its menu (BC-BR-214)
+            "ItemListController.Get", "ItemListController.Pdf", "ItemListController.Xlsx");
     }
 }

@@ -138,6 +138,16 @@
   <data name="Print.StockReconciliation.OnhandQty" xml:space="preserve"><value>On Hand</value></data>
   <data name="Print.StockReconciliation.LedgerQty" xml:space="preserve"><value>Ledger Balance</value></data>
   <data name="Print.StockReconciliation.DiffQty" xml:space="preserve"><value>Difference</value></data>
+  <data name="Print.InventoryAging.Title" xml:space="preserve"><value>Inventory Aging</value></data>
+  <data name="Print.InventoryAging.Title.Detail" xml:space="preserve"><value>Inventory Aging Detail</value></data>
+  <data name="Print.InventoryAging.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.InventoryAging.CurDt" xml:space="preserve"><value>Report Date</value></data>
+  <data name="Print.InventoryAging.Terms" xml:space="preserve"><value>Term Days</value></data>
+  <data name="Print.InventoryAging.Warehouse" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Print.InventoryAging.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Print.InventoryAging.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Print.InventoryAging.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.InventoryAging.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Print.OpenSalesOrder.Title" xml:space="preserve"><value>Open Sales Orders</value></data>
   <data name="Print.OpenSalesOrder.Title.Detail" xml:space="preserve"><value>Open Sales Order Detail</value></data>
   <data name="Print.OpenSalesOrder.None" xml:space="preserve"><value>No rows found.</value></data>
@@ -743,4 +753,26 @@
   <data name="Print.SetItemDownload.ItemName" xml:space="preserve"><value>Item Name</value></data>
   <data name="Print.SetItemDownload.Unit" xml:space="preserve"><value>Unit</value></data>
   <data name="Print.SetItemDownload.Qty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Print.ItemList.Title" xml:space="preserve"><value>Item List</value></data>
+  <data name="Print.ItemList.None" xml:space="preserve"><value>No rows found.</value></data>
+  <data name="Print.ItemList.ItemType" xml:space="preserve"><value>Item Type</value></data>
+  <data name="Print.ItemList.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Print.ItemList.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Print.ItemList.ValidFlag" xml:space="preserve"><value>Use</value></data>
+  <data name="Print.ItemList.ValidFlag.All" xml:space="preserve"><value>All</value></data>
+  <data name="Print.ItemList.StockOption" xml:space="preserve"><value>Stock Option</value></data>
+  <data name="Print.ItemList.StockOption.Minus" xml:space="preserve"><value>Stock &lt; 0</value></data>
+  <data name="Print.ItemList.StockOption.Zero" xml:space="preserve"><value>Stock = 0</value></data>
+  <data name="Print.ItemList.StockOption.MinusZero" xml:space="preserve"><value>Stock ≤ 0</value></data>
+  <data name="Print.ItemList.StockOption.All" xml:space="preserve"><value>All</value></data>
+  <data name="Print.ItemList.Warehouse" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Print.ItemList.SalesMonth" xml:space="preserve"><value>Sales Qty Month</value></data>
+  <data name="Print.ItemList.Unused" xml:space="preserve"><value>Not Used</value></data>
+  <data name="Print.ItemList.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Print.ItemList.OnhandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Print.ItemList.SoUsdPrc" xml:space="preserve"><value>Sales Price</value></data>
+  <data name="Print.ItemList.UsdPrc" xml:space="preserve"><value>F.O.B</value></data>
+  <data name="Print.ItemList.SalesQty" xml:space="preserve"><value>Sales Qty (This Month)</value></data>
+  <data name="Print.ItemList.Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Print.ItemList.UpcCode" xml:space="preserve"><value>Bar Code</value></data>
 </root>
