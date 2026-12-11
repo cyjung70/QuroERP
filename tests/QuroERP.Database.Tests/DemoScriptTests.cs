@@ -306,6 +306,21 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(1, "a group with items can't be deleted (0928)");
     }
 
+    // 0929 (TASK-BC-024): the cable reel is in its own group, so adding it to the bolt's group asks to move it (MM-BR-812)
+    [DatabaseFact, Trait("Id", "DB-IT-12"), Trait("Rule", "MM-BR-812")]
+    public void UpgradeWithDemo_PutsTheCableReelInItsOwnAlternateItemGroup()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item i JOIN bc_alternate_item_group g ON g.id = i.alternate_item_group_id
+            WHERE i.item_cd = 'DEMO-CABLE-LOT' AND g.alt_item_group_cd = 'DEMO-ALT-CABLE' AND g.class = 'CABLE'
+            """).Should().Be(1, "the reel moves from DEMO-ALT-CABLE when added to DEMO-FASTENER (0929)");
+    }
+
     public void Dispose()
     {
         if (_connectionString.Length > 0)
