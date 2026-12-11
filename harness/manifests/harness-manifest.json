@@ -172,7 +172,7 @@
     },
     {
       "path": "docs/architecture/security.md",
-      "sha256": "22238ddaff3a6b9474749ba1f301f4e6fee8a631903f5bfe25d240c523891607"
+      "sha256": "4ce7462a0b9952c4f7a1fc98fa4d07a7c886d8fe9364274cc8343db78df5c3e4"
     },
     {
       "path": "docs/architecture/subprojects.md",
@@ -320,7 +320,7 @@
     },
     {
       "path": "docs/business-rules/SD/cart.md",
-      "sha256": "bbbeeff8a86a1e5ea4821fe8cded0ccd57c81373c5cd976f1a5b265f2ae17d03"
+      "sha256": "d3631cffd3a903ba7c786dc9677c49ff9cbeac04cfb476ee1dfb629417a3c337"
     },
     {
       "path": "docs/business-rules/SD/credit-apply.md",
@@ -388,7 +388,7 @@
     },
     {
       "path": "docs/specifications/BC/alternate-item-list.md",
-      "sha256": "c5a81a49b62f6f1e643e146bb46755e167583b7de3fa3a073aeadf5becca5ff2"
+      "sha256": "bde0c6b45578e5ff111c08177be7424090ce0850f7e7c63c743cad2eac8fa358"
     },
     {
       "path": "docs/specifications/BC/alternate-item.md",
@@ -1056,7 +1056,7 @@
     },
     {
       "path": "harness/tasks/TASK-BC-042.json",
-      "sha256": "151307da20d17934ada61b46b18dd7592ebfe4f3f812a7776fcf9d2c23c992a8"
+      "sha256": "75f2a09cc95c66d76a53f774659d5269fa3251c04409db93f54be3b4157afade"
     },
     {
       "path": "harness/tasks/TASK-BC-043.json",
@@ -1537,6 +1537,10 @@
     {
       "path": "harness/tasks/TASK-CORE-104.json",
       "sha256": "10ab3ad6fb8ac4ea644fb3c2b2b05105048144b22253644c37f02b05f8db3f13"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-105.json",
+      "sha256": "37972c416c3a468e9bb241a1adb82034ce249700c6b51e9f9cf7c62575d1d5ad"
     },
     {
       "path": "harness/tasks/TASK-MM-001.json",

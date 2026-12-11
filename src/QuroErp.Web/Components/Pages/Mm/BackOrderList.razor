@@ -1,0 +1,85 @@
+@page "/mm/back-order-list"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Reports
+@inject BackOrderListApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-007 back order list, screen type M, read only. A goods receipt number gives the orders waiting for its items, grouped
+   by item (MM-BR-151). The Open button, a double-click or Enter on a row opens its sales order (MM-BR-152): the package version
+   in use has no link cell for the order number (TODO(QuroGrid-request): CellType.Link from 0.5.0-alpha.11). *@
+
+<PageTitle>@L["Mm.BackOrderList.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="back-order-list-message-settings">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="BackOrderListRow" Title="@L["Mm.BackOrderList.Title"]" TestId="back-order-list" Path="@L["Menu.G2MM"]"
+                   Definition="mm.back-order-list.list" Adjust="AdjustGrid" Load="LoadAsync" ReadOnly OnResetSearch="ResetSearch"
+                   OnOpen="OpenOrder" OpenRow="OpenOrder">
+        <SearchContent>
+            <QuroText Label="@L["Mm.BackOrderList.GrNo"]" @bind-Value="_grNo" Required TextCase="TextCase.Upper" TestId="back-order-list-search-gr-no" />
+        </SearchContent>
+    </QuroMultiGrid>
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const string MmModule = "MM";
+
+    private QuroMultiGrid<BackOrderListRow>? _grid;
+    private string? _grNo;
+    private int _qtyDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _qtyDecimals = localization.Qty(MmModule) ?? _qtyDecimals;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef AdjustGrid(GridDef grid) => BackOrderListGrid.Adjust(grid, _qtyDecimals);
+
+    private async Task<IReadOnlyList<BackOrderListRow>> LoadAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_grNo))
+        {
+            throw new ApiProblemException(new ApiProblem(400, RequiredCode, [L["Mm.BackOrderList.GrNo"]]));
+        }
+        var rows = await Api.ListAsync(_grNo.Trim(), CancellationToken.None);
+        // MM-BR-151: the rows of an item are one group. Set with each search, which also shows every group open
+        _grid?.Grid?.SetGroupBy(BackOrderListGrid.GroupBy);
+        return [.. rows.Select(BackOrderListRow.From)];
+    }
+
+    // MM-BR-152
+    private void OpenOrder(BackOrderListRow row) => Navigation.NavigateTo(row.SalesOrderPath);
+
+    private void ResetSearch() => _grNo = null;
+}

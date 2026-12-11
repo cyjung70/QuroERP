@@ -316,6 +316,14 @@ public class ItemScreenTests : BunitContext
         page.Find("[data-testid=item-header-picture] img").GetAttribute("src").Should().Be("/bc/item-image/A100?v=0");
     }
 
+    [Fact, Trait("Id", "BC-UC-025"), Trait("Rule", "MM-BR-829")]
+    public void UploadLink_OpensTheItemUploadScreen()
+    {
+        var page = RenderAs("user");
+
+        page.Find("[data-testid=item-search-upload]").GetAttribute("href").Should().Be("/bc/item-upload");
+    }
+
     [Theory, Trait("Id", "BC-UC-009-T08")]
     [InlineData("SALES_TAX", "item-header-taxable", "item-header-vat-kind")]
     [InlineData("VAT", "item-header-vat-kind", "item-header-taxable")]

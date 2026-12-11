@@ -35,6 +35,8 @@
                 <button type="button" aria-label="@L["Bc.Item.FindItem"]" data-testid="item-search-item-lookup" @onclick="() => _lookupOpen = true">…</button>
             </div>
             <QuroText Label="@L["Bc.Item.ItemName"]" Value="@_searchName" LockMode="LockMode.Always" TestId="item-search-item-name" />
+            @* Many new items at once from a CSV file (item spec, BC-UC-025); the screen has no menu of its own (MM-BR-829) *@
+            <a href="@ItemUpload.ScreenPath" data-testid="item-search-upload">@L["Bc.ItemUpload.Open"]</a>
         </SearchContent>
         <Fields Context="item">
             <QuroText Label="@L["Bc.Item.ItemCd"]" Field="ItemCd" LockMode="LockMode.NewOnly" TextCase="TextCase.Upper" TestId="item-header-item-cd" />

@@ -7,14 +7,17 @@ using Bunit.TestDoubles;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using QuroErp.Contracts.Bc.Carts;
+using QuroErp.Contracts.Bc.Items;
 using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Contracts.Common.Auth;
 using QuroErp.Contracts.Common.Codes;
 using QuroErp.Contracts.Sd.Catalog;
 using QuroErp.Web.Auth;
 using QuroErp.Web.Bc.Carts;
+using QuroErp.Web.Bc.Items;
 using QuroErp.Web.Bc.Localization;
 using QuroErp.Web.Common;
+using QuroErp.Web.Components.Pages.Bc;
 using QuroErp.Web.Components.Pages.Sd;
 using QuroErp.Web.Components.Screens;
 using QuroErp.Web.Sd.Catalog;
@@ -40,6 +43,7 @@ public class ItemCatalogScreenTests : BunitContext
         Services.AddScoped<AccessTokenProvider>();
         Services.AddHttpClient<AuthApiClient>(Configure);
         Services.AddHttpClient<ItemCatalogApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
+        Services.AddHttpClient<AlternateItemListApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<CartApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<CodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
@@ -119,12 +123,12 @@ public class ItemCatalogScreenTests : BunitContext
     }
 
     [Fact, Trait("Id", "SD-UT-607")]
-    public void Card_HasAlternatesOnlyWithAnAlternateGroup_DisabledUntilItsScreenExists()
+    public void Card_HasAlternatesOnlyWithAnAlternateGroup()
     {
         var page = Search();
 
         var cards = page.FindAll("[data-testid=item-catalog-card]");
-        cards[0].QuerySelector("[data-testid=item-catalog-card-alternates]")!.HasAttribute("disabled").Should().BeTrue();
+        cards[0].QuerySelector("[data-testid=item-catalog-card-alternates]")!.HasAttribute("disabled").Should().BeFalse();
         cards[1].QuerySelector("[data-testid=item-catalog-card-alternates]").Should().BeNull();
     }
 
@@ -156,6 +160,24 @@ public class ItemCatalogScreenTests : BunitContext
 
         page.Find("[data-testid=cart-window-close]").Click();
         page.FindAll("[data-testid=cart-window]").Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "SD-UT-607"), Trait("Id", "SD-UT-608"), Trait("Rule", "SD-BR-608")]
+    public void Alternates_OpensTheListWindow_WithTheCardsAlternateGroup_WithoutItsItemGroup_AndCloseClosesIt()
+    {
+        var page = Search();
+        page.FindAll("[data-testid=alternate-item-list-window]").Should().BeEmpty();
+
+        page.Find("[data-testid=item-catalog-card-alternates]").Click();
+
+        page.WaitForAssertion(() => _api.AlternateReads.Should().Equal("/api/bc/alternate-item-groups/7/item-groups?excludeItemGroup=A100"));
+        var window = page.FindComponent<AlternateItemListWindow>().Instance;
+        window.AlternateItemGroupId.Should().Be(7);
+        window.ExcludeItemGroup.Should().Be("A100");
+        page.Find("[data-testid=alternate-item-list-title] h1").TextContent.Should().Be("대체 품목 목록");
+
+        page.Find("[data-testid=alternate-item-list-window-close]").Click();
+        page.FindAll("[data-testid=alternate-item-list-window]").Should().BeEmpty();
     }
 
     [Fact, Trait("Id", "SD-UC-028-T01")]
@@ -222,6 +244,8 @@ public class ItemCatalogScreenTests : BunitContext
 
         public List<string> Searches { get; } = [];
 
+        public List<string> AlternateReads { get; } = [];
+
         public bool Empty { get; set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -246,6 +270,11 @@ public class ItemCatalogScreenTests : BunitContext
             if (path == "/" + CartRoutes.SummaryOf(1))
             {
                 return Json(new CartSummaryDto(1, 7m, 2));
+            }
+            if (path.StartsWith("/" + AlternateItemGroupRoutes.Base, StringComparison.Ordinal))
+            {
+                AlternateReads.Add(request.RequestUri.PathAndQuery);
+                return Json(new AlternateItemListRowDto[] { new("D400", "FR", "D400", 6m, 1m, null, null, null, true) });
             }
             if (path == "/" + ItemCatalogRoutes.Base)
             {
