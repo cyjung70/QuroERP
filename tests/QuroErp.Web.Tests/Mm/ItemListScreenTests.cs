@@ -115,6 +115,30 @@ public class ItemListScreenTests : BunitContext
         page.FindAll("[data-testid=item-list-message-print]").Should().BeEmpty();
     }
 
+    [Fact, Trait("Id", "MM-UT-653"), Trait("Rule", "MM-BR-653")]
+    public void Excel_SendsTheConditionsOfTheShownRows_ToTheListApisXlsx()
+    {
+        var page = RenderAs("admin");
+        page.Find("[data-testid=item-list-toolbar-search]").Click();
+        page.WaitForAssertion(() => Grid(page).Rows.Should().HaveCount(2));
+        page.Find("[data-testid=item-list-search-item-class]").Change("FR");
+
+        page.Find("[data-testid=item-list-toolbar-export]").Click();
+
+        page.WaitForAssertion(() => _api.Files.Should().Equal("/api/mm/reports/item-list.xlsx?itemType=INVENTORY&validFlag=Y&stockOption=All&rows=2000"));
+    }
+
+    [Fact, Trait("Id", "MM-UT-653"), Trait("Rule", "MM-BR-653")]
+    public void Excel_BeforeASearch_SendsTheConditionsOnTheScreen()
+    {
+        var page = RenderAs("admin");
+        page.Find("[data-testid=item-list-search-item-class]").Change("FR");
+
+        page.Find("[data-testid=item-list-toolbar-export]").Click();
+
+        page.WaitForAssertion(() => _api.Files.Should().Equal("/api/mm/reports/item-list.xlsx?itemType=INVENTORY&itemClass=FR&validFlag=Y&stockOption=All&rows=2000"));
+    }
+
     [Fact]
     public void English_ShowsTheLabelsInEnglish()
     {

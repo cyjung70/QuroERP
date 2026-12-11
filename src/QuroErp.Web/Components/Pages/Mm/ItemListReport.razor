@@ -9,6 +9,7 @@
 @using QuroErp.Web.Common
 @using QuroErp.Web.Components.Pages.Bc
 @using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.PurchaseOrders
 @using QuroErp.Web.Mm.Reports
 @using QuroErp.Web.Mm.Warehouses
 @inject ItemListApiClient Api
@@ -21,8 +22,8 @@
 @* MM-UC-009 item stock list, screen type M, read only. Item type (default Inventory), item class, item code prefix, use flag
    (default Y), stock option, warehouse and the most rows (default 2000) give the items, item class then item code (MM-BR-651),
    with on hand, sales price, F.O.B, this month's sales qty, location and bar code (MM-BR-652). On hand and sales qty follow the
-   chosen warehouse. The Open button views the item image. Print gives the same rows as PDF; the API also gives them as Excel
-   (MM-BR-653). *@
+   chosen warehouse. The Open button views the item image. Print gives the same rows as PDF and Excel gives them as an Excel file from
+   the API, every row of the conditions (MM-BR-653). *@
 
 <PageTitle>@L["Mm.ItemListReport.Title"]</PageTitle>
 
@@ -35,7 +36,7 @@
 {
     <QuroMultiGrid @ref="_grid" TRow="ItemListRow" Title="@L["Mm.ItemListReport.Title"]" TestId="item-list" Path="@L["Menu.G4RP"]"
                    Definition="mm.report-item-list.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
-                   OnPrint="PrintAsync" OnOpen="ShowImage">
+                   OnPrint="PrintAsync" ExportFile="ExportAsync" OnOpen="ShowImage">
         <SearchContent>
             <QuroCodeSelect Major="ITEM_TYPE" Label="@L["Mm.ItemListReport.ItemType"]" @bind-Value="_itemType" Required
                             TestId="item-list-search-item-type" />
@@ -173,6 +174,9 @@
             _printError = Messages.Get(UnavailableCode);
         }
     }
+
+    // MM-BR-653: the server's Excel of the shown rows' conditions, or of the conditions on the screen before a search
+    private Task<DownloadedFile> ExportAsync() => Api.FileAsync(_searched ?? Query(), pdf: false, CancellationToken.None);
 
     private void ResetSearch()
     {
