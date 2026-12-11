@@ -61,6 +61,7 @@ public static class WebApiClients
         services.AddHttpClient<LocalizationApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ItemApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ItemBarcodeApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<ItemUploadApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<AlternateItemGroupApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CartApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SetItemApiClient>(http => http.BaseAddress = apiBaseUrl);
