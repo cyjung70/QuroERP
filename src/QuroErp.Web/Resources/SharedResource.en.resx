@@ -359,6 +359,14 @@
   <data name="Bc.SetItem.FindSet" xml:space="preserve"><value>Find Set Item</value></data>
   <data name="Bc.SetItem.FindItem" xml:space="preserve"><value>Find Component</value></data>
   <data name="Bc.SetItem.CopySet" xml:space="preserve"><value>Copy Set</value></data>
+  <data name="Bc.SetItemDownload.Title" xml:space="preserve"><value>Set Item Download</value></data>
+  <data name="Bc.SetItemDownload.ItemCdCondition" xml:space="preserve"><value>Set Code</value></data>
+  <data name="Bc.SetItemDownload.SetItemCd" xml:space="preserve"><value>Set</value></data>
+  <data name="Bc.SetItemDownload.Seq" xml:space="preserve"><value>Seq</value></data>
+  <data name="Bc.SetItemDownload.ItemCd" xml:space="preserve"><value>Item</value></data>
+  <data name="Bc.SetItemDownload.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Bc.SetItemDownload.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Bc.SetItemDownload.Qty" xml:space="preserve"><value>Qty</value></data>
   <data name="Bc.AlternateItem.Title" xml:space="preserve"><value>Alternate Items</value></data>
   <data name="Bc.AlternateItem.AltItemGroupCd" xml:space="preserve"><value>Alternate Item Group</value></data>
   <data name="Bc.AlternateItem.AltItemGroupName" xml:space="preserve"><value>Alternate Item Group Name</value></data>
@@ -828,6 +836,7 @@
   <data name="Mm.Warehouse.Title" xml:space="preserve"><value>Warehouses</value></data>
   <data name="Menu.G1BA12" xml:space="preserve"><value>Locations</value></data>
   <data name="Menu.G1BA13" xml:space="preserve"><value>Change Customer Name</value></data>
+  <data name="Menu.G1BA14" xml:space="preserve"><value>Set Item Download</value></data>
   <data name="Mm.Location.Title" xml:space="preserve"><value>Locations</value></data>
   <data name="Mm.Location.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
   <data name="Mm.Location.LocationCode" xml:space="preserve"><value>Location Code</value></data>

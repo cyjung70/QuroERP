@@ -1,15 +1,18 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuroErp.Api.Common.Auth;
 using QuroErp.Application.Bc.SetItems;
 using QuroErp.Contracts.Bc.SetItems;
+using QuroErp.Domain.Common.Auth;
 
 namespace QuroErp.Api.Bc.SetItems;
 
 /// <summary>
-/// Set item download (BC-UC-018, SD-BR-510): read only, so any signed-in user or API client can call it (FallbackPolicy), like the
-/// set item composition read.
+/// Set item download (BC-UC-018, SD-BR-510), for the users the set item download menu is assigned to: 403 Common-E-007 without it
+/// (BC-BR-214).
 /// </summary>
-[ApiController, Route(SetItemRoutes.Base)]
+[ApiController, Route(SetItemRoutes.Base), Authorize(Policy = ScreenPolicy.Prefix + ScreenPaths.SetItemDownload)]
 public sealed class SetItemDownloadController(SetItemDownloadService service) : ControllerBase
 {
     /// <summary>A page of the components of the Kits and Sets whose code starts with itemCd, in set, sequence order.</summary>
