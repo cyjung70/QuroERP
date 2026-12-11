@@ -20,7 +20,7 @@ public sealed class CompanyModel
     public string? BaseCurrencyCode { get; set; }
     public string? DefaultLangCode { get; set; }
     public string? TimeZone { get; set; }
-    public string? BillingMode { get; set; }
+    public string? DefaultBillingFlow { get; set; }
     public bool HasLogo { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 
@@ -41,14 +41,15 @@ public sealed class CompanyModel
         BaseCurrencyCode = dto.BaseCurrencyCode,
         DefaultLangCode = dto.DefaultLangCode,
         TimeZone = dto.TimeZone,
-        BillingMode = dto.BillingMode,
+        DefaultBillingFlow = dto.DefaultBillingFlow,
         HasLogo = dto.HasLogo,
         UpdatedAt = dto.UpdatedAt,
         Audit = dto,
     };
 
+    // BC-BR-439: the default language and time zone are shown only; the localization setting changes them
     public UpdateCompanyRequest ToRequest() => new(
-        Name, Billto, Shipto, Contact, TelNo, FaxNo, Represent, Email, CountryCode, BaseCurrencyCode, DefaultLangCode, TimeZone, BillingMode,
+        Name, Billto, Shipto, Contact, TelNo, FaxNo, Represent, Email, CountryCode, BaseCurrencyCode, null, null, DefaultBillingFlow,
         UpdatedAt);
 }
 

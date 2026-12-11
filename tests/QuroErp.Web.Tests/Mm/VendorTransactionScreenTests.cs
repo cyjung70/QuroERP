@@ -47,7 +47,7 @@ public class VendorTransactionScreenTests : BunitContext
         Services.AddHttpClient<VendorTransactionApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<VendorApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
         _auth = AddAuthorization();
     }
 

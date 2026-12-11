@@ -55,5 +55,5 @@
     "날짜 형식을 바꾸면 모든 화면의 날짜 입력·표시가 새 형식을 쓴다 (`GET /api/bc/localization`, BC-BR-426·438). bUnit: US·KR 회사, 날짜 형식 3개, 권한 없음 조회만"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

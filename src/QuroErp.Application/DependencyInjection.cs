@@ -34,6 +34,7 @@ using QuroErp.Application.Mm.SupplierInvoices;
 using QuroErp.Application.Mm.VendorReturns;
 using QuroErp.Application.Sd.SalesReturns;
 using QuroErp.Application.Mm.PurchaseOrders;
+using QuroErp.Application.Mm.PurchaseSimulations;
 using QuroErp.Application.Mm.Vendors;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Mm.Warehouses;
@@ -74,6 +75,7 @@ public static class DependencyInjection
         services.AddScoped<CodeMinorService>();
         services.AddScoped<PurchasePriceService>();
         services.AddScoped<SetItemService>();
+        services.AddScoped<SetItemDownloadService>();
         services.AddScoped<SalesPriceService>();
         services.AddScoped<CompanyLogoService>();
         services.AddScoped<CompanyService>();
@@ -90,6 +92,7 @@ public static class DependencyInjection
         services.AddScoped<ITaxRateProvider, TaxAreaRateProvider>();
         services.AddScoped<TaxAreaService>();
         services.AddScoped<InventorySettingService>();
+        services.AddScoped<InventoryClosingService>();
         services.AddScoped<ItemService>();
         services.AddScoped<ItemImageService>();
         services.AddScoped<ItemUploadService>();
@@ -116,6 +119,7 @@ public static class DependencyInjection
         services.AddScoped<StockTransferService>();
         services.AddScoped<UnplannedReceiptLineUploadService>();
         services.AddScoped<StockCountService>();
+        services.AddScoped<UnplannedReceiptService>();
         services.AddScoped<ShipmentService>();
         services.AddScoped<ShipmentPrintService>();
         services.AddScoped<SalesInvoiceService>();
@@ -132,6 +136,7 @@ public static class DependencyInjection
         services.AddScoped<ArReceiptService>();
         services.AddScoped<CreditApplicationService>();
         services.AddScoped<PurchaseOrderPrintService>();
+        services.AddScoped<PurchaseSimulationService>();
         services.AddScoped<RoleService>();
         services.AddScoped<MenuService>();
         services.AddSingleton<MenuPermissionService>();
@@ -150,6 +155,13 @@ public static class DependencyInjection
         services.AddScoped<VendorCenterPrintService>();
         services.AddScoped<VatPurchaseService>();
         services.AddScoped<VatPurchasePrintService>();
+        services.AddScoped<StockReconciliationService>();
+        services.AddScoped<StockReconciliationPrintService>();
+        services.AddScoped<BackOrderListService>();
+        services.AddScoped<InventoryAgingService>();
+        services.AddScoped<InventoryAgingPrintService>();
+        services.AddScoped<ItemListService>();
+        services.AddScoped<ItemListPrintService>();
         services.AddScoped<OpenSalesOrderService>();
         services.AddScoped<OpenSalesOrderPrintService>();
         services.AddScoped<MonthlyAverageSalesService>();
@@ -192,6 +204,10 @@ public static class DependencyInjection
         services.AddScoped<CustomerPaymentPrintService>();
         services.AddScoped<VendorTransactionService>();
         services.AddScoped<VendorTransactionPrintService>();
+        services.AddScoped<VendorBalanceService>();
+        services.AddScoped<VendorBalancePrintService>();
+        services.AddScoped<ApAgingService>();
+        services.AddScoped<ApAgingPrintService>();
         services.AddScoped<LabelPrintService>();
         services.AddScoped<LabelFormatService>();
         services.AddScoped<LabelPrintRequestService>();

@@ -137,7 +137,6 @@ public class LocalizationTaxCompanyIsolationTests(AuthSchemaFixture db)
         krBefore.Should().BeFalse();
         (await companies.HasTransactionsAsync(us, tx, None)).Should().BeTrue();
         (await companies.HasTransactionsAsync(kr, tx, None)).Should().BeFalse();
-        (await companies.HasUnbilledShipmentsAsync(kr, tx, None)).Should().BeFalse();
     }
 
     [DatabaseFact, Trait("Id", "CORE-094-IT-05"), Trait("Rule", "BC-BR-403")]

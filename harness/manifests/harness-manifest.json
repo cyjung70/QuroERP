@@ -180,7 +180,7 @@
     },
     {
       "path": "docs/architecture/tax.md",
-      "sha256": "b21edba40f079b9585539e1658215dc7f0e53fb09b71f53c85b554da74a11d18"
+      "sha256": "ffc6d646ddd70022e7b367958b508dc4514817b5802df65fdc6da1d82b5adade"
     },
     {
       "path": "docs/business-rules/BC/auth.md",
@@ -204,11 +204,11 @@
     },
     {
       "path": "docs/business-rules/BC/README.md",
-      "sha256": "4e510dcc1c1256093effff044ac153b382450839bb5eb5432aac69ab1a191af9"
+      "sha256": "c1f986ba237bcf0d446079fa9ecc050d2aadbf62ec082a7b73d23025c63bb6b5"
     },
     {
       "path": "docs/business-rules/BC/tax.md",
-      "sha256": "7cd7e62d44d116cdd346bf44510eca6abccf757746bcff328a3abf123b68117d"
+      "sha256": "c9cd1fedba5d1af24d774f3fd8a593132212e6064e70d654d2102c103d50c82c"
     },
     {
       "path": "docs/business-rules/BC/user.md",
@@ -296,7 +296,7 @@
     },
     {
       "path": "docs/business-rules/MM/vendor-return.md",
-      "sha256": "5d6bd3a018e8db1c385e110fd42d7f792098b6ed8e19d6d559b5a138746694fc"
+      "sha256": "6843571c2f981d27bebb7456a31aec10cd7fc2552418202c417ebb9d07c8ae02"
     },
     {
       "path": "docs/business-rules/MM/vendor.md",
@@ -364,7 +364,7 @@
     },
     {
       "path": "docs/business-rules/SD/sales-return.md",
-      "sha256": "b22ffb12203962da06b13c540b295c24189c92d4aa7f7d7f984c659122f4d5a9"
+      "sha256": "d8eadaa4e930ab8bfd784641cb5f2f5532bb0e25558562765bd8cfbd108e0d34"
     },
     {
       "path": "docs/business-rules/SD/set-item.md",
@@ -380,7 +380,7 @@
     },
     {
       "path": "docs/INDEX.md",
-      "sha256": "61d5b2d2b1fb90959f9ceea232d876a8156c2134949fcfc2575920ec9c0d0f58"
+      "sha256": "6e6da0ef6bbc272fb98e5090970953ea0d293eceee9555115fb56f82147a98a0"
     },
     {
       "path": "docs/specifications/BC/alternate-item-group.md",
@@ -644,7 +644,7 @@
     },
     {
       "path": "docs/specifications/MM/vendor-return.md",
-      "sha256": "7cbe2190311f1bd8fe4b82f1b1b760a48de25e626a9932ba3e47885f95d6dd55"
+      "sha256": "e41d15433956bd748b0e5e450c982e2d3ebd588125699a58b7943675bd4480e5"
     },
     {
       "path": "docs/specifications/MM/vendor-upload.md",
@@ -872,7 +872,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-return.md",
-      "sha256": "0ef35bdd32b60596e7e101cd2f35a8a4e9f5c87cc860fc7e5480cda1733351aa"
+      "sha256": "78b98986b9134a3b119464161dc30e2f33951646198bb92385b7f403be4d90e8"
     },
     {
       "path": "docs/specifications/SD/shipment.md",
@@ -1436,11 +1436,11 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-079.json",
-      "sha256": "91f2d6ed5f927c453a38ca26bbaa16bc21c03a15d15ee7209ee7d1d71d9ca8a4"
+      "sha256": "9ff016cfa7324516de6f7f65b40cebae1a97469b711ec8c46f6568af790522c7"
     },
     {
       "path": "harness/tasks/TASK-CORE-080.json",
-      "sha256": "0946804785e0d83a89bdbd243c7f0eaaa8822417a777ac218c1b2dcc3153a6b9"
+      "sha256": "730b272747aef1d7e0fb64a9c7c35f391d6504c026ed6a49efd40193eb5f9e50"
     },
     {
       "path": "harness/tasks/TASK-CORE-081.json",
@@ -1732,11 +1732,11 @@
     },
     {
       "path": "harness/tasks/TASK-MM-049.json",
-      "sha256": "e8dab8cb9e2263bb77aa8b8038b8a97f74fcd8689a8a02984329c3e9ee8c6dda"
+      "sha256": "691e092546fe7d367f9573b8b2ccfad0686097ce13ca726b633370833840dcde"
     },
     {
       "path": "harness/tasks/TASK-MM-050.json",
-      "sha256": "e78824af9c5364db24031cd6b2a5b18b44a472a94044dbb8be6ea8b82f2e6737"
+      "sha256": "e060cc01892035edd9d85069cb93f6abf3e9a027790d9f182edea7275be1047d"
     },
     {
       "path": "harness/tasks/TASK-MM-051.json",
@@ -2048,11 +2048,11 @@
     },
     {
       "path": "harness/tasks/TASK-SD-065.json",
-      "sha256": "926f3f0dda407fad9f417b4726ee8ce46ee1b49caca7624b76f92f34b8db6b85"
+      "sha256": "7e3698428da6e8a5c016d782694fc3475361f332393f08674fd5c9880bcd99d9"
     },
     {
       "path": "harness/tasks/TASK-SD-066.json",
-      "sha256": "2250dbbed88ef7539b29c7f13809f7b038f2b085ef7e0cad55de490476512aa7"
+      "sha256": "a29aadd0e64f0e6e5950fa7a8f62ff095ed8accac8e8c9ca43d5e592a4407c94"
     },
     {
       "path": "harness/tasks/TASK-SD-067.json",

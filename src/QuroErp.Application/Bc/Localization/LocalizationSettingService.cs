@@ -3,18 +3,21 @@ using QuroErp.Application.Common;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Bc.Localization;
+using QuroErp.Domain.Bc.Companies;
 using QuroErp.Domain.Bc.Localization;
 
 namespace QuroErp.Application.Bc.Localization;
 
 /// <summary>
 /// The localization setting screen (BC-UC-027): language use, country unit price decimals, module quantity decimals
-/// and rounding mode, and the tax calculation unit. Languages and country unit price decimals are shared by every company; module
-/// decimals and the tax calculation unit are the signed-in company's (TASK-CORE-094).
+/// and rounding mode, the tax calculation unit, and the company default language, time zone, date format and VAT included default
+/// (BC-BR-439). Languages and country unit price decimals are shared by every company; the rest is the signed-in company's
+/// (TASK-CORE-094).
 /// </summary>
+/// <param name="clock">Forgets the cached company time zone after it changed; null in tests that do not need it.</param>
 public sealed class LocalizationSettingService(
     ILocalizationRepository localization, ILocalizationSettingRepository settings, IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext, IBusinessClock? clock = null)
 {
     /// <summary>Every language with its use, decimals and tax calculation unit. Without a company the US profile defaults apply.</summary>
     public async Task<LocalizationSettingDto> GetAsync(CancellationToken cancellationToken)
@@ -32,6 +35,10 @@ public sealed class LocalizationSettingService(
     /// <exception cref="Domain.Common.DomainException">
     /// BC-E-401 en off or unknown language, BC-E-403 the default language of any company off, BC-E-422 decimals out of range or unknown row,
     /// BC-E-424 unknown rounding mode.
+    /// </exception>
+    /// <exception cref="BadRequestException">
+    /// BC-E-314 default language not in use, BC-E-318 unknown time zone, BC-E-438 unknown date format, BC-E-549 VAT included default
+    /// outside KR.
     /// </exception>
     /// <exception cref="ConflictException">BC-E-425 when decimals that documents use are reduced (BC-BR-425).</exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored version.</exception>
@@ -52,15 +59,27 @@ public sealed class LocalizationSettingService(
         }
         var company = await localization.FindCompanyAsync(companyId, uow.Transaction, cancellationToken)
             ?? throw new NotFoundException(CompanyLogoService.CompanyNotFoundCode);
+        var defaults = Defaults(request, company);
 
-        // Languages are shared: no company's default language may be switched off (BC-BR-403, TASK-CORE-094)
+        // Languages are shared: no company's stored default language may be switched off (BC-BR-403, TASK-CORE-094), so a company
+        // that moves to another default switches the old one off in a later save. The new default must be in use once the change is
+        // saved (BC-BR-314)
         var languages = (await localization.FindLanguagesAsync(uow.Transaction, cancellationToken))
             .ToDictionary(l => l.LangCode, l => l.UseYn);
         var requestedLanguages = request.Languages.Select(l => (l.LangCode, l.UseYn)).ToList();
-        var turnedOff = LocalizationSettingRules.EnsureLanguages(languages, requestedLanguages, company.DefaultLangCode);
+        var turnedOff = LocalizationSettingRules.EnsureLanguages(languages, requestedLanguages, defaults.DefaultLangCode);
         foreach (var defaultLangCode in await settings.FindDefaultLangCodesAsync(uow.Transaction, cancellationToken))
         {
             LocalizationSettingRules.EnsureLanguages(languages, requestedLanguages, defaultLangCode);
+        }
+        var inUseAfter = new Dictionary<string, bool>(languages);
+        foreach (var (langCode, useYn) in requestedLanguages)
+        {
+            inUseAfter[langCode] = useYn;
+        }
+        if (!inUseAfter.GetValueOrDefault(defaults.DefaultLangCode))
+        {
+            throw new BadRequestException(CompanyRules.DefaultLanguageCode, defaults.DefaultLangCode);
         }
 
         var currentCountryDecimals = (await localization.FindCountryDecimalsAsync(uow.Transaction, cancellationToken))
@@ -100,10 +119,39 @@ public sealed class LocalizationSettingService(
             requestedSettings.Select(s => new DecimalSettingRow(s.Module, s.QtyDecimals, Rounding.ToCode(s.RoundingMode))).ToList(),
             updatedBy, companyId, uow.Transaction, cancellationToken);
         await settings.UpdateTaxCalcModeAsync(request.TaxCalcMode, updatedBy, companyId, uow.Transaction, cancellationToken);
+        await settings.UpdateCompanyDefaultsAsync(defaults, updatedBy, companyId, uow.Transaction, cancellationToken);
 
         var dto = await ReadAsync(uow, cancellationToken);
         await uow.CommitAsync(cancellationToken);
+        if (defaults.TimeZone != company.TimeZone)
+        {
+            // The business date follows the new time zone from the next call (BC-BR-318)
+            clock?.Reset();
+        }
         return dto;
+    }
+
+    // The company values the request sets; null keeps the stored value (BC-BR-314, 318, 438, 549, 550)
+    private static CompanyDefaultsRow Defaults(UpdateLocalizationSettingRequest request, CompanyLocalizationRow company)
+    {
+        var defaults = new CompanyDefaultsRow(
+            request.DefaultLangCode?.Trim().ToLowerInvariant() ?? company.DefaultLangCode,
+            request.TimeZone?.Trim() ?? company.TimeZone,
+            request.DateFormat?.Trim() ?? company.DateFormat,
+            request.TaxIncludedDefault ?? company.TaxIncludedDefault);
+        if (request.TimeZone is not null && !CompanyRules.IsKnownTimeZone(defaults.TimeZone))
+        {
+            throw new BadRequestException(CompanyRules.TimeZoneCode, defaults.TimeZone);
+        }
+        if (!LocalizationSettingRules.IsDateFormat(defaults.DateFormat))
+        {
+            throw new BadRequestException(LocalizationSettingRules.DateFormatCode, defaults.DateFormat);
+        }
+        if (!LocalizationSettingRules.AllowsTaxIncludedDefault(company.CountryCode, defaults.TaxIncludedDefault))
+        {
+            throw new BadRequestException(LocalizationSettingRules.TaxIncludedDefaultCode, company.CountryCode);
+        }
+        return defaults;
     }
 
     private async Task<LocalizationSettingDto> ReadAsync(IUnitOfWork uow, CancellationToken cancellationToken)
@@ -124,6 +172,9 @@ public sealed class LocalizationSettingService(
             languages.Select(l => new LanguageSettingDto(l.LangCode, l.UseYn)).ToList(),
             countryDecimals.Select(d => new CountryDecimalDto(d.CountryCode, d.Module, d.UnitPriceDecimals)).ToList(),
             decimals.Select(d => new DecimalSettingDto(d.Module, d.QtyDecimals, d.RoundingMode)).ToList(),
-            version);
+            version,
+            company?.TimeZone ?? profile.DefaultTimeZone,
+            company?.DateFormat ?? profile.DateFormat,
+            company?.TaxIncludedDefault ?? false);
     }
 }

@@ -162,11 +162,28 @@ public class ScreenPolicyCoverageTests
             "PeriodSalesController.GetByRep", "PeriodSalesController.ByRepPdf",
             // TASK-SD-015: the Credit Memo reason report guards its reads with its menu
             "CreditMemoReasonController.GetSummary", "CreditMemoReasonController.SummaryPdf", "CreditMemoReasonController.SummaryXlsx",
+            // TASK-MM-029: the stock reconciliation reads guard with its screen menu
+            "StockReconciliationController.Search", "StockReconciliationController.Pdf",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
             "CompanyController.List",
             // TASK-BC-031: the customer name change preview is for the users the name change menu is assigned to (SD-BR-313)
             "CustomerNameChangeController.Preview",
             // TASK-BC-033: users the cart menu is assigned to read their cart (BC-UC-017)
-            "CartController.Summary");
+            "CartController.Summary",
+            // TASK-MM-024: the vendor balance detail is a view of the vendor balance screen
+            "VendorBalanceController.GetSummary", "VendorBalanceController.SummaryPdf", "VendorBalanceController.GetDetail",
+            "VendorBalanceController.DetailPdf",
+            // TASK-MM-032: the AP aging report guards its reads with its menu
+            "ApAgingController.GetSummary", "ApAgingController.SummaryPdf",
+            // TASK-MM-003: the source list, its export and the saved simulations are the purchase simulation screen's (MM-UC-002)
+            "PurchaseSimulationController.Sources", "PurchaseSimulationController.SourcesXlsx", "PurchaseSimulationController.Search",
+            "PurchaseSimulationController.Get",
+            // TASK-MM-013: the back order list guards its read with its menu
+            "BackOrderListController.List",
+            // TASK-MM-020: the inventory aging detail is a view of the inventory aging screen
+            "InventoryAgingController.GetSummary", "InventoryAgingController.SummaryPdf", "InventoryAgingController.GetDetail",
+            "InventoryAgingController.DetailPdf",
+            // TASK-MM-017: the item stock list guards its reads with its menu (BC-BR-214)
+            "ItemListController.Get", "ItemListController.Pdf", "ItemListController.Xlsx");
     }
 }

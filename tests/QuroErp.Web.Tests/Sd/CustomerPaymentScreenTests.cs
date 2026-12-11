@@ -43,7 +43,7 @@ public class CustomerPaymentScreenTests : BunitContext
         Services.AddHttpClient<AuthApiClient>(Configure);
         Services.AddHttpClient<CustomerPaymentApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
         _auth = AddAuthorization();
     }
 

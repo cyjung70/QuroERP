@@ -94,6 +94,7 @@ public static class WebAuthentication
         services.AddSingleton<AccessTokenStore>();
         services.AddSingleton<AutoLoginCoordinator>();
         services.AddScoped<AccessTokenProvider>();
+        services.AddScoped<AccessTokenRefresher>();
         services.AddHttpClient<AuthApiClient>(http => http.BaseAddress = new Uri(apiBaseUrl));
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -197,13 +198,19 @@ public static class WebAuthentication
     {
         endpoints.MapGet(SessionStatusPath, (HttpContext context, AccessTokenStore store, TimeProvider clock) =>
             SessionStatus(context, store, clock));
-        endpoints.MapPost(SessionExtendPath, (HttpContext context, AccessTokenStore store, TimeProvider clock) =>
+        endpoints.MapPost(SessionExtendPath, async (HttpContext context, AccessTokenStore store, AccessTokenRefresher refresher,
+                TimeProvider clock) =>
             {
                 if (!AntiforgeryCheck.IsValid(context))
                 {
                     return AntiforgeryCheck.Rejected();
                 }
-                // The request itself already restarted the idle timeout (UseSessionActivity)
+                // The request itself already restarted the idle timeout (UseSessionActivity). Staying signed in keeps the
+                // token fresh too, so a user who only extends does not lose the session to the token's expiry (TASK-CORE-016).
+                if (context.User.FindFirst(WebAuthClaims.SessionId)?.Value is { } sessionId)
+                {
+                    await refresher.GetAsync(sessionId, context.RequestAborted);
+                }
                 return SessionStatus(context, store, clock);
             })
             .WithMetadata(new RequireAntiforgeryTokenAttribute());
