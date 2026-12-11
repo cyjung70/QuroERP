@@ -1,0 +1,225 @@
+@page "/mm/report-inventory-aging"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Reports
+@using QuroErp.Web.Mm.Warehouses
+@inject InventoryAgingApiClient Api
+@inject WarehouseApiClient WarehouseApi
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-012 inventory aging with the MM-UC-013 detail, screen type M, read only. The report date (default today), the term days N
+   (default 15) and the warehouse give one row per item class with the qty at the report date in the term of the last delivery:
+   1~N, N+1~2N, …, 4N+1~5N, over 5N or never delivered (MM-BR-655). "Show detail" gives one row per item of one item class with
+   the same columns (MM-BR-656); the Open button on a class row shows that class's detail with the same conditions. Quantities
+   follow the chosen warehouse. Print gives the same rows as PDF. The API checks the conditions. *@
+
+<PageTitle>@L["Mm.InventoryAgingReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="inventory-aging-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @* The grid is made again when the view or the term days searched change, so the columns and their titles follow *@
+    @if (_detail)
+    {
+        <QuroMultiGrid @key="@("detail-" + _titleTerms)" TRow="InventoryAgingRow" Title="@L["Mm.InventoryAgingDetailReport.Title"]"
+                       TestId="inventory-aging" Path="@L["Menu.G4RP"]" Definition="mm.report-inventory-aging.list" Adjust="AdjustGrid"
+                       Load="LoadAsync" LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+    else
+    {
+        <QuroMultiGrid @key="@("summary-" + _titleTerms)" TRow="InventoryAgingRow" Title="@L["Mm.InventoryAgingReport.Title"]"
+                       TestId="inventory-aging" Path="@L["Menu.G4RP"]" Definition="mm.report-inventory-aging.list" Adjust="AdjustGrid"
+                       Load="LoadAsync" LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync"
+                       OnOpen="Open">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="inventory-aging-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const string TermsCode = "MM-E-655";
+    private const int DefaultTerms = 15;
+
+    private DateOnly? _curDt = DateOnly.FromDateTime(DateTime.Today);
+    private decimal? _terms = DefaultTerms;
+    private string? _warehouseId;
+    private bool _detail;
+    private string? _itemClass;
+    private bool _loadOnShow;
+    private IReadOnlyList<CodeItemDto> _warehouses = [];
+    private int _qtyDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The term days the columns are titled for: the last search's, so the titles match the rows
+    private int _titleTerms = DefaultTerms;
+
+    // The conditions and view the shown rows were read with: Print sends the same ones
+    private (InventoryAgingQuery Query, bool Detail)? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _qtyDecimals = PurchaseOrderDecimals.Of(localization, null).Qty;
+            _warehouses = [.. (await WarehouseApi.GetOptionsAsync(CancellationToken.None))
+                .Where(w => w.UseYn)
+                .Select(w => new CodeItemDto(w.Id.ToString(CultureInfo.InvariantCulture), $"{w.WarehouseCode} {w.WarehouseName}"))];
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The conditions of both views; the item class only in the detail, where it is required (MM-BR-656)
+    private RenderFragment Conditions => @<text>
+        <QuroDate Label="@L["Mm.InventoryAgingReport.CurDt"]" @bind-Value="_curDt" Required TestId="inventory-aging-search-cur-dt" />
+        <QuroNumber Label="@L["Mm.InventoryAgingReport.Terms"]" @bind-Value="_terms" Decimals="0" Required TestId="inventory-aging-search-terms" />
+        <QuroSelect Label="@L["Mm.InventoryAgingReport.WarehouseId"]" @bind-Value="_warehouseId" Options="_warehouses"
+                    TestId="inventory-aging-search-warehouse" />
+        <QuroCheckbox Label="@L["Mm.InventoryAgingReport.ShowDetail"]" Value="_detail" ValueChanged="SetDetail" TestId="inventory-aging-search-detail" />
+        @if (_detail)
+        {
+            <QuroCodeSelect Major="ITEM_CLASS" Label="@L["Mm.InventoryAgingReport.ItemClass"]" @bind-Value="_itemClass" Required
+                            TestId="inventory-aging-search-item-class" />
+        }
+    </text>;
+
+    // Term titles follow N (MM-BR-655), quantities show the MM qty decimals (BC-BR-421)
+    private GridDef AdjustGrid(GridDef grid) => InventoryAgingGrid.Adjust(grid, _detail, _titleTerms, _qtyDecimals);
+
+    private void SetDetail(bool detail)
+    {
+        _detail = detail;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = false;
+    }
+
+    // The Open button on a class row: that class's items with the same report date, term days and warehouse (MM-BR-656)
+    private void Open(InventoryAgingRow row)
+    {
+        if (string.IsNullOrWhiteSpace(row.ItemClass))
+        {
+            return;
+        }
+        _itemClass = row.ItemClass;
+        _detail = true;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    private async Task<IReadOnlyList<InventoryAgingRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        var query = Query();
+        if (query.Terms != _titleTerms)
+        {
+            // New term days: the grid is made again with their titles and reads the rows itself
+            _titleTerms = query.Terms!.Value;
+            _loadOnShow = true;
+            StateHasChanged();
+            return [];
+        }
+        var rows = await Api.RowsAsync(query, _detail, CancellationToken.None);
+        _searched = (query, _detail);
+        return [.. rows.Select(InventoryAgingRow.From)];
+    }
+
+    // MM-BR-655: a report date and whole term days of 1 or more; the detail also needs an item class (MM-BR-656). The API checks again
+    private InventoryAgingQuery Query()
+    {
+        if (_curDt is null)
+        {
+            throw Required("Mm.InventoryAgingReport.CurDt");
+        }
+        if (_terms is null)
+        {
+            throw Required("Mm.InventoryAgingReport.Terms");
+        }
+        if (_terms is not { } terms || terms != decimal.Truncate(terms) || terms < 1 || terms > int.MaxValue)
+        {
+            throw new ApiProblemException(new ApiProblem(400, TermsCode, ["1"]));
+        }
+        if (_detail && string.IsNullOrWhiteSpace(_itemClass))
+        {
+            throw Required("Mm.InventoryAgingReport.ItemClass");
+        }
+        return new InventoryAgingQuery
+        {
+            CurDt = _curDt,
+            Terms = (int)terms,
+            WarehouseId = long.TryParse(_warehouseId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null,
+            ItemClass = _detail ? _itemClass : null,
+        };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Mm.InventoryAgingReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched.Query, searched.Detail, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _curDt = DateOnly.FromDateTime(DateTime.Today);
+        _terms = DefaultTerms;
+        _warehouseId = null;
+        _itemClass = null;
+        _searched = null;
+        _printError = null;
+    }
+}

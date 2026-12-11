@@ -179,6 +179,9 @@ public class ScreenPolicyCoverageTests
             "PurchaseSimulationController.Sources", "PurchaseSimulationController.SourcesXlsx", "PurchaseSimulationController.Search",
             "PurchaseSimulationController.Get",
             // TASK-MM-013: the back order list guards its read with its menu
-            "BackOrderListController.List");
+            "BackOrderListController.List",
+            // TASK-MM-020: the inventory aging detail is a view of the inventory aging screen
+            "InventoryAgingController.GetSummary", "InventoryAgingController.SummaryPdf", "InventoryAgingController.GetDetail",
+            "InventoryAgingController.DetailPdf");
     }
 }
