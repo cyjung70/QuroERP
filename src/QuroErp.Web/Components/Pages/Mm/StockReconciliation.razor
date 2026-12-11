@@ -1,0 +1,185 @@
+@page "/mm/stock-reconciliation"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.PurchaseOrders
+@using QuroErp.Web.Mm.Reports
+@using QuroErp.Web.Mm.Warehouses
+@inject StockReconciliationApiClient Api
+@inject WarehouseApiClient WarehouseApi
+@inject ItemApiClient ItemApi
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-019 stock reconciliation, screen type M, read only. A warehouse and an item (both optional) give per item + warehouse the
+   on-hand qty, the ledger balance (MM-BR-604) and the difference, and per item the item's on-hand against the sum of every
+   warehouse (MM-BR-605). "Only differences" (default on) keeps the rows with a difference; without one the page says so. Print
+   gives the same rows as PDF. The month close runs the same check first (MM-BR-408). *@
+
+<PageTitle>@L["Mm.StockReconciliation.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="stock-reconciliation-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="StockReconciliationRow" Title="@L["Mm.StockReconciliation.Title"]" TestId="stock-reconciliation"
+                   Path="@L["Menu.G2MM"]" Definition="mm.stock-reconciliation.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false"
+                   OnReset="ResetSearch" OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroSelect Label="@L["Mm.StockReconciliation.WarehouseId"]" @bind-Value="_warehouseId" Options="_warehouses"
+                        TestId="stock-reconciliation-search-warehouse" />
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Mm.StockReconciliation.ItemId"]" Value="@_itemText" LockMode="LockMode.Always"
+                          TestId="stock-reconciliation-search-item" />
+                <button type="button" aria-label="@L["Mm.StockReconciliation.FindItem"]" data-testid="stock-reconciliation-search-item-lookup"
+                        @onclick="() => _itemLookupOpen = true">…</button>
+                <button type="button" aria-label="@L["Mm.StockReconciliation.ClearItem"]" disabled="@(_itemId is null)"
+                        data-testid="stock-reconciliation-search-item-clear" @onclick="ClearItem">×</button>
+            </div>
+            <QuroCheckbox Label="@L["Mm.StockReconciliation.OnlyDifferences"]" @bind-Value="_onlyDifferences"
+                          TestId="stock-reconciliation-search-only-differences" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_noDifferences)
+    {
+        <p class="page-notice" role="status" data-testid="stock-reconciliation-message-no-differences">@L["Mm.StockReconciliation.NoDifferences"]</p>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="stock-reconciliation-message-print">@_printError</p>
+    }
+
+    <QuroLookupDialog TItem="ItemDto" Title="@L["Mm.StockReconciliation.FindItem"]" TestId="stock-reconciliation-search-item-dialog"
+                      @bind-Visible="_itemLookupOpen" Search="FindItemsAsync" OnSelected="PickItem">
+        <Columns>
+            <QuroColumn TRow="ItemDto" Title="@L["Mm.StockReconciliation.ItemCd"]" Value="i => i.ItemCd" />
+            <QuroColumn TRow="ItemDto" Title="@L["Mm.StockReconciliation.ItemName"]" Value="i => i.ItemName" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string UnavailableCode = "BC-E-003";
+
+    private QuroMultiGrid<StockReconciliationRow>? _grid;
+    private string? _warehouseId;
+    private long? _itemId;
+    private string? _itemText;
+    private bool _itemLookupOpen;
+    private bool _onlyDifferences = true;
+    private IReadOnlyList<CodeItemDto> _warehouses = [];
+    private int _qtyDecimals = 2;
+    private bool _ready;
+    private bool _noDifferences;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private StockReconciliationQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _qtyDecimals = PurchaseOrderDecimals.Of(localization, null).Qty;
+            _warehouses = [.. (await WarehouseApi.GetOptionsAsync(CancellationToken.None))
+                .Select(w => new CodeItemDto(w.Id.ToString(CultureInfo.InvariantCulture), $"{w.WarehouseCode} {w.WarehouseName}"))];
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // Quantities show the MM qty decimals (BC-BR-423)
+    private GridDef AdjustGrid(GridDef grid) => StockReconciliationGrid.Adjust(grid, _qtyDecimals);
+
+    private async Task<IReadOnlyList<StockReconciliationRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        _noDifferences = false;
+        var query = new StockReconciliationQuery
+        {
+            WarehouseId = long.TryParse(_warehouseId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null,
+            ItemId = _itemId,
+            OnlyDifferences = _onlyDifferences,
+        };
+        var rows = await Api.RowsAsync(query, CancellationToken.None);
+        _searched = query;
+        // No row with a difference: "no differences" (MM-UC-019 alternate flow)
+        _noDifferences = rows.All(r => r.DiffQty == 0);
+        // The grid loads the rows itself: draw the page again for the message
+        StateHasChanged();
+        return [.. rows.Select(r => StockReconciliationRow.From(r, L[$"Mm.StockReconciliation.Kind.{r.Kind}"]))];
+    }
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is null)
+        {
+            _printError = L["Mm.StockReconciliation.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(_searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private Task<IReadOnlyList<ItemDto>> FindItemsAsync(string? keyword) => ItemApi.LookupAsync(keyword, CancellationToken.None);
+
+    private void PickItem(ItemDto item)
+    {
+        _itemId = item.Id;
+        _itemText = $"{item.ItemCd} {item.ItemName}";
+    }
+
+    private void ClearItem()
+    {
+        _itemId = null;
+        _itemText = null;
+    }
+
+    private void ResetSearch()
+    {
+        _warehouseId = null;
+        ClearItem();
+        _onlyDifferences = true;
+        _searched = null;
+        _noDifferences = false;
+        _printError = null;
+    }
+}

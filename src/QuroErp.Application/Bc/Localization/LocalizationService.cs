@@ -35,11 +35,12 @@ public sealed class LocalizationService(
             company?.DefaultLangCode ?? profile.DefaultLangCode,
             company?.TimeZone ?? profile.DefaultTimeZone,
             profile.TaxMethod,
-            profile.DateFormat,
+            company?.DateFormat ?? profile.DateFormat,
             company?.TaxCalcMode ?? TaxCalcMode.Document,
             languages.Where(l => l.UseYn).Select(l => new LanguageDto(l.LangCode, l.SortOrder)).ToList(),
             currencies.Select(c => new CurrencyDto(c.CurrencyCode, names.GetValueOrDefault(c.Id, c.CurrencyCode), c.Decimals, c.CountryCode)).ToList(),
             countryDecimals.Select(d => new CountryDecimalDto(d.CountryCode, d.Module, d.UnitPriceDecimals)).ToList(),
-            decimals.Select(d => new DecimalSettingDto(d.Module, d.QtyDecimals, d.RoundingMode)).ToList());
+            decimals.Select(d => new DecimalSettingDto(d.Module, d.QtyDecimals, d.RoundingMode)).ToList(),
+            company?.TaxIncludedDefault ?? false);
     }
 }

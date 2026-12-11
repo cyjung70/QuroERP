@@ -100,22 +100,22 @@ public class CompanyScreenTests : BunitContext
         page.Field("company-header-name").IsReadOnly.Should().BeFalse();
     }
 
-    [Fact, Trait("Id", "CORE-024-WT-02"), Trait("Rule", "BC-BR-318")]
-    public void TimeZone_IsADropdownOfIanaNames_AndIsSaved()
+    [Fact, Trait("Id", "BC-UT-439"), Trait("Rule", "BC-BR-439")]
+    public void DefaultLanguageAndTimeZone_AreReadOnly_WithALinkToTheLocalizationSetting_AndAreNotSaved()
     {
         var page = RenderAs("admin");
         Selected(page, "company-header-time-zone").Should().BeEquivalentTo("America/New_York");
-        // Combo codes come back in lower case (FormFieldPage)
-        var options = page.Field("company-header-time-zone").Options.Select(o => o.Code).ToList();
-        options.Should().Contain(["america/new_york", "asia/seoul"]).And.NotContain("korea standard time");
+        Selected(page, "company-header-default-lang-code").Should().BeEquivalentTo("en");
+        page.Field("company-header-time-zone").IsReadOnly.Should().BeTrue();
+        page.Field("company-header-default-lang-code").IsReadOnly.Should().BeTrue();
+        page.Find("[data-testid=company-localization-setting-link]").GetAttribute("href").Should().Be("/bc/localization-setting");
 
-        page.Field("company-header-time-zone").Change("Asia/Seoul");
         page.Find("[data-testid=company-toolbar-save]").Click();
 
         page.WaitForAssertion(() => page.Find("[data-testid=company-message]").TextContent.Should().Be("저장했습니다."));
-        _api.CompanyUpdates.Should().ContainSingle().Which.TimeZone.Should().Be("Asia/Seoul");
+        var request = _api.CompanyUpdates.Should().ContainSingle().Subject;
+        (request.TimeZone, request.DefaultLangCode).Should().Be(((string?)null, (string?)null));
     }
-
     [Fact, Trait("Id", "BC-UC-007-T02")]
     public void SaveWithoutName_ShowsRequiredMessage_AndDoesNotPut()
     {

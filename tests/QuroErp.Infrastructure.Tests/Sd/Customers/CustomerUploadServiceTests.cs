@@ -3,6 +3,7 @@ using Dapper;
 using FluentAssertions;
 using Npgsql;
 using QuroErp.Application.Bc.Companies;
+using QuroErp.Application.Bc.FieldPolicies;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
@@ -37,7 +38,10 @@ public class CustomerUploadServiceTests : IAsyncLifetime
     private CustomerService Customers => new(
         _db.Get<ICustomerRepository>(), _db.Get<ICompanyRepository>(), _db.Get<ILocalizationRepository>(), _db.Get<ITaxCodeRepository>(),
         new CodeValidator(_db.Get<ICodeRepository>(), _db.Get<IUnitOfWorkFactory>(), _db.Company), new FixedClock(),
-        _db.Get<IUnitOfWorkFactory>(), _db.Company);
+        _db.Get<IUnitOfWorkFactory>(), _db.Company,
+        new FieldPolicyService(
+            _db.Get<IFieldPolicyRepository>(), _db.Get<ICountryPackProvider>(), _db.Get<ILocalizationRepository>(), _db.Get<IUnitOfWorkFactory>(),
+            _db.Company));
 
     public Task InitializeAsync() =>
         ExecuteAsync(

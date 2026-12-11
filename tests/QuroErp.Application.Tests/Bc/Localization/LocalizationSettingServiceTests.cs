@@ -13,11 +13,13 @@ public class LocalizationSettingServiceTests
 {
     private readonly FakeUnitOfWorkFactory _unitOfWork = new();
 
-    private readonly FakeLocalizationRepository _localization = new() { Company = new("KR", "KRW", "ko", "DOCUMENT", "Asia/Seoul") };
+    private readonly FakeLocalizationRepository _localization = new() { Company = new("KR", "KRW", "ko", "DOCUMENT", "Asia/Seoul", "yyyy-MM-dd") };
 
     private readonly FakeLocalizationSettingRepository _settings = new();
 
-    private LocalizationSettingService Service => new(_localization, _settings, _unitOfWork, new FixedCompanyContext());
+    private readonly FakeBusinessClock _clock = new();
+
+    private LocalizationSettingService Service => new(_localization, _settings, _unitOfWork, new FixedCompanyContext(), _clock);
 
     private UpdateLocalizationSettingRequest Request(
         IReadOnlyList<LanguageSettingDto>? languages = null,
@@ -224,5 +226,104 @@ public class LocalizationSettingServiceTests
         var act = () => Service.UpdateAsync(Request(countryDecimals: [new("US", "MM", 2)]), "admin", CancellationToken.None);
 
         (await act.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(LocalizationSettingRules.DecimalsInUseCode);
+    }
+
+    [Fact, Trait("Id", "BC-UT-439"), Trait("Rule", "BC-BR-439")]
+    public async Task GetAsync_ReturnsTheCompanyDefaults()
+    {
+        _localization.Company = _localization.Company! with { DateFormat = "dd/MM/yyyy", TaxIncludedDefault = true };
+
+        var dto = await Service.GetAsync(CancellationToken.None);
+
+        (dto.TimeZone, dto.DateFormat, dto.TaxIncludedDefault).Should().Be(("Asia/Seoul", "dd/MM/yyyy", true));
+    }
+
+    [Fact, Trait("Id", "BC-UT-439"), Trait("Rule", "BC-BR-439")]
+    public async Task UpdateAsync_CompanyDefaults_AreSaved_AndANewTimeZoneResetsTheBusinessClock()
+    {
+        await Service.UpdateAsync(
+            Request() with { DefaultLangCode = " EN ", TimeZone = "America/New_York", DateFormat = "MM/dd/yyyy", TaxIncludedDefault = true },
+            "admin",
+            CancellationToken.None);
+
+        _settings.CompanyDefaults.Should().Be(new CompanyDefaultsRow("en", "America/New_York", "MM/dd/yyyy", true));
+        _clock.Resets.Should().Be(1);
+        _unitOfWork.Commits.Should().Be(1);
+    }
+
+    [Fact, Trait("Id", "BC-UT-439"), Trait("Rule", "BC-BR-439")]
+    public async Task UpdateAsync_WithoutCompanyDefaults_KeepsTheStoredOnes()
+    {
+        await Service.UpdateAsync(Request(), "admin", CancellationToken.None);
+
+        _settings.CompanyDefaults.Should().Be(new CompanyDefaultsRow("ko", "Asia/Seoul", "yyyy-MM-dd", false));
+        _clock.Resets.Should().Be(0);
+    }
+
+    [Theory, Trait("Id", "BC-UC-027-T06"), Trait("Rule", "BC-BR-438")]
+    [InlineData("yyyy/MM/dd")]
+    [InlineData("dd.MM.yyyy")]
+    [InlineData("")]
+    public async Task UpdateAsync_DateFormatNotListed_Is400BcE438WithoutWrites(string dateFormat)
+    {
+        var act = () => Service.UpdateAsync(Request() with { DateFormat = dateFormat }, "admin", CancellationToken.None);
+
+        (await act.Should().ThrowAsync<BadRequestException>()).Which.Code.Should().Be(LocalizationSettingRules.DateFormatCode);
+        _settings.CompanyDefaults.Should().BeNull();
+        _unitOfWork.Commits.Should().Be(0);
+    }
+
+    [Fact, Trait("Id", "BC-UC-027-T08"), Trait("Rule", "BC-BR-549")]
+    public async Task UpdateAsync_UsCompanyTaxIncludedDefaultTrue_Is400BcE549()
+    {
+        _localization.Company = new("US", "USD", "en", "DOCUMENT", "America/New_York", "MM/dd/yyyy");
+
+        var act = () => Service.UpdateAsync(Request() with { TaxIncludedDefault = true }, "admin", CancellationToken.None);
+
+        (await act.Should().ThrowAsync<BadRequestException>()).Which.Code.Should().Be(LocalizationSettingRules.TaxIncludedDefaultCode);
+        _settings.CompanyDefaults.Should().BeNull();
+    }
+
+    [Fact, Trait("Id", "BC-UT-550"), Trait("Rule", "BC-BR-550")]
+    public async Task UpdateAsync_KrCompanyTaxIncludedDefault_IsSaved()
+    {
+        await Service.UpdateAsync(Request() with { TaxIncludedDefault = true }, "admin", CancellationToken.None);
+
+        _settings.CompanyDefaults!.TaxIncludedDefault.Should().BeTrue();
+    }
+
+    [Theory, Trait("Id", "BC-UT-314"), Trait("Rule", "BC-BR-314")]
+    [InlineData("sw")]
+    [InlineData("fr")]
+    [InlineData("")]
+    public async Task UpdateAsync_DefaultLanguageNotInUse_Is400BcE314(string language)
+    {
+        _localization.Languages[2] = new LanguageRow("sw", 3, false);
+
+        var act = () => Service.UpdateAsync(Request() with { DefaultLangCode = language }, "admin", CancellationToken.None);
+
+        (await act.Should().ThrowAsync<BadRequestException>()).Which.Code.Should().Be("BC-E-314");
+    }
+
+    [Fact, Trait("Id", "BC-UT-314"), Trait("Rule", "BC-BR-314")]
+    public async Task UpdateAsync_ALanguageSwitchedOnInTheSameSave_CanBeTheDefault()
+    {
+        _localization.Languages[2] = new LanguageRow("sw", 3, false);
+
+        await Service.UpdateAsync(Request([new("sw", true)]) with { DefaultLangCode = "sw" }, "admin", CancellationToken.None);
+
+        _settings.CompanyDefaults!.DefaultLangCode.Should().Be("sw");
+    }
+
+    [Theory, Trait("Id", "BC-UT-318"), Trait("Rule", "BC-BR-318")]
+    [InlineData("Mars/Olympus")]
+    [InlineData("Korea Standard Time")]
+    [InlineData("")]
+    public async Task UpdateAsync_UnknownTimeZone_Is400BcE318(string timeZone)
+    {
+        var act = () => Service.UpdateAsync(Request() with { TimeZone = timeZone }, "admin", CancellationToken.None);
+
+        (await act.Should().ThrowAsync<BadRequestException>()).Which.Code.Should().Be("BC-E-318");
+        _clock.Resets.Should().Be(0);
     }
 }

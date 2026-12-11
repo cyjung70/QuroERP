@@ -16,6 +16,24 @@ public static class LocalizationSettingRules
     /// <summary>Decimals are reduced while documents use them. Arg: the row, e.g. "KR SD" (unit price) or "SD" (quantity).</summary>
     public const string DecimalsInUseCode = "BC-E-425";
 
+    /// <summary>The company date format is not one of <see cref="DateFormats"/> (400). Arg: the format.</summary>
+    public const string DateFormatCode = "BC-E-438";
+
+    /// <summary>A company that is not KR sets the VAT included default to true (400). Arg: country code.</summary>
+    public const string TaxIncludedDefaultCode = "BC-E-549";
+
+    /// <summary>BC-BR-438: the company date formats the screens and print forms use. The API always uses ISO 8601.</summary>
+    public static IReadOnlyList<string> DateFormats { get; } = ["yyyy-MM-dd", "MM/dd/yyyy", "dd/MM/yyyy"];
+
+    /// <summary>BC-BR-438: whether the format is one of <see cref="DateFormats"/> (ordinal, so the case counts).</summary>
+    public static bool IsDateFormat(string? dateFormat) => dateFormat is not null && DateFormats.Contains(dateFormat, StringComparer.Ordinal);
+
+    /// <summary>
+    /// BC-BR-549, BC-BR-550: only a KR company may default new documents to VAT included; any other company keeps false.
+    /// </summary>
+    public static bool AllowsTaxIncludedDefault(string companyCountryCode, bool taxIncludedDefault) =>
+        !taxIncludedDefault || companyCountryCode == CountryProfiles.Kr;
+
     /// <summary>Languages the change switches off. Their users move to the company default language (BC-BR-403).</summary>
     /// <param name="current">Stored use_yn by language code.</param>
     /// <param name="requested">Requested use_yn. Languages not listed keep their value.</param>

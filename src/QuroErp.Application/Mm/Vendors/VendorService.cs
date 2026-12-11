@@ -1,4 +1,5 @@
 using System.Data;
+using QuroErp.Application.Bc.FieldPolicies;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
@@ -6,6 +7,7 @@ using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Mm.Vendors;
+using QuroErp.Domain.Bc.FieldPolicies;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
@@ -18,8 +20,11 @@ namespace QuroErp.Application.Mm.Vendors;
 public sealed class VendorService(
     IVendorRepository vendors, ILocalizationRepository localization, ITaxCodeRepository taxCodes, ICodeValidator codes,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext, FieldPolicyService fieldPolicies)
 {
+    /// <summary>The field policy screen code (field-policy.md "필드 키").</summary>
+    public const string ScreenCode = "Mm.Vendor";
+
     /// <summary>The vendor does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
 
@@ -31,8 +36,9 @@ public sealed class VendorService(
         var (rows, total) = await vendors.SearchAsync(
             new VendorSearch(query.VName, query.ValidFlag, (page - 1) * size, size), companyContext.CompanyId, uow.Transaction,
             cancellationToken);
+        var policy = await fieldPolicies.LoadAsync(ScreenCode, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return new VendorListDto(rows.Select(r => ToDto(r)).ToList(), total);
+        return new VendorListDto(rows.Select(r => ToDto(policy, r)).ToList(), total);
     }
 
     /// <exception cref="NotFoundException">Common-E-006.</exception>
@@ -40,8 +46,9 @@ public sealed class VendorService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await vendors.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        var policy = await fieldPolicies.LoadAsync(ScreenCode, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return ToDto(row);
+        return ToDto(policy, row);
     }
 
     /// <summary>The vendor before or after the given one in name order (MM-UC-001 basic flow 1); null at either end.</summary>
@@ -49,15 +56,20 @@ public sealed class VendorService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await vendors.FindAdjacentAsync(id, forward, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var policy = await fieldPolicies.LoadAsync(ScreenCode, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return row is null ? null : ToDto(row);
+        return row is null ? null : ToDto(policy, row);
     }
 
     /// <exception cref="DomainException">
-    /// MM-E-851, 852, 853, 856, 859, 872; BC-E-415, 521, 522, 523; Common-E-002 for an unknown code value.
+    /// MM-E-851, 852, 853, 856, 859, 872; BC-E-415, 521, 522, 523; BC-E-432 for an empty REQUIRED field; Common-E-002 for an
+    /// unknown code value.
     /// </exception>
     public async Task<VendorDto> CreateAsync(CreateVendorRequest request, string createdBy, CancellationToken cancellationToken)
     {
+        // BC-BR-432, BC-BR-434: the screen's field policy first; the country checks (BC-BR-521) stay in the domain
+        var policy = await fieldPolicies.LoadAsync(ScreenCode, cancellationToken);
+        request = FieldPolicyService.Validate(policy, request, null);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var country = await CountryAsync(uow.Transaction, cancellationToken);
@@ -72,23 +84,28 @@ public sealed class VendorService(
         var id = await vendors.InsertAsync(vendor, createdBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var saved = await vendors.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return ToDto(saved!, warnings);
+        return ToDto(policy, saved!, warnings);
     }
 
     /// <exception cref="DomainException">
-    /// MM-E-851, 853, 856, 859, 872; BC-E-415, 521, 522, 523; Common-E-002 for an unknown code value.
+    /// MM-E-851, 853, 856, 859, 872; BC-E-415, 521, 522, 523; BC-E-432 for an empty REQUIRED field; Common-E-002 for an unknown
+    /// code value.
     /// </exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
     public async Task<VendorDto> UpdateAsync(long id, UpdateVendorRequest request, string updatedBy, CancellationToken cancellationToken)
     {
-        await EnsureCodesAsync(request, cancellationToken);
+        // The codes are checked without the ignored HIDDEN input; the REQUIRED check follows the 404 and 409 checks
+        var policy = await fieldPolicies.LoadAsync(ScreenCode, cancellationToken);
+        await EnsureCodesAsync(FieldPolicyService.Mask(policy, request), cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await vendors.FindAsync(id, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         if (row.UpdatedAt != request.UpdatedAt)
         {
             throw new ConcurrencyException();
         }
+        // BC-BR-432, BC-BR-434: REQUIRED fields have a value; HIDDEN and READONLY fields keep the stored values
+        request = FieldPolicyService.Validate(policy, request, StoredRequest(row.Fields, request.UpdatedAt));
         var country = await CountryAsync(uow.Transaction, cancellationToken);
         var vendor = Vendor.Restore(row.Id, row.VName, row.Fields);
         vendor.Change(ToFields(request), country == CountryProfiles.Kr);
@@ -100,7 +117,7 @@ public sealed class VendorService(
         }
         var saved = await vendors.FindAsync(id, forUpdate: false, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return ToDto(saved!, warnings);
+        return ToDto(policy, saved!, warnings);
     }
 
     /// <exception cref="DomainException">MM-E-857 when the vendor is used.</exception>
@@ -171,7 +188,47 @@ public sealed class VendorService(
         r.State, r.Country, r.ZipCode, r.ShipAddr1, r.ShipAddr2, r.ShipCity, r.ShipState, r.ShipCountry, r.ShipZipCode, r.VendorPrice,
         r.CurrencyCode, r.TaxCodeId, r.TaxPartyType, r.BusinessRegNo, r.CeoName, r.BusinessType, r.BusinessItem);
 
-    private static VendorDto ToDto(VendorRow r, IReadOnlyList<ApiWarning>? warnings = null)
+    // The stored vendor as a request, for the fields whose input the policy ignores
+    private static UpdateVendorRequest StoredRequest(VendorFields f, DateTimeOffset updatedAt) => new()
+    {
+        Contact = f.Contact,
+        Contact2 = f.Contact2,
+        Phone1 = f.Phone1,
+        Phone2 = f.Phone2,
+        Phone3 = f.Phone3,
+        FaxNo = f.FaxNo,
+        Email = f.Email,
+        Terms = f.Terms,
+        ValidFlag = f.ValidFlag,
+        Remarks = f.Remarks,
+        Addr1 = f.Addr1,
+        Addr2 = f.Addr2,
+        City = f.City,
+        State = f.State,
+        Country = f.Country,
+        ZipCode = f.ZipCode,
+        ShipAddr1 = f.ShipAddr1,
+        ShipAddr2 = f.ShipAddr2,
+        ShipCity = f.ShipCity,
+        ShipState = f.ShipState,
+        ShipCountry = f.ShipCountry,
+        ShipZipCode = f.ShipZipCode,
+        VendorPrice = f.VendorPrice,
+        CurrencyCode = f.CurrencyCode,
+        TaxCodeId = f.TaxCodeId,
+        TaxPartyType = f.TaxPartyType,
+        BusinessRegNo = f.BusinessRegNo,
+        CeoName = f.CeoName,
+        BusinessType = f.BusinessType,
+        BusinessItem = f.BusinessItem,
+        UpdatedAt = updatedAt,
+    };
+
+    // BC-BR-434: HIDDEN fields are null in a response
+    private static VendorDto ToDto(FieldPolicy policy, VendorRow r, IReadOnlyList<ApiWarning>? warnings = null) =>
+        FieldPolicyService.Mask(policy, ToDto(r, warnings));
+
+    private static VendorDto ToDto(VendorRow r, IReadOnlyList<ApiWarning>? warnings)
     {
         var f = r.Fields;
         return new VendorDto(

@@ -150,8 +150,9 @@ public class VendorUploadApiTests(ApiFactory factory) : IClassFixture<ApiFactory
         (await save.Content.ReadFromJsonAsync<VendorUploadResultDto>())!.CreatedCount.Should().Be(2);
         list!.Items.Select(v => v.VName).Should().Equal("NEW ONE", "NEW TWO");
         var one = list.Items[0];
-        (one.Terms, one.State, one.ValidFlag, one.Country, one.VendorPrice, one.TaxPartyType).Should().Be(
-            ("NET_60", "CA", "Y", "USA", "NEW ONE", "INDIVIDUAL"));
+        (one.Terms, one.ValidFlag, one.Country, one.VendorPrice, one.TaxPartyType).Should().Be(
+            ("NET_60", "Y", "USA", "NEW ONE", "INDIVIDUAL"));
+        one.State.Should().BeNull("State is HIDDEN in KR, so the master list does not show it (BC-BR-434)");
         one.CreatedBy.Should().Be(ApiFactory.UserId);
         list.Items[1].Terms.Should().Be("NET_30", "MM-BR-851 default");
     }

@@ -14,9 +14,10 @@ public sealed record PurchasePriceItem(long Id, string ItemCd, string? ItemType,
 /// </summary>
 public static class PurchasePriceRules
 {
-    public const int GroupMaxLength = 5;
+    /// <summary>Same as the vendor price group length (MM-BR-854), so a group named after the vendor fits (MM-BR-901).</summary>
+    public const int GroupMaxLength = 100;
 
-    /// <summary>Price group longer than 5 characters, or an item twice in the group. Args: price group, item code.</summary>
+    /// <summary>Price group longer than 100 characters, or an item twice in the group. Args: price group, item code.</summary>
     public const string KeyCode = "MM-E-901";
 
     /// <summary>The item does not exist, is not an inventory item, or is not in use. Arg: item code.</summary>
@@ -28,8 +29,8 @@ public static class PurchasePriceRules
     /// <summary>A required field is empty. Arg: field name.</summary>
     public const string RequiredCode = "Common-E-005";
 
-    /// <summary>The price group as stored: trimmed, upper case, 1 to 5 characters (MM-BR-901).</summary>
-    /// <exception cref="DomainException">Common-E-005 when empty, MM-E-901 when longer than 5 characters.</exception>
+    /// <summary>The price group as stored: trimmed, upper case, 1 to 100 characters (MM-BR-901).</summary>
+    /// <exception cref="DomainException">Common-E-005 when empty, MM-E-901 when longer than 100 characters.</exception>
     public static string NormalizeGroup(string? vendorPrice)
     {
         var group = vendorPrice?.Trim().ToUpperInvariant() ?? "";

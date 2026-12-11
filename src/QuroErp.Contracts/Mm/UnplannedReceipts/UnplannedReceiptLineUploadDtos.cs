@@ -6,6 +6,15 @@ public static class UnplannedReceiptRoutes
     public const string Base = "api/mm/unplanned-receipts";
 
     /// <summary>
+    /// GET ?from=&amp;to=&amp;urNo=&amp;warehouseId=&amp;dept= on <see cref="Base"/>: receipts, newest first, for any signed-in user.
+    /// POST: a new receipt. ById: GET one receipt with its lines, PUT a change (updatedAt required), DELETE ?updatedAt=.
+    /// </summary>
+    public const string ById = Base + "/{id:long}";
+
+    /// <summary>The most rows a list returns.</summary>
+    public const int MaxListSize = 1000;
+
+    /// <summary>
     /// POST {Base}/line-uploads with a multipart "file" and <see cref="UnplannedReceiptLineUploadQuery"/>: lines of a line file
     /// (MM-BR-209~211).
     /// </summary>

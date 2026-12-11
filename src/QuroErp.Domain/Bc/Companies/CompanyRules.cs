@@ -44,6 +44,12 @@ public static partial class CompanyRules
     /// <summary>Time zone is not a known IANA name (400). Arg: time zone.</summary>
     public const string TimeZoneCode = "BC-E-318";
 
+    /// <summary>
+    /// BC-BR-439: the company API was sent a value the localization setting changes (default language, time zone) (400).
+    /// Arg: property name.
+    /// </summary>
+    public const string LocalizationFieldCode = "BC-E-439";
+
     public const string WithShipment = "WITH_SHIPMENT";
     public const string Separate = "SEPARATE";
     public const string Korea = "KR";

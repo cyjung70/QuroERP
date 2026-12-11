@@ -61,6 +61,7 @@ public static class WebApiClients
         services.AddHttpClient<ItemBarcodeApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<AlternateItemGroupApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SetItemApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<AlternateItemApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesPriceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<WarehouseApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<LocationApiClient>(http => http.BaseAddress = apiBaseUrl);
@@ -90,6 +91,7 @@ public static class WebApiClients
         services.AddHttpClient<ItemTransactionApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VendorCenterApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VatPurchaseApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<StockReconciliationApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<OpenSalesOrderApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<MonthlyAverageSalesApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesAnalysisApiClient>(http => http.BaseAddress = apiBaseUrl);
@@ -112,6 +114,7 @@ public static class WebApiClients
         services.AddHttpClient<ApStatusApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerPaymentApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VendorTransactionApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<VendorBalanceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ApAgingApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesInvoiceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CreditMemoApiClient>(http => http.BaseAddress = apiBaseUrl);
@@ -137,6 +140,7 @@ public static class WebApiClients
         services.AddScoped<FieldPolicyCache>();
         // Company time zone for every shown time (BC-BR-318)
         services.AddScoped(CompanyTime.Create);
+        services.AddScoped<CompanyDateFormat>();
         // Write access of the screens (security.md "화면 쓰기 권한")
         services.AddScoped<IScreenAccess, ScreenAccess>();
         return services;
