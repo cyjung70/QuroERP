@@ -396,11 +396,11 @@
     },
     {
       "path": "docs/specifications/BC/cart-detail.md",
-      "sha256": "451c902ef8f468ea9447dd3cef59c398745e669217bf791eabd8d429d11551bf"
+      "sha256": "f9607d38851c40bae8adf33c8a1194465913049d15b4cbbe199db9127eed71f8"
     },
     {
       "path": "docs/specifications/BC/cart.md",
-      "sha256": "8ae297243d1b5cc44bfd0c93b01d1b0b5adcc2cfdede69f7bacd43e4db7ba769"
+      "sha256": "259c52610297482f1ae62fcb9842137289f25d428143d8641525936429c3b40c"
     },
     {
       "path": "docs/specifications/BC/change-customer-name.md",
@@ -476,7 +476,7 @@
     },
     {
       "path": "docs/specifications/BC/set-item-download.md",
-      "sha256": "42e7fd0337463b6d115454d14e82f6d8423a1e941b0843fd57616593f4c3282f"
+      "sha256": "5426162c11362eefd06a013e8dd6654d140db75a7d431fa5f6ca983c94ee6724"
     },
     {
       "path": "docs/specifications/BC/set-item.md",
