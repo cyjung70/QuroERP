@@ -2633,4 +2633,32 @@
   <data name="Sd.SalesOrder.ImportQuotationPickOne" xml:space="preserve"><value>Pick at least one line.</value></data>
   <data name="Sd.SalesOrder.ImportQuotationQtyInvalid" xml:space="preserve"><value>The quantity to import must be above 0 and not more than the remaining quantity.</value></data>
   <data name="Sd.SalesOrder.QuotationLinesAdded" xml:space="preserve"><value>{0} lines were added from quotations. Save to keep them.</value></data>
+  <data name="Bc.LocalizationSetting.Title" xml:space="preserve"><value>Localization Setting</value></data>
+  <data name="Bc.LocalizationSetting.Defaults" xml:space="preserve"><value>Defaults</value></data>
+  <data name="Bc.LocalizationSetting.CountryCode" xml:space="preserve"><value>Country</value></data>
+  <data name="Bc.LocalizationSetting.BaseCurrencyCode" xml:space="preserve"><value>Base currency</value></data>
+  <data name="Bc.LocalizationSetting.DefaultLangCode" xml:space="preserve"><value>Default language</value></data>
+  <data name="Bc.LocalizationSetting.TimeZone" xml:space="preserve"><value>Time zone</value></data>
+  <data name="Bc.LocalizationSetting.DateFormat" xml:space="preserve"><value>Date format</value></data>
+  <data name="Bc.LocalizationSetting.Tax" xml:space="preserve"><value>Tax</value></data>
+  <data name="Bc.LocalizationSetting.TaxCalcMode" xml:space="preserve"><value>Tax calculation unit</value></data>
+  <data name="Bc.LocalizationSetting.TaxCalcMode.DOCUMENT" xml:space="preserve"><value>Per document</value></data>
+  <data name="Bc.LocalizationSetting.TaxCalcMode.LINE" xml:space="preserve"><value>Per line</value></data>
+  <data name="Bc.LocalizationSetting.TaxIncludedDefault" xml:space="preserve"><value>VAT included by default</value></data>
+  <data name="Bc.LocalizationSetting.Languages" xml:space="preserve"><value>Languages</value></data>
+  <data name="Bc.LocalizationSetting.LangCode" xml:space="preserve"><value>Language</value></data>
+  <data name="Bc.LocalizationSetting.UseYn" xml:space="preserve"><value>In use</value></data>
+  <data name="Bc.LocalizationSetting.CountryDecimals" xml:space="preserve"><value>Unit price decimals</value></data>
+  <data name="Bc.LocalizationSetting.Module" xml:space="preserve"><value>Module</value></data>
+  <data name="Bc.LocalizationSetting.UnitPriceDecimals" xml:space="preserve"><value>Unit price decimals</value></data>
+  <data name="Bc.LocalizationSetting.ModuleDecimals" xml:space="preserve"><value>Module decimals</value></data>
+  <data name="Bc.LocalizationSetting.QtyDecimals" xml:space="preserve"><value>Quantity decimals</value></data>
+  <data name="Bc.LocalizationSetting.RoundingMode" xml:space="preserve"><value>Rounding</value></data>
+  <data name="Bc.LocalizationSetting.RoundingMode.HALF_UP" xml:space="preserve"><value>Round half up</value></data>
+  <data name="Bc.LocalizationSetting.RoundingMode.DOWN" xml:space="preserve"><value>Round down</value></data>
+  <data name="Bc.LocalizationSetting.DateFormatHint" xml:space="preserve"><value>Every screen enters and shows dates in this format. The API always uses yyyy-MM-dd.</value></data>
+  <data name="Bc.Company.LocalizationSettingLink" xml:space="preserve"><value>Change the default language and time zone in Localization Setting</value></data>
+  <data name="BC-E-438" xml:space="preserve"><value>Date format {0} is not valid. Choose yyyy-MM-dd, MM/dd/yyyy or dd/MM/yyyy.</value></data>
+  <data name="BC-E-439" xml:space="preserve"><value>{0} is changed in Localization Setting, not in Company.</value></data>
+  <data name="BC-E-549" xml:space="preserve"><value>VAT included by default is for KR companies only; a {0} company keeps VAT excluded.</value></data>
 </root>

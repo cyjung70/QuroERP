@@ -166,4 +166,23 @@ public class LocalizationSettingRulesTests
         policy.UnitPriceDecimalsOf(DecimalModule.Sd, "USD").Should().Be(2);
         policy.UnitPriceDecimalsOf(DecimalModule.Sd, "KRW").Should().Be(0);
     }
+
+    [Theory, Trait("Id", "BC-UT-438"), Trait("Rule", "BC-BR-438")]
+    [InlineData("yyyy-MM-dd", true)]
+    [InlineData("MM/dd/yyyy", true)]
+    [InlineData("dd/MM/yyyy", true)]
+    [InlineData("yyyy/MM/dd", false)]
+    [InlineData("YYYY-MM-DD", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void IsDateFormat_AcceptsTheThreeFormatsOnly(string? dateFormat, bool expected) =>
+        LocalizationSettingRules.IsDateFormat(dateFormat).Should().Be(expected);
+
+    [Theory, Trait("Id", "BC-UT-549"), Trait("Rule", "BC-BR-549")]
+    [InlineData("KR", true, true)]
+    [InlineData("KR", false, true)]
+    [InlineData("US", false, true)]
+    [InlineData("US", true, false)]
+    public void AllowsTaxIncludedDefault_TrueOnlyForKr(string countryCode, bool taxIncludedDefault, bool expected) =>
+        LocalizationSettingRules.AllowsTaxIncludedDefault(countryCode, taxIncludedDefault).Should().Be(expected);
 }

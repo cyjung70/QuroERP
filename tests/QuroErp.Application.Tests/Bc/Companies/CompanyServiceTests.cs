@@ -18,15 +18,14 @@ public class CompanyServiceTests
     private static readonly CancellationToken None = CancellationToken.None;
 
     private static readonly UpdateCompanyRequest Request = new(
-        "Quro", "1 Main St", null, null, "010-0000-0000", null, "Kim", "info@quro.kr", "KR", "KRW", "ko", "Asia/Seoul", "WITH_SHIPMENT", Read);
+        "Quro", "1 Main St", null, null, "010-0000-0000", null, "Kim", "info@quro.kr", "KR", "KRW", null, null, "WITH_SHIPMENT", Read);
 
     private readonly FakeCompanies _companies = new();
     private readonly FakeLocalizationRepository _localization = new();
     private readonly FakeUnitOfWorkFactory _uow = new();
-    private readonly FakeBusinessClock _clock = new();
     private readonly CompanyService _service;
 
-    public CompanyServiceTests() => _service = new CompanyService(_companies, _localization, _uow, _clock, new FixedCompanyContext());
+    public CompanyServiceTests() => _service = new CompanyService(_companies, _localization, _uow, new FixedCompanyContext());
 
     [Fact, Trait("Id", "BC-UT-301")]
     public async Task Get_WithoutACompany_IsNotFoundBcE006()
@@ -48,28 +47,28 @@ public class CompanyServiceTests
         _uow.Commits.Should().Be(1);
     }
 
-    [Fact, Trait("Id", "BC-UT-318"), Trait("Rule", "BC-BR-318")]
-    public async Task Update_SavesTheTimeZone_AndResetsTheBusinessClock()
+    [Theory, Trait("Id", "BC-UC-027-T09"), Trait("Rule", "BC-BR-439")]
+    [InlineData("America/New_York", null, "TimeZone")]
+    [InlineData("Asia/Seoul", null, "TimeZone")]
+    [InlineData(null, "en", "DefaultLangCode")]
+    public async Task Update_WithATimeZoneOrDefaultLanguage_Is400BcE439_AndWritesNothing(string? timeZone, string? language, string field)
     {
-        var saved = await _service.UpdateAsync(Request with { TimeZone = "America/New_York" }, "kim", None);
+        var act = () => _service.UpdateAsync(Request with { TimeZone = timeZone, DefaultLangCode = language }, "kim", None);
 
-        saved.TimeZone.Should().Be("America/New_York");
-        _clock.Resets.Should().Be(1);
-    }
-
-    [Theory, Trait("Id", "BC-UT-318"), Trait("Rule", "BC-BR-318")]
-    [InlineData("Mars/Olympus")]
-    [InlineData("Korea Standard Time")]
-    [InlineData(null)]
-    public async Task Update_WithAnUnknownTimeZone_Is400BcE318_AndWritesNothing(string? timeZone)
-    {
-        var act = () => _service.UpdateAsync(Request with { TimeZone = timeZone }, "kim", None);
-
-        (await act.Should().ThrowAsync<BadRequestException>()).Which.Code.Should().Be(CompanyRules.TimeZoneCode);
+        var error = (await act.Should().ThrowAsync<BadRequestException>()).Which;
+        error.Code.Should().Be(CompanyRules.LocalizationFieldCode);
+        error.Args.Should().Equal(field);
+        _companies.Writes.Should().Be(0);
         _uow.Commits.Should().Be(0);
-        _clock.Resets.Should().Be(0);
     }
 
+    [Fact, Trait("Id", "BC-UT-439"), Trait("Rule", "BC-BR-439")]
+    public async Task Update_KeepsTheStoredTimeZoneAndDefaultLanguage()
+    {
+        var saved = await _service.UpdateAsync(Request with { CountryCode = "US", BaseCurrencyCode = "USD" }, "kim", None);
+
+        (saved.TimeZone, saved.DefaultLangCode).Should().Be(("Asia/Seoul", "ko"));
+    }
     [Fact, Trait("Id", "BC-UC-007-T02")]
     public async Task Update_WithoutAName_IsBcE302_AndWritesNothing()
     {
@@ -89,19 +88,13 @@ public class CompanyServiceTests
         _companies.Writes.Should().Be(0);
     }
 
-    [Theory, Trait("Id", "BC-UC-007-T04")]
-    [InlineData("EUR", "ko", "BC-E-312")]
-    [InlineData("KRW", "sw", "BC-E-314")]
-    [InlineData("KRW", "fr", "BC-E-314")]
-    public async Task Update_WithACurrencyOrLanguageNotInUse_Is422(string currency, string language, string code)
+    [Fact, Trait("Id", "BC-UC-007-T04")]
+    public async Task Update_WithACurrencyNotInUse_Is422()
     {
-        _localization.Languages[2] = new("sw", 3, false);
+        var act = () => _service.UpdateAsync(Request with { BaseCurrencyCode = "EUR" }, "kim", None);
 
-        var act = () => _service.UpdateAsync(Request with { BaseCurrencyCode = currency, DefaultLangCode = language }, "kim", None);
-
-        (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(code);
+        (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be("BC-E-312");
     }
-
     [Theory, Trait("Id", "BC-UT-313")]
     [InlineData("JP")]
     [InlineData(null)]
@@ -118,7 +111,7 @@ public class CompanyServiceTests
         _companies.HasTransactions = true;
 
         var act = () => _service.UpdateAsync(
-            Request with { CountryCode = "US", BaseCurrencyCode = "USD", DefaultLangCode = "en" }, "kim", None);
+            Request with { CountryCode = "US", BaseCurrencyCode = "USD" }, "kim", None);
 
         (await act.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(CompanyRules.CountryCode);
     }
@@ -139,9 +132,9 @@ public class CompanyServiceTests
     public async Task Update_ChangingCountryAndCurrencyBeforeTrading_IsAllowed()
     {
         var saved = await _service.UpdateAsync(
-            Request with { CountryCode = "us", BaseCurrencyCode = "usd", DefaultLangCode = "en" }, "kim", None);
+            Request with { CountryCode = "us", BaseCurrencyCode = "usd" }, "kim", None);
 
-        (saved.CountryCode, saved.BaseCurrencyCode, saved.DefaultLangCode).Should().Be(("US", "USD", "en"));
+        (saved.CountryCode, saved.BaseCurrencyCode).Should().Be(("US", "USD"));
     }
 
     [Fact, Trait("Id", "BC-UT-312")]
@@ -149,7 +142,7 @@ public class CompanyServiceTests
     {
         _companies.HasTransactions = true;
 
-        await _service.UpdateAsync(Request with { DefaultLangCode = "en" }, "kim", None);
+        await _service.UpdateAsync(Request with { Name = "Quro Korea" }, "kim", None);
 
         _companies.TradingChecks.Should().Be(0);
     }

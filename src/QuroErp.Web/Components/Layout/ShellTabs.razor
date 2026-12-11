@@ -5,6 +5,7 @@
 @inject IQuroConfirm Confirm
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> L
+@inject IServiceProvider ScopeServices
 
 @* Screen tabs (app-shell.md 3.3). The layout is static and redraws on every page change; this host is interactive and keyed, so it
    stays and only takes the new path. Each screen is drawn once in its own pane; hidden panes keep their component and state. The
@@ -113,12 +114,29 @@
     [Parameter]
     public string? HomeLastLogin { get; set; }
 
+    /// <summary>
+    /// The company date format from the localization API (BC-BR-438): the screens in the tabs enter and show dates in it. A later
+    /// change on the localization setting screen sets it there; the layout sends the new value from the next full page load.
+    /// </summary>
+    [Parameter]
+    public string? DateFormat { get; set; }
+
+    private string? _lastDateFormat;
+
     private IEnumerable<ShellTab> AllTabs => _tabs.Prepend(_home);
 
     private string ActivePath => AllTabs.FirstOrDefault(t => t.Key == _active)?.Path ?? HomeKey;
 
     protected override async Task OnParametersSetAsync()
     {
+        if (DateFormat is not null && DateFormat != _lastDateFormat)
+        {
+            _lastDateFormat = DateFormat;
+            if (ScopeServices.GetService<QuroErp.Web.Common.CompanyDateFormat>() is { } companyDateFormat)
+            {
+                companyDateFormat.Format = DateFormat;
+            }
+        }
         if (CurrentPath == _lastPath)
         {
             return;

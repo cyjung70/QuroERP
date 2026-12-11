@@ -100,3 +100,102 @@ public class LocalizationSettingApiTests(ApiFactory factory) : IClassFixture<Api
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }
+
+/// <summary>
+/// The company defaults on the localization setting (BC-BR-314, 318, 438, 439, 549, 550); each test has its own factory, since it
+/// changes the company.
+/// </summary>
+public class LocalizationSettingCompanyApiTests
+{
+    [Fact, Trait("Id", "BC-UC-027-IT-16"), Trait("Rule", "BC-BR-439")]
+    public async Task Put_CompanyDefaults_AreSaved_AndLocalizationAndCompanyShowThem()
+    {
+        await using var factory = new ApiFactory();
+        var client = await factory.AdminAsync();
+        var current = await client.GetFromJsonAsync<LocalizationSettingDto>(LocalizationRoutes.Setting);
+        (current!.TimeZone, current.DateFormat, current.TaxIncludedDefault).Should().Be(("Asia/Seoul", "yyyy-MM-dd", false));
+
+        using var response = await client.PutAsJsonAsync(LocalizationRoutes.Setting, new UpdateLocalizationSettingRequest(
+            [], [], [], "DOCUMENT", current.UpdatedAt, "en", "America/New_York", "dd/MM/yyyy", TaxIncludedDefault: true));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var saved = (await response.Content.ReadFromJsonAsync<LocalizationSettingDto>())!;
+        (saved.DefaultLangCode, saved.TimeZone, saved.DateFormat, saved.TaxIncludedDefault)
+            .Should().Be(("en", "America/New_York", "dd/MM/yyyy", true));
+        var localization = (await client.GetFromJsonAsync<LocalizationDto>(LocalizationRoutes.Base))!;
+        (localization.DefaultLangCode, localization.TimeZone, localization.DateFormat, localization.TaxIncludedDefault)
+            .Should().Be(("en", "America/New_York", "dd/MM/yyyy", true));
+    }
+
+    [Theory, Trait("Id", "BC-UC-027-T06"), Trait("Rule", "BC-BR-438")]
+    [InlineData("yyyy-MM-dd")]
+    [InlineData("MM/dd/yyyy")]
+    [InlineData("dd/MM/yyyy")]
+    public async Task Put_EachDateFormat_IsSaved(string dateFormat)
+    {
+        await using var factory = new ApiFactory();
+        var client = await factory.AdminAsync();
+        var current = await client.GetFromJsonAsync<LocalizationSettingDto>(LocalizationRoutes.Setting);
+
+        using var response = await client.PutAsJsonAsync(
+            LocalizationRoutes.Setting, new UpdateLocalizationSettingRequest([], [], [], "DOCUMENT", current!.UpdatedAt, DateFormat: dateFormat));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetFromJsonAsync<LocalizationDto>(LocalizationRoutes.Base))!.DateFormat.Should().Be(dateFormat);
+    }
+
+    [Theory, Trait("Id", "BC-UC-027-T06"), Trait("Rule", "BC-BR-438")]
+    [InlineData("yyyy/MM/dd")]
+    [InlineData("YYYY-MM-DD")]
+    [InlineData("")]
+    public async Task Put_DateFormatNotListed_Returns400BcE438(string dateFormat)
+    {
+        await using var factory = new ApiFactory();
+        var client = await factory.AdminAsync();
+        var current = await client.GetFromJsonAsync<LocalizationSettingDto>(LocalizationRoutes.Setting);
+
+        using var response = await client.PutAsJsonAsync(
+            LocalizationRoutes.Setting, new UpdateLocalizationSettingRequest([], [], [], "DOCUMENT", current!.UpdatedAt, DateFormat: dateFormat));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.ReadProblemAsync()).GetProperty("code").GetString().Should().Be("BC-E-438");
+        factory.Localization.Company!.DateFormat.Should().Be("yyyy-MM-dd");
+    }
+
+    [Fact, Trait("Id", "BC-UC-027-T08"), Trait("Rule", "BC-BR-549")]
+    public async Task Put_UsCompanyTaxIncludedDefaultTrue_Returns400BcE549()
+    {
+        await using var factory = new ApiFactory();
+        factory.Localization.Company = new("US", "USD", "en", "DOCUMENT", "America/New_York", "MM/dd/yyyy");
+        var client = await factory.AdminAsync();
+        var current = await client.GetFromJsonAsync<LocalizationSettingDto>(LocalizationRoutes.Setting);
+
+        using var response = await client.PutAsJsonAsync(
+            LocalizationRoutes.Setting,
+            new UpdateLocalizationSettingRequest([], [], [], "DOCUMENT", current!.UpdatedAt, TaxIncludedDefault: true));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.ReadProblemAsync();
+        problem.GetProperty("code").GetString().Should().Be("BC-E-549");
+        problem.GetProperty("args")[0].GetString().Should().Be("US");
+    }
+
+    [Theory, Trait("Id", "BC-UT-314"), Trait("Rule", "BC-BR-314")]
+    [InlineData("sw", null, "BC-E-314")]
+    [InlineData("fr", null, "BC-E-314")]
+    [InlineData(null, "Mars/Olympus", "BC-E-318")]
+    [InlineData(null, "Korea Standard Time", "BC-E-318")]
+    public async Task Put_LanguageNotInUseOrUnknownTimeZone_Returns400(string? language, string? timeZone, string code)
+    {
+        await using var factory = new ApiFactory();
+        var client = await factory.AdminAsync();
+        var current = await client.GetFromJsonAsync<LocalizationSettingDto>(LocalizationRoutes.Setting);
+
+        using var response = await client.PutAsJsonAsync(
+            LocalizationRoutes.Setting,
+            new UpdateLocalizationSettingRequest([], [], [], "DOCUMENT", current!.UpdatedAt, language, timeZone));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.ReadProblemAsync()).GetProperty("code").GetString().Should().Be(code);
+    }
+}

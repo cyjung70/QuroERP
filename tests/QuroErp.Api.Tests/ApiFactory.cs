@@ -781,7 +781,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public sealed class InMemoryLocalizationRepository : ILocalizationRepository
     {
-        public CompanyLocalizationRow? Company { get; set; } = new("KR", "KRW", "ko", "DOCUMENT", "Asia/Seoul");
+        public CompanyLocalizationRow? Company { get; set; } = new("KR", "KRW", "ko", "DOCUMENT", "Asia/Seoul", "yyyy-MM-dd");
 
         public List<LanguageRow> Languages { get; } = [new("en", 1, true), new("ko", 2, true), new("sw", 3, false)];
 
@@ -860,6 +860,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public Task UpdateTaxCalcModeAsync(string taxCalcMode, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             localization.Company = localization.Company! with { TaxCalcMode = taxCalcMode };
+            return Touch();
+        }
+
+        public Task UpdateCompanyDefaultsAsync(
+            CompanyDefaultsRow defaults, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            localization.Company = localization.Company! with
+            {
+                DefaultLangCode = defaults.DefaultLangCode,
+                TimeZone = defaults.TimeZone,
+                DateFormat = defaults.DateFormat,
+                TaxIncludedDefault = defaults.TaxIncludedDefault,
+            };
             return Touch();
         }
 
