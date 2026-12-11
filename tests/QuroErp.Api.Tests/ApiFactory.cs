@@ -21,6 +21,7 @@ using QuroErp.Api.Tests.Bc.Localization;
 using QuroErp.Api.Tests.Bc.Tax;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Api.Tests.Bc.Codes;
+using QuroErp.Api.Tests.Bc.Carts;
 using QuroErp.Api.Tests.Bc.Menus;
 using QuroErp.Api.Tests.Bc.Roles;
 using QuroErp.Api.Tests.Bc.Users;
@@ -31,6 +32,7 @@ using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.I18n;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
+using QuroErp.Application.Bc.Carts;
 using QuroErp.Application.Bc.Menus;
 using QuroErp.Application.Bc.Roles;
 using QuroErp.Application.Bc.Tax;
@@ -183,6 +185,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemoryAlternateItemGroupRepository AlternateItemGroups { get; } = new();
 
     public InMemoryAlternateItemListRepository AlternateItemList { get; } = new();
+    /// <summary>Cart lines of every user; empty at start (BC-UC-017).</summary>
+    public InMemoryCartRepository Carts { get; } = new();
 
     /// <summary>Vendors ACME (in use) and BETA (KR business number) (MM-UC-001).</summary>
     public InMemoryVendorRepository Vendors { get; } = new();
@@ -269,6 +273,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IAlternateItemRepository>(AlternateItems);
             services.AddSingleton<IAlternateItemGroupRepository>(AlternateItemGroups);
             services.AddSingleton<IAlternateItemListRepository>(AlternateItemList);
+            services.AddSingleton<ICartRepository>(Carts);
             services.AddSingleton<IVendorRepository>(Vendors);
             services.AddSingleton<ILocationRepository>(Locations);
             services.AddSingleton<ILotRepository>(new InMemoryLotRepository());
@@ -276,6 +281,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IInventoryStatementRepository>(new InMemoryInventoryStatementRepository());
             services.AddSingleton<IItemTransactionRepository>(new InMemoryItemTransactionRepository());
             services.AddSingleton<IVendorCenterRepository>(new InMemoryVendorCenterRepository());
+            services.AddSingleton<IStockReconciliationRepository>(new InMemoryStockReconciliationRepository());
+            services.AddSingleton<IInventoryClosingRepository>(new QuroErp.Api.Tests.Mm.Inventory.InMemoryInventoryClosingRepository());
             services.AddSingleton<IBackOrderListRepository>(new InMemoryBackOrderListRepository());
             services.AddSingleton<IOpenSalesOrderRepository>(new InMemoryOpenSalesOrderRepository());
             services.AddSingleton<IMonthlyAverageSalesRepository>(new InMemoryMonthlyAverageSalesRepository());
@@ -300,6 +307,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IVatSalesRepository>(new InMemoryVatSalesRepository());
             services.AddSingleton<ISalesOrderClosingRepository>(SalesOrderClosings);
             services.AddSingleton<IItemCatalogRepository>(ItemCatalog);
+            services.AddSingleton<IVendorBalanceRepository>(new InMemoryVendorBalanceRepository());
+            services.AddSingleton<IApAgingRepository>(new InMemoryApAgingRepository());
             services.AddSingleton<IPalletRepository>(Pallets);
             services.AddSingleton<ILabelFormatRepository>(new InMemoryLabelFormatRepository());
             services.AddSingleton<ILabelPdfRenderer>(new FakeLabelPdfRenderer());
@@ -557,6 +566,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["DISPLAY_OPTIONS"] = ["Y", "N", "ALL"],
             ["STATE"] = ["CA", "NY"],
             ["TERMS"] = ["NET_30", "NET_60"],
+            ["CART_NO"] = ["1", "2", "3", "4", "5"],
         };
 
         public Task<IReadOnlyList<CodeMinorRow>?> FindActiveMinorsAsync(
@@ -782,7 +792,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public sealed class InMemoryLocalizationRepository : ILocalizationRepository
     {
-        public CompanyLocalizationRow? Company { get; set; } = new("KR", "KRW", "ko", "DOCUMENT", "Asia/Seoul");
+        public CompanyLocalizationRow? Company { get; set; } = new("KR", "KRW", "ko", "DOCUMENT", "Asia/Seoul", "yyyy-MM-dd");
 
         public List<LanguageRow> Languages { get; } = [new("en", 1, true), new("ko", 2, true), new("sw", 3, false)];
 
@@ -861,6 +871,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public Task UpdateTaxCalcModeAsync(string taxCalcMode, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             localization.Company = localization.Company! with { TaxCalcMode = taxCalcMode };
+            return Touch();
+        }
+
+        public Task UpdateCompanyDefaultsAsync(
+            CompanyDefaultsRow defaults, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            localization.Company = localization.Company! with
+            {
+                DefaultLangCode = defaults.DefaultLangCode,
+                TimeZone = defaults.TimeZone,
+                DateFormat = defaults.DateFormat,
+                TaxIncludedDefault = defaults.TaxIncludedDefault,
+            };
             return Touch();
         }
 

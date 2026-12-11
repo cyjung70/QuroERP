@@ -75,6 +75,21 @@ public class PurchasePriceServiceTests(AuthSchemaFixture db)
         rows.Select(r => r.ItemCd).Should().Equal(m.A);
     }
 
+    [DatabaseFact, Trait("Id", "MM-UT-901"), Trait("Id", "MM-UT-854")]
+    public async Task VendorNameGroup_UpTo100Characters_IsSavedAndFoundInUpperCase()
+    {
+        var m = await MastersAsync();
+        // A vendor name group of exactly 100 characters after trimming, typed in mixed case
+        var group = " " + ("Maple Leaf Supply " + m.Group).PadRight(100, 'x') + " ";
+
+        var saved = await Service.SaveAsync(group, Batch(added: [Row(m.A, 10m)]), "kim", None);
+
+        saved.Select(r => r.ItemCd).Should().Equal(m.A);
+        (await Service.SearchAsync(group.Trim().ToUpperInvariant(), None)).Select(r => r.PurchasePrc).Should().Equal(10m);
+        var tooLong = () => Service.SearchAsync(new string('G', 101), None);
+        (await tooLong.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(PurchasePriceRules.KeyCode);
+    }
+
     [DatabaseFact, Trait("Id", "MM-UT-901")]
     public async Task Batch_ItemTwice_IsMmE901_ButDeleteAndAddAgainWorks()
     {

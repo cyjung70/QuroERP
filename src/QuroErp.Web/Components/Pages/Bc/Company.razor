@@ -58,11 +58,14 @@
                         TestId="company-header-country-code" />
             <QuroSelect Label="@L["Bc.Company.BaseCurrencyCode"]" Field="BaseCurrencyCode" Options="_currencies" Required
                         TestId="company-header-base-currency-code" />
-            <QuroSelect Label="@L["Bc.Company.DefaultLangCode"]" Field="DefaultLangCode" Options="_languages" Required
-                        TestId="company-header-default-lang-code" />
-            @* BC-BR-318: the business date and every shown time follow it; stored dates do not change *@
-            <QuroSelect Label="@L["Bc.Company.TimeZone"]" Field="TimeZone" Options="TimeZones(company.TimeZone)" Required
+            @* BC-BR-439: the default language and time zone (BC-BR-314, 318) are changed on the localization setting only *@
+            <QuroSelect Label="@L["Bc.Company.DefaultLangCode"]" Field="DefaultLangCode" Options="Languages(company.DefaultLangCode)"
+                        LockMode="LockMode.Always" TestId="company-header-default-lang-code" />
+            <QuroSelect Label="@L["Bc.Company.TimeZone"]" Field="TimeZone" Options="TimeZones(company.TimeZone)" LockMode="LockMode.Always"
                         TestId="company-header-time-zone" />
+            <a href="@LocalizationSettingPath" data-testid="company-localization-setting-link">
+                @L["Bc.Company.LocalizationSettingLink"]
+            </a>
             <QuroSelect Label="@L["Bc.Company.BillingMode"]" Field="BillingMode" Options="_billingModes" Radio Required
                         TestId="company-header-billing-mode" />
         </Fields>
@@ -239,6 +242,7 @@
 
 @code {
     private const string ScreenPath = "/bc/company";
+    private const string LocalizationSettingPath = "/bc/localization-setting";
 
     private const string KrCountry = "KR";
     private const string TooLargeCode = "BC-E-005";
@@ -291,7 +295,7 @@
         _resetModes = ResetModes.Select(m => new CodeItemDto(m, L[$"Bc.Company.PasswordResetMode.{m}"])).ToList();
         try
         {
-            // BC-BR-312, 314: only currencies and languages in use can be chosen
+            // BC-BR-312: only currencies in use can be chosen; the languages name the read-only default language
             var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
             _currencies = localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, $"{c.CurrencyCode} {c.Name}")).ToList();
             _languages = localization.Languages.Select(l => new CodeItemDto(l.LangCode, LanguageName(l.LangCode))).ToList();
@@ -338,6 +342,10 @@
             || _overReceiptMode != _setting.OverReceiptMode
             || _allowCostAdjustmentEdit != _setting.AllowCostAdjustmentEdit);
 
+    // A stored language that is no longer in use still shows its name
+    private IReadOnlyList<CodeItemDto> Languages(string? current) =>
+        current is null || _languages.Any(l => l.Code == current) ? _languages : [new CodeItemDto(current, LanguageName(current)), .. _languages];
+
     // A stored name the system list lacks stays selectable
     private static IReadOnlyList<CodeItemDto> TimeZones(string? current) =>
         current is null || CompanyTime.TimeZoneOptions.Any(z => z.Code == current)
@@ -347,8 +355,6 @@
     private async Task<CompanyModel> SaveAsync(CompanyModel company, bool isNew)
     {
         var saved = await WithFieldLabelsAsync(() => CompanyApi.UpdateAsync(company.ToRequest(), CancellationToken.None));
-        // Times on the next screens follow the saved time zone
-        await CompanyTime.ResetAsync();
         return CompanyModel.From(saved);
     }
 

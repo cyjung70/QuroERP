@@ -1,0 +1,226 @@
+@page "/mm/report-vendor-balance"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Reports
+@inject VendorBalanceApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-016 vendor balance with the MM-UC-023 detail, screen type M, read only. The start of the vendor name, the invoice date
+   period (default 120 days ago to today) and the currency (all or one) give one row per currency and vendor with the balance of
+   its supplier invoices whose current balance is not 0 (MM-BR-978), then a total per currency and in the base currency
+   (MM-BR-981). The Open button shows the detail with the same conditions: of the vendor on a vendor row, of the currency on its
+   total, of every vendor on the base total. "Show detail" alone shows every vendor of the conditions: the supplier invoices with
+   the total, paid, balance and the vendor's running balance (MM-BR-975). Print gives the same rows as PDF. *@
+
+<PageTitle>@L["Mm.VendorBalanceReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-vendor-balance-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @if (_detail)
+    {
+        @* The grid is made again for each vendor or currency opened, so it reads that one's rows *@
+        <QuroMultiGrid @key="@("detail-" + _vendor?.Id + "-" + _currencyCode)" TRow="VendorBalanceDetailRow"
+                       Title="@L["Mm.VendorBalanceDetailReport.Title"]" TestId="report-vendor-balance" Path="@L["Menu.G4RP"]"
+                       Definition="mm.report-vendor-balance-detail.list" Adjust="AdjustGrid" Load="LoadDetailAsync"
+                       LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+    else
+    {
+        <QuroMultiGrid @key="@("summary")" TRow="VendorBalanceRow" Title="@L["Mm.VendorBalanceReport.Title"]"
+                       TestId="report-vendor-balance" Path="@L["Menu.G4RP"]" Definition="mm.report-vendor-balance.list" Adjust="AdjustGrid"
+                       Load="LoadSummaryAsync" LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync"
+                       OnOpen="Open">
+            <SearchContent>@Conditions</SearchContent>
+        </QuroMultiGrid>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-vendor-balance-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const int DefaultDays = 120;
+
+    private string? _vName;
+    private DateOnly? _fromDt = DateOnly.FromDateTime(DateTime.Today).AddDays(-DefaultDays);
+    private DateOnly? _toDt = DateOnly.FromDateTime(DateTime.Today);
+    private string? _currencyCode;
+    private bool _detail;
+    private (long Id, string Name)? _vendor;
+    private bool _loadOnShow;
+    private int _amountDecimals = 2;
+    private IReadOnlyList<CodeItemDto> _currencies = [];
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions and view the shown rows were read with: Print sends the same ones
+    private (VendorBalanceQuery Query, bool Detail)? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _currencies = [.. localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, c.CurrencyCode))];
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The conditions of both views; the vendor opened shows read only in the detail (spec "화면 필드")
+    private RenderFragment Conditions => @<text>
+        <QuroText Label="@L["Mm.VendorBalanceReport.VName"]" @bind-Value="_vName" TextCase="TextCase.Upper"
+                  TestId="report-vendor-balance-search-v-name" />
+        <QuroDate Label="@L["Mm.VendorBalanceReport.FromDt"]" @bind-Value="_fromDt" Required TestId="report-vendor-balance-search-from-dt" />
+        <QuroDate Label="@L["Mm.VendorBalanceReport.ToDt"]" @bind-Value="_toDt" Required TestId="report-vendor-balance-search-to-dt" />
+        <QuroSelect Label="@L["Mm.VendorBalanceReport.CurrencyCode"]" @bind-Value="_currencyCode" Options="_currencies"
+                    TestId="report-vendor-balance-search-currency-code" />
+        <QuroCheckbox Label="@L["Mm.VendorBalanceReport.ShowDetail"]" Value="_detail" ValueChanged="SetDetail"
+                      TestId="report-vendor-balance-search-detail" />
+        @if (_detail && _vendor is { } vendor)
+        {
+            <QuroText Label="@L["Mm.VendorBalanceDetailReport.Vendor"]" Value="@vendor.Name" LockMode="LockMode.Always"
+                      TestId="report-vendor-balance-search-vendor" />
+        }
+    </text>;
+
+    private GridDef AdjustGrid(GridDef grid) => VendorBalanceGrid.Adjust(grid, _amountDecimals);
+
+    // "Show detail" alone: every vendor of the conditions; off: back to the vendors (MM-BR-978)
+    private void SetDetail(bool detail)
+    {
+        _detail = detail;
+        _vendor = null;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    // The Open button: a vendor row shows that vendor's supplier invoices of its currency, a currency total that currency's, the
+    // base total every supplier invoice of the conditions (MM-BR-978: the detail with the same conditions)
+    private void Open(VendorBalanceRow row)
+    {
+        _vendor = row.Kind == VendorBalanceRowKind.Row ? (row.VendorId, row.VName) : null;
+        if (row.Kind != VendorBalanceRowKind.BaseTotal)
+        {
+            _currencyCode = row.CurrencyCode;
+        }
+        _detail = true;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    private async Task<IReadOnlyList<VendorBalanceRow>> LoadSummaryAsync()
+    {
+        var query = Query(vendorId: null);
+        var report = await Api.SummaryAsync(query, CancellationToken.None);
+        _searched = (query, false);
+        return VendorBalanceRow.From(report, TotalOf, BaseTotal);
+    }
+
+    private async Task<IReadOnlyList<VendorBalanceDetailRow>> LoadDetailAsync()
+    {
+        var query = Query(_vendor?.Id);
+        var report = await Api.DetailAsync(query, CancellationToken.None);
+        _searched = (query, true);
+        return VendorBalanceDetailRow.From(report, TypeName, TotalOf, BaseTotal);
+    }
+
+    private string TypeName(string type) =>
+        L[type == "DM" ? "Mm.VendorBalanceDetailReport.Type.DebitMemo" : "Mm.VendorBalanceDetailReport.Type.Invoice"];
+
+    private string TotalOf(string currencyCode) => L["Mm.VendorBalanceReport.CurrencyTotal", currencyCode];
+
+    private string BaseTotal(string currencyCode) => L["Mm.VendorBalanceReport.BaseTotal", currencyCode];
+
+    // MM-BR-978: the invoice date period is required on the screen; the API takes the last 120 days without it
+    private VendorBalanceQuery Query(long? vendorId)
+    {
+        _searched = null;
+        _printError = null;
+        if (_fromDt is null)
+        {
+            throw Required("Mm.VendorBalanceReport.FromDt");
+        }
+        if (_toDt is null)
+        {
+            throw Required("Mm.VendorBalanceReport.ToDt");
+        }
+        return new VendorBalanceQuery
+        {
+            FromDt = _fromDt,
+            ToDt = _toDt,
+            VName = string.IsNullOrWhiteSpace(_vName) ? null : _vName.Trim().ToUpperInvariant(),
+            CurrencyCode = string.IsNullOrWhiteSpace(_currencyCode) ? null : _currencyCode,
+            VendorIds = vendorId is { } id ? [id] : null,
+        };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Mm.VendorBalanceReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched.Query, searched.Detail, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _vName = null;
+        _fromDt = DateOnly.FromDateTime(DateTime.Today).AddDays(-DefaultDays);
+        _toDt = DateOnly.FromDateTime(DateTime.Today);
+        _currencyCode = null;
+        _vendor = null;
+        _searched = null;
+        _printError = null;
+    }
+}

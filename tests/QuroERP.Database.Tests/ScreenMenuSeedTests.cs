@@ -425,6 +425,29 @@ public partial class MigrationTests
         added.Rows(Menus).Should().Equal("G3SD07 /sd/ar-receipt Y");
     }
 
+    // 0789 (TASK-MM-029): the stock reconciliation gets menu G2MM15 under Purchasing & Inventory with admin Full Access, once
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_StockReconciliationMenu_IsAddedOnce_WithAdminFullAccess()
+    {
+        using var schema = new ScratchSchema();
+        schema.ApplySchemaScriptsBefore("9999");
+        schema.Execute("""
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G2MM', 'Purchasing & Inventory', 'M', 'mm', 'Y', 't', 't');
+            """);
+
+        schema.ApplyScript("Seed", "0789_seed_sys_menu_stock_reconciliation.sql");
+        schema.ApplyScript("Seed", "0789_seed_sys_menu_stock_reconciliation.sql");
+
+        schema.Rows("""
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """).Should().Equal("G2MM15 /mm/stock-reconciliation Y");
+    }
+
     // 0729 (TASK-SD-071): a database where G3SD06 held another program before 0728 gets the PDA Issue menu back
     [DatabaseFact, Trait("Id", "SD-071-IT-01"), Trait("Rule", "BC-BR-214")]
     public void Seed_PdaIssueFix_SetsG3SD06ToThePdaIssueScreen_WhenNoMenuOpensIt()
@@ -966,6 +989,154 @@ public partial class MigrationTests
 
         fresh.Rows(Menus).Should().Equal("G4RP34 /sd/report-vat-sales Y");
         taken.Rows(Menus).Should().Equal("G4RP34 /sd/report-other");
+    }
+
+    // 0797 (TASK-MM-024): the vendor balance report screen gets G4RP37 under the reports group with Full Access for the admin role, once; a
+    // database whose G4RP37 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_VendorBalanceMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP37', 'Other Screen', 'P', '/mm/other', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0797_seed_sys_menu_vendor_balance_report.sql");
+            schema.ApplyScript("Seed", "0797_seed_sys_menu_vendor_balance_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP37 /mm/report-vendor-balance Y");
+        taken.Rows(Menus).Should().Equal("G4RP37 /mm/other");
+    }
+
+    // 0798 (TASK-MM-032): the AP aging report screen gets G4RP05 under the reports group with Full Access for the admin role, once; a
+    // database whose G4RP05 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_ApAgingMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP05', 'Other Screen', 'P', '/mm/other', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0798_seed_sys_menu_ap_aging_report.sql");
+            schema.ApplyScript("Seed", "0798_seed_sys_menu_ap_aging_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP05 /mm/report-ap-aging Y");
+        taken.Rows(Menus).Should().Equal("G4RP05 /mm/other");
+    }
+
+    // 0794 (TASK-MM-015): the inventory closing gets G2MM17 and its cancel G2MM18 under the purchasing group with Full Access for the
+    // admin role, once; a database whose G2MM17 is another screen's keeps that screen and still gets the cancel
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214"), Trait("Rule", "MM-BR-415")]
+    public void Seed_InventoryClosingMenus_AreAddedOnce_AndNeverTakeAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G2MM', 'Purchasing & Inventory', 'M', 'mm', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G2MM17', 'Other Screen', 'P', '/mm/other', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G2MM';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0794_seed_sys_menu_inventory_closing.sql");
+            schema.ApplyScript("Seed", "0794_seed_sys_menu_inventory_closing.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G2MM17 /mm/inventory-closing Y", "G2MM18 /mm/inventory-closing-cancel Y");
+        taken.Rows(Menus).Should().Equal("G2MM17 /mm/other", "G2MM18 /mm/inventory-closing-cancel Y");
+    }
+
+    // 0792 (TASK-MM-003): the purchase simulation screen gets G2MM19 under the purchasing group with Full Access for the admin role,
+    // once; a database whose G2MM19 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_PurchaseSimulationMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G2MM', 'Purchasing & Inventory', 'M', 'mm', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G2MM19', 'Other Screen', 'P', '/mm/other', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G2MM';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0792_seed_sys_menu_purchase_simulation.sql");
+            schema.ApplyScript("Seed", "0792_seed_sys_menu_purchase_simulation.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G2MM19 /mm/purchase-simulation Y");
+        taken.Rows(Menus).Should().Equal("G2MM19 /mm/other");
     }
 
     // 0793 (TASK-MM-013): the back order list screen gets G2MM16 under the purchasing group with Full Access for the admin role, once; a

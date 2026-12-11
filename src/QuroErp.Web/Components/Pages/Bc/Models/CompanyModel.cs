@@ -47,9 +47,9 @@ public sealed class CompanyModel
         Audit = dto,
     };
 
+    // BC-BR-439: the default language and time zone are shown only; the localization setting changes them
     public UpdateCompanyRequest ToRequest() => new(
-        Name, Billto, Shipto, Contact, TelNo, FaxNo, Represent, Email, CountryCode, BaseCurrencyCode, DefaultLangCode, TimeZone, BillingMode,
-        UpdatedAt);
+        Name, Billto, Shipto, Contact, TelNo, FaxNo, Represent, Email, CountryCode, BaseCurrencyCode, null, null, BillingMode, UpdatedAt);
 }
 
 /// <summary>The security settings form (BC-BR-309). Numbers are decimal? for QuroNumber; the API checks the ranges.</summary>

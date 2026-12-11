@@ -1,0 +1,30 @@
+# MM-UC-016 vendor balance (TASK-MM-024), screen type M. Read only: one row per document currency and vendor with the balance of
+# the vendor's supplier invoices of the invoice date period whose current balance is not 0 (MM-BR-978), then a total row per
+# currency and the total in the base currency (MM-BR-981). The page adds an Open button: on a vendor it shows that vendor's detail
+# (MM-UC-023, mm.report-vendor-balance-detail.list), on a currency total that currency's, on the base total every vendor. Print
+# gives the same rows as PDF.
+screen:
+  id: mm.report-vendor-balance.list
+  module: MM
+  title: Mm.VendorBalanceReport.Title
+  version: 1
+  api: /api/mm/reports/vendor-balance
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[3]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      currencyCode,Mm.VendorBalanceReport.CurrencyCode,text,70,false,false,"","",false,false
+      vName,Mm.VendorBalanceReport.VName,text,260,false,false,"","",false,false
+      balAmt,Mm.VendorBalanceReport.BalAmt,number,140,false,false,N2,"",false,false

@@ -62,6 +62,15 @@ public sealed class FieldPolicyService(
             stored.ToDictionary(o => o.FieldKey, o => new FieldPolicyEntry(o.State, o.DefaultValue, o.LabelKey), StringComparer.Ordinal));
     }
 
+    /// <summary>The screen's policy in its own transaction, for a save that checks its input before it opens its own.</summary>
+    public async Task<FieldPolicy> LoadAsync(string screenCode, CancellationToken cancellationToken)
+    {
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var policy = await LoadAsync(screenCode, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return policy;
+    }
+
     /// <summary>Loads the screen's policy and applies <see cref="Validate{T}"/>.</summary>
     public async Task<T> ValidateAsync<T>(
         string screenCode, T input, T? stored, IDbTransaction transaction, CancellationToken cancellationToken) where T : class =>
