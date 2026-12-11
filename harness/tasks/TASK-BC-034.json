@@ -35,5 +35,5 @@
     "bUnit: 카탈로그 카드 담기 버튼 활성 조건(`CartItemCd`)과 창에 채워진 품목 그룹"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

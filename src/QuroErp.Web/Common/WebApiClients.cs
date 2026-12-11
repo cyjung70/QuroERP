@@ -1,4 +1,5 @@
 using QuroErp.Web.Auth;
+using QuroErp.Web.Bc.Carts;
 using QuroErp.Web.Bc.Codes;
 using QuroErp.Web.Bc.Companies;
 using QuroErp.Web.Bc.Items;
@@ -60,6 +61,7 @@ public static class WebApiClients
         services.AddHttpClient<ItemApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ItemBarcodeApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<AlternateItemGroupApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<CartApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SetItemApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<AlternateItemApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesPriceApiClient>(http => http.BaseAddress = apiBaseUrl);

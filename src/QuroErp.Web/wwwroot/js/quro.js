@@ -360,6 +360,15 @@ window.quroShellTabs = (() => {
     };
 })();
 
+// Cart (SD-BR-601): the cart number picked last is the default of the next add in this browser session.
+window.quroCart = (() => {
+    const key = "quro.cart.no";
+    return {
+        load: () => { try { return window.sessionStorage.getItem(key); } catch { return null; } },
+        save: (cartNo) => { try { window.sessionStorage.setItem(key, cartNo); } catch { } },
+    };
+})();
+
 // Entry frame shortcuts (entry-frame.md 2): F3 search, Ctrl+S save, Ctrl+Insert add row, Ctrl+Delete mark delete.
 // Tabs keep hidden frames mounted (app-shell.md 3.3), so every frame listens and only a visible one acts.
 // A frame registers while mounted and disposes the returned reference when it goes.
