@@ -1,0 +1,156 @@
+@page "/mm/report-ap-aging"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Reports
+@inject ApAgingApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-021 AP aging, screen type M, read only. The as-of date (default today) and the bucket days N (default 30) give one row per
+   vendor and document currency: total, paid and as-of balance with the balance per bucket by the due date (MM-BR-971 to
+   MM-BR-973), then a total per currency and in the base currency (MM-BR-981). Print gives the same rows as PDF. *@
+
+<PageTitle>@L["Mm.ApAgingReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-ap-aging-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @* The bucket titles follow N, so the grid is made again when the days searched change *@
+    <QuroMultiGrid @key="@("summary-" + _titleDays)" TRow="ApAgingRow" Title="@L["Mm.ApAgingReport.Title"]" TestId="report-ap-aging"
+                   Path="@L["Menu.G4RP"]" Definition="mm.report-ap-aging.list" Adjust="AdjustGrid" Load="LoadAsync"
+                   LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+        <SearchContent>
+            <QuroDate Label="@L["Mm.ApAgingReport.CurDt"]" @bind-Value="_curDt" Required TestId="report-ap-aging-search-cur-dt" />
+            <QuroNumber Label="@L["Mm.ApAgingReport.Days"]" @bind-Value="_days" Decimals="0" Required TestId="report-ap-aging-search-days" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-ap-aging-message-print">@_printError</p>
+    }
+}
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const string DaysCode = "SD-E-802";
+    private const int DefaultDays = 30;
+
+    private DateOnly? _curDt = DateOnly.FromDateTime(DateTime.Today);
+    private decimal? _days = DefaultDays;
+    private bool _loadOnShow;
+    private int _amountDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The bucket days the columns are titled for: the last search's, so the titles match the rows
+    private int _titleDays = DefaultDays;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private ApAgingQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.Count == 0 ? 2 : localization.Currencies.Max(c => c.Decimals);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef AdjustGrid(GridDef grid) => ApAgingGrid.Adjust(grid, _amountDecimals,
+        ApAgingGrid.BucketTitles(_titleDays, L["Mm.ApAgingReport.CurAmt"], n => L["Mm.ApAgingReport.Over", n]));
+
+    private async Task<IReadOnlyList<ApAgingRow>> LoadAsync()
+    {
+        var query = Query();
+        if (query.Days != _titleDays)
+        {
+            // New bucket days: the grid is made again with their titles and reads the rows itself
+            _titleDays = query.Days!.Value;
+            _loadOnShow = true;
+            StateHasChanged();
+            return [];
+        }
+        var report = await Api.SummaryAsync(query, CancellationToken.None);
+        _searched = query;
+        return ApAgingRow.From(report, c => L["Mm.ApAgingReport.CurrencyTotal", c], c => L["Mm.ApAgingReport.BaseTotal", c]);
+    }
+
+    // MM-BR-972: the as-of date and whole bucket days from 1 to 365; the API checks the range again
+    private ApAgingQuery Query()
+    {
+        _searched = null;
+        _printError = null;
+        if (_curDt is null)
+        {
+            throw Required("Mm.ApAgingReport.CurDt");
+        }
+        if (_days is null)
+        {
+            throw Required("Mm.ApAgingReport.Days");
+        }
+        if (_days is not { } days || days != decimal.Truncate(days) || days < 1 || days > 365)
+        {
+            throw new ApiProblemException(new ApiProblem(400, DaysCode, ["1", "365"]));
+        }
+        return new ApAgingQuery { CurDt = _curDt, Days = (int)days };
+    }
+
+    private ApiProblemException Required(string labelKey) => new(new ApiProblem(400, RequiredCode, [L[labelKey]]));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Mm.ApAgingReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.PdfAsync(searched, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _curDt = DateOnly.FromDateTime(DateTime.Today);
+        _days = DefaultDays;
+        _searched = null;
+        _printError = null;
+    }
+}

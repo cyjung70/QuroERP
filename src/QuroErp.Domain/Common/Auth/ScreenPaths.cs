@@ -30,6 +30,7 @@ public static class ScreenPaths
     public const string AlternateItem = "/bc/alternate-item";
     public const string AlternateItemGroup = "/bc/alternate-item-group";
     public const string ChangeCustomerName = "/bc/change-customer-name";
+    public const string Cart = "/bc/cart";
     public const string Vendor = "/mm/vendor";
     public const string Warehouse = "/mm/warehouse";
     public const string Location = "/mm/location";
@@ -53,6 +54,7 @@ public static class ScreenPaths
     public const string VendorReturn = "/mm/vendor-return";
     public const string SalesReturn = "/sd/sales-return";
     public const string InventoryStatementReport = "/mm/report-inventory-statement";
+    public const string StockReconciliation = "/mm/stock-reconciliation";
     public const string InventoryClosing = "/mm/inventory-closing";
 
     /// <summary>The closing cancel has its own menu, so roles get closing and cancel apart (MM-BR-415).</summary>
@@ -82,6 +84,8 @@ public static class ScreenPaths
     public const string Quotation = "/sd/quotation";
     public const string SalesTaxReport = "/sd/report-sales-tax";
     public const string VatSalesReport = "/sd/report-vat-sales";
+    public const string VendorBalanceReport = "/mm/report-vendor-balance";
+    public const string ApAgingReport = "/mm/report-ap-aging";
 
     /// <summary>Every path above. A test checks the seed gives the admin role Full Access to each.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -112,7 +116,11 @@ public static class ScreenPaths
         SalesTaxReport,
         VatSalesReport,
         SalesReturn,
+        StockReconciliation,
         ChangeCustomerName,
+        Cart,
+        VendorBalanceReport,
+        ApAgingReport,
         InventoryClosing,
         InventoryClosingCancel,
     ];

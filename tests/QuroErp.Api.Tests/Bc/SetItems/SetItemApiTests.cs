@@ -31,6 +31,17 @@ public class SetItemApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    // Set item download (BC-UC-018): rows and order are covered by SetItemDownloadServiceTests on real PostgreSQL
+    [Theory, Trait("Id", "SD-UT-510")]
+    [InlineData(SetItemRoutes.Components)]
+    [InlineData(SetItemRoutes.ComponentsXlsx)]
+    public async Task Download_WithoutSignIn_Returns401(string route)
+    {
+        using var response = await factory.CreateClient().GetAsync($"{SetItemRoutes.Base}/{route}?itemCd=KIT");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     [Fact, Trait("Id", "SD-UT-501")]
     public async Task Get_WithoutASetCode_Returns422()
     {

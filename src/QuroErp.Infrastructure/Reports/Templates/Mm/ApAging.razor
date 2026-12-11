@@ -1,0 +1,86 @@
+@* AP aging report (MM-UC-021): the conditions, then the rows exactly as the screen shows them, a total row per document currency
+   and the total in the base currency (MM-BR-981). Each amount uses its currency's decimals. Values use Razor output only. *@
+@using QuroErp.Application.Mm.Reports
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Infrastructure.Reports.Mm
+
+<PrintLayout Company="Print.Company" Title="@T("Print.ApAging.Title")" Culture="Culture">
+    <table class="fields">
+        <tbody>
+            @foreach (var c in Print.Conditions)
+            {
+                <tr><th>@T(c.LabelKey)</th><td>@c.Value</td></tr>
+            }
+        </tbody>
+    </table>
+
+    @if (Print.Report.Rows.Count == 0)
+    {
+        <p>@T("Print.ApAging.None")</p>
+    }
+    else
+    {
+        <table class="lines">
+            <thead>
+                <tr>
+                    <th>@T("Print.ApAging.VName")</th>
+                    <th>@T("Print.ApAging.CurrencyCode")</th>
+                    @foreach (var key in ApAgingText.AmountKeys)
+                    {
+                        <th class="num">@T(key)</th>
+                    }
+                    @foreach (var title in ApAgingText.BucketTitles(Print.Report.Days, Culture))
+                    {
+                        <th class="num">@title</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Print.Report.Rows)
+                {
+                    <tr>
+                        <td>@r.VName</td>
+                        <td class="mono">@r.CurrencyCode</td>
+                        @foreach (var value in ApAgingText.Values(r.Amounts))
+                        {
+                            <td class="num">@Amount(value, r.CurrencyCode)</td>
+                        }
+                    </tr>
+                }
+                @foreach (var t in Print.Report.CurrencyTotals)
+                {
+                    <tr class="total">
+                        <th colspan="2">@string.Format(Culture, T("Print.ApAging.CurrencyTotal"), t.CurrencyCode)</th>
+                        @foreach (var value in ApAgingText.Values(t.Amounts))
+                        {
+                            <th class="num">@Amount(value, t.CurrencyCode)</th>
+                        }
+                    </tr>
+                }
+                <tr class="total">
+                    <th colspan="2">@string.Format(Culture, T("Print.ApAging.BaseTotal"), Print.Report.BaseCurrencyCode)</th>
+                    @foreach (var value in ApAgingText.Values(Print.Report.BaseTotal))
+                    {
+                        <th class="num">@Amount(value, Print.Report.BaseCurrencyCode)</th>
+                    }
+                </tr>
+            </tbody>
+        </table>
+    }
+
+    <style>
+        table.fields { width: auto; margin-bottom: 12px; }
+        table.fields th { background: none; padding-right: 12px; white-space: nowrap; }
+        tr.total th { text-align: right; }
+    </style>
+</PrintLayout>
+
+@code {
+    [Parameter, EditorRequired] public ApAgingPrint Print { get; set; } = default!;
+
+    [Parameter] public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
+
+    private string T(string key) => PrintText.Get(key, Culture);
+
+    private string Amount(decimal value, string currencyCode) => value.ToString("N" + Print.DecimalsOf(currencyCode), Culture);
+}

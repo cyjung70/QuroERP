@@ -4,6 +4,7 @@ using QuroErp.Infrastructure.Common.Posting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QuroErp.Application.Bc.BusinessPlaces;
+using QuroErp.Application.Bc.Carts;
 using QuroErp.Application.Bc.Codes;
 using QuroErp.Application.Bc.FieldPolicies;
 using QuroErp.Application.Bc.Companies;
@@ -40,6 +41,7 @@ using QuroErp.Application.Mm.Vendors;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Infrastructure.Bc.BusinessPlaces;
+using QuroErp.Infrastructure.Bc.Carts;
 using QuroErp.Infrastructure.Bc.Codes;
 using QuroErp.Infrastructure.Bc.FieldPolicies;
 using QuroErp.Infrastructure.Bc.Companies;
@@ -60,6 +62,7 @@ using QuroErp.Infrastructure.Common.I18n;
 using QuroErp.Infrastructure.Common.Health;
 using QuroErp.Infrastructure.Common.Persistence;
 using QuroErp.Infrastructure.Reports;
+using QuroErp.Infrastructure.Reports.Bc;
 using QuroErp.Infrastructure.Reports.Mm;
 using QuroErp.Infrastructure.Mm.ApPayments;
 using QuroErp.Infrastructure.Sd.ArReceipts;
@@ -154,6 +157,7 @@ public static class DependencyInjection
         services.AddSingleton<IAlternateItemRepository, AlternateItemRepository>();
         services.AddSingleton<IAlternateItemGroupRepository, AlternateItemGroupRepository>();
         services.AddSingleton<IAlternateItemListRepository, AlternateItemListRepository>();
+        services.AddSingleton<ICartRepository, CartRepository>();
         services.AddSingleton<IUserProfileRepository, UserProfileRepository>();
         services.AddSingleton<IUserRepository, UserRepository>();
         services.AddSingleton<IDocumentNumberRepository, DocumentNumberRepository>();
@@ -181,6 +185,7 @@ public static class DependencyInjection
         services.AddSingleton<IStockTransferRepository, StockTransferRepository>();
         services.AddSingleton<IUnplannedReceiptLineUploadRepository, UnplannedReceiptLineUploadRepository>();
         services.AddSingleton<IStockCountRepository, StockCountRepository>();
+        services.AddSingleton<IUnplannedReceiptRepository, UnplannedReceiptRepository>();
         services.AddSingleton<IShipmentRepository, ShipmentRepository>();
         services.AddSingleton<IShipmentDocument, ShipmentDocument>();
         services.AddSingleton<ISalesInvoiceRepository, SalesInvoiceRepository>();
@@ -192,6 +197,7 @@ public static class DependencyInjection
         services.AddSingleton<IInventoryStatementRepository, InventoryStatementRepository>();
         services.AddSingleton<IItemTransactionRepository, ItemTransactionRepository>();
         services.AddSingleton<IVendorCenterRepository, VendorCenterRepository>();
+        services.AddSingleton<IStockReconciliationRepository, StockReconciliationRepository>();
         services.AddSingleton<IOpenSalesOrderRepository, OpenSalesOrderRepository>();
         services.AddSingleton<IMonthlyAverageSalesRepository, MonthlyAverageSalesRepository>();
         services.AddSingleton<ISalesAnalysisRepository, SalesAnalysisRepository>();
@@ -213,6 +219,8 @@ public static class DependencyInjection
         services.AddSingleton<ICustomerPaymentRepository, CustomerPaymentRepository>();
         services.AddSingleton<IVendorTransactionRepository, VendorTransactionRepository>();
         services.AddSingleton<IVatPurchaseRepository, VatPurchaseRepository>();
+        services.AddSingleton<IVendorBalanceRepository, VendorBalanceRepository>();
+        services.AddSingleton<IApAgingRepository, ApAgingRepository>();
         services.AddSingleton<ILabelPrintRepository, LabelPrintRepository>();
         services.AddSingleton<ILabelFormatRepository, LabelFormatRepository>();
         services.AddSingleton<ILabelTargetRepository, LabelTargetRepository>();
@@ -237,9 +245,11 @@ public static class DependencyInjection
         services.AddSingleton<IListExcel, ListExcel>();
         services.AddSingleton<IPurchaseOrderDocument, PurchaseOrderDocument>();
         services.AddSingleton<ILotTraceDocument, LotTraceDocument>();
+        services.AddSingleton<ISetItemDownloadDocument, SetItemDownloadDocument>();
         services.AddSingleton<IInventoryStatementDocument, InventoryStatementDocument>();
         services.AddSingleton<IItemTransactionDocument, ItemTransactionDocument>();
         services.AddSingleton<IVendorCenterDocument, VendorCenterDocument>();
+        services.AddSingleton<IStockReconciliationDocument, StockReconciliationDocument>();
         services.AddSingleton<IOpenSalesOrderDocument, OpenSalesOrderDocument>();
         services.AddSingleton<IMonthlyAverageSalesDocument, MonthlyAverageSalesDocument>();
         services.AddSingleton<ISalesAnalysisDocument, SalesAnalysisDocument>();
@@ -262,6 +272,8 @@ public static class DependencyInjection
         services.AddSingleton<ICustomerPaymentDocument, CustomerPaymentDocument>();
         services.AddSingleton<IVendorTransactionDocument, VendorTransactionDocument>();
         services.AddSingleton<IVatPurchaseDocument, VatPurchaseDocument>();
+        services.AddSingleton<IVendorBalanceDocument, VendorBalanceDocument>();
+        services.AddSingleton<IApAgingDocument, ApAgingDocument>();
         services.AddSingleton<ILabelPdfRenderer, LabelPdfRenderer>();
         services.AddSingleton<IPrintTemplateResolver>(_ => new PrintTemplateResolver());
         services.AddHealthChecks()

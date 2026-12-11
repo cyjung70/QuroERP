@@ -7,6 +7,7 @@
 @implements IAsyncDisposable
 @inject IStringLocalizer<SharedResource> L
 @inject IJSRuntime JS
+@inject IServiceProvider ScopeServices
 
 <CascadingValue Value="_columns" IsFixed="true">@Columns</CascadingValue>
 
@@ -15,7 +16,7 @@
     @if (_columns.Items.Count > 0)
     {
         @* Columns carry translated titles; the localizer returns a title that is not a key as it is (TODO(QuroGrid-request)) *@
-        <QuroGrid TItem="TRow" DataSet="_data" Localizer="L" Culture="DisplayCulture.Current" ConfirmLeave="false"
+        <QuroGrid TItem="TRow" DataSet="_data" Localizer="L" Culture="CompanyDateFormat.CultureOf(ScopeServices)" ConfirmLeave="false"
                             Clipboard="true" ShowFooter="@_columns.Items.Any(c => c.Sum)" OnCellButtonClick="OnCellButtonClick">
             @for (var i = 0; i < _columns.Items.Count; i++)
             {

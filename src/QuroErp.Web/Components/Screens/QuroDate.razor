@@ -1,16 +1,17 @@
 @using System.Globalization
 @using QuroErp.Web.Common
 @inherits QuroInputBase<DateOnly?>
+@inject IServiceProvider ScopeServices
 
 @* The field policy may hide the field (field-policy.md 3) *@
 @if (Drawn)
 {
     @if (Bound)
     {
-        @* Quro.UI date picker in the user language's date pattern (i18n.md "숫자·날짜"); test id on the field (TODO(QuroGrid-R3)) *@
+        @* Quro.UI date picker in the company date format (BC-BR-438), else the user language's date pattern (i18n.md "숫자·날짜"); test id on the field (TODO(QuroGrid-R3)) *@
         <div class="@FieldClass()" data-testid="@TestId">
             @FieldLabel(IsRequiredNow)
-            @Form!.Data!.DatePicker(Field!, DisplayCulture.Current, IsLocked)
+            @Form!.Data!.DatePicker(Field!, CompanyDateFormat.CultureOf(ScopeServices), IsLocked)
         </div>
     }
     else
