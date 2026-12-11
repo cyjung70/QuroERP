@@ -618,6 +618,16 @@
   <data name="Bc.ExchangeRate.Rate" xml:space="preserve"><value>환율 (기준 통화)</value></data>
   <data name="Bc.ExchangeRate.FromDt" xml:space="preserve"><value>시작 일자</value></data>
   <data name="Bc.ExchangeRate.ToDt" xml:space="preserve"><value>종료 일자</value></data>
+  <data name="Bc.TaxArea.Title" xml:space="preserve"><value>세율 지역</value></data>
+  <data name="Bc.TaxArea.TaxAreaCode" xml:space="preserve"><value>세율 지역 코드</value></data>
+  <data name="Bc.TaxArea.TaxAreaName" xml:space="preserve"><value>세율 지역 이름</value></data>
+  <data name="Bc.TaxArea.StateCode" xml:space="preserve"><value>주</value></data>
+  <data name="Bc.TaxArea.EffectiveFrom" xml:space="preserve"><value>유효 시작일</value></data>
+  <data name="Bc.TaxArea.Rate" xml:space="preserve"><value>세율 (%)</value></data>
+  <data name="Bc.TaxArea.CurrentRate" xml:space="preserve"><value>현재 세율 (%)</value></data>
+  <data name="Bc.TaxArea.Keyword" xml:space="preserve"><value>코드 또는 이름</value></data>
+  <data name="Bc.TaxArea.Delete" xml:space="preserve"><value>세율 지역 삭제</value></data>
+  <data name="Bc.TaxArea.LinesHint" xml:space="preserve"><value>문서 세율은 문서 일자에 유효한 줄(시작일이 문서 일자 이전인 가장 늦은 줄)입니다.</value></data>
   <data name="Bc.TaxCode.Title" xml:space="preserve"><value>세금 코드</value></data>
   <data name="Bc.TaxCode.TaxCode" xml:space="preserve"><value>세금 코드</value></data>
   <data name="Bc.TaxCode.NameEn" xml:space="preserve"><value>이름 (English)</value></data>

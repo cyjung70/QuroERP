@@ -618,6 +618,16 @@
   <data name="Bc.ExchangeRate.Rate" xml:space="preserve"><value>Rate (base currency)</value></data>
   <data name="Bc.ExchangeRate.FromDt" xml:space="preserve"><value>From</value></data>
   <data name="Bc.ExchangeRate.ToDt" xml:space="preserve"><value>To</value></data>
+  <data name="Bc.TaxArea.Title" xml:space="preserve"><value>Tax Areas</value></data>
+  <data name="Bc.TaxArea.TaxAreaCode" xml:space="preserve"><value>Tax Area Code</value></data>
+  <data name="Bc.TaxArea.TaxAreaName" xml:space="preserve"><value>Tax Area Name</value></data>
+  <data name="Bc.TaxArea.StateCode" xml:space="preserve"><value>State</value></data>
+  <data name="Bc.TaxArea.EffectiveFrom" xml:space="preserve"><value>Effective From</value></data>
+  <data name="Bc.TaxArea.Rate" xml:space="preserve"><value>Rate (%)</value></data>
+  <data name="Bc.TaxArea.CurrentRate" xml:space="preserve"><value>Current Rate (%)</value></data>
+  <data name="Bc.TaxArea.Keyword" xml:space="preserve"><value>Code or Name</value></data>
+  <data name="Bc.TaxArea.Delete" xml:space="preserve"><value>Delete Tax Area</value></data>
+  <data name="Bc.TaxArea.LinesHint" xml:space="preserve"><value>A document uses the line valid on its date (the latest start date on or before it).</value></data>
   <data name="Bc.TaxCode.Title" xml:space="preserve"><value>Tax Codes</value></data>
   <data name="Bc.TaxCode.TaxCode" xml:space="preserve"><value>Tax Code</value></data>
   <data name="Bc.TaxCode.NameEn" xml:space="preserve"><value>Name (English)</value></data>
