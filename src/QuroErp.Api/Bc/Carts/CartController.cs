@@ -9,12 +9,20 @@ namespace QuroErp.Api.Bc.Carts;
 
 /// <summary>
 /// /api/bc/carts (BC-UC-017). The cart is the signed-in user's, taken from the token and never from the route or body (SD-BR-601), so
-/// only a signed-in user calls it. The cart menu reads; adding and emptying need Full Access on it (BC-BR-214).
+/// only a signed-in user calls it. The cart menu reads the summary; adding and emptying need Full Access on it. The lines are read with
+/// the cart contents menu (BC-UC-020, BC-BR-214).
 /// </summary>
 [ApiController, Route(CartRoutes.Base), Authorize(Policy = AuthenticationSetup.UserPolicy)]
 public sealed class CartController(CartService service) : ControllerBase
 {
     private const string Screen = ScreenPolicy.Prefix + ScreenPaths.Cart;
+    private const string DetailScreen = ScreenPolicy.Prefix + ScreenPaths.CartDetail;
+
+    /// <summary>200 with my lines of the cart number, or of every cart number on the route without one, in the order of SD-BR-605 (BC-UC-020).
+    /// 403 Common-E-007 without the cart contents menu.</summary>
+    [HttpGet(CartRoutes.Items), HttpGet(CartRoutes.AllItems), Authorize(Policy = DetailScreen)]
+    public Task<IReadOnlyList<CartItemDto>> GetItems(int? cartNo, CancellationToken cancellationToken) =>
+        service.ListItemsAsync(User.GetAppUserId(), cartNo, cancellationToken);
 
     /// <summary>200 with the total quantity and line count of my cart. 422 Common-E-002 for a cart number that is not a CART_NO code.</summary>
     [HttpGet(CartRoutes.Summary), Authorize(Policy = Screen)]

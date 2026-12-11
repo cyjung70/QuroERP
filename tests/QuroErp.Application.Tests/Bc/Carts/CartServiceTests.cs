@@ -167,6 +167,11 @@ public class CartServiceTests
             return Task.CompletedTask;
         }
 
+        // The cart content reads (BC-UC-020) are tested with their own fake in the Api tests
+        public Task<IReadOnlyList<CartLine>> FindLinesAsync(
+            long appUserId, int? cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<CartLine>>([]);
+
         public Task ClearAsync(long appUserId, int cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
             Lines.RemoveAll(l => l.AppUserId == appUserId && l.CartNo == cartNo);

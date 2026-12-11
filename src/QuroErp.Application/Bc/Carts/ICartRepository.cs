@@ -28,6 +28,10 @@ public interface ICartRepository
 
     Task InsertAsync(NewCartLine line, string createdBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>The user's cart lines with their item code and name: of one cart number, or of every cart number when cartNo is null (BC-UC-020).</summary>
+    Task<IReadOnlyList<CartLine>> FindLinesAsync(
+        long appUserId, int? cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>Deletes every line of the cart (SD-BR-604).</summary>
     Task ClearAsync(long appUserId, int cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

@@ -1249,4 +1249,41 @@ public partial class MigrationTests
         fresh.Rows(Menus).Should().Equal("G4RP35 /mm/report-item-list Y");
         taken.Rows(Menus).Should().Equal("G4RP35 /mm/other");
     }
+
+    // 0799 (TASK-BC-039): the cart contents screen gets G3SD17 under the sales group with Full Access for the admin role, once; a
+    // database whose G3SD17 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_CartContentsMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G3SD', 'Sales', 'M', 'sd', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G3SD17', 'Other Screen', 'P', '/sd/other', 'sd', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G3SD';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0799_seed_sys_menu_cart_detail.sql");
+            schema.ApplyScript("Seed", "0799_seed_sys_menu_cart_detail.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G3SD17 /bc/cart-detail Y");
+        taken.Rows(Menus).Should().Equal("G3SD17 /sd/other");
+    }
 }

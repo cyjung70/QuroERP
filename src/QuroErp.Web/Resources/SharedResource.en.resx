@@ -2078,6 +2078,7 @@
   <data name="Menu.G3SD09" xml:space="preserve"><value>Credit Memo Apply</value></data>
   <data name="Menu.G3SD10" xml:space="preserve"><value>Credit Memo Apply (Receipt)</value></data>
   <data name="Menu.G3SD16" xml:space="preserve"><value>Cart</value></data>
+  <data name="Menu.G3SD17" xml:space="preserve"><value>Cart Contents</value></data>
   <data name="Pda.Menu" xml:space="preserve"><value>‹ Menu</value></data>
   <data name="Pda.Scan" xml:space="preserve"><value>Scan</value></data>
   <data name="Pda.ScanHint" xml:space="preserve"><value>Scan a barcode</value></data>

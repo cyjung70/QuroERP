@@ -34,6 +34,17 @@ internal sealed class CartRepository : ICartRepository
         VALUES (@CompanyId, @AppUserId, @CartNo, @Seq, @ItemId, @Qty, @UserId, @UserId)
         """;
 
+    // SD-BR-605: cart number, item code (a line without an item last) and sequence; the service orders the rows again
+    private const string SelectLines = """
+        SELECT ci.app_user_id, ci.cart_no, ci.seq, ci.item_id, i.item_cd, i.item_name, ci.qty
+        FROM bc_cart_item ci
+        LEFT JOIN bc_item i ON i.id = ci.item_id AND i.company_id = ci.company_id
+        WHERE ci.company_id = @CompanyId
+          AND ci.app_user_id = @AppUserId
+          AND (@CartNo::integer IS NULL OR ci.cart_no = @CartNo)
+        ORDER BY ci.cart_no, i.item_cd COLLATE "C" NULLS LAST, ci.seq
+        """;
+
     private const string Clear = "DELETE FROM bc_cart_item WHERE company_id = @CompanyId AND app_user_id = @AppUserId AND cart_no = @CartNo";
 
     public async Task<CartTotals> GetTotalsAsync(long appUserId, int cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
@@ -60,6 +71,11 @@ internal sealed class CartRepository : ICartRepository
             new { line.AppUserId, line.CartNo, line.Seq, line.ItemId, line.Qty, UserId = createdBy },
             transaction,
             cancellationToken));
+
+    public async Task<IReadOnlyList<CartLine>> FindLinesAsync(
+        long appUserId, int? cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        [.. await transaction.Connection!.QueryAsync<CartLine>(CompanySql.Command(
+            SelectLines, companyId, new { AppUserId = appUserId, CartNo = cartNo }, transaction, cancellationToken))];
 
     public Task ClearAsync(long appUserId, int cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteAsync(CompanySql.Command(

@@ -6,7 +6,9 @@ namespace QuroErp.Api.Tests.Bc.Carts;
 
 /// <summary>
 /// Cart lines in memory. Item groups: CBOLT (CBOLT plating R, CBOLTG plating G), CNUT (CNUT without plating), COLD (COLD plating R
-/// not in use, COLDG plating G).
+/// not in use, COLDG plating G). Reads of the cart content (BC-UC-020) see fixed lines instead: the signed-in admin's (id 7) in carts
+/// 1 and 2, out of order, and a line of another user (id 16); every line of the cart number comes back, so the service's own filter
+/// is what keeps other users' lines out. The SQL is covered by the repository tests on real PostgreSQL.
 /// </summary>
 public sealed class InMemoryCartRepository : ICartRepository
 {
@@ -20,6 +22,25 @@ public sealed class InMemoryCartRepository : ICartRepository
     ];
 
     private readonly List<NewCartLine> _lines = [];
+
+    private static readonly CartLine[] ContentLines =
+    [
+        new(7, 2, 1, 1, "BOLT", "Hex Bolt", 1m),
+        new(7, 1, 2, 2, "NUT", "Nut", 2m),
+        new(7, 1, 1, 3, "WASHER", "Washer", 5m),
+        new(7, 1, 3, 1, "BOLT", "Hex Bolt", 4m),
+        new(16, 1, 1, 1, "BOLT", "Hex Bolt", 9m),
+    ];
+
+    /// <summary>The user and cart number of the last content read.</summary>
+    public (long AppUserId, int? CartNo)? LastRead { get; private set; }
+
+    public Task<IReadOnlyList<CartLine>> FindLinesAsync(
+        long appUserId, int? cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        LastRead = (appUserId, cartNo);
+        return Task.FromResult<IReadOnlyList<CartLine>>([.. ContentLines.Where(l => cartNo is null || l.CartNo == cartNo)]);
+    }
 
     /// <summary>The stored lines, in insert order.</summary>
     public IReadOnlyList<NewCartLine> Lines
