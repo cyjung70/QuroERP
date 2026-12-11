@@ -348,6 +348,30 @@
   <data name="Bc.ItemImageUpload.Hint" xml:space="preserve"><value>JPEG, 10 MB or less. Saving replaces the current image. Without an item image, the item group image is shown.</value></data>
   <data name="Bc.ItemImageUpload.Delete" xml:space="preserve"><value>Delete Image</value></data>
   <data name="Bc.ItemImageUpload.ConfirmDelete" xml:space="preserve"><value>Delete the item image? The item group image is shown if there is one.</value></data>
+  <data name="Bc.ItemUpload.Title" xml:space="preserve"><value>Item Upload</value></data>
+  <data name="Bc.ItemUpload.Open" xml:space="preserve"><value>Upload Items (CSV)</value></data>
+  <data name="Bc.ItemUpload.File" xml:space="preserve"><value>Item File (CSV)</value></data>
+  <data name="Bc.ItemUpload.Hint" xml:space="preserve"><value>UTF-8 CSV whose first line is the heading (ItemCd, ItemName, ItemType, Unit and ItemClass are required), at most 2 MB and 5,000 rows. Download the template and fill it in.</value></data>
+  <data name="Bc.ItemUpload.TooLarge" xml:space="preserve"><value>larger than 2 MB</value></data>
+  <data name="Bc.ItemUpload.RowCount" xml:space="preserve"><value>Rows Checked</value></data>
+  <data name="Bc.ItemUpload.Errors" xml:space="preserve"><value>Wrong Rows</value></data>
+  <data name="Bc.ItemUpload.Row" xml:space="preserve"><value>Row No.</value></data>
+  <data name="Bc.ItemUpload.Column" xml:space="preserve"><value>Column</value></data>
+  <data name="Bc.ItemUpload.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Bc.ItemUpload.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Bc.ItemUpload.Reason.CellCount" xml:space="preserve"><value>The number of values does not match the heading.</value></data>
+  <data name="Bc.ItemUpload.Reason.MM-E-826" xml:space="preserve"><value>The {0} value '{1}' cannot be read. Enter a number, or true or false.</value></data>
+  <data name="Bc.ItemUpload.Reason.MM-E-817" xml:space="preserve"><value>Barcode '{1}' is already used by another item or an earlier row of the file.</value></data>
+  <data name="Bc.ItemUpload.Reason.MM-E-825" xml:space="preserve"><value>The {0} value is too long.</value></data>
+  <data name="Bc.ItemUpload.Reason.MM-E-834" xml:space="preserve"><value>Location management can be turned on only for an item with its own stock (Inventory or Set).</value></data>
+  <data name="Bc.ItemUpload.Reason.MM-E-351" xml:space="preserve"><value>Lot management can be turned on only for an item with its own stock (Inventory or Set).</value></data>
+  <data name="Bc.ItemUpload.Template" xml:space="preserve"><value>Download Template</value></data>
+  <data name="Bc.ItemUpload.Check" xml:space="preserve"><value>Check</value></data>
+  <data name="Bc.ItemUpload.Register" xml:space="preserve"><value>Register</value></data>
+  <data name="Bc.ItemUpload.CheckedOk" xml:space="preserve"><value>{0} rows were checked without an error. You can register them.</value></data>
+  <data name="Bc.ItemUpload.CheckedWithErrors" xml:space="preserve"><value>{0} rows were checked and {1} rows are wrong. Fix the file and upload it again.</value></data>
+  <data name="Bc.ItemUpload.ConfirmRegister" xml:space="preserve"><value>Register {0} items?</value></data>
+  <data name="Bc.ItemUpload.Created" xml:space="preserve"><value>{0} items were registered.</value></data>
   <data name="Bc.ItemBarcode.Title" xml:space="preserve"><value>Item Barcode</value></data>
   <data name="Bc.SetItem.Title" xml:space="preserve"><value>Set Item Composition</value></data>
   <data name="Bc.SetItem.ItemCd" xml:space="preserve"><value>Set Item</value></data>
