@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Bunit;
 using Bunit.TestDoubles;
 using FluentAssertions;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using QuroErp.Contracts.Bc.Carts;
 using QuroErp.Contracts.Bc.Localization;
@@ -149,6 +150,35 @@ public class CartScreenTests : BunitContext
         page.WaitForAssertion(() => Value(page, "cart-total-qty").Should().Be("10.00"));
     }
 
+    [Theory]
+    [InlineData("A100", "admin")]
+    [InlineData(null, "admin")] // from the menu
+    [InlineData("A100", "user")] // without write access
+    public void Contents_OpensTheCartContentsScreen(string? itemGroupCd, string role)
+    {
+        var page = Open(itemGroupCd, role);
+        var button = page.Find("[data-testid=cart-toolbar-contents]");
+        button.HasAttribute("disabled").Should().BeFalse();
+
+        button.Click();
+
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/bc/cart-detail");
+        _confirm.Questions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Contents_InTheWindow_OpensTheCartContentsScreen_WithoutAsking()
+    {
+        SignIn("admin");
+        var window = Render<CartWindow>(p => p.Add(w => w.ItemGroupCd, "A100").Add(w => w.ItemName, "APPLE"));
+        window.WaitForElement("[data-testid=cart-qty]").Change("3");
+
+        window.Find("[data-testid=cart-window] [data-testid=cart-toolbar-contents]").Click();
+
+        Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/bc/cart-detail");
+        _confirm.Questions.Should().BeEmpty();
+    }
+
     [Fact]
     public void Labels_AreEnglishInEnglish()
     {
@@ -162,13 +192,18 @@ public class CartScreenTests : BunitContext
 
     private static string? Value(IRenderedComponent<Cart> page, string testId) => page.Find($"[data-testid={testId}]").GetAttribute("value");
 
-    private IRenderedComponent<Cart> Open(string? itemGroupCd, string role = "admin")
+    private void SignIn(string role)
     {
         var store = Services.GetRequiredService<AccessTokenStore>();
         var sessionId = store.Add(new LoginResponse("token-kim", DateTimeOffset.UtcNow.AddHours(24), "kim", "Kim", role, false, "ko"));
         _auth.SetAuthorized("kim");
         _auth.SetRoles(role);
         _auth.SetClaims(new Claim(WebAuthClaims.SessionId, sessionId));
+    }
+
+    private IRenderedComponent<Cart> Open(string? itemGroupCd, string role = "admin")
+    {
+        SignIn(role);
         var page = Render<Cart>(p => p.Add(c => c.ItemGroupCd, itemGroupCd).Add(c => c.ItemName, itemGroupCd is null ? null : "APPLE"));
         page.WaitForAssertion(() =>
         {

@@ -12,6 +12,7 @@
 @inject IQuroConfirm Confirm
 @inject QuroErp.Web.Common.IScreenAccess ScreenAccess
 @inject IJSRuntime Js
+@inject NavigationManager Navigation
 
 @* BC-UC-017 cart, screen type S. The item catalog opens it in a window for an item group (CartWindow); from the menu it has no
    item group, so it only shows and empties a cart. Save adds a new line of the item group (SD-BR-602, SD-BR-603; the API checks
@@ -41,13 +42,13 @@
     <ExtraCommands Context="cart">
         <button type="button" disabled="@(!_canWrite || cart.CartNo is null || cart.CartNo != CartNumber)" data-testid="cart-toolbar-clear"
                 @onclick="ClearAsync">@L["Bc.Cart.Clear"]</button>
-        @* The cart contents screen comes with its own task; until then the button stays disabled *@
-        <button type="button" disabled data-testid="cart-toolbar-contents">@L["Bc.Cart.Contents"]</button>
+        <button type="button" data-testid="cart-toolbar-contents" @onclick="OpenContents">@L["Bc.Cart.Contents"]</button>
     </ExtraCommands>
 </QuroSingleForm>
 
 @code {
     private const string ScreenPath = "/bc/cart";
+    private const string ContentsPath = "/bc/cart-detail";
     private const string SdModule = "SD";
     private const string DefaultCartNo = "1";
 
@@ -132,6 +133,9 @@
             return CartForm.From(await Api.GetSummaryAsync(no, CancellationToken.None));
         }, L["Bc.Cart.Cleared", no]);
     }
+
+    // The cart contents screen (BC-UC-020); a window stays open in the tab it was opened from
+    private void OpenContents() => Navigation.NavigateTo(ContentsPath);
 
     // Only the picked cart's total: nothing while another number's could not be read
     private string? TotalQty(CartForm cart) =>
