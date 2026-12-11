@@ -119,6 +119,7 @@ public static class WebApiClients
         services.AddHttpClient<PeriodSalesApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ApStatusApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerPaymentApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<BackOrderListApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VendorTransactionApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VendorBalanceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ApAgingApiClient>(http => http.BaseAddress = apiBaseUrl);

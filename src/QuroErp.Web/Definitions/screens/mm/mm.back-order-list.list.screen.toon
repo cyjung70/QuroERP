@@ -1,0 +1,31 @@
+# MM-UC-007 back order list (TASK-MM-014), screen type M. Read only: the orders waiting for the items of a goods receipt, by item,
+# customer and order (MM-BR-151). The page groups the rows by item, sets the quantity decimals and opens the order (MM-BR-152).
+screen:
+  id: mm.back-order-list.list
+  module: MM
+  title: Mm.BackOrderList.Title
+  version: 1
+  api: /api/mm/back-order-list
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[7]{id,label,type,width,edit,req,fmt,lookup,sum,hidden,group}:
+      itemCd,Mm.BackOrderList.ItemCd,text,130,false,false,"","",false,false,true
+      itemName,Mm.BackOrderList.ItemName,text,220,false,false,"","",false,false,false
+      grQty,Mm.BackOrderList.GrQty,number,100,false,false,N2,"",false,false,false
+      cName,Mm.BackOrderList.CName,text,200,false,false,"","",false,false,false
+      soNo,Mm.BackOrderList.SoNo,text,130,false,false,"","",false,false,false
+      soDt,Mm.BackOrderList.SoDt,date,100,false,false,"","",false,false,false
+      boQty,Mm.BackOrderList.BoQty,number,100,false,false,N2,"",false,false,false
