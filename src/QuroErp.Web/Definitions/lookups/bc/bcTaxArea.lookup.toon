@@ -1,0 +1,17 @@
+# US tax areas a SALES_TAX code can use (TASK-BC-056, BC-BR-503), with the rate valid today. The tax code screen answers it
+# from the tax area list API; the API checks the area again when the codes are saved.
+lookup:
+  id: bcTaxArea
+  title: Bc.TaxCode.FindTaxArea
+  version: 1
+  api: /api/bc/tax-areas
+  key: taxAreaCode
+  text: taxAreaName
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[4]{id,label,type,width,fmt}:
+  taxAreaCode,Bc.TaxCode.TaxAreaId,text,120,""
+  taxAreaName,Bc.TaxCode.TaxAreaName,text,220,""
+  stateCode,Bc.TaxCode.StateCode,text,70,""
+  rate,Bc.TaxCode.Rate,number,90,"#,##0.####"

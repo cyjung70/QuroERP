@@ -1,0 +1,32 @@
+# SD-UC-049 US Sales Tax report (TASK-SD-061), screen type M. Read only: per state, tax area and exemption certificate the taxable
+# sales, exempt sales and tax of the invoices (+) and Credit Memos (-) by invoice date, void ones left out (SD-BR-982), then a
+# total row. Amounts are in the base currency (SD-BR-981); the page sets their decimals. Print gives the same rows as PDF.
+screen:
+  id: sd.report-sales-tax.list
+  module: SD
+  title: Sd.SalesTaxReport.Title
+  version: 1
+  api: /api/sd/reports/sales-tax
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[7]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      stateCode,Sd.SalesTaxReport.StateCode,text,80,false,false,"","",false,false
+      taxAreaCode,Sd.SalesTaxReport.TaxAreaCode,text,120,false,false,"","",false,false
+      taxAreaName,Sd.SalesTaxReport.TaxAreaName,text,200,false,false,"","",false,false
+      taxExemptionCertNo,Sd.SalesTaxReport.TaxExemptionCertNo,text,150,false,false,"","",false,false
+      taxableAmt,Sd.SalesTaxReport.TaxableAmt,number,140,false,false,N2,"",false,false
+      exemptAmt,Sd.SalesTaxReport.ExemptAmt,number,140,false,false,N2,"",false,false
+      taxAmt,Sd.SalesTaxReport.TaxAmt,number,130,false,false,N2,"",false,false

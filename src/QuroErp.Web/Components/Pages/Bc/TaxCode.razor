@@ -1,0 +1,185 @@
+@page "/bc/tax-code"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Bc.Tax
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.Tax
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@inject TaxCodeApiClient Api
+@inject TaxAreaApiClient TaxAreas
+@inject LocalizationApiClient Localization
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* BC-UC-028 tax codes, screen type M. Every tax code is listed on open; add, change or delete codes and save them together.
+   Names are edited per language in use. Only the tax kinds of the company country can be chosen (BC-BR-502); the rate is
+   entered for VAT_STANDARD and the tax area for SALES_TAX (BC-BR-503). The API checks every rule (BC-BR-501~507), including
+   the 409 for NONE and for a code that documents use. *@
+
+<PageTitle>@L["Bc.TaxCode.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="tax-code-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="TaxCodeRow" Title="@L["Bc.TaxCode.Title"]" TestId="tax-code" Path="@L["Menu.G5AD"]" LoadOnStart="true"
+                   Definition="bc.tax-code" Adjust="AdjustGrid" ScreenOptions="Options" Lookup="LookupTaxAreasAsync"
+                   UpperCaseFields="UpperCaseFields" OnCellChanged="OnCellChanged"
+                   Load="LoadAsync" Save="SaveAsync" CreateRow="NewRow" CanWrite="_canEdit">
+    </QuroMultiGrid>
+}
+
+@code {
+    private const string ScreenPath = "/bc/tax-code";
+
+    // The en name is required (BC-BR-404); its column comes first
+    private const string FallbackLang = "en";
+    private const string UnavailableCode = "BC-E-003";
+    private const string TaxKindSource = "lookup:bcTaxKind";
+    private const string TaxKindField = "taxKind";
+    private const string RateField = "rate";
+    private const string TaxAreaCodeField = "taxAreaCode";
+    private const string TaxAreaNameField = "taxAreaName";
+    private const string SalesTaxMethod = "SALES_TAX";
+    private static readonly string[] UpperCaseFields = ["taxCode", TaxAreaCodeField];
+
+    // BC-BR-502: the kinds of each country tax method; the API checks them again against the company country
+    private static readonly string[] SalesTaxKinds = [TaxCodeRow.SalesTax, "SALES_TAX_EXEMPT", "NONE"];
+    private static readonly string[] VatKinds = [TaxCodeRow.VatStandard, "VAT_ZERO", "VAT_EXEMPT", "NONE"];
+
+    private QuroMultiGrid<TaxCodeRow>? _grid;
+    private IReadOnlyList<string> _languages = [FallbackLang];
+    private IReadOnlyList<ComboOption> _kinds = [];
+    private IReadOnlyList<TaxAreaSummaryDto> _taxAreas = [];
+    private bool _salesTax;
+    private bool _canEdit;
+    private bool _ready;
+    private string? _loadError;
+
+    private static string Lang => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            var localization = await Localization.GetAsync(Lang, CancellationToken.None);
+            var languages = localization.Languages.OrderBy(l => l.SortOrder).Select(l => l.LangCode);
+            _languages = [FallbackLang, .. languages.Where(l => l != FallbackLang)];
+            _salesTax = localization.TaxMethod == SalesTaxMethod;
+            _kinds = [.. (_salesTax ? SalesTaxKinds : VatKinds).Select(k => new ComboOption(k, L[$"Bc.TaxCode.TaxKind.{k}"]))];
+            // Only US companies have tax areas (BC-UC-029)
+            if (_salesTax)
+            {
+                _taxAreas = await TaxAreas.SearchAsync(CancellationToken.None);
+            }
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // Languages not in use have no name column; a country without sales tax has no tax area, one with it enters no rate
+    private GridDef AdjustGrid(GridDef grid)
+    {
+        var hidden = _salesTax ? new[] { RateField } : [TaxAreaCodeField, TaxAreaNameField];
+        var adjusted = LanguageNames.InUse(grid, _languages);
+        return adjusted with
+        {
+            Columns = [.. adjusted.Columns.Select(c => hidden.Contains(c.Id) ? c with { Hidden = true, Req = false } : c)],
+        };
+    }
+
+    private IReadOnlyList<ComboOption>? Options(string source) => source == TaxKindSource ? _kinds : null;
+
+    private async Task<IReadOnlyList<TaxCodeRow>> LoadAsync() =>
+        (await Api.SearchAsync(Lang, CancellationToken.None)).Select(c => TaxCodeRow.From(c, _languages, AreaName)).ToList();
+
+    // A rejected row is selected: the problem names its tax code first
+    private async Task SaveAsync(BatchChanges<TaxCodeRow> changes)
+    {
+        try
+        {
+            await Api.SaveAsync(TaxCodeRow.ToRequest(changes, AreaId), Lang, CancellationToken.None);
+        }
+        catch (ApiProblemException e) when (e.Problem.Args.Count > 0)
+        {
+            SelectRow(e.Problem.Args[0]);
+            throw;
+        }
+    }
+
+    private TaxCodeRow NewRow() => TaxCodeRow.New(_languages);
+
+    // BC-BR-503: VAT_STANDARD gets 10% when no rate is entered, the other kinds have 0%; only SALES_TAX keeps a tax area
+    private void OnCellChanged(GridCellChange change)
+    {
+        if (change.Field != TaxKindField || _grid is null)
+        {
+            return;
+        }
+        var data = _grid.Data;
+        var row = data.GetItem(change.RowKey);
+        if (row.TaxKind == TaxCodeRow.VatStandard)
+        {
+            if (row.Rate is null or 0)
+            {
+                data.SetValue(change.RowKey, RateField, TaxCodeRow.DefaultVatRate);
+            }
+        }
+        else if (row.Rate is not 0m)
+        {
+            data.SetValue(change.RowKey, RateField, 0m);
+        }
+        if (row.TaxKind != TaxCodeRow.SalesTax && row.TaxAreaCode is not null)
+        {
+            data.SetValue(change.RowKey, TaxAreaCodeField, null);
+            data.SetValue(change.RowKey, TaxAreaNameField, null);
+        }
+    }
+
+    private void SelectRow(string taxCode)
+    {
+        var data = _grid!.Data;
+        foreach (var key in data.RowKeys)
+        {
+            if (string.Equals(data.GetItem(key).TaxCode?.Trim(), taxCode, StringComparison.OrdinalIgnoreCase))
+            {
+                data.MoveTo(key);
+                return;
+            }
+        }
+    }
+
+    // The tax areas were read when the screen opened: typed or pasted codes are matched exactly, a keyword matches part of the
+    // code or name
+    private Task<IReadOnlyList<LookupRow>> LookupTaxAreasAsync(LookupQuery query)
+    {
+        IEnumerable<TaxAreaSummaryDto> areas = query.Codes is { } codes
+            ? _taxAreas.Where(a => codes.Any(c => string.Equals(c.Trim(), a.TaxAreaCode, StringComparison.OrdinalIgnoreCase)))
+            : _taxAreas.Where(a => string.IsNullOrWhiteSpace(query.Keyword)
+                || a.TaxAreaCode.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase)
+                || a.TaxAreaName.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult<IReadOnlyList<LookupRow>>([.. areas.Select(a => LookupRow.Of(
+            (TaxAreaCodeField, a.TaxAreaCode), (TaxAreaNameField, a.TaxAreaName), ("stateCode", a.StateCode), (RateField, a.Rate)))]);
+    }
+
+    private string? AreaName(string code) => _taxAreas.FirstOrDefault(a => a.TaxAreaCode == code)?.TaxAreaName;
+
+    private long? AreaId(string code) =>
+        _taxAreas.FirstOrDefault(a => string.Equals(a.TaxAreaCode, code, StringComparison.OrdinalIgnoreCase))?.Id;
+}

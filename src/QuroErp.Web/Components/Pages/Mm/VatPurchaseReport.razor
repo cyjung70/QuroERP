@@ -1,0 +1,235 @@
+@page "/mm/report-vat-purchase"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Contracts.Mm.Vendors
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.PurchaseOrders
+@using QuroErp.Web.Mm.Reports
+@using QuroErp.Web.Mm.Vendors
+@inject VatPurchaseApiClient Api
+@inject VendorApiClient VendorApi
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-029 KR purchase VAT summary, screen type M, read only. The supplier invoice date period (default this quarter) and the
+   vendor (all or one) give per business place the taxable, zero rate and exempt supply amount and tax with the deductible and
+   non-deductible tax, then a total (MM-BR-982). "By vendor" shows the vendor tax invoice rows instead. Amounts are in the base
+   currency. Print gives the report as PDF, CSV the vendor rows. *@
+
+<PageTitle>@L["Mm.VatPurchaseReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="report-vat-purchase-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    @if (_byVendor)
+    {
+        <QuroMultiGrid @key="@("vendors")" TRow="VatPurchaseVendorRow" Title="@L["Mm.VatPurchaseReport.Title"]" TestId="report-vat-purchase"
+                       Path="@L["Menu.G4RP"]" Definition="mm.report-vat-purchase-vendor.list" Adjust="Adjust" Load="LoadVendorsAsync"
+                       LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+            <ExtraCommands>@CsvCommand</ExtraCommands>
+        </QuroMultiGrid>
+    }
+    else
+    {
+        <QuroMultiGrid @key="@("kinds")" TRow="VatPurchaseKindRow" Title="@L["Mm.VatPurchaseReport.Title"]" TestId="report-vat-purchase"
+                       Path="@L["Menu.G4RP"]" Definition="mm.report-vat-purchase.list" Adjust="Adjust" Load="LoadKindsAsync"
+                       LoadOnStart="_loadOnShow" CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync">
+            <SearchContent>@Conditions</SearchContent>
+            <ExtraCommands>@CsvCommand</ExtraCommands>
+        </QuroMultiGrid>
+    }
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="report-vat-purchase-message-print">@_printError</p>
+    }
+
+    <QuroLookupDialog TItem="VendorDto" Title="@L["Mm.VatPurchaseReport.FindVendor"]" TestId="report-vat-purchase-search-vendor-lookup"
+                      @bind-Visible="_vendorLookupOpen" Search="k => VendorApi.LookupAsync(k, CancellationToken.None)" OnSelected="SelectVendor">
+        <Columns>
+            <QuroColumn TRow="VendorDto" Title="@L["Mm.VatPurchaseReport.VendorId"]" Value="v => v.VName" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string UnavailableCode = "BC-E-003";
+    private const string NotFoundCode = "Common-E-006";
+
+    private DateOnly? _fromDt;
+    private DateOnly? _toDt;
+    private string? _vendorText;
+    private (long Id, string Name)? _vendor;
+    private bool _vendorLookupOpen;
+    private bool _byVendor;
+    private bool _loadOnShow;
+    private int _amountDecimals;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+
+    // The conditions the shown rows were read with: Print and CSV send the same ones
+    private VatPurchaseQuery? _searched;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ResetSearch();
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _amountDecimals = localization.Currencies.FirstOrDefault(c => c.CurrencyCode == localization.BaseCurrencyCode)?.Decimals ?? 0;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The conditions of both views (spec "화면 필드"): the period and the vendor, typed or picked
+    private RenderFragment Conditions => @<text>
+        <QuroDate Label="@L["Mm.VatPurchaseReport.FromDt"]" @bind-Value="_fromDt" TestId="report-vat-purchase-search-from-dt" />
+        <QuroDate Label="@L["Mm.VatPurchaseReport.ToDt"]" @bind-Value="_toDt" TestId="report-vat-purchase-search-to-dt" />
+        <QuroText Label="@L["Mm.VatPurchaseReport.VendorId"]" Value="@_vendorText" ValueChanged="SetVendorText" TextCase="TextCase.Upper"
+                  TestId="report-vat-purchase-search-vendor" />
+        <button type="button" aria-label="@L["Mm.VatPurchaseReport.FindVendor"]" data-testid="report-vat-purchase-search-vendor-find"
+                @onclick="() => _vendorLookupOpen = true">…</button>
+        <QuroCheckbox Label="@L["Mm.VatPurchaseReport.ByVendor"]" Value="_byVendor" ValueChanged="SetByVendor"
+                      TestId="report-vat-purchase-search-by-vendor" />
+    </text>;
+
+    private RenderFragment CsvCommand => @<text>
+        <button type="button" data-testid="report-vat-purchase-toolbar-csv" @onclick="CsvAsync">@L["Mm.VatPurchaseReport.Csv"]</button>
+    </text>;
+
+    private GridDef Adjust(GridDef grid) => VatPurchaseGrid.Adjust(grid, _amountDecimals);
+
+    private void SetVendorText(string? text)
+    {
+        _vendorText = text;
+        if (_vendor is { } vendor && !string.Equals(vendor.Name, text?.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            _vendor = null;
+        }
+    }
+
+    private void SelectVendor(VendorDto vendor)
+    {
+        _vendor = (vendor.Id, vendor.VName);
+        _vendorText = vendor.VName;
+        _vendorLookupOpen = false;
+    }
+
+    // "By vendor" on: the vendor tax invoice rows of the same conditions; off: back to the tax kinds
+    private void SetByVendor(bool byVendor)
+    {
+        _byVendor = byVendor;
+        _searched = null;
+        _printError = null;
+        _loadOnShow = true;
+    }
+
+    private async Task<IReadOnlyList<VatPurchaseKindRow>> LoadKindsAsync()
+    {
+        var report = await LoadAsync();
+        return VatPurchaseKindRow.From(report, KindName, L["Mm.VatPurchaseReport.Total"]);
+    }
+
+    private async Task<IReadOnlyList<VatPurchaseVendorRow>> LoadVendorsAsync()
+    {
+        var report = await LoadAsync();
+        return VatPurchaseVendorRow.From(report, L["Mm.VatPurchaseReport.Total"]);
+    }
+
+    private async Task<VatPurchaseReportDto> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        var query = await QueryAsync();
+        var report = await Api.GetAsync(query, CancellationToken.None);
+        _fromDt = report.FromDt;
+        _toDt = report.ToDt;
+        _searched = new VatPurchaseQuery { FromDt = report.FromDt, ToDt = report.ToDt, VendorId = query.VendorId };
+        return report;
+    }
+
+    private string KindName(string taxKind) => L[taxKind switch
+    {
+        "VAT_ZERO" => "Mm.VatPurchaseReport.Kind.Zero",
+        "VAT_EXEMPT" => "Mm.VatPurchaseReport.Kind.Exempt",
+        _ => "Mm.VatPurchaseReport.Kind.Standard",
+    }];
+
+    // A typed vendor name is looked up by its exact name; a name no vendor has stops the search with Common-E-006
+    private async Task<VatPurchaseQuery> QueryAsync()
+    {
+        var text = _vendorText?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            _vendor = null;
+        }
+        else if (_vendor is null)
+        {
+            var vendor = await VendorApi.FindByNameAsync(text, CancellationToken.None)
+                ?? throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [L["Mm.VatPurchaseReport.VendorId"]]));
+            _vendor = (vendor.Id, vendor.VName);
+        }
+        return new VatPurchaseQuery { FromDt = _fromDt, ToDt = _toDt, VendorId = _vendor?.Id };
+    }
+
+    private Task PrintAsync() => DownloadAsync(q => Api.PdfAsync(q, CancellationToken.None));
+
+    private Task CsvAsync() => DownloadAsync(q => Api.CsvAsync(q, CancellationToken.None));
+
+    // The report of the rows on the screen, in the user's language
+    private async Task DownloadAsync(Func<VatPurchaseQuery, Task<DownloadedFile>> download)
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Mm.VatPurchaseReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await download(searched);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    // This quarter (MM-BR-982) and every vendor
+    private void ResetSearch()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        _fromDt = new DateOnly(today.Year, ((today.Month - 1) / 3 * 3) + 1, 1);
+        _toDt = _fromDt.Value.AddMonths(3).AddDays(-1);
+        _vendorText = null;
+        _vendor = null;
+        _searched = null;
+        _printError = null;
+    }
+}

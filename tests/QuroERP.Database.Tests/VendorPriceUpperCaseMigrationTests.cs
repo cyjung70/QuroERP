@@ -3,12 +3,12 @@ using FluentAssertions;
 namespace QuroERP.Database.Tests;
 
 /// <summary>
-/// 0437_vendor_price_upper_case (TASK-BC-030): vendor and purchase price groups become trimmed upper case (MM-BR-854, MM-BR-901).
+/// 0444_vendor_price_upper_case (TASK-BC-030): vendor and purchase price groups become trimmed upper case (MM-BR-854, MM-BR-901).
 /// Real PostgreSQL; each test works in its own schema.
 /// </summary>
 public class VendorPriceUpperCaseMigrationTests
 {
-    private const string Script = "0437_vendor_price_upper_case.sql";
+    private const string Script = "0444_vendor_price_upper_case.sql";
 
     [DatabaseFact, Trait("Id", "BC-030-IT-01"), Trait("Rule", "MM-BR-901")]
     public void PurchasePriceGroups_BecomeUpperCase_AndACollisionKeepsTheUpperCaseRow()

@@ -1,0 +1,58 @@
+# SD-UC-019 period sales (TASK-SD-024, with TASK-SD-025, -026, -030, -031, -032 as row bases), screen type M. Read only: one year
+# by month, sales and credit (Credit Memos, positive) as supply amounts in the base currency, the year's totals and net sales
+# (SD-BR-965, SD-BR-981). Every text column is listed; the page shows the ones of the chosen row basis in its order (SD-BR-966)
+# and sets the amount format from the localization settings. Print gives the same rows as PDF.
+screen:
+  id: sd.report-period-sales-by-class.list
+  module: SD
+  title: Sd.PeriodSalesByClassReport.Title
+  version: 1
+  api: /api/sd/reports/period-sales-by-class
+  key: key
+  layout: grid
+  perm:
+    read: SD.Read
+    write: SD.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[32]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      cName,Sd.PeriodSalesByClassReport.CName,text,200,false,false,"","",false,false
+      country,Sd.PeriodSalesByClassReport.Country,text,90,false,false,"","",false,false
+      state,Sd.PeriodSalesByClassReport.State,text,90,false,false,"","",false,false
+      itemClass,Sd.PeriodSalesByClassReport.ItemClass,text,120,false,false,"","",false,false
+      repName,Sd.PeriodSalesByClassReport.RepName,text,140,false,false,"","",false,false
+      salesAmt,Sd.PeriodSalesByClassReport.SalesAmt,number,120,false,false,N2,"",true,false
+      creditAmt,Sd.PeriodSalesByClassReport.CreditAmt,number,120,false,false,N2,"",true,false
+      netAmt,Sd.PeriodSalesByClassReport.NetAmt,number,120,false,false,N2,"",true,false
+      m01SalesAmt,Sd.PeriodSalesByClassReport.M01SalesAmt,number,110,false,false,N2,"",true,false
+      m01CreditAmt,Sd.PeriodSalesByClassReport.M01CreditAmt,number,110,false,false,N2,"",true,false
+      m02SalesAmt,Sd.PeriodSalesByClassReport.M02SalesAmt,number,110,false,false,N2,"",true,false
+      m02CreditAmt,Sd.PeriodSalesByClassReport.M02CreditAmt,number,110,false,false,N2,"",true,false
+      m03SalesAmt,Sd.PeriodSalesByClassReport.M03SalesAmt,number,110,false,false,N2,"",true,false
+      m03CreditAmt,Sd.PeriodSalesByClassReport.M03CreditAmt,number,110,false,false,N2,"",true,false
+      m04SalesAmt,Sd.PeriodSalesByClassReport.M04SalesAmt,number,110,false,false,N2,"",true,false
+      m04CreditAmt,Sd.PeriodSalesByClassReport.M04CreditAmt,number,110,false,false,N2,"",true,false
+      m05SalesAmt,Sd.PeriodSalesByClassReport.M05SalesAmt,number,110,false,false,N2,"",true,false
+      m05CreditAmt,Sd.PeriodSalesByClassReport.M05CreditAmt,number,110,false,false,N2,"",true,false
+      m06SalesAmt,Sd.PeriodSalesByClassReport.M06SalesAmt,number,110,false,false,N2,"",true,false
+      m06CreditAmt,Sd.PeriodSalesByClassReport.M06CreditAmt,number,110,false,false,N2,"",true,false
+      m07SalesAmt,Sd.PeriodSalesByClassReport.M07SalesAmt,number,110,false,false,N2,"",true,false
+      m07CreditAmt,Sd.PeriodSalesByClassReport.M07CreditAmt,number,110,false,false,N2,"",true,false
+      m08SalesAmt,Sd.PeriodSalesByClassReport.M08SalesAmt,number,110,false,false,N2,"",true,false
+      m08CreditAmt,Sd.PeriodSalesByClassReport.M08CreditAmt,number,110,false,false,N2,"",true,false
+      m09SalesAmt,Sd.PeriodSalesByClassReport.M09SalesAmt,number,110,false,false,N2,"",true,false
+      m09CreditAmt,Sd.PeriodSalesByClassReport.M09CreditAmt,number,110,false,false,N2,"",true,false
+      m10SalesAmt,Sd.PeriodSalesByClassReport.M10SalesAmt,number,110,false,false,N2,"",true,false
+      m10CreditAmt,Sd.PeriodSalesByClassReport.M10CreditAmt,number,110,false,false,N2,"",true,false
+      m11SalesAmt,Sd.PeriodSalesByClassReport.M11SalesAmt,number,110,false,false,N2,"",true,false
+      m11CreditAmt,Sd.PeriodSalesByClassReport.M11CreditAmt,number,110,false,false,N2,"",true,false
+      m12SalesAmt,Sd.PeriodSalesByClassReport.M12SalesAmt,number,110,false,false,N2,"",true,false
+      m12CreditAmt,Sd.PeriodSalesByClassReport.M12CreditAmt,number,110,false,false,N2,"",true,false
