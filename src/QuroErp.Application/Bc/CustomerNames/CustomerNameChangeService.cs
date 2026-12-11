@@ -1,4 +1,5 @@
 using System.Data;
+using QuroErp.Application.Common;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Sd.Customers;
@@ -31,6 +32,7 @@ public sealed class CustomerNameChangeService(ICustomerRepository customers, IUn
     /// The counts are the documents that follow the renamed customer, or the documents moved to the target customer.
     /// </summary>
     /// <exception cref="DomainException">SD-E-310; SD-E-314 for a name over 100 characters.</exception>
+    /// <exception cref="ConcurrencyException">The mode or the target customer is not the one the user confirmed (SD-BR-313).</exception>
     public async Task<CustomerNameChangeResultDto> ChangeAsync(
         ChangeCustomerNameRequest request, string userId, CancellationToken cancellationToken)
     {
@@ -38,6 +40,10 @@ public sealed class CustomerNameChangeService(ICustomerRepository customers, IUn
         var tx = uow.Transaction;
         var companyId = companyContext.CompanyId;
         var (name, targetId) = await PlanAsync(request.CustomerId, request.NewName, forUpdate: true, tx, cancellationToken);
+        if (!CustomerNameChange.IsAsConfirmed(targetId, request.ExpectedMode, request.ExpectedTargetCustomerId))
+        {
+            throw new ConcurrencyException();
+        }
         CustomerDocumentCounts counts;
         if (targetId is { } toId)
         {
@@ -70,6 +76,11 @@ public sealed class CustomerNameChangeService(ICustomerRepository customers, IUn
         if (forUpdate && targetId is { } toId)
         {
             await customers.FindAsync(toId, forUpdate: true, companyId, transaction, cancellationToken);
+            // Another user may have renamed or deleted the target while this transaction waited for its lock
+            if (await customers.FindIdByNameAsync(name, companyId, transaction, cancellationToken) != targetId)
+            {
+                throw new ConcurrencyException();
+            }
         }
         return (name, targetId);
     }

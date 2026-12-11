@@ -27,7 +27,7 @@ public class ChangeCustomerNameScreenTests : BunitContext
     private const string SaveButton = "[data-testid=change-customer-name-toolbar-save]";
 
     private readonly FakeApi _api = new();
-    private readonly FakeConfirm _confirm = new();
+    private readonly QueuedConfirm _confirm = new();
     private readonly BunitAuthorizationContext _auth;
 
     public ChangeCustomerNameScreenTests()
@@ -60,7 +60,7 @@ public class ChangeCustomerNameScreenTests : BunitContext
             "고객 ALPHA의 이름을 GAMMA & CO(으)로 바꿨습니다. 수주 1건, 출하 2건, 송장·Credit Memo 3건, 입금 4건, 기초 잔액 5건"));
         _confirm.Questions.Should().ContainSingle().Which.Should()
             .StartWith("고객 ALPHA의 이름을 GAMMA & CO(으)로 바꿉니다.").And.Contain("수주 1건, 출하 2건, 송장·Credit Memo 3건, 입금 4건, 기초 잔액 5건");
-        _api.Changes.Should().Equal(new ChangeCustomerNameRequest { CustomerId = 11, NewName = "GAMMA & CO" });
+        _api.Changes.Should().Equal(new ChangeCustomerNameRequest { CustomerId = 11, NewName = "GAMMA & CO", ExpectedMode = "RENAME" });
         page.Find(FromField).GetAttribute("value").Should().BeNullOrEmpty();
         page.Find(ToField).GetAttribute("value").Should().BeNullOrEmpty();
     }
@@ -74,6 +74,79 @@ public class ChangeCustomerNameScreenTests : BunitContext
 
         page.WaitForAssertion(() => Message(page).Should().StartWith("고객 ALPHA을(를) BETA(으)로 합쳤습니다.").And.Contain("수주 1건"));
         _confirm.Questions.Should().ContainSingle().Which.Should().Contain("사용 안 함").And.Contain("입금 4건");
+        _api.Changes.Should().Equal(
+            new ChangeCustomerNameRequest { CustomerId = 11, NewName = "BETA", ExpectedMode = "MERGE", ExpectedTargetCustomerId = 12 });
+    }
+
+    [Fact, Trait("Id", "SD-UT-313"), Trait("Id", "BC-UC-016-T05")]
+    public void ChangedSinceThePreview_ShowsTheMessage_AsksAgainWithTheNewPreview_AndRunsOnlyThen()
+    {
+        _api.Stale = 1;
+        var second = new TaskCompletionSource<bool>();
+        _confirm.Answers.Enqueue(Task.FromResult(true));
+        _confirm.Answers.Enqueue(second.Task);
+        var page = RenderAs("admin");
+
+        Save(page, "ALPHA", "GAMMA");
+
+        // The second question is open: the message is on the screen and nothing was run again
+        page.WaitForAssertion(() => _confirm.Questions.Should().HaveCount(2));
+        _confirm.Questions[0].Should().StartWith("고객 ALPHA의 이름을 GAMMA(으)로 바꿉니다.");
+        _confirm.Questions[1].Should().StartWith("GAMMA은(는) 이미 있는 고객입니다.").And.Contain("수주 10건").And.Contain("기초 잔액 50건");
+        Message(page).Should().StartWith("다른 사용자가 먼저 수정했습니다.");
+        _api.Previews.Should().HaveCount(2);
+        _api.Changes.Should().ContainSingle();
+
+        second.SetResult(true);
+
+        page.WaitForAssertion(() => Message(page).Should().StartWith("고객 ALPHA을(를) GAMMA(으)로 합쳤습니다."));
+        _api.Changes.Should().Equal(
+            new ChangeCustomerNameRequest { CustomerId = 11, NewName = "GAMMA", ExpectedMode = "RENAME" },
+            new ChangeCustomerNameRequest { CustomerId = 11, NewName = "GAMMA", ExpectedMode = "MERGE", ExpectedTargetCustomerId = 13 });
+    }
+
+    [Fact, Trait("Id", "SD-UT-313"), Trait("Id", "BC-UC-016-T05")]
+    public void ChangedSinceThePreview_AndDeclined_ChangesNothing_AndKeepsTheMessageAndInputs()
+    {
+        _api.Stale = 1;
+        _confirm.Answers.Enqueue(Task.FromResult(true));
+        _confirm.Answers.Enqueue(Task.FromResult(false));
+        var page = RenderAs("admin");
+
+        Save(page, "ALPHA", "GAMMA");
+
+        page.WaitForAssertion(() => page.Find(SaveButton).HasAttribute("disabled").Should().BeFalse());
+        _confirm.Questions.Should().HaveCount(2);
+        _api.Changes.Should().ContainSingle();
+        Message(page).Should().StartWith("다른 사용자가 먼저 수정했습니다.");
+        page.Find(ToField).GetAttribute("value").Should().Be("GAMMA");
+    }
+
+    [Fact, Trait("Id", "SD-UT-313"), Trait("Id", "BC-UC-016-T05")]
+    public void ChangedAgain_AsksEveryTime()
+    {
+        _api.Stale = 2;
+        var page = RenderAs("admin");
+
+        Save(page, "ALPHA", "GAMMA");
+
+        page.WaitForAssertion(() => Message(page).Should().StartWith("고객 ALPHA을(를) GAMMA(으)로 합쳤습니다."));
+        _confirm.Questions.Should().HaveCount(3);
+        _api.Previews.Should().HaveCount(3);
+        _api.Changes.Should().HaveCount(3);
+    }
+
+    [Fact, Trait("Id", "SD-UT-313"), Trait("Id", "BC-UC-016-T05")]
+    public void ChangedSinceThePreview_AndTheNewPreviewFails_ShowsItsMessage_AndDoesNotAskAgain()
+    {
+        _api.Stale = 1;
+        _api.StalePreviewProblem = (HttpStatusCode.UnprocessableEntity, """{"status":422,"code":"SD-E-310","args":["CustomerId"]}""");
+        var page = RenderAs("admin");
+
+        Save(page, "ALPHA", "GAMMA");
+
+        page.WaitForAssertion(() => Message(page).Should().StartWith("원 고객을 고르고"));
+        _confirm.Questions.Should().ContainSingle();
         _api.Changes.Should().ContainSingle();
     }
 
@@ -201,7 +274,26 @@ public class ChangeCustomerNameScreenTests : BunitContext
     private static string Message(IRenderedComponent<ChangeCustomerName> page) =>
         page.Find("[data-testid=change-customer-name-message]").TextContent.Trim();
 
-    /// <summary>Customers ALPHA (11) and BETA (12): the new name BETA merges, any other renames.</summary>
+    /// <summary>Answers the queued answers in order, then <see cref="Answer"/>.</summary>
+    private sealed class QueuedConfirm : IQuroConfirm
+    {
+        public bool Answer { get; set; } = true;
+
+        public Queue<Task<bool>> Answers { get; } = [];
+
+        public List<string> Questions { get; } = [];
+
+        public Task<bool> ConfirmAsync(string message)
+        {
+            Questions.Add(message);
+            return Answers.TryDequeue(out var answer) ? answer : Task.FromResult(Answer);
+        }
+    }
+
+    /// <summary>
+    /// Customers ALPHA (11) and BETA (12): the new name BETA merges, any other renames. After a stale change (409) the new name
+    /// belongs to customer 13 and the counts are ten times as many.
+    /// </summary>
     private sealed class FakeApi : HttpMessageHandler
     {
         private static readonly CustomerDto Alpha = new(
@@ -224,6 +316,14 @@ public class ChangeCustomerNameScreenTests : BunitContext
 
         public (HttpStatusCode Status, string Body)? ChangeProblem { get; set; }
 
+        /// <summary>How many changes are refused with 409 Common-E-004 first.</summary>
+        public int Stale { get; set; }
+
+        /// <summary>The answer of a preview after a stale change.</summary>
+        public (HttpStatusCode Status, string Body)? StalePreviewProblem { get; set; }
+
+        private bool _stale;
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.AbsolutePath.TrimStart('/');
@@ -238,6 +338,12 @@ public class ChangeCustomerNameScreenTests : BunitContext
             {
                 var name = query["newName"]!.Trim().ToUpperInvariant();
                 Previews.Add(name);
+                if (_stale)
+                {
+                    return StalePreviewProblem is { } staleProblem
+                        ? Problem(staleProblem)
+                        : Ok(new CustomerNameChangePreviewDto("MERGE", name, 13, new CustomerNameChangeCountsDto(10, 20, 30, 40, 50)));
+                }
                 return PreviewProblem is { } problem
                     ? Problem(problem)
                     : Ok(new CustomerNameChangePreviewDto(ModeOf(name), name, name == "BETA" ? 12 : null, Counts));
@@ -246,7 +352,15 @@ public class ChangeCustomerNameScreenTests : BunitContext
             {
                 var change = (await request.Content!.ReadFromJsonAsync<ChangeCustomerNameRequest>(cancellationToken))!;
                 Changes.Add(change);
-                return ChangeProblem is { } problem ? Problem(problem) : Ok(new CustomerNameChangeResultDto(ModeOf(change.NewName!), Counts));
+                if (Stale > 0)
+                {
+                    Stale--;
+                    _stale = true;
+                    return Problem((HttpStatusCode.Conflict, """{"status":409,"code":"Common-E-004","args":[]}"""));
+                }
+                return ChangeProblem is { } problem
+                    ? Problem(problem)
+                    : Ok(new CustomerNameChangeResultDto(_stale ? "MERGE" : ModeOf(change.NewName!), Counts));
             }
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         }

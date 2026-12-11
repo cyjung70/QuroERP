@@ -2,6 +2,7 @@ using Dapper;
 using FluentAssertions;
 using Npgsql;
 using QuroErp.Application.Bc.CustomerNames;
+using QuroErp.Application.Common;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Contracts.Bc.CustomerNames;
@@ -33,7 +34,7 @@ public class CustomerNameChangeServiceTests(AuthSchemaFixture db)
         var newName = NewName();
 
         var preview = await Service.PreviewAsync(id, " " + newName.ToLowerInvariant() + " ", None);
-        var result = await Service.ChangeAsync(new ChangeCustomerNameRequest { CustomerId = id, NewName = newName.ToLowerInvariant() }, "lee", None);
+        var result = await Service.ChangeAsync(Rename(id, newName.ToLowerInvariant()), "lee", None);
 
         preview.Should().Be(new CustomerNameChangePreviewDto(CustomerNameChange.Rename, newName, null, OneOfEach));
         result.Should().Be(new CustomerNameChangeResultDto(CustomerNameChange.Rename, OneOfEach));
@@ -52,7 +53,7 @@ public class CustomerNameChangeServiceTests(AuthSchemaFixture db)
         var kept = await DocumentsAsync(to);
 
         var preview = await Service.PreviewAsync(from, toName, None);
-        var result = await Service.ChangeAsync(new ChangeCustomerNameRequest { CustomerId = from, NewName = toName }, "lee", None);
+        var result = await Service.ChangeAsync(Merge(from, toName, to), "lee", None);
 
         preview.Should().Be(new CustomerNameChangePreviewDto(CustomerNameChange.Merge, toName, to, OneOfEach));
         result.Should().Be(new CustomerNameChangeResultDto(CustomerNameChange.Merge, OneOfEach));
@@ -95,6 +96,90 @@ public class CustomerNameChangeServiceTests(AuthSchemaFixture db)
             .Should().Be((CustomerNameChange.InvalidCode, CustomerNameChange.NewNameField));
         (await CustomerOfAsync(id)).Should().Be((name, name, "Y", "t"));
     }
+
+    [DatabaseFact, Trait("Id", "BC-UC-016-T05"), Trait("Id", "SD-UT-313")]
+    public async Task AChangeTheUserDidNotConfirm_IsRefused_AndNothingChanges()
+    {
+        var name = NewName();
+        var targetName = NewName();
+        var freeName = NewName();
+        var id = await CustomerAsync(name);
+        var target = await CustomerAsync(targetName);
+        var other = await CustomerAsync(NewName());
+        var documents = await DocumentsAsync(id);
+
+        ChangeCustomerNameRequest[] requests =
+        [
+            Rename(id, targetName), // confirmed as a rename, now a merge
+            Merge(id, freeName, target), // confirmed as a merge, now a rename
+            Merge(id, targetName, other), // confirmed with another target customer
+            Merge(id, targetName, target) with { ExpectedTargetCustomerId = null },
+            Rename(id, freeName) with { ExpectedMode = null },
+            Merge(id, targetName, target) with { ExpectedMode = null },
+        ];
+        foreach (var request in requests)
+        {
+            await FluentActions.Awaiting(() => Service.ChangeAsync(request, "lee", None)).Should().ThrowAsync<ConcurrencyException>();
+        }
+
+        (await CustomerOfAsync(id)).Should().Be((name, name, "Y", "t"));
+        (await CustomerOfAsync(target)).Should().Be((targetName, targetName, "Y", "t"));
+        (await CustomerIdsOfAsync(documents)).Should().OnlyContain(c => c == id);
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UC-016-T05"), Trait("Id", "SD-UT-313")]
+    public async Task ATargetRenamedWhileTheChangeWaitsForItsLock_IsRefused_AndNothingChanges()
+    {
+        var name = NewName();
+        var targetName = NewName();
+        var id = await CustomerAsync(name);
+        var target = await CustomerAsync(targetName);
+        var documents = await DocumentsAsync(id);
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await connection.ExecuteAsync("UPDATE bc_customer SET c_name = @name WHERE id = @target", new { name = NewName(), target }, transaction);
+
+        var change = Service.ChangeAsync(Merge(id, targetName, target), "lee", None);
+        await WaitUntilBlockedByAsync(connection.ProcessID);
+        await transaction.CommitAsync();
+
+        await FluentActions.Awaiting(() => change).Should().ThrowAsync<ConcurrencyException>();
+        (await CustomerOfAsync(id)).Should().Be((name, name, "Y", "t"));
+        (await CustomerIdsOfAsync(documents)).Should().OnlyContain(c => c == id);
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-310")]
+    public async Task TheNameCheck_ComesBeforeTheConfirmationCheck()
+    {
+        var name = NewName();
+        var id = await CustomerAsync(name);
+
+        (await CodeOfAsync(() => Service.ChangeAsync(new ChangeCustomerNameRequest { CustomerId = id, NewName = name }, "lee", None)))
+            .Should().Be((CustomerNameChange.InvalidCode, CustomerNameChange.NewNameField));
+    }
+
+    // Until a session waits for a lock the given one holds
+    private async Task WaitUntilBlockedByAsync(int processId)
+    {
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            if (await connection.ExecuteScalarAsync<bool>(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE @processId = ANY (pg_blocking_pids(pid)))", new { processId }))
+            {
+                return;
+            }
+            await Task.Delay(100);
+        }
+        throw new TimeoutException("The change never waited for the lock.");
+    }
+
+    private static ChangeCustomerNameRequest Rename(long id, string newName) =>
+        new() { CustomerId = id, NewName = newName, ExpectedMode = CustomerNameChange.Rename };
+
+    private static ChangeCustomerNameRequest Merge(long id, string newName, long targetId) =>
+        new() { CustomerId = id, NewName = newName, ExpectedMode = CustomerNameChange.Merge, ExpectedTargetCustomerId = targetId };
 
     private static readonly CustomerNameChangeCountsDto OneOfEach = new(1, 1, 1, 1, 1);
 

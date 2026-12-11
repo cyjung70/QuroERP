@@ -51,4 +51,14 @@ public static class CustomerNameChange
     /// <summary>RENAME when no other customer has the new name (SD-BR-311), MERGE when one has (SD-BR-312).</summary>
     /// <param name="targetCustomerId">The customer that has the new name, or null.</param>
     public static string ModeOf(long? targetCustomerId) => targetCustomerId is null ? Rename : Merge;
+
+    /// <summary>
+    /// The change is still the one the user confirmed in the preview (SD-BR-313): the same mode and the same target customer.
+    /// False without a confirmed mode.
+    /// </summary>
+    /// <param name="targetCustomerId">The customer that has the new name now, or null.</param>
+    /// <param name="expectedMode">The mode the preview showed.</param>
+    /// <param name="expectedTargetCustomerId">The target customer the preview showed; null for a rename.</param>
+    public static bool IsAsConfirmed(long? targetCustomerId, string? expectedMode, long? expectedTargetCustomerId) =>
+        expectedMode == ModeOf(targetCustomerId) && expectedTargetCustomerId == targetCustomerId;
 }

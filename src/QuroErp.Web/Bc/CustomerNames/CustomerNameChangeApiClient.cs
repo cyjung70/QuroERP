@@ -21,7 +21,7 @@ public sealed class CustomerNameChangeApiClient(HttpClient http, AccessTokenProv
     }
 
     /// <summary>Renames the customer, or merges it into the customer that has the new name (SD-BR-311, SD-BR-312).</summary>
-    /// <exception cref="ApiProblemException">422 SD-E-310 or SD-E-314; 403 Common-E-007 without Full Access.</exception>
+    /// <exception cref="ApiProblemException">422 SD-E-310 or SD-E-314; 409 Common-E-004 when the change is no longer the confirmed one; 403 Common-E-007 without Full Access.</exception>
     public async Task<CustomerNameChangeResultDto> ChangeAsync(ChangeCustomerNameRequest request, CancellationToken cancellationToken)
     {
         using var message = new HttpRequestMessage(HttpMethod.Post, CustomerNameChangeRoutes.Base) { Content = JsonContent.Create(request) };

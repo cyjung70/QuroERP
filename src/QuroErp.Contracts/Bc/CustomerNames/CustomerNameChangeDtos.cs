@@ -22,12 +22,19 @@ public sealed record CustomerNameChangeCountsDto(int SalesOrders, int Shipments,
 /// </summary>
 public sealed record CustomerNameChangePreviewDto(string Mode, string NewName, long? TargetCustomerId, CustomerNameChangeCountsDto Counts);
 
-/// <summary>Runs the change for the customer (SD-BR-310~313).</summary>
+/// <summary>
+/// Runs the change for the customer (SD-BR-310~313). ExpectedMode and ExpectedTargetCustomerId are the Mode and TargetCustomerId
+/// of the preview the user confirmed; when they no longer hold, or ExpectedMode is missing, nothing changes (409 Common-E-004).
+/// </summary>
 public sealed record ChangeCustomerNameRequest
 {
     public long CustomerId { get; init; }
 
     public string? NewName { get; init; }
+
+    public string? ExpectedMode { get; init; }
+
+    public long? ExpectedTargetCustomerId { get; init; }
 }
 
 /// <summary>The change done: its mode and the documents renamed with the customer (RENAME) or moved to the target (MERGE).</summary>

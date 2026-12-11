@@ -39,4 +39,20 @@ public class CustomerNameChangeTests
         CustomerNameChange.ModeOf(null).Should().Be(CustomerNameChange.Rename);
         CustomerNameChange.ModeOf(42).Should().Be(CustomerNameChange.Merge);
     }
+
+    [Theory, Trait("Id", "SD-UT-313"), Trait("Id", "BC-UC-016-T05")]
+    [InlineData(null, "RENAME", null, true)]
+    [InlineData(42L, "MERGE", 42L, true)]
+    [InlineData(42L, "RENAME", null, false)]
+    [InlineData(null, "MERGE", 42L, false)]
+    [InlineData(42L, "MERGE", 43L, false)]
+    [InlineData(42L, "MERGE", null, false)]
+    [InlineData(null, "RENAME", 42L, false)]
+    [InlineData(null, null, null, false)]
+    [InlineData(42L, null, 42L, false)]
+    public void TheChange_IsAsConfirmed_OnlyWithTheSameModeAndTargetCustomer(
+        long? targetId, string? expectedMode, long? expectedTargetId, bool confirmed)
+    {
+        CustomerNameChange.IsAsConfirmed(targetId, expectedMode, expectedTargetId).Should().Be(confirmed);
+    }
 }
