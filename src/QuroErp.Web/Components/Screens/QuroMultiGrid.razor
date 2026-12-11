@@ -57,7 +57,7 @@
                     @Columns
                     @if (OnOpen.HasDelegate)
                     {
-                        <Quro.Grid.QuroColumn Field="@OpenField" HeaderKey="Common.Open" Type="CellType.Button" TextKey="Common.Open" Width="70" />
+                        <Quro.Grid.QuroColumn Field="@OpenField" HeaderKey="Common.Open" Type="CellType.Button" TextKey="@OpenTextKey" Width="70" />
                     }
                     @if (Editable)
                     {
@@ -299,6 +299,10 @@
     /// </summary>
     [Parameter]
     public EventCallback<TRow> OnOpen { get; set; }
+
+    /// <summary>Resource key of the Open button's text, for a list whose button does something more specific.</summary>
+    [Parameter]
+    public string OpenTextKey { get; set; } = "Common.Open";
 
     /// <summary>The screen's own commands after the standard buttons and a separator (screen-templates.md 0).</summary>
     [Parameter]

@@ -387,6 +387,15 @@
   <data name="Bc.AlternateItemGroup.ItemClass" xml:space="preserve"><value>Item Class</value></data>
   <data name="Bc.AlternateItemGroup.AltItemGroupCd" xml:space="preserve"><value>Alt Item Group Code</value></data>
   <data name="Bc.AlternateItemGroup.AltItemGroupName" xml:space="preserve"><value>Alt Item Group Name</value></data>
+  <data name="Bc.AlternateItemList.Title" xml:space="preserve"><value>Alternate Item List</value></data>
+  <data name="Bc.AlternateItemList.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Bc.AlternateItemList.ItemGroupCd" xml:space="preserve"><value>Item Group</value></data>
+  <data name="Bc.AlternateItemList.RSoUsdPrc" xml:space="preserve"><value>R Sales Price</value></data>
+  <data name="Bc.AlternateItemList.ROnhandQty" xml:space="preserve"><value>R On Hand</value></data>
+  <data name="Bc.AlternateItemList.GSoUsdPrc" xml:space="preserve"><value>G Sales Price</value></data>
+  <data name="Bc.AlternateItemList.GOnhandQty" xml:space="preserve"><value>G On Hand</value></data>
+  <data name="Bc.AlternateItemList.AddToCart" xml:space="preserve"><value>Add to Cart</value></data>
+  <data name="Bc.AlternateItemList.NoGroup" xml:space="preserve"><value>To see alternate items, use Alternates in the item catalog.</value></data>
   <data name="Bc.CartDetail.Title" xml:space="preserve"><value>Cart Contents</value></data>
   <data name="Bc.CartDetail.RowNo" xml:space="preserve"><value>No.</value></data>
   <data name="Bc.CartDetail.CartNo" xml:space="preserve"><value>Cart No</value></data>

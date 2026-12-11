@@ -1,0 +1,117 @@
+@page "/bc/alternate-item-list"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@inject AlternateItemListApiClient Api
+@inject CodeApiClient Codes
+@inject LocalizationApiClient LocalizationApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* BC-UC-021 alternate item list, screen type M, read only. The item catalog opens it in a window for a card's alternate item group
+   (AlternateItemListWindow): the group's other item groups with the price and stock of their plating R and G items (SD-BR-608).
+   Add to Cart on a row opens the cart for its item group (SD-BR-602). Opened by its path it has no group and only says so. *@
+
+@if (!InWindow)
+{
+    <PageTitle>@L["Bc.AlternateItemList.Title"]</PageTitle>
+}
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="alternate-item-list-message-settings">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="AlternateItemListRow" Title="@L["Bc.AlternateItemList.Title"]" TestId="alternate-item-list" Path="@L["Menu.G3SD"]"
+                   Definition="bc.alternate-item-list.list" Adjust="AdjustGrid" Load="LoadAsync" ReadOnly
+                   LoadOnStart="AlternateItemGroupId is not null" OnOpen="AddToCart" OpenTextKey="Bc.AlternateItemList.AddToCart" />
+}
+
+@if (AlternateItemGroupId is null)
+{
+    <p class="quro-hint" data-testid="alternate-item-list-no-group">@L["Bc.AlternateItemList.NoGroup"]</p>
+}
+
+@if (_cartError is not null)
+{
+    <p class="page-error" role="alert" data-testid="alternate-item-list-message-cart">@_cartError</p>
+}
+
+<CartWindow ItemGroupCd="@_cartGroup" OnClosed="() => _cartGroup = null" />
+
+@code {
+    private const string SdModule = "SD";
+    private const string MmModule = "MM";
+    private const string UnavailableCode = "BC-E-003";
+
+    /// <summary>The item group has no item an add to cart can take (SD-BR-602).</summary>
+    private const string CannotAddCode = "SD-E-602";
+
+    private int _priceDecimals = 2;
+    private int _qtyDecimals = 2;
+    private Dictionary<string, string> _classNames = [];
+    private string? _cartGroup;
+    private string? _cartError;
+    private string? _loadError;
+    private bool _ready;
+
+    /// <summary>The alternate item group to list, given by the window.</summary>
+    [Parameter]
+    public long? AlternateItemGroupId { get; set; }
+
+    /// <summary>The item group of the card the list was opened from; it is left out.</summary>
+    [Parameter]
+    public string? ExcludeItemGroup { get; set; }
+
+    /// <summary>Drawn in another screen's window: the browser title stays that screen's.</summary>
+    [Parameter]
+    public bool InWindow { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            var localization = await LocalizationApi.GetAsync(lang, CancellationToken.None);
+            _priceDecimals = localization.UnitPrice(SdModule) ?? _priceDecimals;
+            _qtyDecimals = localization.Qty(MmModule) ?? _qtyDecimals;
+            _classNames = (await Codes.GetAsync("ITEM_CLASS", lang, CancellationToken.None))
+                .GroupBy(c => c.Code).ToDictionary(g => g.Key, g => g.First().Name);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    private GridDef AdjustGrid(GridDef grid) => AlternateItemListGrid.Adjust(grid, _priceDecimals, _qtyDecimals);
+
+    private async Task<IReadOnlyList<AlternateItemListRow>> LoadAsync()
+    {
+        _cartError = null;
+        if (AlternateItemGroupId is not { } id)
+        {
+            return [];
+        }
+        var rows = await Api.GetAsync(id, ExcludeItemGroup, CancellationToken.None);
+        return [.. rows.Select(r => AlternateItemListRow.From(r, _classNames))];
+    }
+
+    // The API tells which rows the cart can take an item of (SD-BR-602); the button cell itself can't be disabled per row
+    private void AddToCart(AlternateItemListRow row)
+    {
+        _cartError = row.CanAddToCart ? null : Messages.Get(CannotAddCode, row.ItemGroupCd);
+        _cartGroup = row.CanAddToCart ? row.ItemGroupCd : null;
+    }
+}
