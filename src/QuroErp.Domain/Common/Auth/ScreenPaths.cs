@@ -89,6 +89,7 @@ public static class ScreenPaths
     public const string ApAgingReport = "/mm/report-ap-aging";
     public const string BackOrderList = "/mm/back-order-list";
     public const string InventoryAgingReport = "/mm/report-inventory-aging";
+    public const string ItemListReport = "/mm/report-item-list";
 
     /// <summary>Every path above. A test checks the seed gives the admin role Full Access to each.</summary>
     public static IReadOnlyList<string> All { get; } =
@@ -129,5 +130,6 @@ public static class ScreenPaths
         PurchaseSimulation,
         BackOrderList,
         InventoryAgingReport,
+        ItemListReport,
     ];
 }

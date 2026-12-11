@@ -1212,4 +1212,41 @@ public partial class MigrationTests
         fresh.Rows(Menus).Should().Equal("G4RP36 /mm/report-inventory-aging Y");
         taken.Rows(Menus).Should().Equal("G4RP36 /mm/other");
     }
+
+    // 0795 (TASK-MM-017): the item stock list report screen gets G4RP35 under the reports group with Full Access for the admin role, once; a
+    // database whose G4RP35 is another screen's keeps that screen and gets no second menu
+    [DatabaseFact, Trait("Id", "CORE-059-IT-02"), Trait("Rule", "BC-BR-214")]
+    public void Seed_ItemListMenu_IsAddedOnce_AndNeverTakesAnotherScreensCode()
+    {
+        const string Groups = """
+            INSERT INTO sys_role (role_code, created_by, updated_by) VALUES ('admin', 't', 't');
+            INSERT INTO sys_menu (menu_code, name, type, module, valid_flag, created_by, updated_by)
+            VALUES ('G4RP', 'Reports', 'M', 'rpt', 'Y', 't', 't');
+            """;
+        const string Menus = """
+            SELECT concat_ws(' ', m.menu_code, m.program_id, rm.full_access)
+            FROM sys_menu m LEFT JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.parent_menu_id IS NOT NULL
+            ORDER BY m.menu_code
+            """;
+        using var fresh = new ScratchSchema();
+        fresh.ApplySchemaScriptsBefore("9999");
+        fresh.Execute(Groups);
+        using var taken = new ScratchSchema();
+        taken.ApplySchemaScriptsBefore("9999");
+        taken.Execute(Groups + """
+            INSERT INTO sys_menu (menu_code, name, type, program_id, module, parent_menu_id, valid_flag, created_by, updated_by)
+            SELECT 'G4RP35', 'Other Screen', 'P', '/mm/other', 'mm', id, 'Y', 't', 't'
+            FROM sys_menu WHERE menu_code = 'G4RP';
+            """);
+
+        foreach (var schema in new[] { fresh, taken })
+        {
+            schema.ApplyScript("Seed", "0795_seed_sys_menu_item_list_report.sql");
+            schema.ApplyScript("Seed", "0795_seed_sys_menu_item_list_report.sql");
+        }
+
+        fresh.Rows(Menus).Should().Equal("G4RP35 /mm/report-item-list Y");
+        taken.Rows(Menus).Should().Equal("G4RP35 /mm/other");
+    }
 }

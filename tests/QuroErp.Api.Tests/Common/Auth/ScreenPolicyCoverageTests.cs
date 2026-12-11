@@ -182,6 +182,8 @@ public class ScreenPolicyCoverageTests
             "BackOrderListController.List",
             // TASK-MM-020: the inventory aging detail is a view of the inventory aging screen
             "InventoryAgingController.GetSummary", "InventoryAgingController.SummaryPdf", "InventoryAgingController.GetDetail",
-            "InventoryAgingController.DetailPdf");
+            "InventoryAgingController.DetailPdf",
+            // TASK-MM-017: the item stock list guards its reads with its menu (BC-BR-214)
+            "ItemListController.Get", "ItemListController.Pdf", "ItemListController.Xlsx");
     }
 }

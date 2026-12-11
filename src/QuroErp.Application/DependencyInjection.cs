@@ -160,6 +160,8 @@ public static class DependencyInjection
         services.AddScoped<BackOrderListService>();
         services.AddScoped<InventoryAgingService>();
         services.AddScoped<InventoryAgingPrintService>();
+        services.AddScoped<ItemListService>();
+        services.AddScoped<ItemListPrintService>();
         services.AddScoped<OpenSalesOrderService>();
         services.AddScoped<OpenSalesOrderPrintService>();
         services.AddScoped<MonthlyAverageSalesService>();

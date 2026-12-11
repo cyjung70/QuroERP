@@ -1,0 +1,201 @@
+@page "/mm/report-item-list"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.Reports
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Reports
+@using QuroErp.Web.Mm.Warehouses
+@inject ItemListApiClient Api
+@inject WarehouseApiClient WarehouseApi
+@inject LocalizationApiClient LocalizationApi
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* MM-UC-009 item stock list, screen type M, read only. Item type (default Inventory), item class, item code prefix, use flag
+   (default Y), stock option, warehouse and the most rows (default 2000) give the items, item class then item code (MM-BR-651),
+   with on hand, sales price, F.O.B, this month's sales qty, location and bar code (MM-BR-652). On hand and sales qty follow the
+   chosen warehouse. The Open button views the item image. Print gives the same rows as PDF; the API also gives them as Excel
+   (MM-BR-653). *@
+
+<PageTitle>@L["Mm.ItemListReport.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="item-list-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="ItemListRow" Title="@L["Mm.ItemListReport.Title"]" TestId="item-list" Path="@L["Menu.G4RP"]"
+                   Definition="mm.report-item-list.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
+                   OnPrint="PrintAsync" OnOpen="ShowImage">
+        <SearchContent>
+            <QuroCodeSelect Major="ITEM_TYPE" Label="@L["Mm.ItemListReport.ItemType"]" @bind-Value="_itemType" Required
+                            TestId="item-list-search-item-type" />
+            <QuroCodeSelect Major="ITEM_CLASS" Label="@L["Mm.ItemListReport.ItemClass"]" @bind-Value="_itemClass"
+                            TestId="item-list-search-item-class" />
+            <QuroText Label="@L["Mm.ItemListReport.ItemCd"]" @bind-Value="_itemCd" TextCase="TextCase.Upper" TestId="item-list-search-item-cd" />
+            <QuroSelect Label="@L["Mm.ItemListReport.WarehouseId"]" @bind-Value="_warehouseId" Options="_warehouses"
+                        TestId="item-list-search-warehouse" />
+            <QuroSelect Label="@L["Mm.ItemListReport.StockOption"]" @bind-Value="_stockOption" Options="StockOptions"
+                        TestId="item-list-search-stock-option" />
+            <QuroCodeSelect Major="DISPLAY_OPTIONS" Label="@L["Mm.ItemListReport.ValidFlag"]" @bind-Value="_validFlag" Radio
+                            TestId="item-list-search-valid-flag" />
+            <QuroNumber Label="@L["Mm.ItemListReport.Rows"]" @bind-Value="_rows" Decimals="0" TestId="item-list-search-rows" />
+        </SearchContent>
+    </QuroMultiGrid>
+
+    @if (_printError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="item-list-message-print">@_printError</p>
+    }
+
+    @if (_image is { } image)
+    {
+        <figure class="item-image" data-testid="item-list-image">
+            <figcaption>@image.ItemCd @image.ItemName</figcaption>
+            @if (image.HasImage)
+            {
+                <img src="@ItemImageEndpoint.Of(image.ItemCd, 0)" alt="@L["Mm.ItemListReport.HasImage"]" />
+            }
+            else
+            {
+                <p data-testid="item-list-message-image">@L["Mm.ItemListReport.NoImage"]</p>
+            }
+            <button type="button" data-testid="item-list-toolbar-image-close" @onclick="() => _image = null">@L["Mm.ItemListReport.CloseImage"]</button>
+        </figure>
+    }
+}
+
+@code {
+    private const string UnavailableCode = "BC-E-003";
+    private const string DefaultItemType = "INVENTORY";
+    private const string DefaultValidFlag = "Y";
+    private const int DefaultRows = 2000;
+
+    private QuroMultiGrid<ItemListRow>? _grid;
+    private string? _itemType = DefaultItemType;
+    private string? _itemClass;
+    private string? _itemCd;
+    private string? _warehouseId;
+    private string? _stockOption = nameof(StockViewOption.All);
+    private string? _validFlag = DefaultValidFlag;
+    private decimal? _rows = DefaultRows;
+    private IReadOnlyList<CodeItemDto> _warehouses = [];
+    private int _qtyDecimals = 2;
+    private int _priceDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+    private string? _printError;
+    private ItemListRow? _image;
+
+    // The conditions the shown rows were read with: Print sends the same ones
+    private ItemListQuery? _searched;
+
+    private IReadOnlyList<CodeItemDto> StockOptions =>
+        [.. ItemListGrid.StockOptions.Select(o => new CodeItemDto(o.ToString(), L[$"Mm.ItemListReport.StockOption.{o}"]))];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            var decimals = PurchaseOrderDecimals.Of(localization, null);
+            _qtyDecimals = decimals.Qty;
+            _priceDecimals = decimals.Price;
+            _warehouses = [.. (await WarehouseApi.GetOptionsAsync(CancellationToken.None))
+                .Where(w => w.UseYn)
+                .Select(w => new CodeItemDto(w.Id.ToString(CultureInfo.InvariantCulture), $"{w.WarehouseCode} {w.WarehouseName}"))];
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // Quantities show the MM qty decimals, prices the MM unit price decimals (BC-BR-421, BC-BR-423)
+    private GridDef AdjustGrid(GridDef grid) => ItemListGrid.Adjust(grid, _qtyDecimals, _priceDecimals);
+
+    private async Task<IReadOnlyList<ItemListRow>> LoadAsync()
+    {
+        _searched = null;
+        _printError = null;
+        _image = null;
+        var query = Query();
+        var rows = await Api.RowsAsync(query, CancellationToken.None);
+        _searched = query;
+        return [.. rows.Select(ItemListRow.From)];
+    }
+
+    // MM-BR-651: the item type is required on the screen; the API also applies the defaults
+    private ItemListQuery Query()
+    {
+        if (string.IsNullOrWhiteSpace(_itemType))
+        {
+            throw new ApiProblemException(new ApiProblem(400, "Common-E-005", [L["Mm.ItemListReport.ItemType"]]));
+        }
+        return new ItemListQuery
+        {
+            ItemType = _itemType,
+            ItemClass = _itemClass,
+            ItemCd = _itemCd?.Trim().ToUpperInvariant(),
+            ValidFlag = _validFlag,
+            StockOption = Enum.TryParse<StockViewOption>(_stockOption, out var option) ? option : null,
+            WarehouseId = long.TryParse(_warehouseId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : null,
+            Rows = _rows is > 0 and <= int.MaxValue ? (int)_rows.Value : null,
+        };
+    }
+
+    // MM-BR-652: the image view of an item (its own or its item group's, MM-BR-820)
+    private void ShowImage(ItemListRow row) => _image = row;
+
+    // The report of the rows on the screen, in the user's language
+    private async Task PrintAsync()
+    {
+        _printError = null;
+        if (_searched is not { } searched)
+        {
+            _printError = L["Mm.ItemListReport.SearchFirst"];
+            return;
+        }
+        try
+        {
+            var file = await Api.FileAsync(searched, pdf: true, CancellationToken.None);
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        }
+        catch (ApiProblemException e)
+        {
+            _printError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _printError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ResetSearch()
+    {
+        _itemType = DefaultItemType;
+        _itemClass = null;
+        _itemCd = null;
+        _warehouseId = null;
+        _stockOption = nameof(StockViewOption.All);
+        _validFlag = DefaultValidFlag;
+        _rows = DefaultRows;
+        _searched = null;
+        _printError = null;
+        _image = null;
+    }
+}

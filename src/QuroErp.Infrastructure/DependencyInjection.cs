@@ -203,6 +203,7 @@ public static class DependencyInjection
         services.AddSingleton<IStockReconciliationRepository, StockReconciliationRepository>();
         services.AddSingleton<IBackOrderListRepository, BackOrderListRepository>();
         services.AddSingleton<IInventoryAgingRepository, InventoryAgingRepository>();
+        services.AddSingleton<IItemListRepository, ItemListRepository>();
         services.AddSingleton<IOpenSalesOrderRepository, OpenSalesOrderRepository>();
         services.AddSingleton<IMonthlyAverageSalesRepository, MonthlyAverageSalesRepository>();
         services.AddSingleton<ISalesAnalysisRepository, SalesAnalysisRepository>();
@@ -257,6 +258,7 @@ public static class DependencyInjection
         services.AddSingleton<IVendorCenterDocument, VendorCenterDocument>();
         services.AddSingleton<IStockReconciliationDocument, StockReconciliationDocument>();
         services.AddSingleton<IInventoryAgingDocument, InventoryAgingDocument>();
+        services.AddSingleton<IItemListDocument, ItemListDocument>();
         services.AddSingleton<IOpenSalesOrderDocument, OpenSalesOrderDocument>();
         services.AddSingleton<IMonthlyAverageSalesDocument, MonthlyAverageSalesDocument>();
         services.AddSingleton<ISalesAnalysisDocument, SalesAnalysisDocument>();
