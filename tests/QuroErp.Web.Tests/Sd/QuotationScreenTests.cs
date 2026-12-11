@@ -214,6 +214,39 @@ public class QuotationScreenTests : BunitContext
         Enabled(page).Except(["search", "new"]).Should().BeEquivalentTo("pdf");
     }
 
+    [Fact, Trait("Id", "BC-UT-544"), Trait("Rule", "BC-BR-544"), Trait("Rule", "BC-BR-549")]
+    public async Task AVatIncludedQuotation_PreviewsTheVatInsideTheLineAmount()
+    {
+        _api.Quotation = Quotation() with { TaxIncluded = true };
+        var page = Open();
+        var lines = Lines(page);
+
+        (await lines.EditAsync(0, "qty", "11")).Should().BeTrue();
+
+        // 11 x 100 less 10% = 990, of which 990 x 10 / 110 is VAT
+        var line = Frame(page).Lines.GetItem(lines.KeyOf(0));
+        (line.Amt, line.TaxAmt).Should().Be((990m, 90m));
+    }
+
+    [Theory, Trait("Id", "BC-UT-550"), Trait("Id", "BC-UT-552"), Trait("Rule", "BC-BR-549"), Trait("Rule", "BC-BR-550"), Trait("Rule", "BC-BR-552")]
+    [InlineData("KR", true, "true")]
+    [InlineData("KR", false, null)]
+    [InlineData("US", true, null)]
+    public async Task ANewQuotation_StartsWithTheCompanyDefault_AndAsksForPricesWithIt(string country, bool companyDefault, string? sent)
+    {
+        _api.Company = UsCompany with { CountryCode = country, TaxIncludedDefault = companyDefault };
+        var page = RenderAs("admin");
+        PickCustomer(page);
+        page.WaitForAssertion(() => Frame(page).Header.CustomerId.Should().Be(801));
+
+        Button(page, "add-row").Click();
+        await Lines(page).EditAsync(0, "itemCd", "bolt");
+
+        page.WaitForAssertion(() => Frame(page).Lines.GetItem(Lines(page).KeyOf(0)).Prc.Should().Be(9.5m));
+        Frame(page).Header.TaxIncluded.Should().Be(sent == "true");
+        _api.LineDefaultsTaxIncluded.Should().Be(sent);
+    }
+
     [Fact]
     public void English_ShowsTheEnglishLabels()
     {
@@ -309,6 +342,10 @@ public class QuotationScreenTests : BunitContext
 
         public int Reopened { get; private set; }
 
+        public LocalizationDto Company { get; set; } = UsCompany;
+
+        public string? LineDefaultsTaxIncluded { get; private set; }
+
         public QuotationDto Quotation { get; set; } = QuotationScreenTests.Quotation();
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -326,7 +363,7 @@ public class QuotationScreenTests : BunitContext
             switch (path)
             {
                 case "/" + LocalizationRoutes.Base:
-                    return Json(UsCompany);
+                    return Json(Company);
                 case "/api/sd/customers/801":
                     return Json(Acme);
                 case "/api/sd/customers":
@@ -334,8 +371,8 @@ public class QuotationScreenTests : BunitContext
                 case "/" + TaxCodeRoutes.Base:
                     return Json(new List<TaxCodeDto>
                     {
-                        new(1, "ST10", "Sales tax 10%", new Dictionary<string, string>(), "SALES_TAX", 10m, null, null, false, true, true, AuditTimes.Updated),
-                        new(2, "NONE", "Exempt", new Dictionary<string, string>(), "NONE", 0m, null, null, false, true, false, AuditTimes.Updated),
+                        new(1, "ST10", "Sales tax 10%", new Dictionary<string, string>(), "SALES_TAX", 10m, null, null, true, true, AuditTimes.Updated),
+                        new(2, "NONE", "Exempt", new Dictionary<string, string>(), "NONE", 0m, null, null, true, false, AuditTimes.Updated),
                     });
                 case "/api/sd/sales-orders/discount-rates":
                     return Json(new List<SalesOrderDiscountRateDto> { new("D10", -10m), new("D5", -5m) });
@@ -346,6 +383,7 @@ public class QuotationScreenTests : BunitContext
                         (string.IsNullOrEmpty(code) || i.ItemCd.StartsWith(code, StringComparison.OrdinalIgnoreCase))
                         && (string.IsNullOrEmpty(name) || (i.ItemName ?? "").Contains(name, StringComparison.OrdinalIgnoreCase)))], Items.Length));
                 case "/api/sd/sales-orders/line-defaults":
+                    LineDefaultsTaxIncluded = query["taxIncluded"];
                     var item = Items.First(i => i.ItemCd.Equals(query["itemCd"], StringComparison.OrdinalIgnoreCase));
                     return Json(new SalesOrderLineDefaultsDto(item.Id, item.ItemCd, item.ItemName, item.Unit, 1m, 9.5m, item.SoUsdPrc, "D10", -10m, 1, null));
                 case "/api/sd/quotations" when request.Method == HttpMethod.Get:

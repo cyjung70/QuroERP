@@ -35,6 +35,6 @@ public sealed class TaxAreaRateProvider(ITaxRepository taxes, ICompanyContext co
                 documentDate, taxCode.TaxCode),
             _ => 0m,
         };
-        return new TaxCodeRate(taxCode.Id, rate, taxCode.PriceIncluded);
+        return new TaxCodeRate(taxCode.Id, rate);
     }
 }

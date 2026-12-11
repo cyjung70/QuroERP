@@ -11,6 +11,10 @@ namespace QuroErp.Web.Components.Pages.Mm.Models;
 public sealed class PurchaseOrderHeader
 {
     public long Id { get; set; }
+
+    /// <summary>VAT included document (BC-BR-549): totals are previewed with it.</summary>
+    public bool TaxIncluded { get; set; }
+
     public string? PoNo { get; set; }
     public string? Status { get; set; }
     public long? VendorId { get; set; }
@@ -59,6 +63,7 @@ public sealed class PurchaseOrderHeader
     public static PurchaseOrderHeader From(PurchaseOrderDto order, IReadOnlyDictionary<long, string> warehouseCodes, string? taxCode) => new()
     {
         Id = order.Id,
+        TaxIncluded = order.TaxIncluded,
         PoNo = order.PoNo,
         Status = order.Status,
         VendorId = order.VendorId,

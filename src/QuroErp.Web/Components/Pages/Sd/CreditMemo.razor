@@ -335,6 +335,11 @@
         {
             _frame!.SetHeaderValue(nameof(CreditMemoHeader.CustomerName), customer.CName);
             _frame.SetHeaderValue(nameof(CreditMemoHeader.CustomerId), customer.Id);
+            // A new document starts with the customer's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+            if (Header().Id == 0)
+            {
+                Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (customer.TaxIncluded ?? company.TaxIncludedDefault);
+            }
             _frame.SetHeaderValue(nameof(CreditMemoHeader.Addr1), customer.Addr1);
             _frame.SetHeaderValue(nameof(CreditMemoHeader.Addr2), customer.Addr2);
             _frame.SetHeaderValue(nameof(CreditMemoHeader.City), customer.City);
@@ -438,10 +443,13 @@
         }
         return SalesOrderCalculator.Totals(
             lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-                ? new SoLineInput(l.DnQty ?? 0, l.DnPrc ?? 0, 0m, tax.Id, tax.Rate, tax.PriceIncluded)
+                ? new SoLineInput(l.DnQty ?? 0, l.DnPrc ?? 0, 0m, tax.Id, tax.Rate, TaxIncludedPreview)
                 : new SoLineInput(l.DnQty ?? 0, l.DnPrc ?? 0, 0m, l.TaxCodeId ?? 0, 0m)),
             _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
     }
+
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 

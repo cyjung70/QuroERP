@@ -89,25 +89,26 @@ public sealed class ShipmentService(
         var rounder = new AmountRounder(
             (await localization.FindCurrenciesAsync(transaction, cancellationToken)).Select(c => new Currency(c.CurrencyCode, c.Decimals)));
         var codes = await taxes.FindTaxCodesAsync([.. lines.SelectMany(g => g).Select(l => l.TaxCodeId).Distinct()], companyContext.CompanyId, transaction, cancellationToken);
+        // VAT excluded amounts are the supply amounts, so they need no rate (a SALES_TAX code may have none on the date)
+        var noRates = codes.ToDictionary(c => c.Id, c => new TaxCodeRate(c.Id, 0m));
         var ratesByDate = new Dictionary<DateOnly, Dictionary<long, TaxCodeRate>>();
         var amounts = new Dictionary<long, decimal>();
         foreach (var row in rows.Where(r => lines.Contains(r.Id)))
         {
-            if (!ratesByDate.TryGetValue(row.ShipDt, out var rates))
+            var rates = noRates;
+            // Only a VAT included document takes the tax out of the line amount (BC-BR-544)
+            if (row.TaxIncluded && !ratesByDate.TryGetValue(row.ShipDt, out rates))
             {
                 rates = [];
                 foreach (var code in codes)
                 {
-                    // Only a price that includes the tax takes the rate out of the supply amount (BC-BR-544)
-                    rates[code.Id] = code.PriceIncluded
-                        ? await taxRates.GetRateAsync(code, row.ShipDt, transaction, cancellationToken)
-                        : new TaxCodeRate(code.Id, 0m, false);
+                    rates[code.Id] = await taxRates.GetRateAsync(code, row.ShipDt, transaction, cancellationToken);
                 }
                 ratesByDate[row.ShipDt] = rates;
             }
             var (_, totals) = ShipmentInvoice.Calculate(
                 [.. lines[row.Id].Select(l => new ShipmentInvoiceInput(l.Seq, l.ShipQty, l.ShipPrc, l.DcRate, l.TaxCodeId))],
-                row.CurrencyCode, row.ExchangeRate, rates, settings, rounder);
+                row.CurrencyCode, row.ExchangeRate, rates, settings, rounder, row.TaxIncluded);
             amounts[row.Id] = totals.SupplyAmt;
         }
         return amounts;
@@ -539,8 +540,15 @@ public sealed class ShipmentService(
             request.CustomerId, stored?.SalesOrderId ?? lines.Select(l => l.SalesOrderLineId).OfType<long>()
                 .Select(id => orderLines.GetValueOrDefault(id)?.SalesOrderId).FirstOrDefault(id => id is not null),
             shipDt, warehouseId, currencyCode, exchangeRate, billingFlow, Clean(request.ShipVia), ShipTo(request), Clean(request.Remarks));
-        AskCreditLimit(request, customer, header, lines, rates, settings, rounder);
-        return new PreparedSave(header, lines, kept, deleted, orderLines, invoiceLines, rates, settings, rounder, itemCodes, Clean(customer.Fields.Terms));
+        // BC-BR-550: the invoice a shipment makes takes its orders' VAT included flag; a saved shipment keeps its invoice's
+        var orderFlags = await shipments.FindOrderTaxIncludedAsync(
+            [.. orderSources.Select(o => o.SalesOrderId).Append(header.SalesOrderId ?? 0).Where(id => id > 0).Distinct()],
+            companyContext.CompanyId, transaction, cancellationToken);
+        var taxIncluded = stored?.TaxIncluded ?? TaxIncludedRules.Default(
+            company?.CountryCode ?? CountryProfiles.Us, orderFlags, customer.Fields.TaxIncluded, company?.TaxIncludedDefault ?? false);
+        AskCreditLimit(request, customer, header, lines, rates, settings, rounder, taxIncluded);
+        return new PreparedSave(
+            header, lines, kept, deleted, orderLines, invoiceLines, rates, settings, rounder, itemCodes, Clean(customer.Fields.Terms), taxIncluded);
     }
 
     // SD-BR-170: a saved shipment keeps its currency; the order or invoice gives it; a direct shipment takes the request's or the
@@ -590,7 +598,7 @@ public sealed class ShipmentService(
     // billed by its invoice, so it adds nothing
     private static void AskCreditLimit(
         SaveShipmentRequest request, CustomerRow customer, ShipmentHeader header, IReadOnlyList<ShipmentLine> lines,
-        IReadOnlyDictionary<long, TaxCodeRate> rates, ShipmentSettings settings, IAmountRounder rounder)
+        IReadOnlyDictionary<long, TaxCodeRate> rates, ShipmentSettings settings, IAmountRounder rounder, bool taxIncluded)
     {
         if (request.ConfirmCreditLimit is not null || lines.Count == 0 || header.BillingFlow == Customer.BillThenShip
             || customer.Fields.CreditLimit is not > 0)
@@ -599,7 +607,7 @@ public sealed class ShipmentService(
         }
         var (_, totals) = ShipmentInvoice.Calculate(
             [.. lines.Select(l => new ShipmentInvoiceInput(l.Seq, l.ShipQty, l.ShipPrc, l.DcRate, l.TaxCodeId))], header.CurrencyCode,
-            header.ExchangeRate, rates, settings, rounder);
+            header.ExchangeRate, rates, settings, rounder, taxIncluded);
         if (SalesOrderEntryRules.CreditLimitExceeded(customer.Fields.CreditLimit, customer.BalAmt, totals.TotBaseAmt, 0m))
         {
             throw new ConfirmationRequiredException(
@@ -784,7 +792,7 @@ public sealed class ShipmentService(
         var termsCode = terms is null ? save.CustomerTerms : terms.Terms;
         var invoiceHeader = new ShipmentInvoiceHeader(
             h.CustomerId, h.SalesOrderId, h.ShipDt, terms?.DueDt ?? SalesOrderDefaults.DueDate(termsCode, h.ShipDt), termsCode, terms?.Rep, h.ShipVia,
-            terms?.FreightCharge, h.ShipTo, h.CurrencyCode, h.ExchangeRate, h.WarehouseId, h.Remarks);
+            terms?.FreightCharge, h.ShipTo, h.CurrencyCode, h.ExchangeRate, h.WarehouseId, h.Remarks, save.TaxIncluded);
         if (invoiceId is null)
         {
             // BC-BR-321: a shipment's invoice belongs to the shipment's business place
@@ -804,7 +812,8 @@ public sealed class ShipmentService(
         {
             rates = await TaxRatesAsync(inputs.Select(l => l.TaxCodeId).Concat(rates.Keys), h.ShipDt, transaction, cancellationToken);
         }
-        var (amounts, totals) = ShipmentInvoice.Calculate(inputs, h.CurrencyCode, h.ExchangeRate, rates, save.Settings, save.Rounder);
+        var (amounts, totals) = ShipmentInvoice.Calculate(
+            inputs, h.CurrencyCode, h.ExchangeRate, rates, save.Settings, save.Rounder, save.TaxIncluded);
         var bySeq = amounts.ToDictionary(a => a.Seq);
         var added = newLines.Select(n =>
         {
@@ -837,7 +846,7 @@ public sealed class ShipmentService(
                 l.DcRate, l.TaxCodeId, l.BilledQty, l.OnhandQty, l.SalesOrderLineId, l.SoNo, l.SoSeq, l.SalesInvoiceLineId, l.DnNo, l.DnSeq,
                 l.RemainingQty, l.LocationId, l.LocationCode, l.PalletId, l.PalletNo, l.ShowComponents, components.GetValueOrDefault(l.Seq)))],
             r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy,
-            invoice is not null && !ShipmentRules.IsInvoiceOpen(invoice.TotDnAmt, invoice.BalAmt));
+            invoice is not null && !ShipmentRules.IsInvoiceOpen(invoice.TotDnAmt, invoice.BalAmt), r.TaxIncluded);
     }
 
     // SD-BR-517, SD-BR-518: the rows under a Kit or Set line. A Kit line shows the components its save issued with their
@@ -885,11 +894,12 @@ public sealed class ShipmentService(
 
     /// <summary>
     /// A checked save: header, new lines, kept and deleted saved lines, the locked source lines, tax rates at the shipment date,
-    /// amount settings, item codes and the customer's terms (for an invoice without an order).
+    /// amount settings, item codes, the customer's terms (for an invoice without an order) and the VAT included flag of the
+    /// invoice (BC-BR-550).
     /// </summary>
     private sealed record PreparedSave(
         ShipmentHeader Header, IReadOnlyList<ShipmentLine> Added, IReadOnlyList<StoredShipmentLine> Kept, IReadOnlyList<StoredShipmentLine> Deleted,
         IReadOnlyDictionary<long, ShipmentOrderLine> OrderLines, IReadOnlyDictionary<long, ShipmentInvoiceLine> InvoiceLines,
         IReadOnlyDictionary<long, TaxCodeRate> Rates, ShipmentSettings Settings, IAmountRounder Rounder, IReadOnlyDictionary<long, string> ItemCodes,
-        string? CustomerTerms);
+        string? CustomerTerms, bool TaxIncluded);
 }

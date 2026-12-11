@@ -605,6 +605,11 @@
         {
             _frame!.SetHeaderValue(nameof(SalesOrderHeader.CustomerName), customer.CName);
             _frame.SetHeaderValue(nameof(SalesOrderHeader.CustomerId), customer.Id);
+            // A new document starts with the customer's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+            if (Header().Id == 0)
+            {
+                Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (customer.TaxIncluded ?? company.TaxIncludedDefault);
+            }
             _frame.SetHeaderValue(nameof(SalesOrderHeader.ShipName), customer.ShipName);
             _frame.SetHeaderValue(nameof(SalesOrderHeader.ShipAddr1), customer.ShipAddr1);
             _frame.SetHeaderValue(nameof(SalesOrderHeader.ShipAddr2), customer.ShipAddr2);
@@ -688,7 +693,7 @@
             foreach (var key in keys)
             {
                 var defaults = await Api.LineDefaultsAsync(
-                    new SalesOrderLineDefaultsQuery(customerId, lines.GetItem(key).ItemCd!, so.ShipState, so.SoDt), CancellationToken.None);
+                    new SalesOrderLineDefaultsQuery(customerId, lines.GetItem(key).ItemCd!, so.ShipState, so.SoDt, TaxIncludedPreview), CancellationToken.None);
                 lines.SetValue(key, nameof(SalesOrderLine.TaxCode), TaxCodeOf(defaults.TaxCodeId));
             }
         });
@@ -716,7 +721,7 @@
             }
             buffer.Position = 0;
             var result = await Api.LineFileAsync(
-                new SalesOrderLineFileQuery(customerId, kind, so.ShipState, so.SoDt), buffer, e.File.Name, CancellationToken.None);
+                new SalesOrderLineFileQuery(customerId, kind, so.ShipState, so.SoDt, TaxIncludedPreview), buffer, e.File.Name, CancellationToken.None);
             if (result.Errors.Count > 0)
             {
                 var rows = result.Errors.Select(r => string.Format(
@@ -872,7 +877,7 @@
         SalesOrderLineDefaultsDto defaults;
         try
         {
-            defaults = await Api.LineDefaultsAsync(new SalesOrderLineDefaultsQuery(customerId, itemCd, so.ShipState, so.SoDt), CancellationToken.None);
+            defaults = await Api.LineDefaultsAsync(new SalesOrderLineDefaultsQuery(customerId, itemCd, so.ShipState, so.SoDt, TaxIncludedPreview), CancellationToken.None);
         }
         catch (ApiProblemException e)
         {
@@ -943,14 +948,17 @@
         var tax = TaxOf(line.TaxCodeId);
         return (amount, tax is null
             ? 0m
-            : SalesOrderCalculator.Tax(amount, tax.Rate, tax.PriceIncluded, _decimals.Amount, _decimals.RoundingMode));
+            : SalesOrderCalculator.Tax(amount, tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode));
     }
+
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private SoDisplayTotals TotalsOf(IEnumerable<SalesOrderLine> lines) => SalesOrderCalculator.Totals(
         lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-            ? new SoLineInput(l.SoQty ?? 0, l.SoPrc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, tax.PriceIncluded)
+            ? new SoLineInput(l.SoQty ?? 0, l.SoPrc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, TaxIncludedPreview)
             : new SoLineInput(l.SoQty ?? 0, l.SoPrc ?? 0, l.DcRate ?? 0, l.TaxCodeId ?? 0, 0m)),
         _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
 

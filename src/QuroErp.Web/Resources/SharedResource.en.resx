@@ -188,9 +188,13 @@
   <data name="BC-E-501" xml:space="preserve"><value>Tax code '{0}' is empty, is not up to 10 upper-case letters or digits, or already exists.</value></data>
   <data name="BC-E-502" xml:space="preserve"><value>The tax kind of tax code '{0}' cannot be used in the company country.</value></data>
   <data name="BC-E-503" xml:space="preserve"><value>The rate of tax code '{0}' is not valid. A rate is 0 or more and under 100 with up to 4 decimals, and Sales Tax needs a tax area.</value></data>
-  <data name="BC-E-504" xml:space="preserve"><value>Tax code '{0}': price included can be chosen only for standard VAT (VAT_STANDARD).</value></data>
+  <data name="BC-E-504" xml:space="preserve"><value>Tax code '{0}': tax codes have no price included setting. Choose VAT included or excluded on the document.</value></data>
   <data name="BC-E-505" xml:space="preserve"><value>Tax code '{0}' cannot be deleted, set not in use, or given another code or kind.</value></data>
   <data name="BC-E-506" xml:space="preserve"><value>Tax code '{0}' is used by documents or partners, so it cannot be deleted and its rate or kind cannot change. Set it not in use, or create a new code.</value></data>
+  <data name="BC-E-549" xml:space="preserve"><value>Only Korean company documents can be VAT included.</value></data>
+  <data name="BC-E-551" xml:space="preserve"><value>Document '{0}' has receipts, payments or credits applied, so VAT included or excluded cannot change.</value></data>
+  <data name="BC-E-553" xml:space="preserve"><value>VAT included or excluded must be the same as the original document '{0}'.</value></data>
+  <data name="BC-E-556" xml:space="preserve"><value>The original invoices of this return mix VAT included and VAT excluded. Save them as separate returns.</value></data>
   <data name="BC-E-428" xml:space="preserve"><value>The country of currency '{0}' is not valid. Use 2 upper-case letters or leave it empty. The country of a currency that documents use cannot change.</value></data>
   <data name="BC-E-422" xml:space="preserve"><value>{0} decimals are out of range. Unit price allows 0 to 6, quantity 0 to 4.</value></data>
   <data name="BC-E-423" xml:space="preserve"><value>{0} allows up to {1} decimal places.</value></data>
@@ -2820,5 +2824,4 @@
   <data name="Bc.Company.LocalizationSettingLink" xml:space="preserve"><value>Change the default language and time zone in Localization Setting</value></data>
   <data name="BC-E-438" xml:space="preserve"><value>Date format {0} is not valid. Choose yyyy-MM-dd, MM/dd/yyyy or dd/MM/yyyy.</value></data>
   <data name="BC-E-439" xml:space="preserve"><value>{0} is changed in Localization Setting, not in Company.</value></data>
-  <data name="BC-E-549" xml:space="preserve"><value>VAT included by default is for KR companies only; a {0} company keeps VAT excluded.</value></data>
 </root>

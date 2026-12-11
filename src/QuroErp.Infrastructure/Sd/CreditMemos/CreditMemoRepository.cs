@@ -25,7 +25,7 @@ internal sealed class CreditMemoRepository : ICreditMemoRepository
         (o.dn_no IS NOT NULL OR d.sales_return_id IS NOT NULL) AS made_by_document,
         o.dn_no AS original_dn_no, d.updated_at, d.created_at, d.created_by, d.updated_by,
         EXISTS (SELECT 1 FROM sd_sales_invoice_line r WHERE r.company_id = d.company_id AND r.sales_invoice_id = d.id AND r.restock) AS restocked,
-        d.sales_return_id
+        d.sales_return_id, d.tax_included
         """;
 
     private const string HeaderFrom = """
@@ -72,11 +72,11 @@ internal sealed class CreditMemoRepository : ICreditMemoRepository
     private const string InsertHeader = """
         INSERT INTO sd_sales_invoice (company_id, dn_no, customer_id, dn_dt, ship_dt, due_dt, tot_dn_amt, bal_amt, remarks, type, status, rep,
                                       currency_code, exchange_rate, supply_amt, tax_amt, tot_base_amt, warehouse_id, business_place_id, cm_reason01,
-                                      cm_reason02, cm_reason03, cm_reason04, cm_reason05, cm_reason06, cm_reason07, cm_reason08, created_by,
-                                      updated_by)
+                                      cm_reason02, cm_reason03, cm_reason04, cm_reason05, cm_reason06, cm_reason07, cm_reason08, tax_included,
+                                      created_by, updated_by)
         VALUES (@CompanyId, @DnNo, @CustomerId, @DnDt, @DnDt, @DnDt, @TotDnAmt, @TotDnAmt, @Remarks, 'CM', 'OP', @Rep, @CurrencyCode,
-                @ExchangeRate, @SupplyAmt, @TaxAmt, @TotBaseAmt, @WarehouseId, @BusinessPlaceId, @R1, @R2, @R3, @R4, @R5, @R6, @R7, @R8, @User,
-                @User)
+                @ExchangeRate, @SupplyAmt, @TaxAmt, @TotBaseAmt, @WarehouseId, @BusinessPlaceId, @R1, @R2, @R3, @R4, @R5, @R6, @R7, @R8,
+                @TaxIncluded, @User, @User)
         RETURNING id
         """;
 
@@ -86,7 +86,7 @@ internal sealed class CreditMemoRepository : ICreditMemoRepository
         SET dn_dt = @DnDt, ship_dt = @DnDt, due_dt = @DnDt, tot_dn_amt = @TotDnAmt, bal_amt = @TotDnAmt, remarks = @Remarks, status = 'OP',
             rep = @Rep, supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_base_amt = @TotBaseAmt, cm_reason01 = @R1, cm_reason02 = @R2,
             cm_reason03 = @R3, cm_reason04 = @R4, cm_reason05 = @R5, cm_reason06 = @R6, cm_reason07 = @R7, cm_reason08 = @R8,
-            updated_at = now(), updated_by = @User
+            tax_included = @TaxIncluded, updated_at = now(), updated_by = @User
         WHERE company_id = @CompanyId AND id = @Id AND type = 'CM' AND updated_at = @UpdatedAt
         """;
 
@@ -240,6 +240,7 @@ internal sealed class CreditMemoRepository : ICreditMemoRepository
             h.TaxAmt,
             h.TotDnAmt,
             h.TotBaseAmt,
+            h.TaxIncluded,
             R1 = r[0],
             R2 = r[1],
             R3 = r[2],
@@ -260,12 +261,13 @@ internal sealed class CreditMemoRepository : ICreditMemoRepository
         string? Country, string? ZipCode, DateOnly DnDt, long WarehouseId, long? BusinessPlaceId, string CurrencyCode, decimal ExchangeRate,
         string? Rep, string? Remarks, bool R1, bool R2, bool R3, bool R4, bool R5, bool R6, bool R7, bool R8, decimal SupplyAmt, decimal TaxAmt,
         decimal TotDnAmt, decimal TotBaseAmt, decimal BalAmt, bool MadeByDocument, string? OriginalDnNo, DateTime UpdatedAt, DateTime? CreatedAt,
-        string? CreatedBy, string? UpdatedBy, bool Restocked, long? SalesReturnId)
+        string? CreatedBy, string? UpdatedBy, bool Restocked, long? SalesReturnId, bool TaxIncluded)
     {
         public CreditMemoRow ToCreditMemoRow() => new(
             Id, DnNo, Status, CustomerId, CustomerName, Addr1, Addr2, City, State, Country, ZipCode, DnDt, WarehouseId, BusinessPlaceId,
             CurrencyCode, ExchangeRate, Rep, Remarks, [R1, R2, R3, R4, R5, R6, R7, R8], SupplyAmt, TaxAmt, TotDnAmt, TotBaseAmt, BalAmt,
-            MadeByDocument, OriginalDnNo, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy, Restocked, SalesReturnId);
+            MadeByDocument, OriginalDnNo, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy, Restocked, SalesReturnId,
+            TaxIncluded);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }

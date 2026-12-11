@@ -34,6 +34,7 @@ public sealed record SupplierInvoiceSummaryDto(
 /// <param name="RefNo">The vendor's invoice number, one per vendor (MM-BR-764).</param>
 /// <param name="ClsAmt">Amount paid (MM-BR-951); above 0 locks the invoice (MM-BR-760).</param>
 /// <param name="VendorReturnId">The vendor return of a Debit Memo.</param>
+/// <param name="TaxIncluded">True when line amounts include VAT (KR only, BC-BR-549). A Debit Memo has its original's (BC-BR-553).</param>
 public sealed record SupplierInvoiceDto(
     long Id,
     string InvoiceNo,
@@ -60,7 +61,8 @@ public sealed record SupplierInvoiceDto(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
-    string? UpdatedBy = null);
+    string? UpdatedBy = null,
+    bool TaxIncluded = false);
 
 /// <summary>
 /// One invoice line and the receipt line it matches (GrNo, GrSeq, GrQty, GrPrc). PvAmt is the price variance posted to stock in
@@ -96,6 +98,9 @@ public sealed record SupplierInvoiceLineDto(
 /// deleted; a changed saved line is refused (MM-BR-760).</param>
 /// <param name="UpdatedAt">Required on PUT: the value from the last GET (409 when it differs).</param>
 /// <param name="ConfirmPriceDifference">The answer to MM-W-754: true saves prices that differ from the PO (MM-BR-754).</param>
+/// <param name="TaxIncluded">VAT included (KR only; true from a US company is 400 BC-E-549). Null keeps the saved value, else the
+/// receipts', vendor's or company default (BC-BR-550). It cannot change once a line is saved or a payment cleared the invoice
+/// (409 BC-E-551).</param>
 public sealed record SaveSupplierInvoiceRequest(
     long VendorId,
     string? RefNo,
@@ -107,7 +112,8 @@ public sealed record SaveSupplierInvoiceRequest(
     string? Remarks,
     IReadOnlyList<SaveSupplierInvoiceLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
-    bool? ConfirmPriceDifference = null);
+    bool? ConfirmPriceDifference = null,
+    bool? TaxIncluded = null);
 
 /// <param name="Prc">Null takes the receipt line's price (MM-BR-754).</param>
 /// <param name="TaxCodeId">Null takes the receipt line's tax code (MM-BR-755).</param>

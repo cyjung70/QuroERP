@@ -450,8 +450,8 @@ public class SupplierInvoiceScreenTests : BunitContext
                 case "/" + TaxCodeRoutes.Base:
                     return Json(new List<TaxCodeDto>
                     {
-                        new(1, "VAT10", "과세 10%", new Dictionary<string, string>(), "VAT", 10m, null, null, false, true, true, AuditTimes.Updated),
-                        new(2, "NONE", "비과세", new Dictionary<string, string>(), "NONE", 0m, null, null, false, true, false, AuditTimes.Updated),
+                        new(1, "VAT10", "과세 10%", new Dictionary<string, string>(), "VAT", 10m, null, null, true, true, AuditTimes.Updated),
+                        new(2, "NONE", "비과세", new Dictionary<string, string>(), "NONE", 0m, null, null, true, false, AuditTimes.Updated),
                     });
                 case "/" + CodeRoutes.Base + "/TERMS":
                     return Json(new List<CodeItemDto> { new("NET_30", "Net 30"), new("COD_15", "COD 15") });

@@ -378,7 +378,7 @@ public class CustomerScreenTests : BunitContext
             {
                 return Json(new List<TaxCodeDto>
                 {
-                    new(7, "NONE", "비과세", new Dictionary<string, string>(), "NONE", 0, null, null, false, true, false, AuditTimes.Updated),
+                    new(7, "NONE", "비과세", new Dictionary<string, string>(), "NONE", 0, null, null, true, false, AuditTimes.Updated),
                 });
             }
             if (path.EndsWith("/" + CustomerRoutes.TaxExemptions, StringComparison.Ordinal))

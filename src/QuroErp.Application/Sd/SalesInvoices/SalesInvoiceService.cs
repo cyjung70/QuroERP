@@ -136,6 +136,11 @@ public sealed class SalesInvoiceService(
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
         SalesInvoiceRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
+        // BC-BR-551: once a receipt or Credit Memo cleared the invoice, its VAT included flag stays
+        if (request.TaxIncluded is { } taxIncluded && TaxIncludedRules.ChangeLocked(row.TaxIncluded, taxIncluded, row.BalAmt != row.TotDnAmt))
+        {
+            throw new ConflictException(TaxIncludedRules.ClearedCode, row.DnNo);
+        }
         SalesInvoiceRules.EnsureOpen(row.DnNo, row.TotDnAmt, row.BalAmt);
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var before = await DocumentEventAsync(PostingEventTypes.SalesInvoiceVoided, id, null, transaction, cancellationToken);
@@ -230,7 +235,7 @@ public sealed class SalesInvoiceService(
         var rates = await TaxRatesAsync(cancels.Select(c => c.Line.TaxCodeId), row.DnDt, transaction, cancellationToken);
         var (amounts, totals) = ShipmentInvoice.Calculate(
             [.. cancels.Select((c, i) => new ShipmentInvoiceInput(i + 1, c.Qty, SalesInvoiceRules.NetPrice(c.Line.DnPrc, c.Line.DcRate), 0m, c.Line.TaxCodeId))],
-            row.CurrencyCode, row.ExchangeRate, rates, settings, rounder);
+            row.CurrencyCode, row.ExchangeRate, rates, settings, rounder, row.TaxIncluded);
         var cmNo = await numbers.NextAsync(DocumentNumberFormat.CreditMemo, request.CancelDt, user, transaction, cancellationToken);
         var reasons = Enumerable.Range(0, SalesInvoiceRules.ReasonCount).Select(i => request.Reasons is { } r && i < r.Count && r[i]).ToList();
         var cmLines = cancels.Select((c, i) => new CreditMemoLineWrite(
@@ -240,7 +245,7 @@ public sealed class SalesInvoiceService(
             cmNo,
             new CreditMemoHeader(
                 row.CustomerId, request.CancelDt, row.CurrencyCode, row.ExchangeRate, row.WarehouseId, row.BusinessPlaceId, reasons,
-                -totals.SupplyAmt, -totals.TaxAmt, -totals.TotDnAmt, -totals.TotBaseAmt, row.DnNo),
+                -totals.SupplyAmt, -totals.TaxAmt, -totals.TotDnAmt, -totals.TotBaseAmt, row.DnNo, row.TaxIncluded),
             cmLines, user, companyContext.CompanyId, transaction, cancellationToken);
 
         // The stock goes back the way it came, under the Credit Memo number (SD-BR-145, MM-BR-357): from the consignment warehouse's
@@ -500,11 +505,25 @@ public sealed class SalesInvoiceService(
         SalesInvoiceRules.EnsureUnbilled(added, deleted, shipmentLines, ShipmentStatus.Void);
         SalesInvoiceRules.EnsureRemaining(added, deleted, orderLines, SalesOrderStatus.Closed);
 
+        // BC-BR-549, BC-BR-550: the sent flag, else the saved invoice's, else its orders' (company default when they differ), else the
+        // customer's, else the company default
+        var country = company?.CountryCode ?? CountryProfiles.Us;
+        if (!TaxIncludedRules.Allowed(country, request.TaxIncluded == true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+        var taxIncluded = request.TaxIncluded ?? stored?.TaxIncluded ?? TaxIncludedRules.Default(
+            country,
+            await shipments.FindOrderTaxIncludedAsync(
+                [.. addedOrders.Select(o => o.SalesOrderId).Distinct()], companyContext.CompanyId, transaction, cancellationToken,
+                [.. addedShipments.Select(s => s.SalesOrderLineId).OfType<long>().Distinct()]),
+            c.TaxIncluded, company?.TaxIncludedDefault ?? false);
+
         // SD-BR-109, SD-BR-132: the whole invoice is recalculated at the invoice date's rates
         var (amounts, totals) = ShipmentInvoice.Calculate(
             [.. kept.Select(l => new ShipmentInvoiceInput(l.Seq, l.DnQty, l.DnPrc, l.DcRate, l.TaxCodeId))
                 .Concat(added.Select(l => new ShipmentInvoiceInput(l.Seq, l.DnQty, l.DnPrc, l.DcRate, l.TaxCodeId))).OrderBy(l => l.Seq)],
-            currencyCode, exchangeRate, rates, settings, rounder);
+            currencyCode, exchangeRate, rates, settings, rounder, taxIncluded);
         var bySeq = amounts.ToDictionary(a => a.Seq);
         var addedWrites = added.Select(l => new SalesInvoiceLineWrite(l, bySeq[l.Seq].DnAmt, bySeq[l.Seq].SupplyAmt, bySeq[l.Seq].TaxAmt)).ToList();
 
@@ -516,7 +535,8 @@ public sealed class SalesInvoiceService(
             // SD-BR-133: the certificate the user entered, else the one a line was exempted by
             Clean(request.TaxExemptionCertNo) ?? (exemption is { Exempt: true } && exemptCodeId is { } exempt && kept.Select(l => l.TaxCodeId).Concat(added.Select(l => l.TaxCodeId)).Contains(exempt)
                 ? exemption.CertificateNo
-                : stored?.TaxExemptionCertNo));
+                : stored?.TaxExemptionCertNo),
+            taxIncluded);
         if (string.IsNullOrWhiteSpace(header.Rep))
         {
             throw new DomainException(SalesInvoiceRules.RequiredCode, "rep");
@@ -752,7 +772,7 @@ public sealed class SalesInvoiceService(
                 l.ShipSeq, l.ShippedQty, l.CancelledQty, IsBillFirst(l.ToStored()) ? l.DnQty - l.ShippedQty - l.CancelledQty : 0m,
                 l.LocationId, l.LocationCode, l.ShowComponents, components.GetValueOrDefault(l.Seq), l.ItemType))],
             [.. cancellations.Select(x => new SalesInvoiceCancellationDto(x.Id, x.CmNo, x.CmDt, x.TotDnAmt, x.BalAmt, x.TotDnAmt != x.BalAmt))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
     }
 
     // SD-BR-517: a Kit or Set line whose item shows its components lists its BOM × the line qty, without amounts

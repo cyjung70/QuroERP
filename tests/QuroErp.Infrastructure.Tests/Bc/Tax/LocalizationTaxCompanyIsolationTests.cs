@@ -62,8 +62,8 @@ public class LocalizationTaxCompanyIsolationTests(AuthSchemaFixture db)
         var usArea = await areas.InsertAsync(new TaxAreaFields("ISO-NY", "New York", "NY", []), "t", us, tx, None);
         await areas.SaveRatesAsync(usArea, new TaxAreaFields("ISO-NY", "New York", "NY", [new(new DateOnly(2026, 1, 1), 8.875m)]), "t", us, tx, None);
         var krArea = await areas.InsertAsync(new TaxAreaFields("ISO-NY", "Seoul", "NY", []), "t", kr, tx, None);
-        var usCode = await codes.InsertAsync("ISO-TAX", new(TaxKind.SalesTax, 0m, usArea, false, true, Names()), "t", us, tx, None);
-        var krCode = await codes.InsertAsync("ISO-TAX", new(TaxKind.VatStandard, 10m, null, true, true, Names()), "t", kr, tx, None);
+        var usCode = await codes.InsertAsync("ISO-TAX", new(TaxKind.SalesTax, 0m, usArea, true, Names()), "t", us, tx, None);
+        var krCode = await codes.InsertAsync("ISO-TAX", new(TaxKind.VatStandard, 10m, null, true, Names()), "t", kr, tx, None);
 
         var usRow = (await taxes.FindTaxCodesAsync([usCode, krCode], us, tx, None)).Single();
         var krRow = (await taxes.FindTaxCodesAsync([usCode, krCode], kr, tx, None)).Single();
@@ -72,8 +72,8 @@ public class LocalizationTaxCompanyIsolationTests(AuthSchemaFixture db)
 
         usRow.Id.Should().Be(usCode);
         krRow.Id.Should().Be(krCode);
-        usRate.Should().Be(new TaxCodeRate(usCode, 8.875m, false));
-        krRate.Should().Be(new TaxCodeRate(krCode, 10m, true));
+        usRate.Should().Be(new TaxCodeRate(usCode, 8.875m));
+        krRate.Should().Be(new TaxCodeRate(krCode, 10m));
         (await taxes.FindTaxAreaRatesAsync(usArea, kr, tx, None)).Should().BeEmpty();
         (await areas.FindIdByCodeAsync("ISO-NY", us, tx, None)).Should().Be(usArea);
         (await areas.FindIdByCodeAsync("ISO-NY", kr, tx, None)).Should().Be(krArea);
@@ -94,7 +94,7 @@ public class LocalizationTaxCompanyIsolationTests(AuthSchemaFixture db)
         var policies = db.Get<IFieldPolicyRepository>();
         var rateId = await rates.InsertAsync(new(Day, "EUR", 1.1m), "t", us, tx, None);
         var rate = (await rates.FindByIdsAsync([rateId], us, tx, None)).Single();
-        var code = await codes.InsertAsync("ISO-TAX", new(TaxKind.None, 0m, null, false, true, Names()), "t", us, tx, None);
+        var code = await codes.InsertAsync("ISO-TAX", new(TaxKind.None, 0m, null, true, Names()), "t", us, tx, None);
         var codeRow = (await codes.FindAllAsync(false, us, tx, None)).Single(c => c.Id == code);
         var area = await areas.InsertAsync(new TaxAreaFields("ISO-NY", "New York", "NY", []), "t", us, tx, None);
         var usPlace = (await places.FindDefaultIdAsync(us, tx, None))!.Value;
@@ -106,7 +106,7 @@ public class LocalizationTaxCompanyIsolationTests(AuthSchemaFixture db)
         (await rates.FindLatestAsync("EUR", Day, kr, tx, None)).Should().BeNull();
         (await rates.UpdateAsync(rateId, new(Day, "EUR", 2m), rate.UpdatedAt, "t", kr, tx, None)).Should().BeFalse();
         await rates.DeleteAsync([rateId], kr, tx, None);
-        (await codes.UpdateAsync(code, "ISO-TAX", new(TaxKind.None, 1m, null, false, true, Names()), codeRow.UpdatedAt, "t", kr, tx, None))
+        (await codes.UpdateAsync(code, "ISO-TAX", new(TaxKind.None, 1m, null, true, Names()), codeRow.UpdatedAt, "t", kr, tx, None))
             .Should().BeFalse();
         await codes.DeleteAsync([code], kr, tx, None);
         (await areas.FindAsync(area, false, kr, tx, None)).Should().BeNull();
@@ -197,9 +197,9 @@ public class LocalizationTaxCompanyIsolationTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var tx = uow.Transaction;
         var (_, kr) = await TwoCompaniesAsync(tx);
-        await db.Get<ITaxCodeRepository>().InsertAsync("ISO-TAX", new(TaxKind.None, 0m, null, false, true, Names()), "t", kr, tx, None);
+        await db.Get<ITaxCodeRepository>().InsertAsync("ISO-TAX", new(TaxKind.None, 0m, null, true, Names()), "t", kr, tx, None);
 
-        var code = () => db.Get<ITaxCodeRepository>().InsertAsync("ISO-TAX", new(TaxKind.None, 0m, null, false, true, Names()), "t", kr, tx, None);
+        var code = () => db.Get<ITaxCodeRepository>().InsertAsync("ISO-TAX", new(TaxKind.None, 0m, null, true, Names()), "t", kr, tx, None);
         (await code.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be("uq_bc_tax_code_company_id_tax_code");
     }
 

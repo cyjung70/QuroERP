@@ -19,7 +19,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         coalesce(o.so_dt, o.created_at::date) AS so_dt, o.exp_ship_dt, o.due_dt, o.currency_code, o.exchange_rate, o.billing_flow,
         o.rep, o.terms, o.ship_via, o.ship_name, o.ship_addr1, o.ship_addr2, o.ship_city, o.ship_state, o.ship_zip_code, o.ship_country,
         o.ship_phone, o.ship_fax, o.freight_charge, o.remarks, c.dc_status, o.supply_amt, o.tax_amt, coalesce(o.tot_so_amt, 0) AS tot_so_amt,
-        o.tot_base_amt, o.updated_at, o.created_at, o.created_by, o.updated_by
+        o.tot_base_amt, o.updated_at, o.created_at, o.created_by, o.updated_by, o.tax_included
         """;
 
     private const string Search = $"""
@@ -108,10 +108,10 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         INSERT INTO sd_sales_order (company_id, so_no, status, customer_id, so_dt, exp_ship_dt, due_dt, currency_code, exchange_rate,
                                     billing_flow, rep, terms, ship_via, freight_charge, ship_name, ship_addr1, ship_addr2, ship_city,
                                     ship_state, ship_zip_code, ship_country, ship_phone, ship_fax, remarks, supply_amt, tax_amt, tot_so_amt, tot_base_amt,
-                                    business_place_id, created_by, updated_by)
+                                    business_place_id, tax_included, created_by, updated_by)
         VALUES (@CompanyId, @SoNo, 'SO', @CustomerId, @SoDt, @ExpShipDt, @DueDt, @CurrencyCode, @ExchangeRate, @BillingFlow, @Rep, @Terms,
                 @ShipVia, @FreightCharge, @ShipName, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipZipCode, @ShipCountry, @ShipPhone,
-                @ShipFax, @Remarks, @SupplyAmt, @TaxAmt, @TotSoAmt, @TotBaseAmt, @BusinessPlaceId, @User, @User)
+                @ShipFax, @Remarks, @SupplyAmt, @TaxAmt, @TotSoAmt, @TotBaseAmt, @BusinessPlaceId, @TaxIncluded, @User, @User)
         RETURNING id
         """;
 
@@ -121,7 +121,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
             billing_flow = @BillingFlow, rep = @Rep, terms = @Terms, ship_via = @ShipVia, freight_charge = @FreightCharge,
             ship_name = @ShipName, ship_addr1 = @ShipAddr1, ship_addr2 = @ShipAddr2, ship_city = @ShipCity, ship_state = @ShipState,
             ship_zip_code = @ShipZipCode, ship_country = @ShipCountry, ship_phone = @ShipPhone, ship_fax = @ShipFax, remarks = @Remarks,
-            supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_so_amt = @TotSoAmt, tot_base_amt = @TotBaseAmt, updated_at = now(),
+            supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_so_amt = @TotSoAmt, tot_base_amt = @TotBaseAmt, tax_included = @TaxIncluded, updated_at = now(),
             updated_by = @User
         WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt
         """;
@@ -373,6 +373,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
             t.TaxAmt,
             t.TotSoAmt,
             t.TotBaseAmt,
+            h.TaxIncluded,
             User = user,
         });
         parameters.AddDynamicParams(keys);
@@ -404,12 +405,13 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         string CurrencyCode, decimal ExchangeRate, string BillingFlow, string? Rep, string? Terms, string? ShipVia, string? ShipName,
         string? ShipAddr1, string? ShipAddr2, string? ShipCity, string? ShipState, string? ShipZipCode, string? ShipCountry, string? ShipPhone,
         string? ShipFax, string? FreightCharge, string? Remarks, string? DcStatus, decimal SupplyAmt, decimal TaxAmt, decimal TotSoAmt,
-        decimal TotBaseAmt, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy)
+        decimal TotBaseAmt, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded)
     {
         public SalesOrderRow ToSalesOrderRow() => new(
             Id, SoNo, Status, CustomerId, CustomerName, SoDt, ExpShipDt, DueDt, CurrencyCode, ExchangeRate, BillingFlow, Rep, Terms, ShipVia,
             new SalesOrderShipTo(ShipName, ShipAddr1, ShipAddr2, ShipCity, ShipState, ShipZipCode, ShipCountry, ShipPhone, ShipFax, FreightCharge),
-            Remarks, DcStatus, SupplyAmt, TaxAmt, TotSoAmt, TotBaseAmt, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy);
+            Remarks, DcStatus, SupplyAmt, TaxAmt, TotSoAmt, TotBaseAmt, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy,
+            TaxIncluded);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }

@@ -20,7 +20,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
         s.id, s.ship_no, s.status, s.billing_flow, s.customer_id, c.c_name AS customer_name, s.sales_order_id, o.so_no, s.ship_dt,
         s.warehouse_id, s.currency_code, s.exchange_rate, s.ship_via, s.ship_name, s.ship_addr1, s.ship_addr2, s.ship_city, s.ship_state,
         s.ship_zip_code, s.ship_country, s.ship_phone, s.remarks, s.sales_invoice_id, d.dn_no AS sales_invoice_no, s.updated_at, s.created_at,
-        s.created_by, s.updated_by
+        s.created_by, s.updated_by, coalesce(d.tax_included, o.tax_included, false) AS tax_included
         """;
 
     private const string HeaderFrom = """
@@ -114,6 +114,12 @@ internal sealed class ShipmentRepository : IShipmentRepository
                l.sales_order_line_id
         FROM sd_sales_invoice_line l JOIN sd_sales_invoice d ON d.id = l.sales_invoice_id
         WHERE l.company_id = @CompanyId AND l.id = ANY(@Ids)
+        """;
+
+    private const string SelectOrderTaxIncluded = """
+        SELECT tax_included FROM sd_sales_order
+        WHERE company_id = @CompanyId
+          AND (id = ANY(@Ids) OR id IN (SELECT sales_order_id FROM sd_sales_order_line WHERE company_id = @CompanyId AND id = ANY(@LineIds)))
         """;
 
     private const string SelectOrderTerms =
@@ -296,10 +302,10 @@ internal sealed class ShipmentRepository : IShipmentRepository
         INSERT INTO sd_sales_invoice (company_id, dn_no, customer_id, sales_order_id, dn_dt, ship_dt, due_dt, tot_dn_amt, bal_amt, remarks,
                                       terms, type, rep, ship_via, freight_charge, ship_name, ship_addr1, ship_addr2, ship_city, ship_state,
                                       ship_zip_code, ship_country, ship_phone, status, currency_code, exchange_rate, supply_amt, tax_amt, tot_base_amt,
-                                      warehouse_id, business_place_id, billing_flow, created_by, updated_by)
+                                      warehouse_id, business_place_id, billing_flow, tax_included, created_by, updated_by)
         VALUES (@CompanyId, @DnNo, @CustomerId, @SalesOrderId, @DnDt, @DnDt, @DueDt, 0, 0, @Remarks, @Terms, @Type, @Rep, @ShipVia, @FreightCharge,
                 @ShipName, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipZipCode, @ShipCountry, @ShipPhone, 'OP', @CurrencyCode,
-                @ExchangeRate, 0, 0, 0, @WarehouseId, @BusinessPlaceId, 'SHIP_AND_BILL', @User, @User)
+                @ExchangeRate, 0, 0, 0, @WarehouseId, @BusinessPlaceId, 'SHIP_AND_BILL', @TaxIncluded, @User, @User)
         RETURNING id
         """;
 
@@ -494,6 +500,15 @@ internal sealed class ShipmentRepository : IShipmentRepository
         long salesOrderId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.QuerySingleOrDefaultAsync<ShipmentOrderTerms?>(
             CompanySql.Command(SelectOrderTerms, companyId, new { Id = salesOrderId }, transaction, cancellationToken));
+
+    public async Task<IReadOnlyList<bool>> FindOrderTaxIncludedAsync(
+        IReadOnlyCollection<long> salesOrderIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken,
+        IReadOnlyCollection<long>? salesOrderLineIds = null) =>
+        salesOrderIds.Count == 0 && (salesOrderLineIds?.Count ?? 0) == 0
+            ? []
+            : (await transaction.Connection!.QueryAsync<bool>(CompanySql.Command(
+                SelectOrderTaxIncluded, companyId, new { Ids = salesOrderIds.ToArray(), LineIds = salesOrderLineIds?.ToArray() ?? [] },
+                transaction, cancellationToken))).AsList();
 
     public async Task<IReadOnlyDictionary<long, string>> FindItemCodesAsync(
         IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
@@ -873,6 +888,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
             h.ExchangeRate,
             h.WarehouseId,
             h.Remarks,
+            h.TaxIncluded,
             User = user,
         });
         parameters.AddDynamicParams(keys);
@@ -887,12 +903,13 @@ internal sealed class ShipmentRepository : IShipmentRepository
         long Id, string ShipNo, string Status, string BillingFlow, long CustomerId, string? CustomerName, long? SalesOrderId, string? SoNo,
         DateOnly ShipDt, long WarehouseId, string CurrencyCode, decimal ExchangeRate, string? ShipVia, string? ShipName, string? ShipAddr1,
         string? ShipAddr2, string? ShipCity, string? ShipState, string? ShipZipCode, string? ShipCountry, string? ShipPhone, string? Remarks,
-        long? SalesInvoiceId, string? SalesInvoiceNo, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy)
+        long? SalesInvoiceId, string? SalesInvoiceNo, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy,
+        bool TaxIncluded)
     {
         public ShipmentRow ToShipmentRow() => new(
             Id, ShipNo, Status, BillingFlow, CustomerId, CustomerName, SalesOrderId, SoNo, ShipDt, WarehouseId, CurrencyCode, ExchangeRate, ShipVia,
             new ShipmentShipTo(ShipName, ShipAddr1, ShipAddr2, ShipCity, ShipState, ShipZipCode, ShipCountry, ShipPhone), Remarks, SalesInvoiceId,
-            SalesInvoiceNo, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy);
+            SalesInvoiceNo, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy, TaxIncluded);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }

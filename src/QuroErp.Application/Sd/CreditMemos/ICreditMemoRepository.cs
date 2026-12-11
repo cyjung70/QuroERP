@@ -14,7 +14,7 @@ public sealed record CreditMemoRow(
     string? Country, string? ZipCode, DateOnly DnDt, long WarehouseId, long? BusinessPlaceId, string CurrencyCode, decimal ExchangeRate,
     string? Rep, string? Remarks, IReadOnlyList<bool> Reasons, decimal SupplyAmt, decimal TaxAmt, decimal TotDnAmt, decimal TotBaseAmt,
     decimal BalAmt, bool MadeByDocument, string? OriginalDnNo, DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy,
-    string? UpdatedBy, bool Restocked, long? SalesReturnId = null);
+    string? UpdatedBy, bool Restocked, long? SalesReturnId = null, bool TaxIncluded = false);
 
 /// <summary>sd_sales_invoice_line row of a Credit Memo with its item; qty and amounts as stored, negative.</summary>
 public sealed record CreditMemoLineRow(
@@ -24,7 +24,7 @@ public sealed record CreditMemoLineRow(
 /// <summary>Header values a save writes, amounts negative (SD-BR-209); balance = total.</summary>
 public sealed record CreditMemoSave(
     long CustomerId, DateOnly DnDt, string CurrencyCode, decimal ExchangeRate, long WarehouseId, string? Rep, string? Remarks,
-    IReadOnlyList<bool> Reasons, decimal SupplyAmt, decimal TaxAmt, decimal TotDnAmt, decimal TotBaseAmt);
+    IReadOnlyList<bool> Reasons, decimal SupplyAmt, decimal TaxAmt, decimal TotDnAmt, decimal TotBaseAmt, bool TaxIncluded = false);
 
 /// <summary>A line a save writes: qty and amounts negative, the price as entered. Id is a saved line to change; null adds one.</summary>
 public sealed record CreditMemoLineSave(

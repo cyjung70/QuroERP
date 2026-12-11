@@ -4,12 +4,12 @@ using QuroErp.Domain.Sd.SalesOrders;
 
 namespace QuroErp.Application.Sd.SalesOrders;
 
-/// <summary>sd_sales_order row with the customer name and discount status.</summary>
+/// <summary>sd_sales_order row with the customer name and discount status. TaxIncluded: VAT included order (BC-BR-549).</summary>
 public sealed record SalesOrderRow(
     long Id, string SoNo, string Status, long CustomerId, string? CustomerName, DateOnly SoDt, DateOnly? ExpShipDt, DateOnly? DueDt,
     string CurrencyCode, decimal ExchangeRate, string BillingFlow, string? Rep, string? Terms, string? ShipVia, SalesOrderShipTo ShipTo,
     string? Remarks, string? DcStatus, decimal SupplyAmt, decimal TaxAmt, decimal TotSoAmt, decimal TotBaseAmt, DateTimeOffset UpdatedAt,
-    DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy);
+    DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
 
 /// <summary>
 /// sd_sales_order_line row with the item code, unit and standard price, the latest invoice of the line and the quotation line it

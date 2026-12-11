@@ -8,7 +8,7 @@ namespace QuroErp.Infrastructure.Bc.Tax;
 internal sealed class TaxRepository : ITaxRepository
 {
     private const string SelectTaxCodes = """
-        SELECT id, tax_code, tax_kind, rate, tax_area_id, price_included, use_yn
+        SELECT id, tax_code, tax_kind, rate, tax_area_id, use_yn
         FROM bc_tax_code
         WHERE company_id = @CompanyId AND id = ANY(@Ids)
         ORDER BY id

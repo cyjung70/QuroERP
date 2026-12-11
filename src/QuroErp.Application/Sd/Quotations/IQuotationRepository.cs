@@ -28,7 +28,7 @@ public sealed record QuotationLineRow(
 /// <summary>A quotation to insert or update: header fields, the computed totals and lines (as computed for a sales order, SD-BR-651).</summary>
 public sealed record QuotationWrite(
     long CustomerId, DateOnly QuotationDt, DateOnly ValidTo, string CurrencyCode, decimal ExchangeRate, QuotationShipTo ShipTo, string? Remarks,
-    SalesOrderTotals Totals, IReadOnlyList<SalesOrderLine> Lines);
+    SalesOrderTotals Totals, IReadOnlyList<SalesOrderLine> Lines, bool TaxIncluded = false);
 
 /// <summary>A line of an OP quotation with quantity left for sales orders (SD-BR-657).</summary>
 public sealed record OpenQuotationLineRow(

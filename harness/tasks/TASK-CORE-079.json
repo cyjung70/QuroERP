@@ -44,5 +44,5 @@
     "세금 코드 API에서 `priceIncluded`를 없앤다(보내면 400 BC-E-504). 메시지 en·ko. 기존 테스트가 통과한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

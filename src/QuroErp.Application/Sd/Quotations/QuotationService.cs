@@ -65,7 +65,7 @@ public sealed class QuotationService(
 
     /// <summary>Saves a new OP quotation with the next number of the quotation date's month (SD-BR-652).</summary>
     /// <exception cref="DomainException">SD-E-653; the sales order line checks (SD-BR-651): SD-E-001, 002, 004, 031, 404; Common-E-002, 005, 006; BC-E-412, BC-E-423.</exception>
-    /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
+    /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place; BC-E-549 a VAT included quotation of a US company.</exception>
     public async Task<QuotationDto> CreateAsync(SaveQuotationRequest request, string user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -210,11 +210,21 @@ public sealed class QuotationService(
         SalesOrderEntryRules.EnsureCurrency(currency, rate, previousCurrencyCode: null, settings, rounder);
         var shipTo = ShipTo(request, stored is null ? c : null);
 
+        // BC-BR-549, BC-BR-550: the sent flag, else the saved quotation's, else the customer's, else the company default. US is always false
+        var country = company?.CountryCode ?? CountryProfiles.Us;
+        if (!TaxIncludedRules.Allowed(country, request.TaxIncluded == true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+        var taxIncluded = TaxIncludedRules.Resolve(
+            request.TaxIncluded, stored?.TaxIncluded,
+            () => TaxIncludedRules.Default(country, [], c.TaxIncluded, company?.TaxIncludedDefault ?? false));
+
         var context = await LineContextAsync(customer, shipTo.ShipState, request.QuotationDt, company?.CountryCode, transaction, cancellationToken);
         var items = (await salesOrders.FindItemsByIdAsync(
                 [.. request.Lines.Select(l => l.ItemId).Distinct()], context.PriceLevel, companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(i => i.Id);
-        var lines = request.Lines.Select(l =>
+        var drafts = request.Lines.Select(l =>
         {
             var item = items.GetValueOrDefault(l.ItemId);
             var dcCd = l.DcCd is null ? (l.Id is null ? context.DiscountCode : null) : Clean(l.DcCd);
@@ -224,19 +234,28 @@ public sealed class QuotationService(
         }).ToList();
 
         var rates = new Dictionary<long, TaxCodeRate>();
-        foreach (var code in (await taxes.FindTaxCodesAsync([.. lines.Select(l => l.TaxCodeId).Distinct()], companyContext.CompanyId, transaction, cancellationToken)).Where(x => x.UseYn))
+        foreach (var code in (await taxes.FindTaxCodesAsync([.. drafts.Select(l => l.TaxCodeId).Distinct()], companyContext.CompanyId, transaction, cancellationToken)).Where(x => x.UseYn))
         {
             rates[code.Id] = await taxRates.GetRateAsync(code, request.QuotationDt, transaction, cancellationToken);
         }
         // BC-BR-423, BC-BR-425, BC-BR-429: the document currency's country decides the unit price decimals
         var decimalPolicy = new DecimalPolicy(
-            company?.CountryCode ?? CountryProfiles.Us,
+            country,
             decimalSettings.Select(s => new DecimalSetting(s.Module, s.QtyDecimals, Rounding.ParseMode(s.RoundingMode))),
             (await localization.FindCountryDecimalsAsync(transaction, cancellationToken)).Select(d => new CountryDecimal(d.CountryCode, d.Module, d.UnitPriceDecimals)),
             currencies.ToDictionary(x => x.CurrencyCode, x => x.CountryCode));
+        // BC-BR-552: price levels and standard prices exclude VAT, so a defaulted price on a VAT included quotation gets the line's VAT
+        var lines = drafts.Select((l, i) => request.Lines[i].Prc is null && taxIncluded && rates.TryGetValue(l.TaxCodeId, out var taxRate)
+            ? l with
+            {
+                SoPrc = TaxIncludedRules.DefaultPrice(
+                    l.SoPrc, taxRate.Rate, taxIncluded, decimalPolicy.UnitPriceDecimalsOf(DecimalModule.Sd, currency)),
+            }
+            : l).ToList();
         var masters = new SalesOrderMasters(items.ToDictionary(i => i.Key, i => i.Value.ItemType ?? string.Empty), context.DiscountRates, rates);
-        var (computed, totals) = SalesOrderEntryRules.CalculateLines(currency, rate, lines, masters, settings, rounder, decimalPolicy);
-        return new QuotationWrite(request.CustomerId, request.QuotationDt, validTo, currency, rate, shipTo, Clean(request.Remarks), totals, computed);
+        var (computed, totals) = SalesOrderEntryRules.CalculateLines(currency, rate, lines, masters, settings, rounder, decimalPolicy, taxIncluded);
+        return new QuotationWrite(
+            request.CustomerId, request.QuotationDt, validTo, currency, rate, shipTo, Clean(request.Remarks), totals, computed, taxIncluded);
     }
 
     // The request's ship-to; a new quotation whose ship-to is all empty takes the customer's (customer is null on update)

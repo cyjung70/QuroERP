@@ -10,6 +10,10 @@ namespace QuroErp.Web.Components.Pages.Mm.Models;
 public sealed class SupplierInvoiceHeader
 {
     public long Id { get; set; }
+
+    /// <summary>VAT included document (BC-BR-549): totals are previewed with it.</summary>
+    public bool TaxIncluded { get; set; }
+
     public string? InvoiceNo { get; set; }
 
     /// <summary>INV, or DM for a Debit Memo (MM-BR-762).</summary>
@@ -68,6 +72,7 @@ public sealed class SupplierInvoiceHeader
     public static SupplierInvoiceHeader From(SupplierInvoiceDto invoice) => new()
     {
         Id = invoice.Id,
+        TaxIncluded = invoice.TaxIncluded,
         InvoiceNo = invoice.InvoiceNo,
         Type = invoice.Type,
         Status = invoice.Status,

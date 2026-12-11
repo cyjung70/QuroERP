@@ -271,12 +271,31 @@ public sealed class GoodsReceiptService(
         var warehouseId = request.WarehouseId ?? stored?.WarehouseId
             ?? await receipts.FindDefaultWarehouseAsync(user, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(GoodsReceiptRules.WarehouseCode, 0);
+        // BC-BR-549, BC-BR-550: the sent flag, else the saved receipt's, else its orders' (company default when they differ), else the
+        // vendor's, else the company default. US is always false
+        var country = company?.CountryCode ?? CountryProfiles.Us;
+        if (!TaxIncludedRules.Allowed(country, request.TaxIncluded == true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+        var taxIncluded = TaxIncludedRules.Resolve(
+            request.TaxIncluded, stored?.TaxIncluded,
+            () => TaxIncludedRules.Default(
+                country,
+                [.. addedRequests.Select(l => l.PurchaseOrderLineId).OfType<long>().Select(id => poLines.GetValueOrDefault(id))
+                    .OfType<ReceiptPoLine>().Select(p => p.TaxIncluded)],
+                vendor.TaxIncluded, company?.TaxIncludedDefault ?? false));
         var header = new GoodsReceiptHeader(
             request.VendorId, request.GrDt, warehouseId, Clean(request.RefNo)?.ToUpperInvariant(), Clean(request.Remarks), currencyCode,
-            exchangeRate);
+            exchangeRate, taxIncluded);
         if (stored is not null)
         {
             GoodsReceiptRules.EnsureHeaderChange(Header(stored), storedLines.Count, header);
+            // Saved lines keep their posted stock cost (MM-BR-107, MM-BR-164), so the flag changes only while no line is saved (BC-BR-551)
+            if (storedLines.Count > 0 && TaxIncludedRules.ChangeLocked(stored.TaxIncluded, taxIncluded, cleared: true))
+            {
+                throw new ConflictException(TaxIncludedRules.ClearedCode, stored.GrNo);
+            }
         }
 
         var added = addedRequests.Select(l => Input(l, header.WarehouseId, vendor.TaxCodeId ?? 0)).ToList();
@@ -377,7 +396,8 @@ public sealed class GoodsReceiptService(
             .ToList();
         var header = new GoodsReceiptHeader(
             request.VendorId, request.GrDt, request.WarehouseId ?? row.WarehouseId, Clean(request.RefNo)?.ToUpperInvariant(),
-            Clean(request.Remarks), Clean(request.CurrencyCode)?.ToUpperInvariant() ?? row.CurrencyCode, request.ExchangeRate ?? row.ExchangeRate);
+            Clean(request.Remarks), Clean(request.CurrencyCode)?.ToUpperInvariant() ?? row.CurrencyCode, request.ExchangeRate ?? row.ExchangeRate,
+            request.TaxIncluded ?? row.TaxIncluded);
         GoodsReceiptRules.EnsureLotAttributesOnly(row.GrNo, Header(row), header, [.. lines.Select(l => l.ToStored())], inputs);
 
         var lotManaged = await receipts.FindLotManagedItemsAsync([.. lines.Select(l => l.ItemId).Distinct()], companyContext.CompanyId, transaction, cancellationToken);
@@ -544,11 +564,11 @@ public sealed class GoodsReceiptService(
                 l.GrAmt, l.TaxCodeId, l.TaxCode, l.SupplyAmt, l.TaxAmt, l.Deductible, l.PurchaseOrderLineId, l.PoNo, l.PoSeq, l.PoQty,
                 l.PoReceivedQty, l.InvoicedQty, l.ReturnedQty, l.LocationId, l.LocationCode, l.SupplierLotNo, l.MfgDt, l.ExpiryDt,
                 l.PalletQty, palletNos.GetValueOrDefault(l.Id) ?? []))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
     }
 
     private static GoodsReceiptHeader Header(GoodsReceiptRow row) =>
-        new(row.VendorId, row.GrDt, row.WarehouseId, row.RefNo, row.Remarks, row.CurrencyCode, row.ExchangeRate);
+        new(row.VendorId, row.GrDt, row.WarehouseId, row.RefNo, row.Remarks, row.CurrencyCode, row.ExchangeRate, row.TaxIncluded);
 
     private static GoodsReceiptLineInput Input(SaveGoodsReceiptLineRequest line, long defaultWarehouseId, long defaultTaxCodeId) => new(
         line.ItemId, Clean(line.ItemName), line.WarehouseId ?? defaultWarehouseId, line.GrQty, line.GrPrc, line.TaxCodeId ?? defaultTaxCodeId,

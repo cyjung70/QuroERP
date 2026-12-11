@@ -13,10 +13,13 @@ public sealed record SalesOrderShipTo(
     string? ShipName, string? ShipAddr1, string? ShipAddr2, string? ShipCity, string? ShipState, string? ShipZipCode, string? ShipCountry,
     string? ShipPhone, string? ShipFax, string? FreightCharge);
 
-/// <summary>Header fields after the defaults. ExchangeRate is the document currency's value in base currency (BC-BR-412).</summary>
+/// <summary>
+/// Header fields after the defaults. ExchangeRate is the document currency's value in base currency (BC-BR-412). TaxIncluded:
+/// prices and line amounts include VAT (BC-BR-549, BC-BR-544).
+/// </summary>
 public sealed record SalesOrderHeader(
     long CustomerId, DateOnly SoDt, DateOnly ExpShipDt, DateOnly DueDt, string CurrencyCode, decimal ExchangeRate, string BillingFlow,
-    string? Rep, string? Terms, string? ShipVia, SalesOrderShipTo ShipTo, string? Remarks);
+    string? Rep, string? Terms, string? ShipVia, SalesOrderShipTo ShipTo, string? Remarks, bool TaxIncluded = false);
 
 /// <summary>
 /// A line as entered, with the defaults applied. DcCd is a sd_discount_rate code or null. A line taken from a quotation line
@@ -28,7 +31,7 @@ public sealed record SalesOrderLineInput(
 
 /// <summary>
 /// A line with the values the server computed: DcRate from the discount code (SD-BR-404), SoAmt (SD-BR-005) which is the
-/// supply amount before tax unless the tax code includes tax (SD-BR-032, BC-BR-544), and the estimated tax (BC-BR-547).
+/// supply amount before tax unless the order is VAT included (SD-BR-032, BC-BR-544), and the estimated tax (BC-BR-547).
 /// </summary>
 public sealed record SalesOrderLine(
     long? Id, int Seq, long ItemId, string? ItemName, decimal SoQty, decimal SoPrc, string? DcCd, decimal DcRate, decimal SoAmt,
@@ -114,7 +117,7 @@ public static class SalesOrderEntryRules
         SalesOrderSettings settings, IAmountRounder rounder, IDecimalPolicy decimalPolicy)
     {
         CheckHeader(header, previousCurrencyCode, settings, rounder);
-        return CalculateLines(header.CurrencyCode, header.ExchangeRate, lines, masters, settings, rounder, decimalPolicy);
+        return CalculateLines(header.CurrencyCode, header.ExchangeRate, lines, masters, settings, rounder, decimalPolicy, header.TaxIncluded);
     }
 
     /// <summary>
@@ -124,7 +127,7 @@ public static class SalesOrderEntryRules
     /// <exception cref="DomainException">SD-E-001, 002, 004, 404; Common-E-005; BC-E-423 for a quantity or price with too many decimals.</exception>
     public static (IReadOnlyList<SalesOrderLine> Lines, SalesOrderTotals Totals) CalculateLines(
         string currencyCode, decimal exchangeRate, IReadOnlyList<SalesOrderLineInput> lines, SalesOrderMasters masters,
-        SalesOrderSettings settings, IAmountRounder rounder, IDecimalPolicy decimalPolicy)
+        SalesOrderSettings settings, IAmountRounder rounder, IDecimalPolicy decimalPolicy, bool taxIncluded = false)
     {
         var decimals = rounder.DecimalsOf(currencyCode);
         var computed = new List<SalesOrderLine>(lines.Count);
@@ -139,7 +142,7 @@ public static class SalesOrderEntryRules
         // SD-BR-032: tax of the line amounts, as an estimate (BC-BR-547)
         var tax = new TaxCalculator(rounder).Calculate(
             [.. computed.Select(l => new TaxLineInput(l.TaxCodeId, l.SoAmt))], masters.TaxRates, settings.TaxCalcMode, currencyCode,
-            settings.RoundingMode);
+            settings.RoundingMode, taxIncluded);
         computed = [.. computed.Select((l, i) => l with { SupplyAmt = tax.Lines[i].SupplyAmt, TaxAmt = tax.Lines[i].TaxAmt })];
         var totals = new SalesOrderTotals(
             tax.SupplyAmt, tax.TaxAmt, tax.TotalAmt,

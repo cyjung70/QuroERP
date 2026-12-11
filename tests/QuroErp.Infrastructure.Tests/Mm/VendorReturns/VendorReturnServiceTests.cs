@@ -126,6 +126,40 @@ public partial class VendorReturnServiceTests(AuthSchemaFixture db)
         (await Service.SearchAsync(new(m.Vendor), None)).Single().DebitMemoNo.Should().Be(memo.InvoiceNo);
     }
 
+    [DatabaseFact, Trait("Id", "BC-UT-553"), Trait("Rule", "BC-BR-553"), Trait("Rule", "BC-BR-544")]
+    public async Task TheDebitMemoOfAVatIncludedInvoice_IsVatIncluded_AndTakesTheVatOutOfItsAmounts()
+    {
+        var m = await MastersAsync();
+        var gr = await ReceiveAsync(m, GrDt, (m.Item, 10m));
+        await InvoiceAsync(m, "inv", InvoiceDt, (gr.Lines[0], 10m, 110m));
+        await ExecuteAsync("UPDATE mm_supplier_invoice SET tax_included = true WHERE vendor_id = @Id", m.Vendor);
+
+        var created = await Service.CreateAsync(Request(gr, ReturnDt, (gr.Lines[0], 4m)), "kim", None);
+        var memo = await Invoices.GetAsync(created.DebitMemoId!.Value, None);
+
+        (memo.TaxIncluded, memo.SupplyAmt, memo.TaxAmt, memo.TotAmt).Should().Be((true, -400m, -40m, -440m));
+        // Without VAT the invoice price is the receipt price, so there is no price variance
+        memo.Lines.Select(l => (l.Prc, l.SupplyAmt, l.TaxAmt, l.PvAmt)).Should().Equal((110m, -400m, -40m, 0m));
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-556"), Trait("Rule", "BC-BR-556")]
+    public async Task AReturnOfInvoicesWithAndWithoutVat_Is400BcE556_AndSavesNothing()
+    {
+        var m = await MastersAsync();
+        var gr = await ReceiveAsync(m, GrDt, (m.Item, 4m));
+        await InvoiceAsync(m, "old", InvoiceDt, (gr.Lines[0], 2m, 100m));
+        var included = await InvoiceAsync(m, "new", InvoiceDt.AddDays(1), (gr.Lines[0], 2m, 100m));
+        await ExecuteAsync("UPDATE mm_supplier_invoice SET tax_included = true WHERE id = @Id", included.Id);
+
+        var create = () => Service.CreateAsync(Request(gr, ReturnDt, (gr.Lines[0], 4m)), "kim", None);
+
+        (await create.Should().ThrowAsync<BadRequestException>()).Which.Code.Should().Be("BC-E-556");
+        (await Service.SearchAsync(new(m.Vendor), None)).Should().BeEmpty();
+        (await Invoices.SearchAsync(new(null, m.Vendor, null, null, "DM", null), None)).Should().BeEmpty();
+        (await StockAsync(m.Item)).Should().Be((4m, 400m));
+        (await Receipts.GetAsync(gr.Id, None)).Lines[0].ReturnedQty.Should().Be(0m);
+    }
+
     [DatabaseFact, Trait("Id", "MM-UT-786"), Trait("Id", "MM-UT-787"), Trait("Rule", "MM-BR-753")]
     public async Task APartlyInvoicedLine_TakesTheUninvoicedQtyFirst_AndDebitsTheNewestInvoicesFirst()
     {

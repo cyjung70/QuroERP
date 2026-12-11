@@ -16,7 +16,7 @@ public class TaxCodeRepositoryTests(AuthSchemaFixture db)
     private static readonly CancellationToken None = CancellationToken.None;
 
     private static readonly TaxCodeFields Vat10 = new(
-        TaxKind.VatStandard, 10m, null, true, true, new Dictionary<string, string?> { ["en"] = "VAT 10%", ["ko"] = "과세 10%" });
+        TaxKind.VatStandard, 10m, null, true, new Dictionary<string, string?> { ["en"] = "VAT 10%", ["ko"] = "과세 10%" });
 
     [DatabaseFact, Trait("Id", "BC-UC-028-IT-01")]
     public async Task InsertUpdateNamesAndDelete_RoundTrip()
@@ -36,7 +36,7 @@ public class TaxCodeRepositoryTests(AuthSchemaFixture db)
         var translationsLeft = await uow.Transaction.Connection!.ExecuteScalarAsync<int>(
             "SELECT count(*) FROM bc_tax_code_translation WHERE tax_code_id = @Id", new { Id = id }, uow.Transaction);
 
-        inserted.Should().BeEquivalentTo(new { TaxCode = "ZVAT10", TaxKind = TaxKind.VatStandard, Rate = 10m, PriceIncluded = true, UseYn = true });
+        inserted.Should().BeEquivalentTo(new { TaxCode = "ZVAT10", TaxKind = TaxKind.VatStandard, Rate = 10m, UseYn = true });
         stale.Should().BeFalse();
         updated.Should().BeTrue();
         after.Should().BeEquivalentTo(new { TaxCode = "ZVAT12", Rate = 12.5m, UseYn = false });
@@ -57,7 +57,7 @@ public class TaxCodeRepositoryTests(AuthSchemaFixture db)
         var repository = db.Get<ITaxCodeRepository>();
 
         var id = await repository.InsertAsync(
-            "ZNYC", new TaxCodeFields(TaxKind.SalesTax, 0, areaId, false, true, Vat10.Names), "kim", db.Company.CompanyId, uow.Transaction, None);
+            "ZNYC", new TaxCodeFields(TaxKind.SalesTax, 0, areaId, true, Vat10.Names), "kim", db.Company.CompanyId, uow.Transaction, None);
         var all = await repository.FindAllAsync(forUpdate: false, db.Company.CompanyId, uow.Transaction, None);
 
         all.Select(t => t.TaxCode).Should().BeInAscendingOrder(StringComparer.Ordinal).And.Contain("NONE");

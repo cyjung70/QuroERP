@@ -33,7 +33,8 @@ public sealed record QuotationSummaryDto(
 /// <summary>
 /// One quotation. Status is the visible status (SD-BR-654): OP, CV (every line converted), LO (lost) or EX (OP past valid_to).
 /// Amounts are computed by the server as on a sales order (SD-BR-651): SupplyAmt + TaxAmt = TotAmt, TotBaseAmt in base currency.
-/// HasConvertedLines locks the customer and currency (SD-BR-656). TaxIncluded is false until VAT-inclusive documents (BC-BR-549).
+/// HasConvertedLines locks the customer and currency (SD-BR-656). TaxIncluded: prices
+/// and line amounts include VAT, so the supply amount is computed back (BC-BR-544, BC-BR-549); always false in a US company.
 /// </summary>
 public sealed record QuotationDto(
     long Id,
@@ -95,7 +96,9 @@ public sealed record QuotationLineDto(
 /// New or changed quotation. Lines are the whole list in screen order: lines left out are deleted, lines without Id are added.
 /// Empty values default from the customer: CurrencyCode (trade currency, then base currency), the ship-to (when every ship-to
 /// field is empty). ExchangeRate defaults to the latest rate (BC-BR-412); ValidTo to QuotationDt + 30 days (SD-BR-653).
-/// UpdatedAt is required on PUT.
+/// UpdatedAt is required on PUT. TaxIncluded (VAT included, BC-BR-549~551): null keeps the saved value, and a new quotation takes the
+/// customer's, then the company default (BC-BR-550); a change recalculates supply and tax with the prices as they are. True in a US
+/// company is 400 BC-E-549.
 /// </summary>
 public sealed record SaveQuotationRequest(
     long CustomerId,
@@ -113,7 +116,8 @@ public sealed record SaveQuotationRequest(
     string? ShipPhone,
     string? Remarks,
     IReadOnlyList<SaveQuotationLineRequest> Lines,
-    DateTimeOffset? UpdatedAt);
+    DateTimeOffset? UpdatedAt,
+    bool? TaxIncluded = null);
 
 /// <summary>
 /// One line. Qty defaults to 1, Prc to the customer's price (SD-BR-401), TaxCodeId to the line tax default (SD-BR-033). DcCd null

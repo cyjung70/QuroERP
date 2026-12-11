@@ -11,10 +11,11 @@ namespace QuroErp.Domain.Mm.GoodsReceipts;
 
 /// <summary>
 /// Header fields of a goods receipt. WarehouseId is the line default (MM-BR-703); the rate is the document currency's value in
-/// base currency (BC-BR-412).
+/// base currency (BC-BR-412). TaxIncluded: prices and line amounts include VAT (BC-BR-549, BC-BR-544).
 /// </summary>
 public sealed record GoodsReceiptHeader(
-    long VendorId, DateOnly GrDt, long WarehouseId, string? RefNo, string? Remarks, string CurrencyCode, decimal ExchangeRate);
+    long VendorId, DateOnly GrDt, long WarehouseId, string? RefNo, string? Remarks, string CurrencyCode, decimal ExchangeRate,
+    bool TaxIncluded = false);
 
 /// <summary>
 /// A line the user enters, with the header warehouse and vendor tax code already applied as defaults. LocationId null is
@@ -55,11 +56,11 @@ public sealed record ReceiptTaxCode(TaxCodeRate Rate, string Kind);
 
 /// <summary>
 /// A purchase order line a receipt line can come from, read while its order is locked. ReceivedQty is what every saved receipt
-/// line has received (mm_purchase_order_line.receipt_qty, MM-BR-108).
+/// line has received (mm_purchase_order_line.receipt_qty, MM-BR-108). TaxIncluded is the order's VAT included flag (BC-BR-550).
 /// </summary>
 public sealed record ReceiptPoLine(
     long Id, long PurchaseOrderId, string PoNo, int PoSeq, string Status, long VendorId, string CurrencyCode, decimal ExchangeRate,
-    decimal PoQty, decimal ReceivedQty);
+    decimal PoQty, decimal ReceivedQty, bool TaxIncluded = false);
 
 /// <summary>
 /// What the rules need from masters: item types, usable warehouses, tax codes, the PO lines the new lines name and the
@@ -286,7 +287,7 @@ public static class GoodsReceiptRules
         lines = [.. lines.Select(l => l with { GrAmt = Rounding.Round(l.GrQty * l.GrPrc, rounder.DecimalsOf(header.CurrencyCode), settings.RoundingMode) })];
         var tax = new TaxCalculator(rounder).Calculate(
             [.. lines.Select(l => new TaxLineInput(l.TaxCodeId, l.GrAmt))], masters.TaxCodes.ToDictionary(t => t.Key, t => t.Value.Rate),
-            settings.TaxCalcMode, header.CurrencyCode, settings.RoundingMode);
+            settings.TaxCalcMode, header.CurrencyCode, settings.RoundingMode, header.TaxIncluded);
         lines = [.. lines.Select((l, i) => l with
         {
             SupplyAmt = tax.Lines[i].SupplyAmt,

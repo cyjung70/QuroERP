@@ -50,7 +50,8 @@ public sealed record CustomerFields(
     string? BusinessRegNo = null,
     string? CeoName = null,
     string? BusinessType = null,
-    string? BusinessItem = null);
+    string? BusinessItem = null,
+    bool? TaxIncluded = null);
 
 /// <summary>Customer master (bc_customer) and its rules SD-BR-301~307, 314, 331, 332, 335 with BC-BR-521~523.</summary>
 public sealed partial class Customer
@@ -310,6 +311,11 @@ public sealed partial class Customer
             throw new DomainException(BillingFlowCode, f.BillingFlow ?? "");
         }
 
+        // BC-BR-549, BC-BR-550: only KR companies have VAT included documents; the service answers true with 400 BC-E-549
+        if (countryCode != CountryProfiles.Kr)
+        {
+            f = f with { TaxIncluded = null };
+        }
         if (countryCode == CountryProfiles.Kr)
         {
             f = CheckKr(f);

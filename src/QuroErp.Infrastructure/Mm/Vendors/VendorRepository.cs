@@ -17,7 +17,7 @@ internal sealed class VendorRepository : IVendorRepository
         v.ship_country, v.ship_zip_code, v.vendor_price, v.currency_code, v.tax_code_id, v.tax_party_type, v.business_reg_no,
         v.ceo_name, v.business_type, v.business_item, v.created_at, v.created_by, v.updated_at, v.updated_by,
         0::numeric AS bal_amt,
-        t.tax_code
+        t.tax_code, v.tax_included
         """;
 
     // The company's vendors; the statements add their conditions with AND
@@ -69,11 +69,11 @@ internal sealed class VendorRepository : IVendorRepository
         INSERT INTO bc_vendor (company_id, v_name, contact, contact2, phone1, phone2, phone3, fax_no, email, terms, valid_flag,
                                remarks, addr1, addr2, city, state, country, zip_code, ship_addr1, ship_addr2, ship_city, ship_state, ship_country,
                                ship_zip_code, vendor_price, currency_code, tax_code_id, tax_party_type, business_reg_no, ceo_name,
-                               business_type, business_item, created_by, updated_by)
+                               business_type, business_item, tax_included, created_by, updated_by)
         VALUES (@CompanyId, @VName, @Contact, @Contact2, @Phone1, @Phone2, @Phone3, @FaxNo, @Email, @Terms, @ValidFlag,
                 @Remarks, @Addr1, @Addr2, @City, @State, @Country, @ZipCode, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipCountry,
                 @ShipZipCode, @VendorPrice, @CurrencyCode, @TaxCodeId, @TaxPartyType, @BusinessRegNo, @CeoName,
-                @BusinessType, @BusinessItem, @UserId, @UserId)
+                @BusinessType, @BusinessItem, @TaxIncluded, @UserId, @UserId)
         RETURNING id
         """;
 
@@ -86,7 +86,7 @@ internal sealed class VendorRepository : IVendorRepository
             ship_city = @ShipCity, ship_state = @ShipState, ship_country = @ShipCountry, ship_zip_code = @ShipZipCode,
             vendor_price = @VendorPrice, currency_code = @CurrencyCode, tax_code_id = @TaxCodeId, tax_party_type = @TaxPartyType,
             business_reg_no = @BusinessRegNo, ceo_name = @CeoName, business_type = @BusinessType, business_item = @BusinessItem,
-            updated_at = now(), updated_by = @UserId
+            tax_included = @TaxIncluded, updated_at = now(), updated_by = @UserId
         WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt
         """;
 
@@ -224,6 +224,7 @@ internal sealed class VendorRepository : IVendorRepository
             f.CeoName,
             f.BusinessType,
             f.BusinessItem,
+            f.TaxIncluded,
             UserId = userId,
         });
         if (expectedUpdatedAt is { } expected)
@@ -272,7 +273,8 @@ internal sealed class VendorRepository : IVendorRepository
         DateTime UpdatedAt,
         string UpdatedBy,
         decimal BalAmt,
-        string? TaxCode)
+        string? TaxCode,
+        bool? TaxIncluded)
     {
         public VendorRow ToVendorRow() => new(
             Id,
@@ -280,7 +282,7 @@ internal sealed class VendorRepository : IVendorRepository
             new VendorFields(
                 Contact, Contact2, Phone1, Phone2, Phone3, FaxNo, Email, Terms, ValidFlag, Remarks, Addr1, Addr2, City, State, Country,
                 ZipCode, ShipAddr1, ShipAddr2, ShipCity, ShipState, ShipCountry, ShipZipCode, VendorPrice, CurrencyCode, TaxCodeId,
-                TaxPartyType, BusinessRegNo, CeoName, BusinessType, BusinessItem),
+                TaxPartyType, BusinessRegNo, CeoName, BusinessType, BusinessItem, TaxIncluded),
             BalAmt,
             TaxCode,
             Utc(CreatedAt),

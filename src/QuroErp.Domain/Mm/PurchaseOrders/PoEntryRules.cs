@@ -4,10 +4,13 @@ using QuroErp.Domain.Common;
 
 namespace QuroErp.Domain.Mm.PurchaseOrders;
 
-/// <summary>Header fields the user enters. Rate is the document currency's value in base currency (BC-BR-412).</summary>
+/// <summary>
+/// Header fields the user enters. Rate is the document currency's value in base currency (BC-BR-412). TaxIncluded: prices and
+/// line amounts include VAT (BC-BR-549, BC-BR-544).
+/// </summary>
 public sealed record PurchaseOrderHeader(
     long VendorId, DateOnly PoDt, string CurrencyCode, decimal ExchangeRate, string? Incoterms, DateOnly? DueDt, long? WarehouseId,
-    string? PaymentTerms, string? Buyer, string? Remarks);
+    string? PaymentTerms, string? Buyer, string? Remarks, bool TaxIncluded = false);
 
 /// <summary>A line the user enters, with the header defaults already applied (MM-BR-026). DcRate is a percentage.</summary>
 public sealed record PurchaseOrderLineInput(
@@ -103,7 +106,7 @@ public static class PoEntryRules
         // MM-BR-032: tax of the supply amounts, as an estimate (BC-BR-547)
         var tax = new TaxCalculator(rounder).Calculate(
             [.. computed.Select(l => new TaxLineInput(l.TaxCodeId, l.PoAmt))], masters.TaxRates, settings.TaxCalcMode, header.CurrencyCode,
-            settings.RoundingMode);
+            settings.RoundingMode, header.TaxIncluded);
         computed = [.. computed.Select((l, i) => l with { SupplyAmt = tax.Lines[i].SupplyAmt, TaxAmt = tax.Lines[i].TaxAmt })];
         var sums = PoCalculator.CalcTotals(poLines, decimals, settings.RoundingMode);
         var totals = new PurchaseOrderTotals(

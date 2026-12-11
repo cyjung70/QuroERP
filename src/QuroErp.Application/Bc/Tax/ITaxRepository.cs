@@ -3,7 +3,7 @@ using System.Data;
 namespace QuroErp.Application.Bc.Tax;
 
 /// <summary>bc_tax_code row. Rate is a percentage; SALES_TAX codes take theirs from TaxAreaId (BC-BR-503).</summary>
-public sealed record TaxCodeRow(long Id, string TaxCode, string TaxKind, decimal Rate, long? TaxAreaId, bool PriceIncluded, bool UseYn);
+public sealed record TaxCodeRow(long Id, string TaxCode, string TaxKind, decimal Rate, long? TaxAreaId, bool UseYn);
 
 /// <summary>bc_tax_area_rate row (BC-BR-512).</summary>
 public sealed record TaxAreaRateRow(DateOnly EffectiveFrom, decimal Rate);

@@ -395,6 +395,11 @@
         {
             _frame!.SetHeaderValue(nameof(PurchaseOrderHeader.VendorName), vendor.VName);
             SetVendorId(vendor.Id);
+            // A new document starts with the vendor's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+            if (Header().Id == 0)
+            {
+                Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (vendor.TaxIncluded ?? company.TaxIncludedDefault);
+            }
             // The currency stays once there are lines (MM-BR-031)
             if (!HasLines)
             {
@@ -472,7 +477,7 @@
                 purchasable.ForEach(i => _itemIds[i.ItemCd] = i.Id);
                 return [.. purchasable.Select(i => LookupRow.Of(
                     ("itemCd", i.ItemCd), ("itemName", i.ItemName), ("unit", i.Unit),
-                    ("poPrc", _groupPrices.TryGetValue(i.Id, out var price) ? price : i.UsdPrc)))];
+                    ("poPrc", DefaultPrice(_groupPrices.TryGetValue(i.Id, out var price) ? price : i.UsdPrc))))];
             case "mmPoWarehouse":
                 return [.. _warehouses.Where(w => Matches(query, w.WarehouseCode, w.WarehouseName)).Select(w => LookupRow.Of(
                     ("warehouseCode", w.WarehouseCode), ("warehouseName", w.WarehouseName)))];
@@ -528,14 +533,21 @@
         lines.SetValue(e.RowKey, nameof(PurchaseOrderLine.PoAmt), amounts.Amount);
         lines.SetValue(e.RowKey, nameof(PurchaseOrderLine.TaxAmt), tax is null
             ? 0m
-            : PurchaseOrderCalculator.Tax(amounts.Amount, tax.Rate, tax.PriceIncluded, _decimals.Amount, _decimals.RoundingMode));
+            : PurchaseOrderCalculator.Tax(amounts.Amount, tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode));
     }
+
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
+
+    // A new line takes the header tax code, so its default price gets that code's VAT (BC-BR-552)
+    private decimal? DefaultPrice(decimal? price) => PurchaseOrderCalculator.DefaultPrice(
+        price, _taxCodes.FirstOrDefault(t => t.TaxCode == Header().TaxCode)?.Rate ?? 0m, TaxIncludedPreview, _decimals.Price);
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private PoDisplayTotals TotalsOf(IEnumerable<PurchaseOrderLine> lines) => PurchaseOrderCalculator.Totals(
         lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-            ? new PoLineInput(l.PoQty ?? 0, l.PoPrc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, tax.PriceIncluded)
+            ? new PoLineInput(l.PoQty ?? 0, l.PoPrc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, TaxIncludedPreview)
             : new PoLineInput(l.PoQty ?? 0, l.PoPrc ?? 0, l.DcRate ?? 0, l.TaxCodeId ?? 0, 0m)),
         _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
 
