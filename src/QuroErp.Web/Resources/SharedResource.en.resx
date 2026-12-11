@@ -379,6 +379,12 @@
   <data name="Bc.AlternateItemGroup.ItemClass" xml:space="preserve"><value>Item Class</value></data>
   <data name="Bc.AlternateItemGroup.AltItemGroupCd" xml:space="preserve"><value>Alt Item Group Code</value></data>
   <data name="Bc.AlternateItemGroup.AltItemGroupName" xml:space="preserve"><value>Alt Item Group Name</value></data>
+  <data name="Bc.CartDetail.Title" xml:space="preserve"><value>Cart Contents</value></data>
+  <data name="Bc.CartDetail.RowNo" xml:space="preserve"><value>No.</value></data>
+  <data name="Bc.CartDetail.CartNo" xml:space="preserve"><value>Cart No</value></data>
+  <data name="Bc.CartDetail.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Bc.CartDetail.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Bc.CartDetail.Qty" xml:space="preserve"><value>Qty</value></data>
   <data name="Bc.PurchasePrice.Title" xml:space="preserve"><value>Purchase Prices</value></data>
   <data name="Bc.PurchasePrice.VendorPrice" xml:space="preserve"><value>Price group</value></data>
   <data name="Bc.PurchasePrice.ItemCd" xml:space="preserve"><value>Item code</value></data>

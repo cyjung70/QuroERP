@@ -1,0 +1,73 @@
+@page "/bc/cart-detail"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Web.Bc.Carts
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@inject CartApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* BC-UC-020 cart contents, screen type M, read only. The cart number (default 1; blank = every cart) gives my own cart lines
+   (SD-BR-601) by cart, item and sequence (SD-BR-605). Lines are added and emptied on the cart screen. *@
+
+<PageTitle>@L["Bc.CartDetail.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="cart-detail-message-settings">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="CartDetailRow" Title="@L["Bc.CartDetail.Title"]" TestId="cart-detail" Path="@L["Menu.G3SD"]"
+                   Definition="bc.cart-detail.list" Adjust="AdjustGrid" Load="LoadAsync" ReadOnly LoadOnStart="true" OnResetSearch="ResetSearch">
+        <SearchContent>
+            <QuroCodeSelect Major="CART_NO" Label="@L["Bc.CartDetail.CartNo"]" @bind-Value="_cartNo" TestId="cart-detail-search-cart-no" />
+        </SearchContent>
+    </QuroMultiGrid>
+}
+
+@code {
+    private const string UnavailableCode = "BC-E-003";
+    private const string SdModule = "SD";
+    private const string DefaultCartNo = "1";
+
+    private string? _cartNo = DefaultCartNo;
+    private int _qtyDecimals = 2;
+    private bool _ready;
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _qtyDecimals = localization.Qty(SdModule) ?? _qtyDecimals;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The cart becomes a sales order, so quantities show the SD qty decimals (BC-BR-423)
+    private GridDef AdjustGrid(GridDef grid) => CartDetailGrid.Adjust(grid, _qtyDecimals);
+
+    private async Task<IReadOnlyList<CartDetailRow>> LoadAsync()
+    {
+        int? cartNo = _cartNo is null ? null : int.Parse(_cartNo, CultureInfo.InvariantCulture);
+        var lines = await Api.ItemsAsync(cartNo, CancellationToken.None);
+        return [.. lines.Select(CartDetailRow.From)];
+    }
+
+    private void ResetSearch() => _cartNo = DefaultCartNo;
+}
