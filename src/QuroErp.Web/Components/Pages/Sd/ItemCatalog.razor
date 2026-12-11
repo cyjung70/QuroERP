@@ -3,7 +3,6 @@
 @using System.Globalization
 @using QuroErp.Contracts.Bc.Localization
 @using QuroErp.Contracts.Sd.Catalog
-@using QuroErp.Web.Bc.Items
 @using QuroErp.Web.Bc.Localization
 @using QuroErp.Web.Common
 @using QuroErp.Web.Components.Pages.Bc
@@ -18,9 +17,9 @@
    class, item group and item code order; a card shows the image, item class, every item of the group with its standard sales
    price and stock of all warehouses, and items not in use in red (SD-BR-606). The pages are named by their first and last item
    group code. The card image is the item image API with the item group code (SD-BR-607); without one the card shows an empty
-   image place, and hovering an image enlarges it. Add to cart (SD-BR-602) opens the cart window for the card's item group, and is
-   disabled when the group has no item to add. Alternates, on a card with an alternate item group, opens the alternate item list
-   (SD-BR-608) of that group without the card's item group. *@
+   image place. Hovering an image enlarges it and clicking it opens the large image window (BC-UC-022). Add to cart (SD-BR-602)
+   opens the cart window for the card's item group, and is disabled when the group has no item to add. Alternates, on a card with
+   an alternate item group, opens the alternate item list (SD-BR-608) of that group without the card's item group. *@
 
 <PageTitle>@L["Sd.ItemCatalog.Title"]</PageTitle>
 
@@ -45,7 +44,7 @@
                         <div class="item-catalog-image" data-testid="item-catalog-card-image">
                             @if (card.HasImage)
                             {
-                                <img src="@ItemImageEndpoint.Of(card.ItemGroupCd, 0)" alt="@card.ItemGroupCd" loading="lazy" />
+                                <ItemImage @key="card.ItemGroupCd" ItemCd="@card.ItemGroupCd" TestId="item-catalog-card-picture" />
                             }
                             else
                             {

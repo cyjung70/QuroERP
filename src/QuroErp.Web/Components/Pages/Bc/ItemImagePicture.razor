@@ -1,0 +1,56 @@
+@using Microsoft.AspNetCore.Components.Web
+@using QuroErp.Web.Bc.Items
+@inject IStringLocalizer<SharedResource> L
+
+@* The image of an item or item group code from the item image API, else the default image (BC-UC-022, MM-BR-820). *@
+
+@if (HasImage && !_missing)
+{
+    <img src="@ItemImageEndpoint.Of(ItemCd, 0)" alt="@ItemCd" loading="lazy" @onerror="OnError" />
+}
+else
+{
+    <span class="item-image-none" data-testid="@TestId">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <circle cx="8.5" cy="9.5" r="1.5" />
+            <path d="M3 17l5-4 4 3 4-5 5 5" />
+        </svg>
+        @L["Bc.ItemImage.None"]
+    </span>
+}
+
+@code {
+    private bool _missing;
+    private string? _shownCd;
+
+    [Parameter, EditorRequired]
+    public string ItemCd { get; set; } = "";
+
+    /// <summary>False when the screen already knows there is no image, so the API is not asked.</summary>
+    [Parameter]
+    public bool HasImage { get; set; } = true;
+
+    /// <summary>The API has no image (404).</summary>
+    [Parameter]
+    public EventCallback OnMissing { get; set; }
+
+    /// <summary>Test id of the default image.</summary>
+    [Parameter]
+    public string? TestId { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (_shownCd != ItemCd)
+        {
+            _shownCd = ItemCd;
+            _missing = false;
+        }
+    }
+
+    private Task OnError()
+    {
+        _missing = true;
+        return OnMissing.InvokeAsync();
+    }
+}

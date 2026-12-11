@@ -112,6 +112,16 @@ public class ItemCatalogScreenTests : BunitContext
         cards[1].QuerySelector("[data-testid=item-catalog-card-no-image]")!.TextContent.Should().Be("이미지 없음");
     }
 
+    [Fact, Trait("Id", "SD-UT-607"), Trait("Rule", "SD-BR-607")]
+    public void CardImage_Click_OpensTheLargeImageOfTheGroup()
+    {
+        var page = Search();
+
+        page.Find("[data-testid=item-catalog-card-picture]").Click();
+
+        page.Find("[data-testid=item-catalog-card-picture-window] img").GetAttribute("src").Should().Be("/bc/item-image/A100?v=0");
+    }
+
     [Fact, Trait("Id", "SD-UT-607")]
     public void Card_HasAlternatesOnlyWithAnAlternateGroup()
     {

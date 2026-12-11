@@ -5,9 +5,9 @@
 @using QuroErp.Contracts.Common
 @using QuroErp.Contracts.Common.Codes
 @using QuroErp.Contracts.Mm.Reports
-@using QuroErp.Web.Bc.Items
 @using QuroErp.Web.Bc.Localization
 @using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc
 @using QuroErp.Web.Components.Pages.Mm.Models
 @using QuroErp.Web.Mm.Reports
 @using QuroErp.Web.Mm.Warehouses
@@ -59,18 +59,7 @@
 
     @if (_image is { } image)
     {
-        <figure class="item-image" data-testid="item-list-image">
-            <figcaption>@image.ItemCd @image.ItemName</figcaption>
-            @if (image.HasImage)
-            {
-                <img src="@ItemImageEndpoint.Of(image.ItemCd, 0)" alt="@L["Mm.ItemListReport.HasImage"]" />
-            }
-            else
-            {
-                <p data-testid="item-list-message-image">@L["Mm.ItemListReport.NoImage"]</p>
-            }
-            <button type="button" data-testid="item-list-toolbar-image-close" @onclick="() => _image = null">@L["Mm.ItemListReport.CloseImage"]</button>
-        </figure>
+        <ItemImageWindow ItemCd="@image.ItemCd" ItemName="@image.ItemName" HasImage="image.HasImage" TestId="item-list-image" OnClosed="() => _image = null" />
     }
 }
 
