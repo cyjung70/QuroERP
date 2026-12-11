@@ -68,6 +68,25 @@ public class ItemImageUploadScreenTests : BunitContext
         page.Find("[data-testid=item-image-upload-header-image]").TextContent.Should().Be("이미지가 없습니다.");
     }
 
+    // MM-BR-824: no menu has this screen's own path, so the buttons follow the item master's Full Access, as the API does (BC-BR-214)
+    [Theory, Trait("Id", "MM-UT-824"), Trait("Id", "BC-UT-214")]
+    [InlineData("manager", true)]
+    [InlineData("user", false)]
+    public void WriteButtons_FollowTheItemMasterFullAccess(string role, bool canWrite)
+    {
+        var screenAccessApi = new FakeScreenAccessApi();
+        screenAccessApi.ByToken[$"token-{role}"] = new ScreenAccessResponse(true, canWrite);
+        Services.AddHttpClient<ScreenAccessApiClient>(http => http.BaseAddress = new Uri("http://api.test"))
+            .ConfigurePrimaryHttpMessageHandler(() => screenAccessApi);
+        Services.AddScoped<IScreenAccess, ScreenAccess>();
+
+        var page = RenderAs(role, "A100");
+
+        page.WaitForAssertion(() => Value(page, "item-image-upload-header-item-cd").Should().Be("A100"));
+        page.Find("[data-testid=item-image-upload-toolbar-save]").HasAttribute("disabled").Should().Be(!canWrite);
+        screenAccessApi.Asked.Should().Equal("/bc/item");
+    }
+
     [Fact, Trait("Id", "MM-UT-822"), Trait("Id", "MM-UT-824"), Trait("Id", "BC-UC-010-T01")]
     public void Save_UploadsThePickedFile_AndShowsTheImageAgain()
     {
