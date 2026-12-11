@@ -1,0 +1,32 @@
+# BC-UC-015 purchase prices (TASK-BC-030), screen type M: the rows of one vendor price group, saved together (MM-BR-904). The
+# item code is a lookup of Inventory items in use that fills the name and the standard purchase price; the price formats come
+# from the localization settings.
+screen:
+  id: bc.purchase-price
+  module: BC
+  title: Bc.PurchasePrice.Title
+  version: 1
+  api: /api/bc/purchase-prices
+  key: id
+  layout: grid
+  perm:
+    read: BC.Read
+    write: BC.Write
+toolbar[7]: query,new,save,addRow,deleteRow,undoRow,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: prices
+    bind: prices
+    rowKey: id
+    deletedRows: strike
+    columns[4]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemCd,Bc.PurchasePrice.ItemCd,text,150,true,true,"",bcPurchasePriceItem,false,false
+      itemName,Bc.PurchasePrice.ItemName,text,320,false,false,"","",false,false
+      purchasePrc,Bc.PurchasePrice.PurchasePrc,number,130,true,true,N2,"",false,false
+      stdPrc,Bc.PurchasePrice.StdPrc,number,130,false,false,N2,"",false,false
+    rules[1]{on,action,target,expr}:
+      itemCd.change,lookup,"itemName|stdPrc","bcPurchasePriceItem.all()"

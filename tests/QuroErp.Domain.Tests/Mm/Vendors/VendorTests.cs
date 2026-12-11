@@ -103,6 +103,12 @@ public class VendorTests
         Vendor.Create("acme", Valid with { VendorPrice = "GROUP1" }, krCompany: false).Fields.VendorPrice.Should().Be("GROUP1");
     }
 
+    [Fact, Trait("Id", "MM-UT-854")]
+    public void Create_StoresTheTypedPriceGroup_TrimmedUpperCase()
+    {
+        Vendor.Create("ACME", Valid with { VendorPrice = " Group One " }, krCompany: false).Fields.VendorPrice.Should().Be("GROUP ONE");
+    }
+
     [Fact, Trait("Id", "MM-UT-856")]
     public void Create_KeepsRemarks_UpTo200Characters()
     {
