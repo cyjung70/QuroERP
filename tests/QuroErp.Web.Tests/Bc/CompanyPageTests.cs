@@ -135,6 +135,11 @@ public class CompanyPageTests(WebFactory factory) : IClassFixture<WebFactory>
         {
             Content = JsonContent.Create(new AuthSettingDto(5, 30, true, true, 30, 60, true, 8, 2, 0, 0, "ADMIN_ONLY", DateTimeOffset.UnixEpoch)),
         },
+        // The screen access API (BC-BR-214): the admin's role has the company menu with Full Access, the user's role read only
+        "/" + AuthRoutes.ScreenAccess => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = JsonContent.Create(new ScreenAccessResponse(true, request.Headers.Authorization?.Parameter == "token-admin")),
+        },
         _ => new HttpResponseMessage(HttpStatusCode.NotFound),
     };
 
