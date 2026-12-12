@@ -788,6 +788,13 @@
   <data name="Home.Link.Company" xml:space="preserve"><value>Company</value></data>
   <data name="Home.NoPermission" xml:space="preserve"><value>You do not have permission to open this screen.</value></data>
   <data name="Home.NotReady" xml:space="preserve"><value>Phase 2</value></data>
+  <data name="Home.Kpi.Label" xml:space="preserve"><value>Key figures</value></data>
+  <data name="Home.Kpi.SalesOrderAmt" xml:space="preserve"><value>Sales orders this month</value></data>
+  <data name="Home.Kpi.OpenSalesOrders" xml:space="preserve"><value>Open sales orders</value></data>
+  <data name="Home.Kpi.OpenSalesOrders.Detail" xml:space="preserve"><value>Entered {0} · Shipping {1}</value></data>
+  <data name="Home.Kpi.NegativeStock" xml:space="preserve"><value>Negative stock (item + warehouse)</value></data>
+  <data name="Home.Kpi.ApOpenInvoices" xml:space="preserve"><value>Supplier invoices to pay</value></data>
+  <data name="Home.Step.Count" xml:space="preserve"><value>{0} waiting</value></data>
   <data name="Common.BasicInfo" xml:space="preserve"><value>Basic Info</value></data>
   <data name="Common.CopyAsNew" xml:space="preserve"><value>Copy as New</value></data>
   <data name="Common.Total" xml:space="preserve"><value>Total</value></data>
