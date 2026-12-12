@@ -15,20 +15,24 @@ public static class ItemListText
     public static IReadOnlyList<string> ColumnKeys { get; } =
     [
         "Print.ItemList.Unused", "Print.ItemList.ItemClass", "Print.ItemList.ItemCd", "Print.ItemList.ItemName", "Print.ItemList.OnhandQty",
-        "Print.ItemList.SoUsdPrc", "Print.ItemList.UsdPrc", "Print.ItemList.SalesQty", "Print.ItemList.Location", "Print.ItemList.UpcCode",
+        "Print.ItemList.ReorderPoint", "Print.ItemList.SoUsdPrc", "Print.ItemList.UsdPrc", "Print.ItemList.SalesQty", "Print.ItemList.Location",
+        "Print.ItemList.UpcCode",
     ];
 
     /// <summary>The decimals of a number column, or null for a text column.</summary>
     public static int? DecimalsOf(int index, ItemListPrint print) => index switch
     {
-        4 or 7 => print.QtyDecimals,
-        5 or 6 => print.PriceDecimals,
+        4 or 5 or 8 => print.QtyDecimals,
+        6 or 7 => print.PriceDecimals,
         _ => null,
     };
 
     /// <summary>The values of a row in the order of <see cref="ColumnKeys"/>; an unused item shows "Y" in the first column.</summary>
     public static IReadOnlyList<object?> Values(ItemListRowDto r) =>
-        [r.Unused ? "Y" : null, r.ItemClass, r.ItemCd, r.ItemName, r.OnhandQty, r.SoUsdPrc, r.UsdPrc, r.SalesQty, r.Location, r.UpcCode];
+    [
+            r.Unused ? "Y" : null, r.ItemClass, r.ItemCd, r.ItemName, r.OnhandQty, r.ReorderPoint, r.SoUsdPrc, r.UsdPrc, r.SalesQty, r.Location,
+            r.UpcCode,
+        ];
 
     /// <summary>The value of a condition: a resource key's text or the value as is.</summary>
     public static string? ConditionValue(ItemListCondition c, CultureInfo culture) => c.ValueIsKey && c.Value is { } key

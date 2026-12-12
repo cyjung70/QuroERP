@@ -1792,6 +1792,7 @@
   <data name="Mm.ItemListReport.Unused" xml:space="preserve"><value>미사용</value></data>
   <data name="Mm.ItemListReport.ItemName" xml:space="preserve"><value>품명</value></data>
   <data name="Mm.ItemListReport.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Mm.ItemListReport.ReorderPoint" xml:space="preserve"><value>재주문점</value></data>
   <data name="Mm.ItemListReport.SoUsdPrc" xml:space="preserve"><value>판매 단가</value></data>
   <data name="Mm.ItemListReport.UsdPrc" xml:space="preserve"><value>F.O.B</value></data>
   <data name="Mm.ItemListReport.SalesQty" xml:space="preserve"><value>이번 달 판매 수량</value></data>

@@ -27,9 +27,19 @@ public interface IItemListRepository
     /// </summary>
     Task<IReadOnlyList<ItemStockListRow>> FindAsync(
         ItemListFilter filter, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// MM-BR-654: the rows <paramref name="offset"/> to <paramref name="offset"/> + <paramref name="limit"/> of the same list (at most
+    /// <see cref="ItemListFilter.Rows"/>), and the row count of that list.
+    /// </summary>
+    Task<ItemStockListPage> FindPageAsync(
+        ItemListFilter filter, int offset, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }
 
-/// <summary>Item stock list (MM-UC-009): the rows the screen, PDF and Excel show (MM-BR-651, MM-BR-652). Read only.</summary>
+/// <summary>
+/// Item stock list (MM-UC-009): the rows the PDF and Excel show, and the pages of 100 rows the screen shows (MM-BR-651, MM-BR-652,
+/// MM-BR-654). Read only.
+/// </summary>
 public sealed class ItemListService(
     IItemListRepository repository, IUnitOfWorkFactory unitOfWork, ICompanyContext companyContext, IBusinessClock clock)
 {
@@ -40,12 +50,19 @@ public sealed class ItemListService(
         var rows = await repository.FindAsync(filter, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
-        return
-        [
-            .. ItemStockListRules.Order(rows).Select(r => new ItemListRowDto(
-                r.ItemId, r.ItemCd, r.ItemName, r.ItemClass, r.Unused, r.OnhandQty, r.SoUsdPrc, r.UsdPrc, r.SalesQty, r.Location,
-                r.UpcCode, r.HasImage)),
-        ];
+        return [.. ItemStockListRules.Order(rows).Select(Dto)];
+    }
+
+    /// <summary>MM-BR-654: one screen page of 100 rows inside the most rows, and the row count of the conditions.</summary>
+    public async Task<ItemListPageDto> PageAsync(ItemListQuery query, CancellationToken cancellationToken)
+    {
+        var filter = FilterOf(query);
+        var (offset, limit) = ItemStockListRules.PageOf(query.Page, filter.Rows);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var page = await repository.FindPageAsync(filter, offset, limit, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+
+        return new ItemListPageDto([.. page.Rows.Select(Dto)], page.Total);
     }
 
     /// <summary>The month of the sales qty: today's in the company time zone (MM-BR-652).</summary>
@@ -74,6 +91,10 @@ public sealed class ItemListService(
         StockViewOption.MinusZero => DomainStockViewOption.MinusZero,
         _ => DomainStockViewOption.All,
     };
+
+    private static ItemListRowDto Dto(ItemStockListRow r) => new(
+        r.ItemId, r.ItemCd, r.ItemName, r.ItemClass, r.Unused, r.OnhandQty, r.ReorderPoint, r.SoUsdPrc, r.UsdPrc, r.SalesQty, r.Location,
+        r.UpcCode, r.HasImage);
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

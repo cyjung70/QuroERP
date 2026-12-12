@@ -28,7 +28,7 @@ public class ItemListRepositoryTests(AuthSchemaFixture db)
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var tx = uow.Transaction;
         var m = await MastersAsync(tx);
-        var item = await ItemAsync(tx, m, "A", location: "R-01", upcCode: m.Key + "9", salesPrice: 3m, fobPrice: 1.25m);
+        var item = await ItemAsync(tx, m, "A", location: "R-01", upcCode: m.Key + "9", salesPrice: 3m, fobPrice: 1.25m, reorderPoint: 6m);
         await OnHandAsync(tx, item, m.Main, 10m);
         await OnHandAsync(tx, item, m.Consign, 4m);
         await InvoiceAsync(tx, m, item, m.Main, "IV", "OP", Today, 5m);
@@ -42,7 +42,7 @@ public class ItemListRepositoryTests(AuthSchemaFixture db)
 
         (all.OnhandQty, all.SalesQty).Should().Be((14m, 4m));
         (main.OnhandQty, main.SalesQty).Should().Be((10m, 3m));
-        all.Should().Be(new ItemStockListRow(item, m.Key + "A", "List item", m.ItemClass, false, 14m, 3m, 1.25m, 4m, "R-01", m.Key + "9", false));
+        all.Should().Be(new ItemStockListRow(item, m.Key + "A", "List item", m.ItemClass, false, 14m, 6m, 3m, 1.25m, 4m, "R-01", m.Key + "9", false));
     }
 
     [DatabaseFact, Trait("Id", "MM-UC-009-T01"), Trait("Id", "MM-UT-651"), Trait("Rule", "MM-BR-651")]
@@ -98,6 +98,29 @@ public class ItemListRepositoryTests(AuthSchemaFixture db)
         services.Select(r => r.ItemCd[m.Key.Length..]).Should().Equal("A3");
     }
 
+    [DatabaseFact, Trait("Id", "MM-UT-654"), Trait("Rule", "MM-BR-654")]
+    public async Task Page_IsTheRowsOfTheListInsideTheMostRows_WithTheRowCount()
+    {
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        var tx = uow.Transaction;
+        var m = await MastersAsync(tx);
+        foreach (var suffix in new[] { "D", "B", "E", "A", "C" })
+        {
+            await ItemAsync(tx, m, suffix);
+        }
+
+        // The most rows 4 of the 5 items
+        var filter = Filter(m, null, StockViewOption.All, "Y", null, 4, "INVENTORY");
+        var first = await Repository.FindPageAsync(filter, 0, 3, db.Company.CompanyId, tx, None);
+        var last = await Repository.FindPageAsync(filter, 3, 1, db.Company.CompanyId, tx, None);
+        var past = await Repository.FindPageAsync(filter, 4, 0, db.Company.CompanyId, tx, None);
+
+        first.Rows.Select(r => r.ItemCd[m.Key.Length..]).Should().Equal("A", "B", "C");
+        last.Rows.Select(r => r.ItemCd[m.Key.Length..]).Should().Equal("D");
+        past.Rows.Should().BeEmpty();
+        new[] { first.Total, last.Total, past.Total }.Should().Equal(4, 4, 4);
+    }
+
     [DatabaseFact, Trait("Id", "MM-UT-651")]
     public async Task AnotherCompany_ReadsNoneOfTheItems()
     {
@@ -137,14 +160,15 @@ public class ItemListRepositoryTests(AuthSchemaFixture db)
 
     private static async Task<long> ItemAsync(
         IDbTransaction tx, Masters m, string suffix, string type = "INVENTORY", string validFlag = "Y", string? location = null,
-        string? upcCode = null, decimal? salesPrice = null, decimal? fobPrice = null)
+        string? upcCode = null, decimal? salesPrice = null, decimal? fobPrice = null, decimal? reorderPoint = null)
     {
         var item = await tx.Connection!.QuerySingleAsync<long>(
             """
-            INSERT INTO bc_item (item_cd, item_name, type, class, valid_flag, location, upc_code, so_usd_prc, usd_prc, created_by, updated_by)
-            VALUES (@cd, 'List item', @type, @cls, @validFlag, @location, @upcCode, @salesPrice, @fobPrice, 't', 't') RETURNING id
+            INSERT INTO bc_item (item_cd, item_name, type, class, valid_flag, location, upc_code, so_usd_prc, usd_prc, reorder_point, created_by,
+                                 updated_by)
+            VALUES (@cd, 'List item', @type, @cls, @validFlag, @location, @upcCode, @salesPrice, @fobPrice, @reorderPoint, 't', 't') RETURNING id
             """,
-            new { cd = m.Key + suffix, type, cls = m.ItemClass, validFlag, location, upcCode, salesPrice, fobPrice }, tx);
+            new { cd = m.Key + suffix, type, cls = m.ItemClass, validFlag, location, upcCode, salesPrice, fobPrice, reorderPoint }, tx);
         await tx.Connection!.ExecuteAsync(StarKeys.Ensure("@Main, @Consign", "@Item"), new { m.Main, m.Consign, Item = item }, tx);
         return item;
     }
