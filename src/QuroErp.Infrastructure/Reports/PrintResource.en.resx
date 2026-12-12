@@ -415,6 +415,7 @@
   <data name="Print.TaxInvoice.BusinessItem" xml:space="preserve"><value>Business Item</value></data>
   <data name="Print.TaxInvoice.WrittenDt" xml:space="preserve"><value>Date Written</value></data>
   <data name="Print.TaxInvoice.SupplyAmt" xml:space="preserve"><value>Supply Amount</value></data>
+  <data name="Print.VatIncluded" xml:space="preserve"><value>VAT included</value></data>
   <data name="Print.TaxInvoice.TaxAmt" xml:space="preserve"><value>Tax</value></data>
   <data name="Print.TaxInvoice.AmendedTitle" xml:space="preserve"><value>Amended Tax Invoice</value></data>
   <data name="Print.TaxInvoice.OriginalDnNo" xml:space="preserve"><value>Original Invoice No.</value></data>
@@ -770,6 +771,7 @@
   <data name="Print.ItemList.Unused" xml:space="preserve"><value>Not Used</value></data>
   <data name="Print.ItemList.ItemName" xml:space="preserve"><value>Item Name</value></data>
   <data name="Print.ItemList.OnhandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Print.ItemList.ReorderPoint" xml:space="preserve"><value>Reorder Point</value></data>
   <data name="Print.ItemList.SoUsdPrc" xml:space="preserve"><value>Sales Price</value></data>
   <data name="Print.ItemList.UsdPrc" xml:space="preserve"><value>F.O.B</value></data>
   <data name="Print.ItemList.SalesQty" xml:space="preserve"><value>Sales Qty (This Month)</value></data>

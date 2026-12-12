@@ -1,6 +1,7 @@
 @page "/mm/report-item-list"
 @rendermode InteractiveServer
 @using System.Globalization
+@using Quro.Grid
 @using Quro.Grid.Definition
 @using QuroErp.Contracts.Common
 @using QuroErp.Contracts.Common.Codes
@@ -21,9 +22,9 @@
 
 @* MM-UC-009 item stock list, screen type M, read only. Item type (default Inventory), item class, item code prefix, use flag
    (default Y), stock option, warehouse and the most rows (default 2000) give the items, item class then item code (MM-BR-651),
-   with on hand, sales price, F.O.B, this month's sales qty, location and bar code (MM-BR-652). On hand and sales qty follow the
-   chosen warehouse. The Open button views the item image. Print gives the same rows as PDF and Excel gives them as an Excel file from
-   the API, every row of the conditions (MM-BR-653). *@
+   with on hand, reorder point, sales price, F.O.B, this month's sales qty, location and bar code (MM-BR-652, MM-BR-654), read a
+   page of 100 rows at a time inside the most rows. On hand and sales qty follow the chosen warehouse. The Open button views the item
+   image. Print and Excel are the server's PDF and XLSX of every row of the same conditions (MM-BR-653, MM-BR-654). *@
 
 <PageTitle>@L["Mm.ItemListReport.Title"]</PageTitle>
 
@@ -35,8 +36,8 @@
 @if (_ready)
 {
     <QuroMultiGrid @ref="_grid" TRow="ItemListRow" Title="@L["Mm.ItemListReport.Title"]" TestId="item-list" Path="@L["Menu.G4RP"]"
-                   Definition="mm.report-item-list.list" Adjust="AdjustGrid" Load="LoadAsync" CanWrite="false" OnReset="ResetSearch"
-                   OnPrint="PrintAsync" ExportFile="ExportAsync" OnOpen="ShowImage">
+                   Definition="mm.report-item-list.list" Adjust="AdjustGrid" LoadPage="LoadPageAsync" OnSearching="StartSearch"
+                   CanWrite="false" OnReset="ResetSearch" OnPrint="PrintAsync" ExportFile="ExportAsync" OnOpen="ShowImage">
         <SearchContent>
             <QuroCodeSelect Major="ITEM_TYPE" Label="@L["Mm.ItemListReport.ItemType"]" @bind-Value="_itemType" Required
                             TestId="item-list-search-item-type" />
@@ -86,7 +87,12 @@
     private string? _printError;
     private ItemListRow? _image;
 
-    // The conditions the shown rows were read with: Print sends the same ones
+    // The search of the rows on the screen: 0 before the first one. Its conditions (or why they are wrong) are used for every page
+    private int _searchNo;
+    private ItemListQuery? _searching;
+    private ApiProblem? _searchProblem;
+
+    // The conditions the shown rows were read with: Print and Excel send the same ones
     private ItemListQuery? _searched;
 
     private IReadOnlyList<CodeItemDto> StockOptions =>
@@ -118,16 +124,55 @@
     // Quantities show the MM qty decimals, prices the MM unit price decimals (BC-BR-421, BC-BR-423)
     private GridDef AdjustGrid(GridDef grid) => ItemListGrid.Adjust(grid, _qtyDecimals, _priceDecimals);
 
-    private async Task<IReadOnlyList<ItemListRow>> LoadAsync()
+    // A search keeps its conditions, so that the pages read later belong to it
+    private void StartSearch()
     {
+        _searchNo++;
         _searched = null;
         _printError = null;
         _image = null;
-        var query = Query();
-        var rows = await Api.RowsAsync(query, CancellationToken.None);
-        _searched = query;
-        return [.. rows.Select(ItemListRow.From)];
+        try
+        {
+            _searching = Query();
+            _searchProblem = null;
+        }
+        catch (ApiProblemException e)
+        {
+            _searching = null;
+            _searchProblem = e.Problem;
+        }
     }
+
+    // MM-BR-654: the grid asks for a page of 100 rows as it opens and scrolls; rows come only after a search
+    private async Task<GridItemsResult<ItemListRow>> LoadPageAsync(GridItemsRequest request)
+    {
+        if (_searchNo == 0)
+        {
+            return new([], 0);
+        }
+        if (_searching is not { } searching)
+        {
+            throw new ApiProblemException(_searchProblem ?? new ApiProblem(400, "Common-E-005", [L["Mm.ItemListReport.ItemType"]]));
+        }
+        var page = await Api.PageAsync(PageOf(searching, (request.StartIndex / ItemListRoutes.PageSize) + 1), request.CancellationToken);
+        _searched = searching;
+        return new([.. page.Rows.Select(ItemListRow.From)], page.Total);
+    }
+
+    private static ItemListQuery PageOf(ItemListQuery query, int page) => new()
+    {
+        ItemType = query.ItemType,
+        ItemClass = query.ItemClass,
+        ItemCd = query.ItemCd,
+        ValidFlag = query.ValidFlag,
+        StockOption = query.StockOption,
+        WarehouseId = query.WarehouseId,
+        Rows = query.Rows,
+        Page = page,
+    };
+
+    // MM-BR-653, MM-BR-654: Excel is the server's file of every row of the searched conditions (the ones on the panel before a search)
+    private Task<DownloadedFile> ExportAsync() => Api.FileAsync(_searched ?? Query(), pdf: false, CancellationToken.None);
 
     // MM-BR-651: the item type is required on the screen; the API also applies the defaults
     private ItemListQuery Query()
@@ -174,9 +219,6 @@
             _printError = Messages.Get(UnavailableCode);
         }
     }
-
-    // MM-BR-653: the server's Excel of the shown rows' conditions, or of the conditions on the screen before a search
-    private Task<DownloadedFile> ExportAsync() => Api.FileAsync(_searched ?? Query(), pdf: false, CancellationToken.None);
 
     private void ResetSearch()
     {

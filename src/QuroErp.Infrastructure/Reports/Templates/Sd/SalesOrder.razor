@@ -76,6 +76,12 @@
         </tbody>
     </table>
 
+    @* VAT included documents: prices and amounts include the VAT; the totals show supply and tax (BC-BR-554) *@
+    @if (Order.Order.TaxIncluded)
+    {
+        <div class="vat-included" data-testid="print-vat-included">@T("Print.VatIncluded")</div>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Order.Order.Remarks))
     {
         <section class="remarks">
@@ -97,6 +103,7 @@
         .remarks .text { white-space: pre-wrap; }
         .packing { margin-top: 24px; display: flex; gap: 32px; }
         .packing div { border-bottom: 1px solid #333; min-width: 160px; padding-top: 18px; }
+        .vat-included { width: 45%; margin: 4px 0 0 auto; text-align: right; font-weight: 700; }
     </style>
 </PrintLayout>
 

@@ -415,6 +415,7 @@
   <data name="Print.TaxInvoice.BusinessItem" xml:space="preserve"><value>종목</value></data>
   <data name="Print.TaxInvoice.WrittenDt" xml:space="preserve"><value>작성일자</value></data>
   <data name="Print.TaxInvoice.SupplyAmt" xml:space="preserve"><value>공급가액</value></data>
+  <data name="Print.VatIncluded" xml:space="preserve"><value>VAT 포함</value></data>
   <data name="Print.TaxInvoice.TaxAmt" xml:space="preserve"><value>세액</value></data>
   <data name="Print.TaxInvoice.AmendedTitle" xml:space="preserve"><value>수정세금계산서</value></data>
   <data name="Print.TaxInvoice.OriginalDnNo" xml:space="preserve"><value>당초 송장 번호</value></data>
@@ -770,6 +771,7 @@
   <data name="Print.ItemList.Unused" xml:space="preserve"><value>미사용</value></data>
   <data name="Print.ItemList.ItemName" xml:space="preserve"><value>품명</value></data>
   <data name="Print.ItemList.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Print.ItemList.ReorderPoint" xml:space="preserve"><value>재주문점</value></data>
   <data name="Print.ItemList.SoUsdPrc" xml:space="preserve"><value>판매 단가</value></data>
   <data name="Print.ItemList.UsdPrc" xml:space="preserve"><value>F.O.B</value></data>
   <data name="Print.ItemList.SalesQty" xml:space="preserve"><value>이번 달 판매 수량</value></data>

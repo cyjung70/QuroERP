@@ -3,7 +3,7 @@ using QuroErp.Domain.Mm.Inventory;
 
 namespace QuroErp.Domain.Tests.Mm.Inventory;
 
-/// <summary>Item stock list rules MM-BR-651, MM-BR-652 (MM-UC-009).</summary>
+/// <summary>Item stock list rules MM-BR-651, MM-BR-652, MM-BR-654 (MM-UC-009).</summary>
 public class ItemStockListTests
 {
     [Theory, Trait("Id", "MM-UT-651"), Trait("Rule", "MM-BR-651")]
@@ -44,6 +44,25 @@ public class ItemStockListTests
         ItemStockListRules.RowsOf(given).Should().Be(expected);
     }
 
+    [Theory, Trait("Id", "MM-UT-654"), Trait("Rule", "MM-BR-654")]
+    [InlineData(null, 2000, 0, 100)]
+    [InlineData(0, 2000, 0, 100)]
+    [InlineData(-1, 2000, 0, 100)]
+    [InlineData(1, 2000, 0, 100)]
+    [InlineData(3, 2000, 200, 100)]
+    [InlineData(20, 2000, 1900, 100)]
+    // Past the most rows: no row
+    [InlineData(21, 2000, 2000, 0)]
+    // The page that reaches the most rows is short
+    [InlineData(2, 150, 100, 50)]
+    [InlineData(1, 30, 0, 30)]
+    [InlineData(int.MaxValue, 2000, 2000, 0)]
+    public void PageOf_IsAPageOf100RowsInsideTheMostRows(int? page, int rows, int offset, int limit)
+    {
+        ItemStockListRules.PageSize.Should().Be(100);
+        ItemStockListRules.PageOf(page, rows).Should().Be((offset, limit));
+    }
+
     [Fact, Trait("Id", "MM-UT-652"), Trait("Rule", "MM-BR-652")]
     public void SalesMonth_IsTheMonthOfTheSearchDay()
     {
@@ -60,5 +79,5 @@ public class ItemStockListTests
     }
 
     private static ItemStockListRow Row(string itemCd, string? itemClass) =>
-        new(1, itemCd, null, itemClass, false, 0m, null, null, 0m, null, null, false);
+        new(1, itemCd, null, itemClass, false, 0m, null, null, null, 0m, null, null, false);
 }

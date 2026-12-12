@@ -7,8 +7,8 @@ using QuroErp.Contracts.Mm.Reports;
 namespace QuroErp.Api.Tests.Mm.Reports;
 
 /// <summary>
-/// GET /api/mm/reports/item-list (TASK-MM-017, MM-UC-009): the screen permission, the conditions, and the PDF and XLSX of the same
-/// rows. The rules are covered by ItemStockListTests and on real PostgreSQL by ItemListRepositoryTests.
+/// GET /api/mm/reports/item-list (TASK-MM-017, TASK-MM-019, MM-UC-009): the screen permission, the conditions, the pages of 100
+/// rows, and the PDF and XLSX of every row. The rules are covered by ItemStockListTests and on real PostgreSQL by ItemListRepositoryTests.
 /// </summary>
 public class ItemListApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
@@ -19,10 +19,11 @@ public class ItemListApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var client = await factory.AdminAsync();
 
-        var rows = await client.GetFromJsonAsync<List<ItemListRowDto>>(Route);
+        var page = await client.GetFromJsonAsync<ItemListPageDto>(Route);
 
-        rows!.Select(r => r.ItemCd).Should().Equal("BOLT", "NUT");
-        rows![0].Should().Be(new ItemListRowDto(1, "BOLT", "Hex Bolt", "HW", false, 12m, 3m, 1.5m, 4m, "A-01", "880001", true));
+        page!.Rows.Select(r => r.ItemCd).Should().Equal("BOLT", "NUT");
+        page.Total.Should().Be(2);
+        page.Rows[0].Should().Be(new ItemListRowDto(1, "BOLT", "Hex Bolt", "HW", false, 12m, 20m, 3m, 1.5m, 4m, "A-01", "880001", true));
     }
 
     [Fact, Trait("Id", "MM-UC-009-T01"), Trait("Rule", "MM-BR-651")]
@@ -30,13 +31,28 @@ public class ItemListApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var client = await factory.AdminAsync();
 
-        var minus = await client.GetFromJsonAsync<List<ItemListRowDto>>($"{Route}?stockOption=Minus");
-        var zeroOrMinus = await client.GetFromJsonAsync<List<ItemListRowDto>>($"{Route}?stockOption=MinusZero&validFlag=ALL");
-        var first = await client.GetFromJsonAsync<List<ItemListRowDto>>($"{Route}?validFlag=ALL&rows=1&itemCd=b");
+        var minus = await client.GetFromJsonAsync<ItemListPageDto>($"{Route}?stockOption=Minus");
+        var zeroOrMinus = await client.GetFromJsonAsync<ItemListPageDto>($"{Route}?stockOption=MinusZero&validFlag=ALL");
+        var first = await client.GetFromJsonAsync<ItemListPageDto>($"{Route}?validFlag=ALL&rows=1&itemCd=b");
 
-        minus!.Select(r => r.ItemCd).Should().Equal("NUT");
-        zeroOrMinus!.Select(r => r.ItemCd).Should().Equal("PANEL", "NUT");
-        first!.Select(r => r.ItemCd).Should().Equal("BOLT");
+        minus!.Rows.Select(r => r.ItemCd).Should().Equal("NUT");
+        zeroOrMinus!.Rows.Select(r => r.ItemCd).Should().Equal("PANEL", "NUT");
+        first!.Rows.Select(r => r.ItemCd).Should().Equal("BOLT");
+    }
+
+    [Fact, Trait("Id", "MM-UT-654"), Trait("Rule", "MM-BR-654")]
+    public async Task Page_IsAPageOf100RowsInsideTheMostRows_WithTheRowCount()
+    {
+        var client = await factory.AdminAsync();
+
+        var second = await client.GetFromJsonAsync<ItemListPageDto>($"{Route}?validFlag=ALL&page=2");
+        var limited = await client.GetFromJsonAsync<ItemListPageDto>($"{Route}?validFlag=ALL&rows=2&page=1");
+
+        ItemListRoutes.PageSize.Should().Be(100);
+        second!.Rows.Should().BeEmpty();
+        second.Total.Should().Be(3);
+        limited!.Rows.Select(r => r.ItemCd).Should().Equal("PANEL", "BOLT");
+        limited.Total.Should().Be(2);
     }
 
     [Fact, Trait("Id", "BC-UT-214")]
@@ -62,6 +78,6 @@ public class ItemListApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         response.Content.Headers.ContentDisposition!.FileNameStar.Should().Be("item-list.xlsx");
         using var workbook = new XLWorkbook(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
-        workbook.Worksheets.Single().CellsUsed().Select(c => c.GetString()).Should().Contain(["BOLT", "NUT", "MAIN", "HW", "880001", "A-01"]);
+        workbook.Worksheets.Single().CellsUsed().Select(c => c.GetString()).Should().Contain(["BOLT", "NUT", "MAIN", "HW", "880001", "A-01", "20"]);
     }
 }

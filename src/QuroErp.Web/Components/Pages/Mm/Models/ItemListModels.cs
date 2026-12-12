@@ -4,7 +4,7 @@ using QuroErp.Contracts.Mm.Reports;
 
 namespace QuroErp.Web.Components.Pages.Mm.Models;
 
-/// <summary>A row of the item stock list grid (mm.report-item-list.list): one item (MM-BR-652).</summary>
+/// <summary>A row of the item stock list grid (mm.report-item-list.list): one item (MM-BR-652, MM-BR-654).</summary>
 public sealed class ItemListRow
 {
     /// <summary>The grid key: the item id.</summary>
@@ -16,6 +16,7 @@ public sealed class ItemListRow
     public string ItemCd { get; set; } = "";
     public string? ItemName { get; set; }
     public decimal OnhandQty { get; set; }
+    public decimal? ReorderPoint { get; set; }
     public decimal? SoUsdPrc { get; set; }
     public decimal? UsdPrc { get; set; }
     public decimal SalesQty { get; set; }
@@ -32,6 +33,7 @@ public sealed class ItemListRow
         ItemCd = row.ItemCd,
         ItemName = row.ItemName,
         OnhandQty = row.OnhandQty,
+        ReorderPoint = row.ReorderPoint,
         SoUsdPrc = row.SoUsdPrc,
         UsdPrc = row.UsdPrc,
         SalesQty = row.SalesQty,
@@ -46,7 +48,7 @@ public sealed class ItemListRow
 /// </summary>
 public static class ItemListGrid
 {
-    public static IReadOnlyList<string> QtyColumns { get; } = ["onhandQty", "salesQty"];
+    public static IReadOnlyList<string> QtyColumns { get; } = ["onhandQty", "reorderPoint", "salesQty"];
 
     public static IReadOnlyList<string> PriceColumns { get; } = ["soUsdPrc", "usdPrc"];
 

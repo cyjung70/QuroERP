@@ -139,6 +139,19 @@
   <data name="Common.Totals.Tax" xml:space="preserve"><value>Tax</value></data>
   <data name="Common.Totals.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Common.Totals.BaseTotal" xml:space="preserve"><value>Base currency total</value></data>
+  <data name="Common.Totals.SupplyAmt" xml:space="preserve"><value>Supply amount</value></data>
+  <data name="Common.TaxIncluded.ConfirmChange" xml:space="preserve"><value>Changing VAT included keeps the unit prices and calculates the supply amount, tax and total again. Change it?</value></data>
+  <data name="Common.TaxIncluded.Included" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Common.TaxIncluded.Excluded" xml:space="preserve"><value>VAT excluded</value></data>
+  <data name="Sd.Quotation.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Sd.SalesOrder.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Sd.SalesInvoice.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Sd.CreditMemo.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Mm.PurchaseOrder.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Mm.GoodsReceipt.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Mm.SupplierInvoice.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Sd.Customer.TaxIncluded" xml:space="preserve"><value>VAT included default</value></data>
+  <data name="Mm.Vendor.TaxIncluded" xml:space="preserve"><value>VAT included default</value></data>
   <data name="Samples.Single.Title" xml:space="preserve"><value>Sample: Single (S)</value></data>
   <data name="Samples.Multi.Title" xml:space="preserve"><value>Sample: Multi (M)</value></data>
   <data name="Samples.HeaderDetail.Title" xml:space="preserve"><value>Sample: Header and Lines (SM)</value></data>
@@ -788,6 +801,13 @@
   <data name="Home.Link.Company" xml:space="preserve"><value>Company</value></data>
   <data name="Home.NoPermission" xml:space="preserve"><value>You do not have permission to open this screen.</value></data>
   <data name="Home.NotReady" xml:space="preserve"><value>Phase 2</value></data>
+  <data name="Home.Kpi.Label" xml:space="preserve"><value>Key figures</value></data>
+  <data name="Home.Kpi.SalesOrderAmt" xml:space="preserve"><value>Sales orders this month</value></data>
+  <data name="Home.Kpi.OpenSalesOrders" xml:space="preserve"><value>Open sales orders</value></data>
+  <data name="Home.Kpi.OpenSalesOrders.Detail" xml:space="preserve"><value>Entered {0} · Shipping {1}</value></data>
+  <data name="Home.Kpi.NegativeStock" xml:space="preserve"><value>Negative stock (item + warehouse)</value></data>
+  <data name="Home.Kpi.ApOpenInvoices" xml:space="preserve"><value>Supplier invoices to pay</value></data>
+  <data name="Home.Step.Count" xml:space="preserve"><value>{0} waiting</value></data>
   <data name="Common.BasicInfo" xml:space="preserve"><value>Basic Info</value></data>
   <data name="Common.CopyAsNew" xml:space="preserve"><value>Copy as New</value></data>
   <data name="Common.Total" xml:space="preserve"><value>Total</value></data>
@@ -1792,6 +1812,7 @@
   <data name="Mm.ItemListReport.Unused" xml:space="preserve"><value>Not Used</value></data>
   <data name="Mm.ItemListReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
   <data name="Mm.ItemListReport.OnhandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Mm.ItemListReport.ReorderPoint" xml:space="preserve"><value>Reorder Point</value></data>
   <data name="Mm.ItemListReport.SoUsdPrc" xml:space="preserve"><value>Sales Price</value></data>
   <data name="Mm.ItemListReport.UsdPrc" xml:space="preserve"><value>F.O.B</value></data>
   <data name="Mm.ItemListReport.SalesQty" xml:space="preserve"><value>Sales Qty (This Month)</value></data>

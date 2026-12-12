@@ -30,5 +30,5 @@
     "bUnit: KR 포함·별도 전환과 다시 계산, US 숨김, 반제 있는 송장 비활성. 리소스 en·ko. 기존 bUnit이 통과한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

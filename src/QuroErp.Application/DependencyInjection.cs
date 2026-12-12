@@ -17,6 +17,7 @@ using QuroErp.Application.Bc.Roles;
 using QuroErp.Application.Bc.UserProfiles;
 using QuroErp.Application.Bc.Users;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Home;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Common.DocumentNumbers;
@@ -205,6 +206,7 @@ public static class DependencyInjection
         services.AddScoped<VendorTransactionService>();
         services.AddScoped<VendorTransactionPrintService>();
         services.AddScoped<VendorBalanceService>();
+        services.AddScoped<HomeSummaryService>();
         services.AddScoped<VendorBalancePrintService>();
         services.AddScoped<ApAgingService>();
         services.AddScoped<ApAgingPrintService>();
