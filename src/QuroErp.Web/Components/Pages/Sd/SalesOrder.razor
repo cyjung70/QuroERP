@@ -118,6 +118,9 @@
                         LockMode="@(so.BillingFlowLocked ? LockMode.Always : LockMode.None)" TestId="sales-order-header-billing-flow" />
             @* 3: default tax code and discount status (not saved, a new line takes them), sales rep, terms *@
             <QuroSelect Label="@L["Sd.SalesOrder.TaxCode"]" Field="TaxCode" Options="_taxCodeOptions" TestId="sales-order-header-tax-code" />
+            @* VAT included, saved with the order; KR only by the field policy (No 13, BC-BR-549~552) *@
+            <QuroCheckbox Label="@L["Sd.SalesOrder.TaxIncluded"]" Policy="Sd.SalesOrder.TaxIncluded" Field="TaxIncluded"
+                          TestId="sales-order-header-tax-included" />
             <QuroCodeSelect Major="SALES_REP" Label="@L["Sd.SalesOrder.Rep"]" Field="Rep" Required TestId="sales-order-header-rep" />
             <QuroCodeSelect Major="TERMS" Label="@L["Sd.SalesOrder.Terms"]" Field="Terms" TestId="sales-order-header-terms" />
             <QuroCodeSelect Major="DISCOUNT_STATUS" Label="@L["Sd.SalesOrder.DcStatus"]" Field="DcStatus" TestId="sales-order-header-dc-status" />
@@ -552,6 +555,14 @@
         {
             return;
         }
+        if (Is(field, nameof(SalesOrderHeader.TaxIncluded)))
+        {
+            if (!_revertingTaxIncluded)
+            {
+                _ = InvokeAsync(TaxIncludedChangedAsync);
+            }
+            return;
+        }
         if (Is(field, nameof(SalesOrderHeader.CustomerName)))
         {
             var name = Header().CustomerName;
@@ -953,6 +964,31 @@
 
     // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
     private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
+
+    private bool _revertingTaxIncluded;
+
+    // BC-BR-551: with lines the user confirms first; no sets the flag back. Unit prices stay; supply, tax and total are calculated again
+    private async Task TaxIncludedChangedAsync()
+    {
+        if (await TaxIncludedSwitch.ConfirmAsync(Confirm, L, HasLines))
+        {
+            Header().TaxIncludedChosen = true;
+            TaxIncludedSwitch.Recalculate(_frame!.Lines, nameof(SalesOrderLine.TaxAmt), l => LineAmounts(l).Tax, (l, v) => l.TaxAmt = v);
+        }
+        else
+        {
+            _revertingTaxIncluded = true;
+            try
+            {
+                _frame!.SetHeaderValue(nameof(SalesOrderHeader.TaxIncluded), !Header().TaxIncluded);
+            }
+            finally
+            {
+                _revertingTaxIncluded = false;
+            }
+        }
+        StateHasChanged();
+    }
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 

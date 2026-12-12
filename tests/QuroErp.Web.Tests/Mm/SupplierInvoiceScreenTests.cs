@@ -7,6 +7,7 @@ using Bunit.TestDoubles;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Quro.Grid.Data;
+using QuroErp.Contracts.Bc.FieldPolicies;
 using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Contracts.Bc.Tax;
 using QuroErp.Contracts.Common.Auth;
@@ -49,6 +50,8 @@ public class SupplierInvoiceScreenTests : BunitContext
         Services.AddHttpClient<VendorApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<ExchangeRateApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
+        Services.AddHttpClient<FieldPolicyApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
+        Services.AddScoped<FieldPolicyCache>();
         Services.AddHttpClient<TaxCodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<CodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
@@ -189,6 +192,38 @@ public class SupplierInvoiceScreenTests : BunitContext
         _api.Saved[0].Lines.Should().BeEmpty("the deleted saved line is left out");
         _api.Saved[0].UpdatedAt.Should().Be(AuditTimes.Updated);
         _api.Saved[0].ExchangeRate.Should().Be(1390m, "the stored rate stays");
+    }
+
+    [Theory, Trait("Id", "MM-UC-032-T01"), Trait("Rule", "BC-BR-551"), Trait("Rule", "BC-BR-553")]
+    [InlineData("INV", 0)]
+    [InlineData("INV", 10)]
+    [InlineData("DM", 0)]
+    public void VatIncluded_IsLockedOnASavedOrPaidInvoice_AndOnADebitMemo(string type, double paid)
+    {
+        _api.Invoice = Invoice(type, "OP", (decimal)paid);
+
+        var page = Open();
+
+        page.Find("[data-testid=supplier-invoice-header-tax-included]").HasAttribute("disabled").Should().BeTrue();
+    }
+
+    [Fact, Trait("Id", "MM-UC-032-T01"), Trait("Rule", "BC-BR-549")]
+    public void VatIncluded_IsOpenOnANewInvoice()
+    {
+        var page = RenderAs("admin");
+
+        page.WaitForAssertion(() => page.Find("[data-testid=supplier-invoice-header-tax-included]").HasAttribute("disabled").Should().BeFalse());
+    }
+
+    [Fact, Trait("Id", "MM-UC-032-T01"), Trait("Rule", "BC-BR-549")]
+    public void UsCompany_HidesTheVatIncludedFlag()
+    {
+        _api.Policies = [new("Mm.SupplierInvoice.TaxIncluded", FieldPolicyStates.Hidden, null, "Mm.SupplierInvoice.TaxIncluded", "CountryPack")];
+
+        var page = RenderAs("admin");
+
+        page.WaitForAssertion(() => page.FindAll("[data-testid=supplier-invoice-header-tax-included]").Should().BeEmpty());
+        page.FindAll("[data-testid=supplier-invoice-header-tax-invoice-received]").Should().ContainSingle();
     }
 
     [Theory, Trait("Id", "MM-UT-761"), Trait("Rule", "MM-BR-761"), Trait("Rule", "MM-BR-760"), Trait("Rule", "MM-BR-762")]
@@ -397,7 +432,8 @@ public class SupplierInvoiceScreenTests : BunitContext
 
     private static IReadOnlyList<string> Enabled(IRenderedComponent<SupplierInvoice> page) =>
         [.. page.FindAll("[role=toolbar] button:not([disabled])")
-            .Select(b => b.GetAttribute("data-testid")!.Replace($"{Screen}-toolbar-", "").Replace($"{Screen}-line-", ""))];
+            .Select(b => b.GetAttribute("data-testid")!.Replace($"{Screen}-toolbar-", "").Replace($"{Screen}-line-", ""))
+            .Where(b => b != "show-all-fields")];
 
     private static void Configure(HttpClient http) => http.BaseAddress = new Uri("http://api.test");
 
@@ -436,9 +472,16 @@ public class SupplierInvoiceScreenTests : BunitContext
 
         public HttpStatusCode SaveProblemStatus { get; set; } = HttpStatusCode.UnprocessableEntity;
 
+        /// <summary>The field policies of the screen; the US company hides the VAT included flag (BC-BR-549).</summary>
+        public IReadOnlyList<FieldPolicyDto> Policies { get; set; } = [];
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var path = request.RequestUri!.AbsolutePath;
+            if (path.StartsWith("/" + FieldPolicyRoutes.Base, StringComparison.Ordinal))
+            {
+                return Json(Policies);
+            }
             var query = System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query);
             switch (path)
             {

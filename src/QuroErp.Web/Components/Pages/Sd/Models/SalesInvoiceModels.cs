@@ -18,6 +18,12 @@ public sealed class SalesInvoiceHeader
     /// <summary>VAT included document (BC-BR-549): totals are previewed with it.</summary>
     public bool TaxIncluded { get; set; }
 
+    /// <summary>
+    /// The user changed <see cref="TaxIncluded"/> on screen. A new document sends the flag only then; otherwise the API takes the
+    /// earlier document's, the partner's or the company's (BC-BR-550). A saved document always sends it (BC-BR-551).
+    /// </summary>
+    public bool TaxIncludedChosen { get; set; }
+
     public string? DnNo { get; set; }
     public string? Status { get; set; }
     public string? BillingFlow { get; set; }
@@ -161,7 +167,8 @@ public sealed class SalesInvoiceHeader
             isNew ? null : UpdatedAt,
             answers.UpdateCustomerShipTo,
             answers.ConfirmCreditLimit,
-            Clean(TaxExemptionCertNo));
+            Clean(TaxExemptionCertNo),
+            TaxIncluded: isNew && !TaxIncludedChosen ? null : TaxIncluded);
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

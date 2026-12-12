@@ -519,6 +519,18 @@ public class SalesInvoiceScreenTests : BunitContext
         Button(page, "apply-credit").HasAttribute("disabled").Should().Be(disabled, "a blocked command is disabled, not hidden");
     }
 
+    [Theory, Trait("Id", "SD-UC-003-T08"), Trait("Rule", "BC-BR-551")]
+    [InlineData("OP", false)]
+    [InlineData("PA", true)]
+    public void VatIncluded_IsLockedOnceAReceiptOrCreditClearedTheInvoice(string status, bool locked)
+    {
+        _api.Invoice = Invoice(status);
+
+        var page = Open();
+
+        page.Find("[data-testid=sales-invoice-header-tax-included]").HasAttribute("disabled").Should().Be(locked);
+    }
+
     [Fact, Trait("Id", "SD-UC-030-T01")]
     public void ApplyCredit_IsDisabledForANewInvoice()
     {

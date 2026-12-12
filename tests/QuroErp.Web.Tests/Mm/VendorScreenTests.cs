@@ -68,6 +68,17 @@ public class VendorScreenTests : BunitContext
         page.Field("vendor-header-tax-code").Options.Should().Contain(("none", "NONE 비과세"));
     }
 
+    [Fact, Trait("Id", "MM-UC-001-T01"), Trait("Rule", "BC-BR-550")]
+    public void KrCompany_ShowsTheVatIncludedDefault_EmptyForTheCompanyValue()
+    {
+        _api.Country = "KR";
+
+        var page = RenderAs("admin");
+
+        page.WaitForAssertion(() => page.Field("vendor-header-tax-included").Options.Select(o => o.Text).Should().Equal("VAT 포함", "VAT 별도"));
+        page.Field("vendor-header-tax-included").Selected.Should().BeNullOrEmpty();
+    }
+
     [Fact, Trait("Id", "BC-UT-434"), Trait("Rule", "BC-BR-434")]
     public void UsPolicies_HideTheKrFields_AndSalesTax_HidesTheTaxPartyType()
     {
@@ -76,6 +87,7 @@ public class VendorScreenTests : BunitContext
         page.FindAll("[data-testid=vendor-header-business-reg-no]").Should().BeEmpty();
         page.FindAll("[data-testid=vendor-header-ceo-name]").Should().BeEmpty();
         page.FindAll("[data-testid=vendor-header-tax-party-type]").Should().BeEmpty();
+        page.FindAll("[data-testid=vendor-header-tax-included]").Should().BeEmpty("only KR documents include VAT (BC-BR-549)");
         page.Find("[data-testid=vendor-header-state]").Closest(".quro-field")!.ClassList.Should().Contain("quro-field-required");
         page.Find("[data-testid=vendor-header-v-name]").Closest(".quro-field")!.QuerySelector("label")!.TextContent
             .Should().Be("공급자 이름*", "the label comes from the policy's label key");
@@ -364,6 +376,7 @@ public class VendorScreenTests : BunitContext
                 Policy("CeoName", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
                 Policy("BusinessType", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
                 Policy("BusinessItem", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
+                Policy("TaxIncluded", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
             ];
         }
 

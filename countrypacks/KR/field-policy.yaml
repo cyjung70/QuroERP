@@ -18,3 +18,13 @@ Mm.Vendor.BusinessRegNo: OPTIONAL
 Mm.Vendor.CeoName: OPTIONAL
 Mm.Vendor.BusinessType: OPTIONAL
 Mm.Vendor.BusinessItem: OPTIONAL
+# VAT included flag: KR only (BC-BR-549)
+Sd.Customer.TaxIncluded: OPTIONAL
+Sd.Quotation.TaxIncluded: OPTIONAL
+Sd.SalesOrder.TaxIncluded: OPTIONAL
+Sd.SalesInvoice.TaxIncluded: OPTIONAL
+Sd.CreditMemo.TaxIncluded: OPTIONAL
+Mm.PurchaseOrder.TaxIncluded: OPTIONAL
+Mm.GoodsReceipt.TaxIncluded: OPTIONAL
+Mm.SupplierInvoice.TaxIncluded: OPTIONAL
+Mm.Vendor.TaxIncluded: OPTIONAL

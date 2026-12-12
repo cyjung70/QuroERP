@@ -415,6 +415,7 @@
   <data name="Print.TaxInvoice.BusinessItem" xml:space="preserve"><value>Business Item</value></data>
   <data name="Print.TaxInvoice.WrittenDt" xml:space="preserve"><value>Date Written</value></data>
   <data name="Print.TaxInvoice.SupplyAmt" xml:space="preserve"><value>Supply Amount</value></data>
+  <data name="Print.VatIncluded" xml:space="preserve"><value>VAT included</value></data>
   <data name="Print.TaxInvoice.TaxAmt" xml:space="preserve"><value>Tax</value></data>
   <data name="Print.TaxInvoice.AmendedTitle" xml:space="preserve"><value>Amended Tax Invoice</value></data>
   <data name="Print.TaxInvoice.OriginalDnNo" xml:space="preserve"><value>Original Invoice No.</value></data>

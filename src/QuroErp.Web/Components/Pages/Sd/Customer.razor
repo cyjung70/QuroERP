@@ -99,6 +99,9 @@
             <QuroText Policy="Sd.Customer.CeoName" Field="CeoName" TestId="customer-header-ceo-name" />
             <QuroText Policy="Sd.Customer.BusinessType" Field="BusinessType" TestId="customer-header-business-type" />
             <QuroText Policy="Sd.Customer.BusinessItem" Field="BusinessItem" TestId="customer-header-business-item" />
+            @* VAT included default of new documents; empty uses the company default. KR only by the field policy (BC-BR-550) *@
+            <QuroSelect Label="@L["Sd.Customer.TaxIncluded"]" Policy="Sd.Customer.TaxIncluded" Field="TaxIncluded" Options="_taxIncludedOptions"
+                        TestId="customer-header-tax-included" />
             <QuroText Policy="Sd.Customer.Remarks" Field="Remarks" Rows="3" TestId="customer-header-remarks" />
             <QuroText Policy="Sd.Customer.Memo2" Field="Memo2" Rows="3" TestId="customer-header-memo2" />
             <QuroText Policy="Sd.Customer.Memo3" Field="Memo3" Rows="3" TestId="customer-header-memo3" />
@@ -170,6 +173,7 @@
     private IReadOnlyList<CodeItemDto> _currencies = [];
     private IReadOnlyList<CodeItemDto> _taxCodes = [];
     private IReadOnlyList<CodeItemDto> _taxPartyTypes = [];
+    private IReadOnlyList<CodeItemDto> _taxIncludedOptions = [];
     private IReadOnlyList<CodeItemDto> _billingFlows = [];
     private int? _amountDecimals;
     private bool _canEdit;
@@ -196,6 +200,7 @@
         // Write access of this screen (security.md "화면 쓰기 권한")
         _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
         _exemptionGrid = ScreenDefinitions.Shared.Get(ExemptionDefinition).Grids[0];
+        _taxIncludedOptions = TaxIncludedChoice.Options(L);
         _taxPartyTypes =
         [
             new(CustomerModel.Business, L[$"Sd.Customer.TaxPartyType.{CustomerModel.Business}"]),

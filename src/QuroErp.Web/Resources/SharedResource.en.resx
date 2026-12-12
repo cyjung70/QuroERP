@@ -139,6 +139,19 @@
   <data name="Common.Totals.Tax" xml:space="preserve"><value>Tax</value></data>
   <data name="Common.Totals.Total" xml:space="preserve"><value>Total</value></data>
   <data name="Common.Totals.BaseTotal" xml:space="preserve"><value>Base currency total</value></data>
+  <data name="Common.Totals.SupplyAmt" xml:space="preserve"><value>Supply amount</value></data>
+  <data name="Common.TaxIncluded.ConfirmChange" xml:space="preserve"><value>Changing VAT included keeps the unit prices and calculates the supply amount, tax and total again. Change it?</value></data>
+  <data name="Common.TaxIncluded.Included" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Common.TaxIncluded.Excluded" xml:space="preserve"><value>VAT excluded</value></data>
+  <data name="Sd.Quotation.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Sd.SalesOrder.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Sd.SalesInvoice.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Sd.CreditMemo.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Mm.PurchaseOrder.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Mm.GoodsReceipt.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Mm.SupplierInvoice.TaxIncluded" xml:space="preserve"><value>VAT included</value></data>
+  <data name="Sd.Customer.TaxIncluded" xml:space="preserve"><value>VAT included default</value></data>
+  <data name="Mm.Vendor.TaxIncluded" xml:space="preserve"><value>VAT included default</value></data>
   <data name="Samples.Single.Title" xml:space="preserve"><value>Sample: Single (S)</value></data>
   <data name="Samples.Multi.Title" xml:space="preserve"><value>Sample: Multi (M)</value></data>
   <data name="Samples.HeaderDetail.Title" xml:space="preserve"><value>Sample: Header and Lines (SM)</value></data>
