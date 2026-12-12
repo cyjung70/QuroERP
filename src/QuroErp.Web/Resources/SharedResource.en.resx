@@ -2951,4 +2951,34 @@
   <data name="Mm.VendorUpload.Problem.DuplicateColumn" xml:space="preserve"><value>the column {0} appears twice</value></data>
   <data name="Mm.VendorUpload.Problem.ColumnCount" xml:space="preserve"><value>the number of values on line {0} does not match the header</value></data>
   <data name="Menu.G2MM20" xml:space="preserve"><value>Vendor Upload</value></data>
+  <data name="Mm.InventoryClosing.Title" xml:space="preserve"><value>Inventory Closing</value></data>
+  <data name="Mm.InventoryClosing.LastClosedMonth" xml:space="preserve"><value>Last Closed Month</value></data>
+  <data name="Mm.InventoryClosing.TargetMonth" xml:space="preserve"><value>Month to Close</value></data>
+  <data name="Mm.InventoryClosing.None" xml:space="preserve"><value>None</value></data>
+  <data name="Mm.InventoryClosing.Calculate" xml:space="preserve"><value>Calculate</value></data>
+  <data name="Mm.InventoryClosing.ConfirmRecalculate" xml:space="preserve"><value>Calculating again discards the edited adjustment amounts. Calculate?</value></data>
+  <data name="Mm.InventoryClosing.Close" xml:space="preserve"><value>Confirm Closing</value></data>
+  <data name="Mm.InventoryClosing.ConfirmClose" xml:space="preserve"><value>Close {0}? Stock movements of a closed month are blocked in every document.</value></data>
+  <data name="Mm.InventoryClosing.Recalculate" xml:space="preserve"><value>Stock movements of the month changed after the calculation. Press Calculate again, then confirm.</value></data>
+  <data name="Mm.InventoryClosing.Calculated" xml:space="preserve"><value>Cost adjustment {0} was created. Review the lines, then confirm.</value></data>
+  <data name="Mm.InventoryClosing.Closed" xml:space="preserve"><value>{0} is closed.</value></data>
+  <data name="Mm.InventoryClosing.EditNotAllowed" xml:space="preserve"><value>The inventory setting does not allow editing the adjustment amount.</value></data>
+  <data name="Mm.InventoryClosing.FindKeyword" xml:space="preserve"><value>Number or month (YYYY-MM)</value></data>
+  <data name="Mm.CostAdjustment.AdjustNo" xml:space="preserve"><value>Cost Adjustment No.</value></data>
+  <data name="Mm.CostAdjustment.YearMonth" xml:space="preserve"><value>Month</value></data>
+  <data name="Mm.CostAdjustment.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Mm.CostAdjustment.CalculatedAt" xml:space="preserve"><value>Calculated At</value></data>
+  <data name="Mm.CostAdjustment.ItemCode" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.CostAdjustment.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.CostAdjustment.IssueQty" xml:space="preserve"><value>Issue Qty</value></data>
+  <data name="Mm.CostAdjustment.MovingAvgAmt" xml:space="preserve"><value>Moving Average Cost</value></data>
+  <data name="Mm.CostAdjustment.PeriodAvgPrc" xml:space="preserve"><value>Month Average Price</value></data>
+  <data name="Mm.CostAdjustment.PeriodAvgAmt" xml:space="preserve"><value>Month Average Cost</value></data>
+  <data name="Mm.CostAdjustment.CalcAdjustAmt" xml:space="preserve"><value>Calculated Adjustment</value></data>
+  <data name="Mm.CostAdjustment.AdjustAmt" xml:space="preserve"><value>Adjustment Amount</value></data>
+  <data name="Mm.CostAdjustment.EditReason" xml:space="preserve"><value>Edit Reason</value></data>
+  <data name="Mm.CostAdjustment.EndingQty" xml:space="preserve"><value>Closing Qty</value></data>
+  <data name="Mm.CostAdjustment.Status.DRAFT" xml:space="preserve"><value>Draft</value></data>
+  <data name="Mm.CostAdjustment.Status.CONFIRMED" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="Mm.CostAdjustment.Status.CANCELLED" xml:space="preserve"><value>Cancelled</value></data>
 </root>

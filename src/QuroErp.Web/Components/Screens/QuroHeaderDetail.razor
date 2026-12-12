@@ -489,6 +489,17 @@
     }
 
     /// <summary>
+    /// Runs a screen command that replaces the open document with the one it returns, e.g. a calculation that makes a new draft.
+    /// Unlike <see cref="RunStatusAsync"/> it also runs on a new document or with unsaved changes, which the screen asks about first.
+    /// </summary>
+    public async Task RunReplaceAsync(Func<Task<HeaderLines<THeader, TLine>>> action)
+    {
+        _warning = null;
+        await RunAsync(async () => SetLoaded(await action()));
+        StateHasChanged();
+    }
+
+    /// <summary>
     /// Runs a screen command that is not a status change (e.g. PDF, or reading the vendor a typed name names) with the busy state,
     /// and shows its API error in the message line.
     /// </summary>
