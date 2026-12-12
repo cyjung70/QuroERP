@@ -81,6 +81,9 @@
             @* SD-BR-657, SD-BR-658: open quotation lines of the customer and currency, split up to the qty left; a customer comes first *@
             <button type="button" disabled="@(!CanImportQuotation(so))" data-testid="sales-order-line-import-quotation"
                     @onclick="OpenQuotationImportAsync">@L["Sd.SalesOrder.ImportQuotation"]</button>
+            @* Basic flow 4, SD-BR-601: my cart lines become new lines; the save deletes them from the cart (SD-BR-011). A customer comes first *@
+            <button type="button" disabled="@(!CanReadFile(so))" data-testid="sales-order-line-import-cart"
+                    @onclick="() => _cartImportOpen = true">@L["Sd.SalesOrder.ImportCart"]</button>
             @* SD-BR-017~022: the lines of a file are added to the grid, not saved; a customer comes first *@
             <label class="quro-file-command" aria-disabled="@(!CanReadFile(so) ? "true" : "false")">
                 @L["Sd.SalesOrder.LineFile"]
@@ -168,6 +171,8 @@
 
     <SalesOrderQuotationImportDialog @bind-Visible="_quotationImportOpen" Rows="_quotationRows" QtyDecimals="_decimals.Qty"
                                      PriceDecimals="_decimals.Price" OnConfirm="ImportQuotationLines" TestId="sales-order-quotation-import" />
+
+    <SalesOrderCartImportDialog @bind-Visible="_cartImportOpen" OnConfirm="ImportCartLinesAsync" TestId="sales-order-cart-import" />
 }
 
 @code {
@@ -233,6 +238,7 @@
     private bool _ready;
     private bool _customerLookupOpen;
     private bool _quotationImportOpen;
+    private bool _cartImportOpen;
     private IReadOnlyList<QuotationImportRow> _quotationRows = [];
     private bool _applying;
     private string? _loadError;
@@ -546,6 +552,46 @@
         _frame!.AppendLines(added);
         _frame.ShowMessage(string.Format(CultureInfo.CurrentCulture, L["Sd.SalesOrder.QuotationLinesAdded"], added.Count), isError: false);
     }
+
+    // Basic flow 4: my cart lines of the cart number (every cart number when null) go after the lines there with the customer's
+    // price, discount and tax code and the cart quantity. A cart line already on the grid is not added twice. Nothing is saved; the
+    // save deletes the imported cart lines in the same transaction (SD-BR-011). Skipped lines (item gone or not in use) stay in the cart
+    private Task ImportCartLinesAsync(int? cartNo) => _frame!.RunCommandAsync(async () =>
+    {
+        _cartImportOpen = false;
+        var so = Header();
+        if (so.CustomerId is not { } customerId)
+        {
+            return;
+        }
+        var result = await Api.CartLinesAsync(
+            new SalesOrderCartLinesQuery(customerId, cartNo, so.ShipState, so.SoDt, TaxIncludedPreview), CancellationToken.None);
+        var taxCodes = TaxCodesById();
+        var seq = NextSeq();
+        var added = SalesOrderLine.NotYetImported(result.Lines, ActiveLines()).Select(c => WithAmounts(SalesOrderLine.From(c, taxCodes))).ToList();
+        foreach (var line in added)
+        {
+            line.Seq = seq++;
+            if (line.ItemCd is { } code && line.ItemId is { } id)
+            {
+                _itemIds[code] = id;
+            }
+        }
+        if (added.Count > 0)
+        {
+            _frame.AppendLines(added);
+        }
+        var message = added.Count > 0
+            ? string.Format(CultureInfo.CurrentCulture, L["Sd.SalesOrder.CartLinesAdded"], added.Count)
+            : L["Sd.SalesOrder.NoCartLines"].Value;
+        if (result.Skipped.Count > 0)
+        {
+            var rows = result.Skipped.Select(r => string.Format(
+                CultureInfo.CurrentCulture, L["Sd.SalesOrder.CartSkippedRow"], r.CartNo, r.Seq, r.ItemCd ?? "", L["Sd.SalesOrder.FileError." + r.Reason]));
+            message += " " + string.Format(CultureInfo.CurrentCulture, L["Sd.SalesOrder.CartLinesSkipped"], result.Skipped.Count) + " " + string.Join(" · ", rows);
+        }
+        _frame.ShowMessage(message, isError: result.Skipped.Count > 0);
+    });
 
     // A typed customer name is matched exactly; the terms and order date give the due date (SD-BR-008); the currency and order
     // date give the rate (BC-BR-412); a new ship-to state may change the line tax codes (SD-BR-033)

@@ -26,6 +26,11 @@ public sealed class InventoryClosingApiClient(HttpClient http, AccessTokenProvid
     public Task<CloseInventoryResult> CloseAsync(CloseInventoryRequest request, CancellationToken cancellationToken) =>
         PostAsync<CloseInventoryResult>(InventoryClosingRoutes.Close, request, cancellationToken);
 
+    /// <summary>Reopens the last closed month (MM-BR-403); needs Full Access on the closing cancel screen (MM-BR-415).</summary>
+    /// <exception cref="ApiProblemException">403 without that access; 409 Common-E-004 no closed month or not the last one.</exception>
+    public Task<CancelClosingResult> CancelAsync(CancelClosingRequest request, CancellationToken cancellationToken) =>
+        PostAsync<CancelClosingResult>(InventoryClosingRoutes.Cancel, request, cancellationToken);
+
     /// <summary>Cost adjustments, newest first; both conditions are optional.</summary>
     public async Task<IReadOnlyList<CostAdjustmentSummaryDto>> SearchAsync(CostAdjustmentSearchQuery query, CancellationToken cancellationToken)
     {

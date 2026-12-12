@@ -86,6 +86,8 @@ public class ScreenPolicyCoverageTests
             "SalesOrderController.PrintSalesOrder", "SalesOrderController.PrintPickingList", "SalesOrderController.PrintSetComponentList",
             // TASK-SD-067: quotation import of the sales order screen (SD-BR-657)
             "SalesOrderController.OpenQuotationLines",
+            // TASK-SD-069: cart import of the sales order screen (SD-BR-601)
+            "SalesOrderController.CartLines",
             "ShipmentController.Search", "ShipmentController.Get", "ShipmentController.OpenOrderLines", "ShipmentController.UnbilledLines",
             "ShipmentController.UnshippedInvoiceLines", "ShipmentController.Pallets", "ShipmentController.Print",
             "SalesInvoiceController.Search", "SalesInvoiceController.Get", "SalesInvoiceController.OpenOrderLines",
