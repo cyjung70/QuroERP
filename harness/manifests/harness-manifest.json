@@ -188,7 +188,7 @@
     },
     {
       "path": "docs/business-rules/BC/company.md",
-      "sha256": "1c2ab0577511bc7d337a52a159442c67cb2f1f1b6d25e244da47bbc93553c36c"
+      "sha256": "ab7ebb103af25f8416b4d8e1b62ca0c3f1dbcd0e4f4533fca971c1a97498e439"
     },
     {
       "path": "docs/business-rules/BC/localization.md",
@@ -2144,7 +2144,7 @@
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-001.md",
-      "sha256": "4c606a7a4a68ad1f3d7be5c71871b30079f8de9ba6f155ecc40e372b624fa712"
+      "sha256": "9261d1ecc08b4405d266e3b827c738895613092f2a529d35395454065af5c3b9"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-002.md",
@@ -2272,7 +2272,7 @@
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-018.md",
-      "sha256": "ceeb7ebe1e390354dff308dd060231c1bac7bcb7f04a5ab42a3e995a6d9386fa"
+      "sha256": "dc138a8c7cb978507a2dab1c2a2dcbca372c644abf8368a8c81dbcc08ea08b23"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-019.md",
@@ -2328,11 +2328,11 @@
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-006.md",
-      "sha256": "2f121812f44d441a90a6fd114592c2007a948c455237f450a9a4e868d7b0a46a"
+      "sha256": "4f546aefc594d61bb78f27ca27feb76f44d8afa29bc29208034ceee959378f43"
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-007.md",
-      "sha256": "169e0059ccb0bc1df59f557e580b37739f107d13dd9afa7c39229ed5bbb967d3"
+      "sha256": "7ece774387f45cc4b938d76e5f1bb8436398e21c1686dd7443fbbd930057fd42"
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-008.md",
@@ -2424,7 +2424,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-007.json",
-      "sha256": "87daac8973227956d30c8d62fd52c240a6ec97d0110f8d518e02c75622b7e720"
+      "sha256": "7a95e7be3e87d24cb5e696585a558a4e5853cfe7279f08bf3de38c1e14ee7c84"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-008.json",
@@ -2456,7 +2456,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-015.json",
-      "sha256": "f6e2e28184616550f54c65cb7a4b0149a77e686ecd336b982560db374033c807"
+      "sha256": "093f249e0c3b3cd5ed2d216afcc87b62174af3c31726b0ffae8e68de35a45963"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-016.json",
@@ -2464,7 +2464,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-017.json",
-      "sha256": "f582d65c98a224cd32780bec099a76c850d686d6a8bab62ef3ab9f04dd17fe1f"
+      "sha256": "13e80804cce5e5dbd6c47edf0abf6a23e0be62a496fa24d52672ad8011d9a5ed"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-018.json",

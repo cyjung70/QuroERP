@@ -41,7 +41,7 @@
     "TASK-SD-063"
   ],
   "acceptance": [
-    "inventory_closing fixture (tester/docs/architecture.md \"Fixture\"): 시작 때 마감한 달 없음 확인, 끝나면 취소. 마감 도우미 close_month는 계산 → 확인",
+    "inventory_closing fixture (tester/docs/architecture.md \"Fixture\"): 시작 때 마감한 달 없음 확인, 끝나면 이번 실행에서 마감한 달을 최근 달부터 모두 취소. 마감 도우미 close_month는 계산 → 확인, 선행 마감 도우미 close_until(month)는 nextTargetMonth가 month가 될 때까지 마감 (MM-TS-007·008·018 사전 데이터)",
     "tests/scenario/MM/test_inventory_closing.py: MM-TS-007 (DENY), MM-TS-008 (ALLOW_IN_MONTH·DENY parametrize indirect), MM-TS-018 (원가 조정 문서, 끝나면 allowCostAdjustmentEdit 되돌림)",
     "모든 테스트에 serial 마커, 날짜는 실행일 기준 지난 달로 계산한다 (M-1/10 등)",
     "MM-TS-008은 모드마다 품목 J를 새로 만들고 끝에 J의 M-1 월말 잔고를 0으로 정리한다",
