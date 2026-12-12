@@ -38,6 +38,8 @@ SALES_INVOICES = "/api/sd/sales-invoices"
 AR_RECEIPTS = "/api/sd/ar-receipts"
 AR_OPEN_INVOICES = "/api/sd/ar-receipts/open-invoices"
 CREDIT_MEMOS = "/api/sd/credit-memos"
+INVENTORY_CLOSING = "/api/mm/inventory-closing"
+COST_ADJUSTMENTS = "/api/mm/cost-adjustments"
 
 DEFAULT_WAREHOUSE = "MAIN"
 NO_TAX = "NONE"
@@ -719,6 +721,57 @@ def put_inventory_setting(api: ApiClient, **changes: Any) -> dict[str, Any]:
     }
     request.update(changes)
     return expect(api.put(INVENTORY_SETTING, json=request), 200)
+
+
+# MM: inventory month closing and cost adjustments (MM-UC-008, MM-UC-030) --------------------------------------------
+
+
+def last_month_day(today: dt.date, day: int) -> dt.date:
+    """Day `day` of the month before `today`'s month: `last_month_day(today, 10)` is M-1/10 of the scenarios."""
+    end_of_last_month = today.replace(day=1) - dt.timedelta(days=1)
+    return end_of_last_month.replace(day=day)
+
+
+def year_month(day: dt.date) -> str:
+    """The API month of a date, YYYY-MM."""
+    return day.strftime("%Y-%m")
+
+
+def db_year_month(day: dt.date) -> str:
+    """The DB month of a date, YYYYMM (bc_company.close_year_month, mm_monthly_inventory.year_month)."""
+    return day.strftime("%Y%m")
+
+
+def closing_state(api: ApiClient) -> dict[str, Any]:
+    """GET the closing state: lastClosedMonth, nextTargetMonth (YYYY-MM or null), draft, allowCostAdjustmentEdit."""
+    return expect(api.get(INVENTORY_CLOSING), 200)
+
+
+def calculate_closing(api: ApiClient, month: str) -> httpx.Response:
+    """POST the closing calculation of a month (YYYY-MM): 201 makes a DRAFT cost adjustment (MM-BR-416)."""
+    return api.post(f"{INVENTORY_CLOSING}/calculate", json={"yearMonth": month})
+
+
+def close_inventory(api: ApiClient, month: str, cost_adjustment_id: int) -> httpx.Response:
+    """POST the closing confirm of a month with the DRAFT cost adjustment (MM-BR-418)."""
+    return api.post(f"{INVENTORY_CLOSING}/close", json={"yearMonth": month, "costAdjustmentId": cost_adjustment_id})
+
+
+def cancel_closing(api: ApiClient, month: str) -> httpx.Response:
+    """POST the cancel of the last closed month (MM-BR-403)."""
+    return api.post(f"{INVENTORY_CLOSING}/cancel", json={"yearMonth": month})
+
+
+def get_cost_adjustment(api: ApiClient, cost_adjustment_id: int) -> dict[str, Any]:
+    return expect(api.get(f"{COST_ADJUSTMENTS}/{cost_adjustment_id}"), 200)
+
+
+def put_cost_adjustment_line(
+    api: ApiClient, cost_adjustment_id: int, line: dict[str, Any], adjust_amt: int | str | Decimal, reason: str | None
+) -> httpx.Response:
+    """PUT the adjustment amount of a cost adjustment line as read (with its updatedAt, MM-BR-420)."""
+    request = {"adjustAmt": num(adjust_amt), "editReason": reason, "updatedAt": line["updatedAt"]}
+    return api.put(f"{COST_ADJUSTMENTS}/{cost_adjustment_id}/lines/{line['lineId']}", json=request)
 
 
 def num(value: Any) -> int | float:
