@@ -103,20 +103,35 @@ public class BackOrderListScreenTests : BunitContext
     [Theory, Trait("Id", "MM-UT-152"), Trait("Id", "MM-UC-007-T04"), Trait("Rule", "MM-BR-152")]
     [InlineData(0, "/sd/sales-order/SO2612000001")]
     [InlineData(1, "/sd/sales-order/SO2612%2F02")]
-    public async Task OpeningARow_OpensItsSalesOrder(int row, string path)
+    public async Task TheOrderNumber_IsALinkToItsSalesOrder_AndOpeningARowOpensItToo(int row, string path)
     {
         var page = RenderScreen();
         Search(page, "GR2612000001");
         page.WaitForAssertion(() => Grid(page).Rows.Should().HaveCount(3));
         var key = Grid(page).KeyOf(row);
 
-        Grid(page).Click(row, QuroMultiGrid<BackOrderListRow>.OpenField);
+        // The order number cell is a link (QuroGrid Link column); the browser follows it inside the app
+        Grid(page).Href(row, "soNo").Should().Be(path);
+        Grid(page).Href(row, "cName").Should().BeNull("only the order number is a link");
+        Services.GetRequiredService<NavigationManager>().NavigateTo(Grid(page).Href(row, "soNo")!);
         Path().Should().Be(path);
 
         // A double-click or Enter on the row
         Services.GetRequiredService<NavigationManager>().NavigateTo("/mm/back-order-list");
         await page.InvokeAsync(() => page.FindComponent<QuroMultiGrid<BackOrderListRow>>().Instance.OnRowOpen(key));
         Path().Should().Be(path);
+    }
+
+    [Fact, Trait("Id", "MM-UC-007-T04"), Trait("Rule", "MM-BR-152")]
+    public void TheOrderNumberLink_StaysInItsPlace_WithoutAnOpenButton()
+    {
+        var page = RenderScreen();
+        Search(page, "GR2612000001");
+        page.WaitForAssertion(() => Grid(page).Rows.Should().HaveCount(3));
+
+        page.WaitForAssertion(() => Grid(page).Headers.Select(h => h.Field).Should()
+            .Equal("itemCd", "itemName", "grQty", "cName", "soNo", "soDt", "boQty"));
+        page.FindAll("[data-testid=back-order-list-grid] a.quro-link").Should().HaveCount(3);
     }
 
     [Fact, Trait("Id", "MM-UC-007")]
@@ -158,15 +173,15 @@ public class BackOrderListScreenTests : BunitContext
     }
 
     [Theory]
-    [InlineData("ko", "Back Order 목록", "입고 번호", new[] { "품목", "품목 이름", "입고 수량", "고객", "수주 번호", "수주일", "남은 수량", "열기" })]
-    [InlineData("en", "Back Orders", "GR No", new[] { "Item", "Item Name", "GR Qty", "Customer", "SO No", "SO Date", "BO Qty", "Open" })]
+    [InlineData("ko", "Back Order 목록", "입고 번호", new[] { "품목", "품목 이름", "입고 수량", "고객", "수주 번호", "수주일", "남은 수량" })]
+    [InlineData("en", "Back Orders", "GR No", new[] { "Item", "Item Name", "GR Qty", "Customer", "SO No", "SO Date", "BO Qty" })]
     public void Labels_AreInTheUsersLanguage(string lang, string title, string condition, string[] headers)
     {
         CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo(lang);
 
         var page = RenderScreen();
 
-        page.WaitForAssertion(() => Grid(page).Headers.Select(h => h.Title).Should().ContainInOrder(headers));
+        page.WaitForAssertion(() => Grid(page).Headers.Select(h => h.Title).Should().Equal(headers));
         page.Markup.Should().Contain(title).And.Contain(condition);
     }
 

@@ -147,7 +147,7 @@
         <QuroLineGrid @ref="_lineGrid" TLine="TLine" Data="_lines" Definition="_definition" CanEdit="@(CanSaveNow && !Busy)"
                       CanAddRows="CanAddLine" IsLineLocked="IsLineLocked" IsLineRemovable="IsLineRemovable" IsLineReadOnly="IsLineReadOnly" IsCellLocked="IsCellLocked" Lookup="Lookup" HeaderValue="HeaderValueOf" UpperCaseFields="UpperCaseFields"
                       OptionsFor="LineOptionsFor" AddRowOnLastEnter="AddRowOnLastEnter" FillAddedLine="FillLineOrNull" OnLinesPasted="OnLinesPasted"
-                      OnMessage="ShowWarning" OnChanged="LinesChanged" TestId="@Id("line")" />
+                      Links="Links" OnMessage="ShowWarning" OnChanged="LinesChanged" TestId="@Id("line")" />
     </div>
 
     @* ⑤ Audit: empty for a new document *@
@@ -190,6 +190,10 @@
     /// </summary>
     [Parameter]
     public IReadOnlyDictionary<string, string>? ColumnFormats { get; set; }
+
+    /// <summary>Line columns drawn as links to another screen, e.g. the invoice number opening its invoice.</summary>
+    [Parameter]
+    public IReadOnlyList<GridLink>? Links { get; set; }
 
     /// <summary>Reads the lookups of the line code columns (popup cells, pasted codes) from a Contracts API client.</summary>
     [Parameter]

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Quro.Grid.Definition;
 using QuroErp.Contracts.Mm.Reports;
+using QuroErp.Web.Components.Screens;
 
 namespace QuroErp.Web.Components.Pages.Mm.Models;
 
@@ -39,6 +40,9 @@ public sealed class BackOrderListRow
 public static class BackOrderListGrid
 {
     public static readonly IReadOnlyList<string> GroupBy = ["itemCd"];
+
+    /// <summary>The order number opens its order on the sales order screen (MM-BR-152).</summary>
+    public static readonly IReadOnlyList<GridLink> Links = [new("soNo", "/sd/sales-order/{soNo}")];
 
     public static GridDef Adjust(GridDef grid, int qtyDecimals) => grid with
     {
