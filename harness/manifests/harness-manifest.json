@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/architecture/app-shell.md",
-      "sha256": "3f30a7eff865af3156b57325b0f4cc10a029fff86cae2e6a85faced748279269"
+      "sha256": "39b5394547ad74702e9408060c75cb2db925c94889bf9f570c74ef40e3e7f77f"
     },
     {
       "path": "docs/architecture/codes.md",
@@ -120,7 +120,7 @@
     },
     {
       "path": "docs/architecture/field-policy.md",
-      "sha256": "eb1255c0821b39eafd1b482b05f91572a05a3110fbfcacfa862f15a5aa87e070"
+      "sha256": "58e2051de14078b0de0ca4dd2dc9c43c91298473823429bb46d815c9b85ec963"
     },
     {
       "path": "docs/architecture/i18n.md",
@@ -444,7 +444,7 @@
     },
     {
       "path": "docs/specifications/BC/item-image.md",
-      "sha256": "25273b64dc59c198ab63ce245f4fd65c457de394b1f5e4b70b2d2786f80c6532"
+      "sha256": "28af73b95542ad78c9b4230d32524f8860863486bceffc240098550a865c1c5a"
     },
     {
       "path": "docs/specifications/BC/item-upload.md",
@@ -508,7 +508,7 @@
     },
     {
       "path": "docs/specifications/MM/goods-receipt.md",
-      "sha256": "ab87eefde9f952d96e92e9fd8c3269e85d378d9c0b6ff9c4215e302fe337ade6"
+      "sha256": "0b6a64a6457046da6c08abb1f0707db25d88e9cc762ef35c871ff4000b9a27d1"
     },
     {
       "path": "docs/specifications/MM/inventory-closing-cancel.md",
@@ -588,7 +588,7 @@
     },
     {
       "path": "docs/specifications/MM/report-item-list.md",
-      "sha256": "6e32cb624b266d0ac59a87ebaf75ba26c6b805bd201f6798fe0a4a65c693236e"
+      "sha256": "76ec8eb540edeb96dab2ebcbfa07ef4dab0f15a2963e8fc7b09358e2f2dc9fcf"
     },
     {
       "path": "docs/specifications/MM/report-item-transactions.md",
@@ -632,7 +632,7 @@
     },
     {
       "path": "docs/specifications/MM/supplier-invoice.md",
-      "sha256": "1cc2c1cc6dfa50b3e6f78aacaf35ab26badc6eb5c8b0d575d637caf20997397c"
+      "sha256": "38f019de36e8f2c6c0ef61662d02cb548b1bb13dbf00e9cfd44ff3c8c8af9855"
     },
     {
       "path": "docs/specifications/MM/unplanned-receipt-line-upload.md",
@@ -652,7 +652,7 @@
     },
     {
       "path": "docs/specifications/MM/vendor.md",
-      "sha256": "5b38a622221a5e8b1f4fa607cdc696fd9dade643f0ac7b7941eedbd287a3b89c"
+      "sha256": "e697563d9d79afe764cbf6531c8a0910b3b6375514cfcdd5f5c3a7de3fc8341a"
     },
     {
       "path": "docs/specifications/MM/warehouse.md",
@@ -676,7 +676,7 @@
     },
     {
       "path": "docs/specifications/SD/credit-memo.md",
-      "sha256": "f238e1677dd186ed322a56aafffc5a653d7e65706877472b5a491b4679b67883"
+      "sha256": "a9769df1b44db1559286341d1fe537d17edfefb4b71d02ff4a46961f9664dcfb"
     },
     {
       "path": "docs/specifications/SD/customer-upload.md",
@@ -684,7 +684,7 @@
     },
     {
       "path": "docs/specifications/SD/customer.md",
-      "sha256": "12c6ca4a8a4bb9a29a29c90492c08f91345b8a3e1a03cb9be2a2b31aa7461f3d"
+      "sha256": "be04a0d3b3f7b67602013c441ef735269dedc4f27b8c59bd7017234b5a0609de"
     },
     {
       "path": "docs/specifications/SD/item-catalog.md",
@@ -696,7 +696,7 @@
     },
     {
       "path": "docs/specifications/SD/quotation.md",
-      "sha256": "06e6a23b0066786d26ebedb25d45565e6c1eafc89576e594bccd984c9e439574"
+      "sha256": "6b82ab934139e12c1930dde6538f98c20f624c4919bec18f3b1f1b0a3fd995f2"
     },
     {
       "path": "docs/specifications/SD/report-ar-aging-detail.md",
@@ -1064,7 +1064,7 @@
     },
     {
       "path": "harness/tasks/TASK-BC-044.json",
-      "sha256": "952672bc9551b3cab62e05188408d9d939bf15b34f6af91160164e9f6a9b9701"
+      "sha256": "2912f556b313efbc08734fac0d915e5e8bb717855d7018bd533b312d004d5df6"
     },
     {
       "path": "harness/tasks/TASK-BC-045.json",
