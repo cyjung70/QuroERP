@@ -87,19 +87,29 @@ def create_vendor(api: ApiClient, key: str, tax_id: int) -> dict[str, Any]:
     return expect(api.post(VENDORS, json={"vName": f"{key} VENDOR", "taxCodeId": tax_id}), 201)
 
 
-def create_customer(api: ApiClient, key: str, tax_id: int) -> dict[str, Any]:
-    return expect(api.post(CUSTOMERS, json={"cName": f"{key} CUSTOMER", "taxCodeId": tax_id}), 201)
+def create_customer(api: ApiClient, key: str, tax_id: int, **fields: Any) -> dict[str, Any]:
+    """A customer; fields adds or overrides request values, e.g. billingFlow="SHIP_AND_BILL"."""
+    request: dict[str, Any] = {"cName": f"{key} CUSTOMER", "taxCodeId": tax_id}
+    request.update(fields)
+    return expect(api.post(CUSTOMERS, json=request), 201)
 
 
-def create_stock_item(api: ApiClient, key: str, item_class: str) -> dict[str, Any]:
-    """An Inventory item that is taxable (country-neutral, architecture.md "국가"), with no stock and no cost."""
-    request = {
+def create_stock_item(
+    api: ApiClient, key: str, item_class: str, item_type: str = "INVENTORY", lot_managed: bool | None = None
+) -> dict[str, Any]:
+    """An item with its own stock (INVENTORY or SET), taxable (country-neutral, architecture.md "국가"), no stock yet.
+
+    lot_managed True keeps its stock per Lot (MM-BR-351, MM-BR-834).
+    """
+    request: dict[str, Any] = {
         "itemCd": key,
         "itemName": f"{key} ITEM",
-        "itemType": "INVENTORY",
+        "itemType": item_type,
         "itemClass": item_class,
         "taxable": True,
     }
+    if lot_managed is not None:
+        request["lotManaged"] = lot_managed
     return expect(api.post(ITEMS, json=request), 201)
 
 
@@ -258,21 +268,26 @@ def create_direct_shipment(
     qty: int | str | Decimal,
     prc: int | str | Decimal,
     tax_id: int,
+    lot_no: str | None = None,
 ) -> httpx.Response:
-    """A shipment with one line entered directly, without a sales order (SD-BR-173)."""
+    """A shipment with one line entered directly, without a sales order (SD-BR-173).
+
+    lot_no picks the Lot of a lot-managed item (MM-BR-355); the shipment does not pick it for a line that is not a Kit.
+    """
+    line: dict[str, Any] = {
+        "itemId": item_id,
+        "warehouseId": warehouse,
+        "shipQty": num(qty),
+        "shipPrc": num(prc),
+        "taxCodeId": tax_id,
+    }
+    if lot_no is not None:
+        line["lotNo"] = lot_no
     request = {
         "customerId": customer_id,
         "shipDt": ship_dt.isoformat(),
         "warehouseId": warehouse,
-        "lines": [
-            {
-                "itemId": item_id,
-                "warehouseId": warehouse,
-                "shipQty": num(qty),
-                "shipPrc": num(prc),
-                "taxCodeId": tax_id,
-            }
-        ],
+        "lines": [line],
     }
     return api.post(SHIPMENTS, json=request)
 

@@ -5,6 +5,7 @@ description = "Tests that check a running QuroERP from outside: REST API, screen
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28",
+    "openpyxl>=3.1.5",
     "playwright>=1.49",
     "psycopg[binary]>=3.2",
     "pypdf>=5.1",
