@@ -2993,6 +2993,11 @@
   <data name="Mm.InventoryClosing.Closed" xml:space="preserve"><value>{0}을(를) 마감했습니다.</value></data>
   <data name="Mm.InventoryClosing.EditNotAllowed" xml:space="preserve"><value>재고 설정이 조정 금액 수정을 허용하지 않습니다.</value></data>
   <data name="Mm.InventoryClosing.FindKeyword" xml:space="preserve"><value>번호 또는 달(YYYY-MM)</value></data>
+  <data name="Mm.InventoryClosingCancel.Title" xml:space="preserve"><value>재고 마감 취소</value></data>
+  <data name="Mm.InventoryClosingCancel.LastClosedMonth" xml:space="preserve"><value>마지막 마감 달</value></data>
+  <data name="Mm.InventoryClosingCancel.Cancel" xml:space="preserve"><value>마감 취소</value></data>
+  <data name="Mm.InventoryClosingCancel.Confirm" xml:space="preserve"><value>{0} 마감을 취소할까요? 그 달의 확정 원가와 원가 조정이 취소되고 그 달부터 이동평균을 다시 계산합니다.</value></data>
+  <data name="Mm.InventoryClosingCancel.Cancelled" xml:space="preserve"><value>{0} 마감을 취소했습니다.</value></data>
   <data name="Mm.CostAdjustment.AdjustNo" xml:space="preserve"><value>원가 조정 번호</value></data>
   <data name="Mm.CostAdjustment.YearMonth" xml:space="preserve"><value>대상 달</value></data>
   <data name="Mm.CostAdjustment.Status" xml:space="preserve"><value>상태</value></data>
