@@ -2923,4 +2923,32 @@
   <data name="Bc.ChangeCustomerName.RenameDone" xml:space="preserve"><value>Customer {0} was renamed to {1}. {2}</value></data>
   <data name="Bc.ChangeCustomerName.MergeConfirm" xml:space="preserve"><value>Customer {1} already exists. The documents of {0} will move to {1} and {0} will be set to not in use. To move: {2}. Run it?</value></data>
   <data name="Bc.ChangeCustomerName.MergeDone" xml:space="preserve"><value>Customer {0} was merged into {1}. {2}</value></data>
+  <data name="MM-E-860" xml:space="preserve"><value>The vendor file cannot be used: {0}</value></data>
+  <data name="MM-E-862" xml:space="preserve"><value>The vendor file has {0} wrong rows, so no vendor was registered. Fix the file and check it again.</value></data>
+  <data name="Mm.VendorUpload.Title" xml:space="preserve"><value>Vendor Upload</value></data>
+  <data name="Mm.VendorUpload.File" xml:space="preserve"><value>Vendor File (CSV)</value></data>
+  <data name="Mm.VendorUpload.Hint" xml:space="preserve"><value>UTF-8 CSV whose first line is the header (VName, Phone1 and ZipCode are required), at most {0} bytes and {1} rows. Download the template and fill it in.</value></data>
+  <data name="Mm.VendorUpload.RowCount" xml:space="preserve"><value>Rows Checked</value></data>
+  <data name="Mm.VendorUpload.Errors" xml:space="preserve"><value>Wrong Rows</value></data>
+  <data name="Mm.VendorUpload.Row" xml:space="preserve"><value>Row No.</value></data>
+  <data name="Mm.VendorUpload.Column" xml:space="preserve"><value>Column</value></data>
+  <data name="Mm.VendorUpload.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Mm.VendorUpload.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Mm.VendorUpload.Template" xml:space="preserve"><value>Download Template</value></data>
+  <data name="Mm.VendorUpload.Check" xml:space="preserve"><value>Check</value></data>
+  <data name="Mm.VendorUpload.Register" xml:space="preserve"><value>Register</value></data>
+  <data name="Mm.VendorUpload.CheckedOk" xml:space="preserve"><value>{0} rows were checked without an error. You can register them.</value></data>
+  <data name="Mm.VendorUpload.CheckedWithErrors" xml:space="preserve"><value>{0} rows were checked and {1} rows are wrong. Fix the file and upload it again.</value></data>
+  <data name="Mm.VendorUpload.ConfirmRegister" xml:space="preserve"><value>Register {0} vendors?</value></data>
+  <data name="Mm.VendorUpload.Created" xml:space="preserve"><value>{0} vendors were registered.</value></data>
+  <data name="Mm.VendorUpload.Problem.Empty" xml:space="preserve"><value>the file has no header line</value></data>
+  <data name="Mm.VendorUpload.Problem.TooLarge" xml:space="preserve"><value>the file is larger than {0} bytes</value></data>
+  <data name="Mm.VendorUpload.Problem.TooManyRows" xml:space="preserve"><value>the file has more than {0} rows</value></data>
+  <data name="Mm.VendorUpload.Problem.NotUtf8" xml:space="preserve"><value>the file is not UTF-8 text</value></data>
+  <data name="Mm.VendorUpload.Problem.BadQuote" xml:space="preserve"><value>the quotes on line {0} do not match</value></data>
+  <data name="Mm.VendorUpload.Problem.MissingColumn" xml:space="preserve"><value>the required column {0} is missing</value></data>
+  <data name="Mm.VendorUpload.Problem.UnknownColumn" xml:space="preserve"><value>the column {0} is unknown</value></data>
+  <data name="Mm.VendorUpload.Problem.DuplicateColumn" xml:space="preserve"><value>the column {0} appears twice</value></data>
+  <data name="Mm.VendorUpload.Problem.ColumnCount" xml:space="preserve"><value>the number of values on line {0} does not match the header</value></data>
+  <data name="Menu.G2MM20" xml:space="preserve"><value>Vendor Upload</value></data>
 </root>
