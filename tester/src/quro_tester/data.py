@@ -26,6 +26,8 @@ INVENTORY_SETTING = "/api/mm/inventory-setting"
 VENDORS = "/api/mm/vendors"
 PURCHASE_ORDERS = "/api/mm/purchase-orders"
 GOODS_RECEIPTS = "/api/mm/goods-receipts"
+UNPLANNED_RECEIPTS = "/api/mm/unplanned-receipts"
+CODES = "/api/bc/codes"
 OPEN_PO_LINES = "/api/mm/goods-receipts/open-po-lines"
 SUPPLIER_INVOICES = "/api/mm/supplier-invoices"
 CUSTOMERS = "/api/sd/customers"
@@ -243,6 +245,38 @@ def gr_update_request(gr: dict[str, Any], **changes: Any) -> dict[str, Any]:
 
 def delete_goods_receipt(api: ApiClient, gr: dict[str, Any]) -> httpx.Response:
     return api.delete(f"{GOODS_RECEIPTS}/{gr['id']}", params={"updatedAt": gr["updatedAt"]})
+
+
+def code_in_use(api: ApiClient, major: str) -> str:
+    """The first Minor code in use under a Major the Seed fills (for example DEPARTMENT)."""
+    rows = expect(api.get(CODES, params={"majorCode": major}), 200)
+    found = [row["minorCode"] for row in rows if row["useYn"]]
+    assert found, f"No {major} code in use in the test DB"
+    return found[0]
+
+
+def create_unplanned_receipt(
+    api: ApiClient,
+    ur_dt: dt.date,
+    dept: str,
+    warehouse: int,
+    item_id: int,
+    qty: int | str | Decimal,
+    amount: int | str | Decimal,
+) -> httpx.Response:
+    """An unplanned receipt with one line (MM-BR-204). Amount 0 is a free receipt (MM-BR-203)."""
+    request = {
+        "urDt": ur_dt.isoformat(),
+        "dept": dept,
+        "requestor": "TESTER",
+        "warehouseId": warehouse,
+        "lines": [{"itemId": item_id, "urQty": num(qty), "urAmt": num(amount)}],
+    }
+    return api.post(UNPLANNED_RECEIPTS, json=request)
+
+
+def delete_unplanned_receipt(api: ApiClient, ur: dict[str, Any]) -> httpx.Response:
+    return api.delete(f"{UNPLANNED_RECEIPTS}/{ur['id']}", params={"updatedAt": ur["updatedAt"]})
 
 
 def open_po_lines(api: ApiClient, vendor_id: int) -> list[dict[str, Any]]:

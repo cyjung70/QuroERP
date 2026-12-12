@@ -40,5 +40,5 @@
     "uv run pytest -m serial -k MM 통과"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }
