@@ -164,7 +164,7 @@
     },
     {
       "path": "docs/architecture/screen-templates.md",
-      "sha256": "93727d8b899b0c2e06dc1fa3f19f8ac5bd128923b62fef8063377142b1e964ef"
+      "sha256": "384dd3bad5e10d60b5e3973cd8741cea65e5247f8df451d4d15ebdf28cbcd2f9"
     },
     {
       "path": "docs/architecture/screens.md",
@@ -380,7 +380,7 @@
     },
     {
       "path": "docs/INDEX.md",
-      "sha256": "6e6da0ef6bbc272fb98e5090970953ea0d293eceee9555115fb56f82147a98a0"
+      "sha256": "5b7ee31839ad876598897a8219b9904693950fce3804450b822817801a40bdb7"
     },
     {
       "path": "docs/specifications/BC/alternate-item-group.md",
@@ -516,7 +516,7 @@
     },
     {
       "path": "docs/specifications/MM/inventory-closing.md",
-      "sha256": "2126291a7789c3a9eb9827737e90617278daf14e1dd50563b28efdc9677816f1"
+      "sha256": "486542ede65b2d66a13f72986a9e52f116609c141a79bb1894b19a41ed6efb43"
     },
     {
       "path": "docs/specifications/MM/label-format.md",
@@ -556,7 +556,7 @@
     },
     {
       "path": "docs/specifications/MM/purchase-simulation.md",
-      "sha256": "fbc502b5e658b63d528972d3547a91cf568af77682f40e74c194994ca1e6758e"
+      "sha256": "be0c72747a583e98c7a2908d514d4fda6530b4c75354e0a82a843a6d7bb7fe2c"
     },
     {
       "path": "docs/specifications/MM/report-ap-aging.md",
@@ -640,7 +640,7 @@
     },
     {
       "path": "docs/specifications/MM/unplanned-receipt.md",
-      "sha256": "77a7a2f9d4d91326166e828d501019c40c8a70cf3b5faa35c62f39d2d5d8e875"
+      "sha256": "7ba052db02916c72b2ac90b7c3038de4ea478d71dea88cb2554e7ad67b67375a"
     },
     {
       "path": "docs/specifications/MM/vendor-return.md",
@@ -1584,7 +1584,7 @@
     },
     {
       "path": "harness/tasks/TASK-MM-010.json",
-      "sha256": "2803120d1876aab84490d61bc4b41978c32a1093889c7394edc9c3b783959603"
+      "sha256": "bdeccc9a7d3f7b25be99f6db07281c7026ea325658db412950db5a5ff84e7808"
     },
     {
       "path": "harness/tasks/TASK-MM-011.json",
@@ -1604,11 +1604,11 @@
     },
     {
       "path": "harness/tasks/TASK-MM-015.json",
-      "sha256": "0d0a010ab2505ae6ccd5bc984272bf4eea6da937e8137bea93a98dad256744b9"
+      "sha256": "57e631a8d23dd3006d744dab27bad711401f3b3d7068200ba95b9733b4964086"
     },
     {
       "path": "harness/tasks/TASK-MM-016.json",
-      "sha256": "34f745f5c17c836b80ea977bdb4146c1e3fad56832c483cfc3e898f73fc1f8ba"
+      "sha256": "0fa54d4840e9ab9049d5016c92edd57f0c5a3336fd8dc54d59813adb375e1266"
     },
     {
       "path": "harness/tasks/TASK-MM-017.json",
