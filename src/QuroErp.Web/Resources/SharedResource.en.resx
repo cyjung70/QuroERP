@@ -2328,6 +2328,35 @@
   <data name="Mm.StockCount.FindLocation" xml:space="preserve"><value>Find Location</value></data>
   <data name="Mm.StockCount.FindLot" xml:space="preserve"><value>Find Lot</value></data>
   <data name="Mm.StockCount.Delete" xml:space="preserve"><value>Delete Count</value></data>
+  <data name="Mm.UnplannedReceipt.Title" xml:space="preserve"><value>Unplanned Receipt</value></data>
+  <data name="Mm.UnplannedReceipt.UrNo" xml:space="preserve"><value>Receipt No.</value></data>
+  <data name="Mm.UnplannedReceipt.UrDt" xml:space="preserve"><value>Receipt Date</value></data>
+  <data name="Mm.UnplannedReceipt.Dept" xml:space="preserve"><value>Department</value></data>
+  <data name="Mm.UnplannedReceipt.Requestor" xml:space="preserve"><value>Requestor</value></data>
+  <data name="Mm.UnplannedReceipt.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Mm.UnplannedReceipt.WarehouseId" xml:space="preserve"><value>Default Warehouse</value></data>
+  <data name="Mm.UnplannedReceipt.LineCount" xml:space="preserve"><value>Lines</value></data>
+  <data name="Mm.UnplannedReceipt.TotAmt" xml:space="preserve"><value>Total Amount</value></data>
+  <data name="Mm.UnplannedReceipt.Seq" xml:space="preserve"><value>Seq</value></data>
+  <data name="Mm.UnplannedReceipt.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.UnplannedReceipt.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.UnplannedReceipt.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mm.UnplannedReceipt.LineWarehouseId" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.UnplannedReceipt.WarehouseName" xml:space="preserve"><value>Warehouse Name</value></data>
+  <data name="Mm.UnplannedReceipt.LocationCode" xml:space="preserve"><value>Location</value></data>
+  <data name="Mm.UnplannedReceipt.LocationName" xml:space="preserve"><value>Location Name</value></data>
+  <data name="Mm.UnplannedReceipt.LotNo" xml:space="preserve"><value>Lot</value></data>
+  <data name="Mm.UnplannedReceipt.UrQty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Mm.UnplannedReceipt.UrAmt" xml:space="preserve"><value>Amount</value></data>
+  <data name="Mm.UnplannedReceipt.OnHandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Mm.UnplannedReceipt.FindItem" xml:space="preserve"><value>Find Item</value></data>
+  <data name="Mm.UnplannedReceipt.FindWarehouse" xml:space="preserve"><value>Find Warehouse</value></data>
+  <data name="Mm.UnplannedReceipt.FindLocation" xml:space="preserve"><value>Find Location</value></data>
+  <data name="Mm.UnplannedReceipt.FindLot" xml:space="preserve"><value>Find Lot</value></data>
+  <data name="Mm.UnplannedReceipt.UploadFile" xml:space="preserve"><value>Upload File</value></data>
+  <data name="Mm.UnplannedReceipt.Delete" xml:space="preserve"><value>Delete Receipt</value></data>
+  <data name="Mm.UnplannedReceipt.Status.RECEIVED" xml:space="preserve"><value>Received</value></data>
+  <data name="Mm.UnplannedReceipt.SavedHint" xml:space="preserve"><value>Saved lines cannot change; delete a line and add it again. The receipt date stays while there are lines.</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Title" xml:space="preserve"><value>Upload Unplanned Receipt Lines</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.WarehouseCode" xml:space="preserve"><value>Warehouse Code</value></data>

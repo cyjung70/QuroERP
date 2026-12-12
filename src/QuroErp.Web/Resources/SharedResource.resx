@@ -2328,6 +2328,35 @@
   <data name="Mm.StockCount.FindLocation" xml:space="preserve"><value>Location 찾기</value></data>
   <data name="Mm.StockCount.FindLot" xml:space="preserve"><value>Lot 찾기</value></data>
   <data name="Mm.StockCount.Delete" xml:space="preserve"><value>실사 삭제</value></data>
+  <data name="Mm.UnplannedReceipt.Title" xml:space="preserve"><value>예외 입고</value></data>
+  <data name="Mm.UnplannedReceipt.UrNo" xml:space="preserve"><value>예외 입고 번호</value></data>
+  <data name="Mm.UnplannedReceipt.UrDt" xml:space="preserve"><value>입고 일자</value></data>
+  <data name="Mm.UnplannedReceipt.Dept" xml:space="preserve"><value>부서</value></data>
+  <data name="Mm.UnplannedReceipt.Requestor" xml:space="preserve"><value>요청자</value></data>
+  <data name="Mm.UnplannedReceipt.Remarks" xml:space="preserve"><value>비고</value></data>
+  <data name="Mm.UnplannedReceipt.WarehouseId" xml:space="preserve"><value>기본 창고</value></data>
+  <data name="Mm.UnplannedReceipt.LineCount" xml:space="preserve"><value>줄 수</value></data>
+  <data name="Mm.UnplannedReceipt.TotAmt" xml:space="preserve"><value>금액 합계</value></data>
+  <data name="Mm.UnplannedReceipt.Seq" xml:space="preserve"><value>순번</value></data>
+  <data name="Mm.UnplannedReceipt.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.UnplannedReceipt.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Mm.UnplannedReceipt.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Mm.UnplannedReceipt.LineWarehouseId" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.UnplannedReceipt.WarehouseName" xml:space="preserve"><value>창고명</value></data>
+  <data name="Mm.UnplannedReceipt.LocationCode" xml:space="preserve"><value>Location</value></data>
+  <data name="Mm.UnplannedReceipt.LocationName" xml:space="preserve"><value>Location 이름</value></data>
+  <data name="Mm.UnplannedReceipt.LotNo" xml:space="preserve"><value>Lot</value></data>
+  <data name="Mm.UnplannedReceipt.UrQty" xml:space="preserve"><value>수량</value></data>
+  <data name="Mm.UnplannedReceipt.UrAmt" xml:space="preserve"><value>금액</value></data>
+  <data name="Mm.UnplannedReceipt.OnHandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Mm.UnplannedReceipt.FindItem" xml:space="preserve"><value>품목 찾기</value></data>
+  <data name="Mm.UnplannedReceipt.FindWarehouse" xml:space="preserve"><value>창고 찾기</value></data>
+  <data name="Mm.UnplannedReceipt.FindLocation" xml:space="preserve"><value>Location 찾기</value></data>
+  <data name="Mm.UnplannedReceipt.FindLot" xml:space="preserve"><value>Lot 찾기</value></data>
+  <data name="Mm.UnplannedReceipt.UploadFile" xml:space="preserve"><value>파일 올리기</value></data>
+  <data name="Mm.UnplannedReceipt.Delete" xml:space="preserve"><value>예외 입고 삭제</value></data>
+  <data name="Mm.UnplannedReceipt.Status.RECEIVED" xml:space="preserve"><value>입고됨</value></data>
+  <data name="Mm.UnplannedReceipt.SavedHint" xml:space="preserve"><value>저장한 줄은 고칠 수 없습니다. 지우고 다시 넣으세요. 줄이 있으면 입고 일자를 바꿀 수 없습니다.</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Title" xml:space="preserve"><value>예외 입고 줄 파일 올리기</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.WarehouseId" xml:space="preserve"><value>창고</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.WarehouseCode" xml:space="preserve"><value>창고 코드</value></data>
