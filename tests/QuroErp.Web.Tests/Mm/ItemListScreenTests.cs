@@ -23,7 +23,7 @@ using QuroErp.Web.Tests.Screens;
 
 namespace QuroErp.Web.Tests.Mm;
 
-/// <summary>Item stock list screen /mm/report-item-list (MM-UC-009, TASK-MM-017) against a fake API.</summary>
+/// <summary>Item stock list screen /mm/report-item-list (MM-UC-009, TASK-MM-017, TASK-MM-019) against a fake API.</summary>
 public class ItemListScreenTests : BunitContext
 {
     private readonly FakeApi _api = new();
@@ -49,14 +49,14 @@ public class ItemListScreenTests : BunitContext
     }
 
     [Fact, Trait("Id", "MM-UC-009-T02"), Trait("Rule", "MM-BR-651")]
-    public void Search_WithTheDefaults_SendsInventoryUseYAllStockAnd2000Rows()
+    public void Search_WithTheDefaults_SendsInventoryUseYAllStock2000RowsAndPage1()
     {
         var page = RenderAs("admin");
 
         page.Find("[data-testid=item-list-toolbar-search]").Click();
 
         page.WaitForAssertion(() => Grid(page).Rows.Should().HaveCount(2));
-        _api.Queries.Should().Equal("/api/mm/reports/item-list?itemType=INVENTORY&validFlag=Y&stockOption=All&rows=2000");
+        _api.Queries.Should().Equal("/api/mm/reports/item-list?itemType=INVENTORY&validFlag=Y&stockOption=All&rows=2000&page=1");
     }
 
     [Fact, Trait("Id", "MM-UC-009-T01"), Trait("Rule", "MM-BR-651"), Trait("Rule", "MM-BR-652")]
@@ -73,13 +73,15 @@ public class ItemListScreenTests : BunitContext
 
         page.WaitForAssertion(() => Grid(page).Rows.Should().HaveCount(2));
         _api.Queries.Should().Equal(
-            "/api/mm/reports/item-list?itemType=INVENTORY&itemClass=HW&itemCd=BO&validFlag=ALL&stockOption=Minus&warehouseId=1&rows=2000");
+            "/api/mm/reports/item-list?itemType=INVENTORY&itemClass=HW&itemCd=BO&validFlag=ALL&stockOption=Minus&warehouseId=1&rows=2000&page=1");
         Grid(page).Column("itemCd").Should().Equal("BOLT", "NUT");
         Grid(page).Text(0, "onhandQty").Should().Be("12.000");
+        Grid(page).Text(0, "reorderPoint").Should().Be("20.000");
+        Grid(page).Text(1, "reorderPoint").Should().BeEmpty();
         Grid(page).Text(0, "usdPrc").Should().Be("1.5000");
         Grid(page).Text(0, "upcCode").Should().Be("880001");
         Grid(page).Headers.Select(h => h.Title).Should().ContainInOrder(
-            "미사용", "품목군", "품목 코드", "품명", "현재고", "판매 단가", "F.O.B", "이번 달 판매 수량", "위치", "바코드", "이미지");
+            "미사용", "품목군", "품목 코드", "품명", "현재고", "재주문점", "판매 단가", "F.O.B", "이번 달 판매 수량", "위치", "바코드", "이미지");
     }
 
     [Fact, Trait("Id", "MM-UT-652"), Trait("Rule", "MM-BR-652")]
@@ -115,6 +117,22 @@ public class ItemListScreenTests : BunitContext
         page.FindAll("[data-testid=item-list-message-print]").Should().BeEmpty();
     }
 
+    [Fact, Trait("Id", "MM-UT-654"), Trait("Rule", "MM-BR-654")]
+    public void Search_ReadsAPageOf100Rows_AndExcelIsTheServersFileOfEveryRow()
+    {
+        var page = RenderAs("admin");
+        page.Find("[data-testid=item-list-search-item-class]").Change("HW");
+        page.Find("[data-testid=item-list-toolbar-search]").Click();
+        page.WaitForAssertion(() => Grid(page).Rows.Should().HaveCount(2));
+
+        page.Find("[data-testid=item-list-search-item-class]").Change("FR");
+        page.Find("[data-testid=item-list-toolbar-export]").Click();
+
+        page.WaitForAssertion(() => _api.Files.Should().Equal(
+            "/api/mm/reports/item-list.xlsx?itemType=INVENTORY&itemClass=HW&validFlag=Y&stockOption=All&rows=2000"));
+        _api.Queries.Should().OnlyContain(q => q.EndsWith("&page=1", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void English_ShowsTheLabelsInEnglish()
     {
@@ -124,7 +142,7 @@ public class ItemListScreenTests : BunitContext
         page.Find("[data-testid=item-list-toolbar-search]").Click();
 
         page.WaitForAssertion(() => Grid(page).Rows.Should().HaveCount(2));
-        Grid(page).Headers.Select(h => h.Title).Should().Contain(["Not Used", "Item Code", "On Hand", "Sales Price", "Bar Code"]);
+        Grid(page).Headers.Select(h => h.Title).Should().Contain(["Not Used", "Item Code", "On Hand", "Reorder Point", "Sales Price", "Bar Code"]);
         page.Markup.Should().Contain("Item List").And.Contain("Stock Option").And.Contain("Max Rows").And.Contain("Stock &lt; 0");
     }
 
@@ -196,11 +214,12 @@ public class ItemListScreenTests : BunitContext
             if (path == "/" + ItemListRoutes.Base)
             {
                 Queries.Add(uri.PathAndQuery);
-                return Task.FromResult(Json(new List<ItemListRowDto>
-                {
-                    new(1, "BOLT", "Hex Bolt", "HW", false, 12m, 3m, 1.5m, 4m, "A-01", "880001", true),
-                    new(2, "NUT", "Nut", "HW", true, -2m, null, null, 0m, null, null, false),
-                }));
+                return Task.FromResult(Json(new ItemListPageDto(
+                [
+                    new(1, "BOLT", "Hex Bolt", "HW", false, 12m, 20m, 3m, 1.5m, 4m, "A-01", "880001", true),
+                    new(2, "NUT", "Nut", "HW", true, -2m, null, null, null, 0m, null, null, false),
+                ],
+                2)));
             }
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
         }

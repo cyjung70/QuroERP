@@ -1799,6 +1799,7 @@
   <data name="Mm.ItemListReport.Unused" xml:space="preserve"><value>Not Used</value></data>
   <data name="Mm.ItemListReport.ItemName" xml:space="preserve"><value>Item Name</value></data>
   <data name="Mm.ItemListReport.OnhandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Mm.ItemListReport.ReorderPoint" xml:space="preserve"><value>Reorder Point</value></data>
   <data name="Mm.ItemListReport.SoUsdPrc" xml:space="preserve"><value>Sales Price</value></data>
   <data name="Mm.ItemListReport.UsdPrc" xml:space="preserve"><value>F.O.B</value></data>
   <data name="Mm.ItemListReport.SalesQty" xml:space="preserve"><value>Sales Qty (This Month)</value></data>
