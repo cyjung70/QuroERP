@@ -296,8 +296,8 @@ public class InventoryClosingServiceTests
         (await act.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(e => e.Code == "MM-E-422" && (string)e.Args[0] == "A");
     }
 
-    [Fact, Trait("Id", "MM-UT-403"), Trait("Id", "MM-UT-419"), Trait("Id", "MM-UT-413"), Trait("Rule", "MM-BR-403"), Trait("Rule", "MM-BR-419"),
-     Trait("Rule", "MM-BR-413")]
+    [Fact, Trait("Id", "MM-UT-403"), Trait("Id", "MM-UT-419"), Trait("Id", "MM-UT-413"), Trait("Id", "MM-UT-405"), Trait("Rule", "MM-BR-403"),
+     Trait("Rule", "MM-BR-419"), Trait("Rule", "MM-BR-413"), Trait("Rule", "MM-BR-405")]
     public async Task Cancel_TheFirstClosedMonth_ClearsIt_CancelsItsDocument_DeletesTheDraft_AndComputesFromTheStart()
     {
         Seed();
@@ -340,7 +340,7 @@ public class InventoryClosingServiceTests
         _closing.Documents.Select(d => (d.YearMonth, d.Status)).Should().Equal(("202610", "CONFIRMED"), ("202611", "CANCELLED"));
     }
 
-    [Fact, Trait("Id", "MM-UT-403"), Trait("Rule", "MM-BR-403")]
+    [Fact, Trait("Id", "MM-UT-403"), Trait("Id", "MM-UT-404"), Trait("Rule", "MM-BR-403"), Trait("Rule", "MM-BR-404")]
     public async Task Cancel_NoClosedMonth_OrNotTheLastOne_Is409()
     {
         Seed();
