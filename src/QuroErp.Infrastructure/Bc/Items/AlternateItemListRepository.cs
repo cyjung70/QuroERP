@@ -24,6 +24,12 @@ internal sealed class AlternateItemListRepository : IAlternateItemListRepository
         WHERE i.company_id = @CompanyId
         """;
 
+    private const string GroupExists = "SELECT EXISTS (SELECT 1 FROM bc_alternate_item_group WHERE company_id = @CompanyId AND id = @Id)";
+
+    public Task<bool> GroupExistsAsync(long alternateItemGroupId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteScalarAsync<bool>(
+            CompanySql.Command(GroupExists, companyId, new { Id = alternateItemGroupId }, transaction, cancellationToken));
+
     public async Task<IReadOnlyList<AlternateListItem>> FindItemsAsync(
         long alternateItemGroupId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         (await transaction.Connection!.QueryAsync<(string ItemGroupCd, string ItemCd, string? ItemClass, string? Plating, string? ValidFlag, decimal? SoUsdPrc, decimal OnhandQty)>(

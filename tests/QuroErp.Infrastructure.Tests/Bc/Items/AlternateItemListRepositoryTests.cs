@@ -63,4 +63,26 @@ public class AlternateItemListRepositoryTests(AuthSchemaFixture db)
             new AlternateListItem("ZAL2", "ZAL2", "ZZCLS", null, "N", null, 0m));
         unknown.Should().BeEmpty();
     }
+
+    [DatabaseFact, Trait("Id", "BC-UC-021-IT-02"), Trait("Id", "BC-UC-021-T04"), Trait("Rule", "SD-BR-608")]
+    public async Task GroupExists_OnlyForAGroupOfTheCompany()
+    {
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        var connection = uow.Transaction.Connection!;
+        var group = await connection.QuerySingleAsync<long>(
+            "INSERT INTO bc_alternate_item_group (alt_item_group_cd, alt_item_group_name, class, created_by, updated_by) VALUES ('ZALT2', 'Alt', 'ZZCLS', 't', 't') RETURNING id",
+            transaction: uow.Transaction);
+        var other = await connection.QuerySingleAsync<long>(
+            """
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, tax_calc_mode,
+                                    created_by, updated_by)
+            VALUES ('ZALOC', 'Other company', 'US', 'USD', 'en', 'America/New_York', 'DOCUMENT', 't', 't') RETURNING id
+            """,
+            transaction: uow.Transaction);
+        var repository = db.Get<IAlternateItemListRepository>();
+
+        (await repository.GroupExistsAsync(group, db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
+        (await repository.GroupExistsAsync(group, other, uow.Transaction, None)).Should().BeFalse("another company's group is unknown");
+        (await repository.GroupExistsAsync(-1, db.Company.CompanyId, uow.Transaction, None)).Should().BeFalse();
+    }
 }
