@@ -70,6 +70,19 @@ def customer(api: ApiClient, mm: MmRefs, data_key: str) -> dict[str, Any]:
 
 
 @pytest.fixture
+def cost_adjustment_edit(request: pytest.FixtureRequest, api: ApiClient) -> Iterator[None]:
+    """Keeps the allowCostAdjustmentEdit setting (MM-BR-420) of the start and puts it back after the test.
+
+    The test changes it with put_inventory_setting; it is company-wide state, so only a serial test may use this.
+    """
+    if request.node.get_closest_marker("serial") is None:
+        pytest.fail("cost_adjustment_edit changes company-wide state: mark the test @pytest.mark.serial")
+    original = inventory_setting(api)["allowCostAdjustmentEdit"]
+    yield
+    put_inventory_setting(api, allowCostAdjustmentEdit=original)
+
+
+@pytest.fixture
 def over_receipt_mode(request: pytest.FixtureRequest, api: ApiClient) -> Iterator[str]:
     """Sets the over-receipt mode (MM-BR-102) given by indirect parametrization, and puts the original back afterwards.
 

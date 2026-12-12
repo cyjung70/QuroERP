@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import uuid
 from collections.abc import Callable, Iterator
+from typing import Any
 
 import httpx
 import psycopg
@@ -16,7 +17,15 @@ import pytest
 
 from quro_tester.api import ApiClient, AuthBudget, LoginError, UserClient, problem_code, sign_in
 from quro_tester.config import Settings, SettingsError, load_env_file, load_settings
-from quro_tester.data import inventory_setting, put_inventory_setting
+from quro_tester.data import (
+    calculate_closing,
+    cancel_closing,
+    close_inventory,
+    closing_state,
+    expect,
+    inventory_setting,
+    put_inventory_setting,
+)
 from quro_tester.db import UnsafeDatabaseError, connect
 
 LOCALIZATION = "/api/bc/localization"
@@ -196,6 +205,66 @@ def negative_stock_mode(request: pytest.FixtureRequest, _session_api: ApiClient)
     put_inventory_setting(_session_api, negativeStockMode=mode)
     yield mode
     put_inventory_setting(_session_api, negativeStockMode=original)
+
+
+class InventoryClosing:
+    """Month closing helpers of the inventory_closing fixture (architecture.md "Fixture"). Months are YYYY-MM."""
+
+    # More months than a test DB made for one run can hold before last month
+    MAX_PRIOR_MONTHS = 36
+
+    def __init__(self, api: ApiClient) -> None:
+        self._api = api
+
+    def state(self) -> dict[str, Any]:
+        return closing_state(self._api)
+
+    def close_month(self, month: str, client: ApiClient | None = None) -> httpx.Response:
+        """The scenario step "calculate -> close": the calculation, then the confirm with its costAdjustmentId.
+
+        A refused calculation is the step's result, so its response comes back instead of the confirm's.
+        """
+        api = client or self._api
+        calculated = calculate_closing(api, month)
+        if calculated.status_code != 201:
+            return calculated
+        return close_inventory(api, month, calculated.json()["costAdjustmentId"])
+
+    def close_until(self, month: str) -> None:
+        """Closes month after month until nextTargetMonth is `month`; the first target month is not assumed."""
+        for _ in range(self.MAX_PRIOR_MONTHS):
+            target = self.state()["nextTargetMonth"]
+            if target == month:
+                return
+            assert target is not None, f"No nextTargetMonth, cannot close up to {month}"
+            assert target < month, f"nextTargetMonth is {target}, cannot close up to {month}"
+            expect(self.close_month(target), 200)
+        pytest.fail(f"More than {self.MAX_PRIOR_MONTHS} months to close before {month}")
+
+    def cancel_all(self) -> None:
+        """Cancels the closed months from the latest one until no month is closed."""
+        for _ in range(self.MAX_PRIOR_MONTHS + 2):
+            last = self.state()["lastClosedMonth"]
+            if last is None:
+                return
+            expect(cancel_closing(self._api, last), 200)
+        pytest.fail("Closed months are left after cancelling")
+
+
+@pytest.fixture
+def inventory_closing(request: pytest.FixtureRequest, _session_api: ApiClient) -> Iterator[InventoryClosing]:
+    """Checks that no month is closed, gives the closing helpers, and cancels every closed month after the test.
+
+    It changes company-wide state, so only a serial test may use it (tester/AGENTS.md §4).
+    """
+    if request.node.get_closest_marker("serial") is None:
+        pytest.fail("inventory_closing changes company-wide state: mark the test @pytest.mark.serial")
+    closing = InventoryClosing(_session_api)
+    last = closing.state()["lastClosedMonth"]
+    if last is not None:
+        pytest.fail(f"Month {last} is already closed: an earlier test did not cancel its closing")
+    yield closing
+    closing.cancel_all()
 
 
 @pytest.fixture(scope="session")
