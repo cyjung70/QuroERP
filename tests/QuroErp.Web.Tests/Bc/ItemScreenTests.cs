@@ -43,7 +43,7 @@ public class ItemScreenTests : BunitContext
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "BC-UC-009-T01"), Trait("Id", "BC-UC-009-T09"), Trait("Id", "BC-UC-009-T10")]
@@ -277,6 +277,33 @@ public class ItemScreenTests : BunitContext
         access.Asked.Should().Contain("/bc/item");
     }
 
+    // TASK-CORE-077: the real screen access asks the API for the item path; Full Access decides, not the role (BC-BR-214)
+    [Theory, Trait("Id", "BC-UT-214"), Trait("Id", "CORE-077-WT-04")]
+    [InlineData("manager", true, true)]
+    [InlineData("user", true, false)]
+    [InlineData("admin", false, false)]
+    public void WriteButtons_FollowTheMenuFullAccess_FromTheApi(string role, bool canRead, bool canWrite)
+    {
+        var screenAccessApi = new FakeScreenAccessApi();
+        screenAccessApi.ByToken[$"token-{role}"] = new ScreenAccessResponse(canRead, canWrite);
+        Services.AddHttpClient<ScreenAccessApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => screenAccessApi);
+        Services.AddScoped<IScreenAccess, ScreenAccess>();
+
+        var page = RenderAs(role);
+        Search(page, "A100");
+
+        page.Find("[data-testid=item-toolbar-new]").HasAttribute("disabled").Should().Be(!canWrite);
+        page.Find("[data-testid=item-toolbar-save]").HasAttribute("disabled").Should().Be(!canWrite);
+        page.Field("item-header-item-name").IsReadOnly.Should().Be(!canWrite);
+        screenAccessApi.Asked.Should().Equal("/bc/item");
+        if (canWrite)
+        {
+            page.Field("item-header-item-name").Change("GREEN APPLE");
+            page.Find("[data-testid=item-toolbar-save]").Click();
+            page.WaitForAssertion(() => _api.Requests.Should().ContainSingle(r => r.Method == HttpMethod.Put));
+        }
+    }
+
     [Fact, Trait("Id", "BC-UC-010-T04")]
     public void ImageLink_IsShownForALoadedItem_AndOpensTheImageScreen()
     {
@@ -286,6 +313,15 @@ public class ItemScreenTests : BunitContext
         Search(page, "A100");
 
         page.Find("[data-testid=item-header-image]").GetAttribute("href").Should().Be("/bc/item-image-upload?itemCd=A100");
+        page.Find("[data-testid=item-header-picture] img").GetAttribute("src").Should().Be("/bc/item-image/A100?v=0");
+    }
+
+    [Fact, Trait("Id", "BC-UC-025"), Trait("Rule", "MM-BR-829")]
+    public void UploadLink_OpensTheItemUploadScreen()
+    {
+        var page = RenderAs("user");
+
+        page.Find("[data-testid=item-search-upload]").GetAttribute("href").Should().Be("/bc/item-upload");
     }
 
     [Theory, Trait("Id", "BC-UC-009-T08")]

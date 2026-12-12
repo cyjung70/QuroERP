@@ -30,6 +30,8 @@
     "SD-BR-208",
     "SD-BR-231",
     "MM-BR-359",
+    "BC-BR-553",
+    "BC-BR-556",
     "MM-BR-001",
     "MM-BR-002",
     "MM-BR-003",
@@ -93,5 +95,5 @@
     "단위·통합 테스트: 반품 1건 있는 출하 Void 422 SD-E-561, 그 반품 Void 뒤 출하 Void 200. 기존 출하 Void 테스트가 통과한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

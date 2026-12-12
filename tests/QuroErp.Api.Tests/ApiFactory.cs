@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using QuroErp.Application.Bc.BusinessPlaces;
+using QuroErp.Application.Bc.Carts;
+using QuroErp.Api.Tests.Bc.Carts;
 using QuroErp.Application.Bc.Codes;
 using QuroErp.Application.Bc.Companies;
 using QuroErp.Application.Bc.FieldPolicies;
@@ -28,6 +30,7 @@ using QuroErp.Application.Bc.UserProfiles;
 using QuroErp.Application.Bc.Users;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Codes;
+using QuroErp.Application.Common.Home;
 using QuroErp.Application.Common.I18n;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
@@ -42,6 +45,10 @@ using QuroErp.Api.Tests.Mm.Lots;
 using QuroErp.Api.Tests.Mm.Reports;
 using QuroErp.Application.Mm.Reports;
 using QuroErp.Api.Tests.Sd.Reports;
+using QuroErp.Api.Tests.Sd.Catalog;
+using QuroErp.Api.Tests.Sd.SalesOrders;
+using QuroErp.Application.Sd.Catalog;
+using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Application.Sd.Reports;
 using QuroErp.Api.Tests.Mm.Pallets;
 using QuroErp.Api.Tests.Mm.Labels;
@@ -156,6 +163,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Roles, menus and role menu assignments (BC-UC-005).</summary>
     public InMemoryRoleRepository Roles { get; } = new();
 
+    /// <summary>The closing month of the company for the inventory closing API (MM-UC-008, MM-UC-030).</summary>
+    public QuroErp.Api.Tests.Mm.Inventory.InMemoryInventoryClosingRepository InventoryClosing { get; } = new();
+
     /// <summary>Company menus (BC-UC-006).</summary>
     public InMemoryMenuRepository Menus { get; } = new();
 
@@ -178,6 +188,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public InMemoryAlternateItemGroupRepository AlternateItemGroups { get; } = new();
 
+    public InMemoryAlternateItemListRepository AlternateItemList { get; } = new();
+    /// <summary>Cart lines of every user; empty at start (BC-UC-017).</summary>
+    public InMemoryCartRepository Carts { get; } = new();
+
     /// <summary>Vendors ACME (in use) and BETA (KR business number) (MM-UC-001).</summary>
     public InMemoryVendorRepository Vendors { get; } = new();
 
@@ -194,6 +208,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     /// <summary>Users of user management (BC-UC-004).</summary>
     public InMemoryUserRepository Users { get; } = new();
+
+    /// <summary>Sales order closings and the orders they close; none at start (SD-UC-005).</summary>
+    public InMemorySalesOrderClosingRepository SalesOrderClosings { get; } = new();
+
+    /// <summary>Item catalog items; none at start (SD-UC-028).</summary>
+    public InMemoryItemCatalogRepository ItemCatalog { get; } = new();
 
     /// <summary>Inventory setting state; DENY at start.</summary>
     public InMemoryInventorySettingRepository InventorySettings { get; } = new();
@@ -256,13 +276,46 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ITaxAreaRepository>(TaxAreas);
             services.AddSingleton<IAlternateItemRepository>(AlternateItems);
             services.AddSingleton<IAlternateItemGroupRepository>(AlternateItemGroups);
+            services.AddSingleton<IAlternateItemListRepository>(AlternateItemList);
+            services.AddSingleton<ICartRepository>(Carts);
             services.AddSingleton<IVendorRepository>(Vendors);
             services.AddSingleton<ILocationRepository>(Locations);
             services.AddSingleton<ILotRepository>(new InMemoryLotRepository());
             services.AddSingleton<ILotTraceRepository>(new InMemoryLotTraceRepository());
             services.AddSingleton<IInventoryStatementRepository>(new InMemoryInventoryStatementRepository());
+            services.AddSingleton<IItemTransactionRepository>(new InMemoryItemTransactionRepository());
+            services.AddSingleton<IVendorCenterRepository>(new InMemoryVendorCenterRepository());
+            services.AddSingleton<IStockReconciliationRepository>(new InMemoryStockReconciliationRepository());
+            services.AddSingleton<IInventoryClosingRepository>(InventoryClosing);
+            services.AddSingleton<IBackOrderListRepository>(new InMemoryBackOrderListRepository());
+            services.AddSingleton<IInventoryAgingRepository>(new InMemoryInventoryAgingRepository());
+            services.AddSingleton<IItemListRepository>(new InMemoryItemListRepository());
             services.AddSingleton<IOpenSalesOrderRepository>(new InMemoryOpenSalesOrderRepository());
+            services.AddSingleton<IMonthlyAverageSalesRepository>(new InMemoryMonthlyAverageSalesRepository());
+            services.AddSingleton<ISalesAnalysisRepository>(new InMemorySalesAnalysisRepository());
+            services.AddSingleton<ICreditMemoReasonRepository>(new InMemoryCreditMemoReasonRepository());
+            services.AddSingleton<ILostSalesOrderRepository>(new InMemoryLostSalesOrderRepository());
             services.AddSingleton<IArAgingRepository>(new InMemoryArAgingRepository());
+            services.AddSingleton<IOpenBalanceRepository>(new InMemoryOpenBalanceRepository());
+            services.AddSingleton<ICustomerListRepository>(new InMemoryCustomerListRepository());
+            services.AddSingleton<ISalesTaxRepository>(new InMemorySalesTaxRepository());
+            services.AddSingleton<ICustomerCenterRepository>(new InMemoryCustomerCenterRepository());
+            services.AddSingleton<IMonthlyReportRepository>(new InMemoryMonthlyReportRepository());
+            services.AddSingleton<IDailyReportRepository>(new InMemoryDailyReportRepository());
+            services.AddSingleton<ICustomerTransactionRepository>(new InMemoryCustomerTransactionRepository());
+            services.AddSingleton<ICustomerStatementRepository>(new InMemoryCustomerStatementRepository());
+            services.AddSingleton<ICustomerBalanceRepository>(new InMemoryCustomerBalanceRepository());
+            services.AddSingleton<IPeriodSalesRepository>(new InMemoryPeriodSalesRepository());
+            services.AddSingleton<IApStatusRepository>(new InMemoryApStatusRepository());
+            services.AddSingleton<ICustomerPaymentRepository>(new InMemoryCustomerPaymentRepository());
+            services.AddSingleton<IVendorTransactionRepository>(new InMemoryVendorTransactionRepository());
+            services.AddSingleton<IVatPurchaseRepository>(new InMemoryVatPurchaseRepository());
+            services.AddSingleton<IVatSalesRepository>(new InMemoryVatSalesRepository());
+            services.AddSingleton<ISalesOrderClosingRepository>(SalesOrderClosings);
+            services.AddSingleton<IItemCatalogRepository>(ItemCatalog);
+            services.AddSingleton<IVendorBalanceRepository>(new InMemoryVendorBalanceRepository());
+            services.AddSingleton<IHomeSummaryRepository>(new QuroErp.Api.Tests.Common.Home.InMemoryHomeSummaryRepository());
+            services.AddSingleton<IApAgingRepository>(new InMemoryApAgingRepository());
             services.AddSingleton<IPalletRepository>(Pallets);
             services.AddSingleton<ILabelFormatRepository>(new InMemoryLabelFormatRepository());
             services.AddSingleton<ILabelPdfRenderer>(new FakeLabelPdfRenderer());
@@ -520,6 +573,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["DISPLAY_OPTIONS"] = ["Y", "N", "ALL"],
             ["STATE"] = ["CA", "NY"],
             ["TERMS"] = ["NET_30", "NET_60"],
+            ["CART_NO"] = ["1", "2", "3", "4", "5"],
         };
 
         public Task<IReadOnlyList<CodeMinorRow>?> FindActiveMinorsAsync(
@@ -618,15 +672,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         public static readonly DateTimeOffset Created = new(2026, 10, 29, 0, 0, 0, TimeSpan.Zero);
 
         public CompanyDto? Company { get; set; } = new(
-            "Quro", null, null, null, null, null, null, null, "KR", "KRW", "ko", "Asia/Seoul", "WITH_SHIPMENT", false, Created, "setup", Created, "setup");
+            "Quro", null, null, null, null, null, null, null, "KR", "KRW", "ko", "Asia/Seoul", "SHIP_AND_BILL", false, Created, "setup", Created, "setup");
 
         public CompanyLogoRow? Logo { get; set; }
 
         public string? UpdatedBy { get; private set; }
 
         public bool HasTransactions { get; set; }
-
-        public bool HasUnbilledShipments { get; set; }
 
         public Task<CompanyDto?> FindAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(Company is null ? null : Company with { HasLogo = Logo is not null });
@@ -641,15 +693,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             Company = new CompanyDto(
                 fields.Name!, fields.Billto, fields.Shipto, fields.Contact, fields.TelNo, fields.FaxNo, fields.Represent, fields.Email,
                 fields.CountryCode!, fields.BaseCurrencyCode!, fields.DefaultLangCode!, fields.TimeZone!,
-                fields.BillingMode!, false, Company.CreatedAt, Company.CreatedBy, Company.UpdatedAt.AddMinutes(1), updatedBy);
+                fields.DefaultBillingFlow!, false, Company.CreatedAt, Company.CreatedBy, Company.UpdatedAt.AddMinutes(1), updatedBy);
             UpdatedBy = updatedBy;
             return Task.FromResult(true);
         }
 
         public Task<bool> HasTransactionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(HasTransactions);
-
-        public Task<bool> HasUnbilledShipmentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            Task.FromResult(HasUnbilledShipments);
 
         public Task<CompanyLogoRow?> FindLogoAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => Task.FromResult(Logo);
 
@@ -745,7 +794,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public sealed class InMemoryLocalizationRepository : ILocalizationRepository
     {
-        public CompanyLocalizationRow? Company { get; set; } = new("KR", "KRW", "ko", "DOCUMENT", "Asia/Seoul");
+        public CompanyLocalizationRow? Company { get; set; } = new("KR", "KRW", "ko", "DOCUMENT", "Asia/Seoul", "yyyy-MM-dd");
 
         public List<LanguageRow> Languages { get; } = [new("en", 1, true), new("ko", 2, true), new("sw", 3, false)];
 
@@ -827,6 +876,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             return Touch();
         }
 
+        public Task UpdateCompanyDefaultsAsync(
+            CompanyDefaultsRow defaults, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            localization.Company = localization.Company! with
+            {
+                DefaultLangCode = defaults.DefaultLangCode,
+                TimeZone = defaults.TimeZone,
+                DateFormat = defaults.DateFormat,
+                TaxIncludedDefault = defaults.TaxIncludedDefault,
+            };
+            return Touch();
+        }
+
         public Task<int> MoveUserLanguagesAsync(
             IReadOnlyList<string> fromLangCodes, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(0);
@@ -875,6 +937,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public Task<bool> CodeExistsAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Task.FromResult(_rows.Values.Any(r => r.ItemCd == itemCd));
+
+        public Task<IReadOnlyList<string>> FindExistingCodesAsync(
+            IReadOnlyCollection<string> itemCds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>(_rows.Values.Select(r => r.ItemCd).Where(itemCds.Contains).ToList());
 
         public Task<(IReadOnlyList<ItemRow> Items, int Total)> SearchAsync(
             ItemSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
@@ -951,14 +1017,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
         public Task<byte[]?> FindImageAsync(string itemCd, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
         {
-            if (_rows.Values.FirstOrDefault(r => r.ItemCd == itemCd) is not { } item)
-            {
-                return Task.FromResult<byte[]?>(null);
-            }
-            var group = item.ItemGroupCd ?? item.ItemCd;
+            // A code that is no item is read as an item group code (SD-BR-607)
+            var item = _rows.Values.FirstOrDefault(r => r.ItemCd == itemCd);
+            var group = item is null ? itemCd : item.ItemGroupCd ?? item.ItemCd;
             var image = _rows.Values
-                .Where(r => r.Id == item.Id || (r.ItemGroupCd ?? r.ItemCd) == group)
-                .OrderByDescending(r => r.Id == item.Id).ThenByDescending(r => r.Plating is null or "" or "R").ThenBy(r => r.ItemCd, StringComparer.Ordinal)
+                .Where(r => r.ItemCd == itemCd || (r.ItemGroupCd ?? r.ItemCd) == group)
+                .OrderByDescending(r => r.ItemCd == itemCd).ThenByDescending(r => r.Plating is null or "" or "R").ThenBy(r => r.ItemCd, StringComparer.Ordinal)
                 .Select(r => Images.GetValueOrDefault(r.ItemCd))
                 .FirstOrDefault(i => i is { Length: > 0 });
             return Task.FromResult(image);

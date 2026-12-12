@@ -4,6 +4,7 @@
 @typeparam TSource where TSource : class
 @typeparam TTarget where TTarget : class
 @inherits QuroScreenBase
+@inject IServiceProvider ScopeServices
 @using Quro.Grid
 @using Quro.Grid.Data
 @using Quro.Grid.Definition
@@ -24,7 +25,7 @@
             @* The package rows take no test id yet: the id is on this element and rows are found by data-row (TODO(QuroGrid-R3)) *@
             <div class="quro-grid-host" data-testid="@Id("grid")">
                 <QuroGrid TItem="TSource" DataSet="_sources" Definition="_sourceDefinition" Localizer="L"
-                                    Culture="DisplayCulture.Current" ConfirmLeave="false"
+                                    Culture="CompanyDateFormat.CultureOf(ScopeServices)" ConfirmLeave="false"
                                     OnCellValueChanging="CancelSourceEdit" OnRowAdded="TakeOutSource" OnRowDeleting="CancelSourceDelete"
                                     OnPasting="CancelSourcePaste" OnCellButtonClick="SelectAsync">
                     <Quro.Grid.QuroColumn Field="@SelectField" HeaderKey="Common.Select" Type="CellType.Button" TextKey="Common.Select" Width="70" />

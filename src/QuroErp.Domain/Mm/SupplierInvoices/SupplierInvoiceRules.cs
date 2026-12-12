@@ -7,11 +7,12 @@ namespace QuroErp.Domain.Mm.SupplierInvoices;
 
 /// <summary>
 /// Header fields of a supplier invoice (MM-BR-751, MM-BR-756). RefNo is the vendor's invoice number; the currency is the matched
-/// receipts' and the rate the document currency's value in base currency (BC-BR-412).
+/// receipts' and the rate the document currency's value in base currency (BC-BR-412). TaxIncluded: prices and line amounts
+/// include VAT (BC-BR-549, BC-BR-544).
 /// </summary>
 public sealed record SupplierInvoiceHeader(
     long VendorId, string? RefNo, DateOnly InvoiceDt, DateOnly DueDt, string? Terms, string CurrencyCode, decimal ExchangeRate,
-    bool TaxInvoiceReceived, string? Remarks);
+    bool TaxInvoiceReceived, string? Remarks, bool TaxIncluded = false);
 
 /// <summary>A new line the user enters: the receipt line it matches and its own quantity, price and tax (MM-BR-753~755).</summary>
 public sealed record SupplierInvoiceLineInput(long GoodsReceiptLineId, decimal Qty, decimal Prc, long TaxCodeId, bool Deductible);
@@ -28,7 +29,7 @@ public sealed record StoredSupplierInvoiceLine(
 public sealed record InvoiceReceiptLine(
     long Id, string GrNo, int Seq, long VendorId, string CurrencyCode, decimal ExchangeRate, long ItemId, string? ItemType,
     long WarehouseId, long? LotId, decimal GrQty, decimal GrPrc, long TaxCodeId, string TaxKind, decimal SupplyAmt, decimal TaxAmt,
-    bool Deductible, decimal InvoicedQty, decimal ReturnedQty, decimal? PoPrc, decimal? PoDcRate)
+    bool Deductible, decimal InvoicedQty, decimal ReturnedQty, decimal? PoPrc, decimal? PoDcRate, bool TaxIncluded = false)
 {
     /// <summary>MM-BR-753: receipt qty − returned qty − net invoiced qty.</summary>
     public decimal OpenQty => GrQty - ReturnedQty - InvoicedQty;
@@ -226,7 +227,8 @@ public static class SupplierInvoiceRules
         var amountDecimals = rounder.DecimalsOf(header.CurrencyCode);
         var tax = new TaxCalculator(rounder).Calculate(
             [.. lines.Select(l => new TaxLineInput(l.TaxCodeId, Rounding.Round(l.Qty * l.Prc, amountDecimals, settings.RoundingMode)))],
-            masters.TaxCodes.ToDictionary(t => t.Key, t => t.Value.Rate), settings.TaxCalcMode, header.CurrencyCode, settings.RoundingMode);
+            masters.TaxCodes.ToDictionary(t => t.Key, t => t.Value.Rate), settings.TaxCalcMode, header.CurrencyCode, settings.RoundingMode,
+            header.TaxIncluded);
         lines = [.. lines.Select((l, i) => l with
         {
             SupplyAmt = tax.Lines[i].SupplyAmt,

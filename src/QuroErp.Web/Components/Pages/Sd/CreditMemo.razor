@@ -25,14 +25,15 @@
 @inject LocalizationApiClient LocalizationApi
 @inject TaxCodeApiClient TaxCodeApi
 @inject IJSRuntime JS
+@inject IQuroConfirm Confirm
 @inject IStringLocalizer<SharedResource> L
 @inject ProblemMessages Messages
 @inject QuroErp.Web.Common.IScreenAccess ScreenAccess
 
 @* SD-UC-004 Credit Memo (price adjustment), screen type SM on the entry frame (entry-frame.md). The API checks every rule, turns
    the positive qty and amounts negative and keeps the stock as it is (SD-BR-201~212); this screen shows defaults, locks and
-   display amounts. An applied Credit Memo or one a document made is read only (SD-BR-203). There is no void, and an invoice
-   number does not open here (SD-BR-120). *@
+   display amounts. An applied Credit Memo, one a document made or a migrated one that took stock back is read only (SD-BR-203,
+   SD-BR-214). There is no void, and an invoice number does not open here (SD-BR-120). *@
 
 <PageTitle>@L["Sd.CreditMemo.Title"]</PageTitle>
 
@@ -69,7 +70,7 @@
                     @onclick="TaxInvoicePdfAsync">@L["Sd.CreditMemo.TaxInvoice"]</button>
         </OutputCommands>
         <HeaderFields Context="s">
-            @* SD-BR-203, SD-BR-558: why a saved Credit Memo is read only *@
+            @* SD-BR-203, SD-BR-214, SD-BR-558: why a saved Credit Memo is read only *@
             @if (s.IsSaved && !s.IsEditable)
             {
                 <p class="quro-hint quro-span-4" role="note" data-testid="credit-memo-header-locked">@LockedText(s)</p>
@@ -93,6 +94,9 @@
                 <QuroText Label="@L["Sd.CreditMemo.OriginalDnNo"]" Field="OriginalDnNo" LockMode="LockMode.Always"
                           TestId="credit-memo-header-original-dn-no" />
             }
+            @* VAT included, KR only by the field policy; a Credit Memo with an original invoice follows it (BC-BR-549, BC-BR-553) *@
+            <QuroCheckbox Label="@L["Sd.CreditMemo.TaxIncluded"]" Policy="Sd.CreditMemo.TaxIncluded" Field="TaxIncluded"
+                          LockMode="@(TaxIncludedLocked(s) ? LockMode.Always : LockMode.None)" TestId="credit-memo-header-tax-included" />
             @* 3: the customer's address, shown only *@
             <QuroText Label="@L["Sd.CreditMemo.Addr1"]" Field="Addr1" LockMode="LockMode.Always" Span="2" TestId="credit-memo-header-addr1" />
             <QuroText Label="@L["Sd.CreditMemo.Addr2"]" Field="Addr2" LockMode="LockMode.Always" Span="2" TestId="credit-memo-header-addr2" />
@@ -218,15 +222,16 @@
         ? null
         : async () => await Api.FindByNoAsync(DnNo, CancellationToken.None) is { } memo ? Document(memo) : null;
 
-    // The find dialog (F3): a keyword that starts like a Credit Memo number searches by number, any other keyword by customer name
+    // The find dialog (F3): a keyword that starts like a Credit Memo number searches by number, any other keyword by part of the
+    // customer name; the API filters both, so a match older than the newest 200 rows is found too
     private async Task<IReadOnlyList<CreditMemoHeader>> FindAsync(string? keyword)
     {
         var text = keyword?.Trim();
         var byNumber = text is { Length: > 0 } && text.StartsWith("CM", StringComparison.OrdinalIgnoreCase);
-        var memos = await Api.SearchAsync(new CreditMemoSearchQuery(byNumber ? text : null, null, null, null), CancellationToken.None);
-        return [.. memos
-            .Where(s => byNumber || string.IsNullOrEmpty(text) || (s.CustomerName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
-            .Select(CreditMemoHeader.From)];
+        var byName = text is { Length: > 0 } && !byNumber;
+        var memos = await Api.SearchAsync(
+            new CreditMemoSearchQuery(byNumber ? text : null, null, null, null, byName ? text : null), CancellationToken.None);
+        return [.. memos.Select(CreditMemoHeader.From)];
     }
 
     private async Task<HeaderLines<CreditMemoHeader, CreditMemoLine>?> LoadAsync(CreditMemoHeader picked) =>
@@ -286,15 +291,25 @@
 
     private string StatusText(string? status) => status is null ? "" : L["Sd.CreditMemo.Status." + status].Value;
 
-    private string LockedText(CreditMemoHeader s) => s.MadeByDocument
-        ? string.Format(CultureInfo.CurrentCulture, L["Sd.CreditMemo.LockedByDocument"], s.OriginalDnNo)
-        : L["Sd.CreditMemo.LockedApplied"].Value;
+    private string LockedText(CreditMemoHeader s) => s.Restocked
+        ? L["Sd.CreditMemo.LockedRestocked"].Value
+        : s.MadeByDocument
+            ? string.Format(CultureInfo.CurrentCulture, L["Sd.CreditMemo.LockedByDocument"], s.OriginalDnNo)
+            : L["Sd.CreditMemo.LockedApplied"].Value;
 
     private bool IsKr => _localization?.CountryCode == Korea;
 
     // A typed customer name is matched exactly
     private void HeaderChanged(string field)
     {
+        if (!_applying && Is(field, nameof(CreditMemoHeader.TaxIncluded)))
+        {
+            if (!_revertingTaxIncluded)
+            {
+                _ = InvokeAsync(TaxIncludedChangedAsync);
+            }
+            return;
+        }
         if (!_applying && Is(field, nameof(CreditMemoHeader.CustomerName)))
         {
             var name = Header().CustomerName;
@@ -332,6 +347,11 @@
         {
             _frame!.SetHeaderValue(nameof(CreditMemoHeader.CustomerName), customer.CName);
             _frame.SetHeaderValue(nameof(CreditMemoHeader.CustomerId), customer.Id);
+            // A new document starts with the customer's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+            if (Header().Id == 0)
+            {
+                Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (customer.TaxIncluded ?? company.TaxIncludedDefault);
+            }
             _frame.SetHeaderValue(nameof(CreditMemoHeader.Addr1), customer.Addr1);
             _frame.SetHeaderValue(nameof(CreditMemoHeader.Addr2), customer.Addr2);
             _frame.SetHeaderValue(nameof(CreditMemoHeader.City), customer.City);
@@ -435,9 +455,41 @@
         }
         return SalesOrderCalculator.Totals(
             lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-                ? new SoLineInput(l.DnQty ?? 0, l.DnPrc ?? 0, 0m, tax.Id, tax.Rate, tax.PriceIncluded)
+                ? new SoLineInput(l.DnQty ?? 0, l.DnPrc ?? 0, 0m, tax.Id, tax.Rate, TaxIncludedPreview)
                 : new SoLineInput(l.DnQty ?? 0, l.DnPrc ?? 0, 0m, l.TaxCodeId ?? 0, 0m)),
             _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
+    }
+
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
+
+    // BC-BR-553: a Credit Memo a return or cancellation made has its original invoice's flag
+    private static bool TaxIncludedLocked(CreditMemoHeader memo) => memo.MadeByDocument || memo.OriginalDnNo is not null;
+
+    private bool _revertingTaxIncluded;
+
+    private bool HasLines => _frame is not null && ActiveLines().Count > 0;
+
+    // BC-BR-551: with lines the user confirms first; no sets the flag back. Unit prices stay; supply, tax and total are calculated again
+    private async Task TaxIncludedChangedAsync()
+    {
+        if (await TaxIncludedSwitch.ConfirmAsync(Confirm, L, HasLines))
+        {
+            Header().TaxIncludedChosen = true;
+        }
+        else
+        {
+            _revertingTaxIncluded = true;
+            try
+            {
+                _frame!.SetHeaderValue(nameof(CreditMemoHeader.TaxIncluded), !Header().TaxIncluded);
+            }
+            finally
+            {
+                _revertingTaxIncluded = false;
+            }
+        }
+        StateHasChanged();
     }
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);

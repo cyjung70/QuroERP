@@ -71,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           for target in api web migrate; do
-            docker build --target "$target" \
+            docker build --pull --target "$target" \
               --label "org.opencontainers.image.revision=$RELEASE_SHA" \
               -t "$IMAGE_PREFIX-$target:$IMAGE_TAG" .
           done

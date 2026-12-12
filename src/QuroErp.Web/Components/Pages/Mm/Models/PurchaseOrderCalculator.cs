@@ -33,6 +33,13 @@ public static class PurchaseOrderCalculator
     }
 
     /// <summary>Tax of an amount: amount × rate, or amount × rate / (100 + rate) when the price includes the tax (BC-BR-544).</summary>
+    /// <summary>
+    /// BC-BR-552: purchase prices exclude VAT, so a taxed line's default price on a VAT included document gets its VAT, rounded to
+    /// the unit price decimals.
+    /// </summary>
+    public static decimal? DefaultPrice(decimal? price, decimal rate, bool taxIncluded, int priceDecimals) =>
+        price is { } p && taxIncluded && rate != 0m ? Round(p * (1m + rate / 100m), priceDecimals, "HALF_UP") : price;
+
     public static decimal Tax(decimal amount, decimal rate, bool priceIncluded, int decimals, string roundingMode) =>
         Round(amount * rate / (priceIncluded ? 100m + rate : 100m), decimals, roundingMode);
 

@@ -81,6 +81,17 @@ internal sealed class FakeLocalizationSettingRepository : ILocalizationSettingRe
         return Task.CompletedTask;
     }
 
+    /// <summary>The company defaults of the last UpdateCompanyDefaultsAsync.</summary>
+    public CompanyDefaultsRow? CompanyDefaults { get; private set; }
+
+    public Task UpdateCompanyDefaultsAsync(
+        CompanyDefaultsRow defaults, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        CompanyIds.Add(companyId);
+        CompanyDefaults = defaults;
+        return Task.CompletedTask;
+    }
+
     public Task<int> MoveUserLanguagesAsync(
         IReadOnlyList<string> fromLangCodes, string updatedBy, IDbTransaction transaction, CancellationToken cancellationToken)
     {

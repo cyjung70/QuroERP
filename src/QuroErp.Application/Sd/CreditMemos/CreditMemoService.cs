@@ -21,6 +21,7 @@ using QuroErp.Domain.Common;
 using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Sd.CreditMemos;
 using QuroErp.Domain.Sd.SalesOrders;
+using QuroErp.Domain.Sd.SalesReturns;
 using QuroErp.Domain.Sd.Shipments;
 
 namespace QuroErp.Application.Sd.CreditMemos;
@@ -71,8 +72,8 @@ public sealed class CreditMemoService(
 
     /// <summary>Saves a new Credit Memo with the next CM number (SD-BR-206).</summary>
     /// <exception cref="DomainException">
-    /// SD-E-004, 201, 202, 207; Common-E-002 for a rep code not in use (the request's or the customer's); Common-E-005 without rep,
-    /// tax code or lines; Common-E-006 for an unknown customer; SD-E-031, BC-E-412, BC-E-423 for the currency and rate; MM-E-703
+    /// SD-E-004, 201, 202, 207; SD-E-215 without lines or with a total not above 0; Common-E-002 for a rep code not in use (the
+    /// request's or the customer's); Common-E-005 without rep, tax code or the line list; Common-E-006 for an unknown customer; SD-E-031, BC-E-412, BC-E-423 for the currency and rate; MM-E-703
     /// without a default warehouse.
     /// </exception>
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
@@ -97,9 +98,9 @@ public sealed class CreditMemoService(
     /// <summary>
     /// Changes the header and the saved lines' qty, price and tax code, adds lines and deletes the lines left out, then computes the
     /// totals again (SD-BR-209, SD-BR-211). Only before the Credit Memo is applied, and not for one a document made or a void one
-    /// (SD-BR-203).
+    /// (SD-BR-203), nor for a migrated one that took stock back (SD-BR-214). The date stays in its month (SD-BR-213).
     /// </summary>
-    /// <exception cref="DomainException">SD-E-203, SD-E-212 and the checks of <see cref="CreateAsync"/>.</exception>
+    /// <exception cref="DomainException">SD-E-203, SD-E-212, SD-E-213, SD-E-214, SD-E-558 and the checks of <see cref="CreateAsync"/>.</exception>
     /// <exception cref="ConcurrencyException">
     /// updatedAt is missing or differs, or a line id is not one of this Credit Memo or comes twice.
     /// </exception>
@@ -110,8 +111,16 @@ public sealed class CreditMemoService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        SalesReturnRules.EnsureMemoEditable(row.DnNo, row.SalesReturnId);
+        CreditMemoRules.EnsureNotRestocked(row.DnNo, row.Restocked);
+        // BC-BR-553: a Credit Memo a document made has the original invoice's flag
+        if (row.MadeByDocument && TaxIncludedRules.DiffersFromOriginal(row.TaxIncluded, request.TaxIncluded))
+        {
+            throw new BadRequestException(TaxIncludedRules.OriginalCode, row.OriginalDnNo ?? row.DnNo);
+        }
         CreditMemoRules.EnsureEditable(row.DnNo, row.Status, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
         CreditMemoRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
+        CreditMemoRules.EnsureSameMonth(row.DnNo, row.DnDt, request.DnDt);
         var storedLines = await memos.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var before = await DocumentEventAsync(PostingEventTypes.SalesInvoiceVoided, id, transaction, cancellationToken);
         var (header, lines, deleted) = await PrepareAsync(request, row, storedLines, user, transaction, cancellationToken);
@@ -129,7 +138,10 @@ public sealed class CreditMemoService(
     }
 
     /// <summary>Deletes the Credit Memo and its lines; nothing else changes, as it moved no stock (SD-BR-205).</summary>
-    /// <exception cref="DomainException">SD-E-203 once applied, when a document made it or when it is void.</exception>
+    /// <exception cref="DomainException">
+    /// SD-E-203 once applied, when a document made it or when it is void; SD-E-214 for a migrated one that took stock back; SD-E-558
+    /// when a sales return made it.
+    /// </exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
     public async Task DeleteAsync(long id, DateTimeOffset updatedAt, string user, CancellationToken cancellationToken)
@@ -137,6 +149,8 @@ public sealed class CreditMemoService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
+        SalesReturnRules.EnsureMemoEditable(row.DnNo, row.SalesReturnId);
+        CreditMemoRules.EnsureNotRestocked(row.DnNo, row.Restocked);
         CreditMemoRules.EnsureEditable(row.DnNo, row.Status, row.TotDnAmt, row.BalAmt, row.MadeByDocument);
         // It moved no stock, so it is voided on its own date
         var voided = await DocumentEventAsync(PostingEventTypes.SalesInvoiceVoided, id, transaction, cancellationToken);
@@ -212,6 +226,16 @@ public sealed class CreditMemoService(
         var defaultTaxCodes = items.Values.ToDictionary(
             i => i.Id, i => SalesOrderDefaults.TaxCode(c.TaxCodeId, exemptCodeId, isKr ? i.VatKind != "EXEMPT" : i.Taxable, null).TaxCodeId ?? 0);
         var dnDt = request.DnDt;
+        // BC-BR-549, BC-BR-550, BC-BR-553: a Credit Memo without an original document takes the customer's flag, then the company
+        // default; a saved one keeps its own unless the request changes it
+        var country = company?.CountryCode ?? CountryProfiles.Us;
+        if (!TaxIncludedRules.Allowed(country, request.TaxIncluded == true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+        var taxIncluded = TaxIncludedRules.Resolve(
+            request.TaxIncluded, stored?.TaxIncluded,
+            () => TaxIncludedRules.Default(country, [], c.TaxIncluded, company?.TaxIncludedDefault ?? false));
         var rates = await TaxRatesAsync(
             inputs.Select(i => i.Input.TaxCodeId ?? 0).Concat(defaultTaxCodes.Values), dnDt, transaction, cancellationToken);
         var masters = new CreditMemoMasters(
@@ -221,12 +245,13 @@ public sealed class CreditMemoService(
 
         var (amounts, totals) = ShipmentInvoice.Calculate(
             [.. lines.Select(l => new ShipmentInvoiceInput(l.Seq, l.DnQty, l.DnPrc, 0m, l.TaxCodeId))],
-            currencyCode, exchangeRate, rates, settings, rounder);
+            currencyCode, exchangeRate, rates, settings, rounder, taxIncluded);
         var bySeq = amounts.Select(CreditMemoRules.Stored).ToDictionary(a => a.Seq);
         var writes = lines.Select(l => new CreditMemoLineSave(
             l.Id, l.Seq, l.ItemId, l.ItemName, CreditMemoRules.Flip(l.DnQty), l.DnPrc, bySeq[l.Seq].DnAmt, l.TaxCodeId, bySeq[l.Seq].SupplyAmt,
             bySeq[l.Seq].TaxAmt)).ToList();
         var storedTotals = CreditMemoRules.Stored(totals);
+        CreditMemoRules.EnsureTotal(writes.Count, storedTotals.TotDnAmt);
 
         var rep = Clean(request.Rep) ?? (stored is null ? Clean(c.Rep) : null);
         if (string.IsNullOrWhiteSpace(rep))
@@ -241,7 +266,7 @@ public sealed class CreditMemoService(
         }
         var header = new CreditMemoSave(
             request.CustomerId, dnDt, currencyCode, exchangeRate, warehouseId, rep, Clean(request.Remarks), CreditMemoRules.Reasons(request.Reasons),
-            storedTotals.SupplyAmt, storedTotals.TaxAmt, storedTotals.TotDnAmt, storedTotals.TotBaseAmt);
+            storedTotals.SupplyAmt, storedTotals.TaxAmt, storedTotals.TotDnAmt, storedTotals.TotBaseAmt, taxIncluded);
         return (header, writes, deleted);
     }
 
@@ -307,7 +332,7 @@ public sealed class CreditMemoService(
             [.. lines.Select(l => new CreditMemoLineDto(
                 l.Id, l.Seq, l.ItemId, l.ItemCd, l.ItemName, l.Unit, flip(l.DnQty), l.DnPrc, flip(l.DnAmt), l.StdPrc, l.TaxCodeId, flip(l.SupplyAmt),
                 flip(l.TaxAmt)))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.Restocked, r.TaxIncluded);
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

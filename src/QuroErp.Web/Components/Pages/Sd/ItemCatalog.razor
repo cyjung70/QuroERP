@@ -1,0 +1,226 @@
+@page "/sd/item-catalog"
+@rendermode InteractiveServer
+@using System.Globalization
+@using QuroErp.Contracts.Bc.Localization
+@using QuroErp.Contracts.Sd.Catalog
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc
+@using QuroErp.Web.Sd.Catalog
+@inject ItemCatalogApiClient Api
+@inject CodeApiClient Codes
+@inject LocalizationApiClient LocalizationApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* SD-UC-028 item catalog, screen type M (view only). The search conditions give one card per item group, 18 per page, in item
+   class, item group and item code order; a card shows the image, item class, every item of the group with its standard sales
+   price and stock of all warehouses, and items not in use in red (SD-BR-606). The pages are named by their first and last item
+   group code. The card image is the item image API with the item group code (SD-BR-607); without one the card shows an empty
+   image place. Hovering an image enlarges it and clicking it opens the large image window (BC-UC-022). Add to cart (SD-BR-602)
+   opens the cart window for the card's item group, and is disabled when the group has no item to add. Alternates, on a card with
+   an alternate item group, opens the alternate item list (SD-BR-608) of that group without the card's item group. *@
+
+<PageTitle>@L["Sd.ItemCatalog.Title"]</PageTitle>
+
+<QuroScreenFrame Title="@L["Sd.ItemCatalog.Title"]" Path="@L["Menu.G3SD"]" TestId="item-catalog" OnSearch="SearchAsync"
+                 Error="@_error" Notice="@_notice">
+    <Toolbar>
+        <QuroToolbar TestId="item-catalog" Busy="_busy" OnSearch="SearchAsync" />
+    </Toolbar>
+    <SearchContent>
+        <QuroCodeSelect Major="ITEM_CLASS" Label="@L["Sd.ItemCatalog.ItemClass"]" @bind-Value="_itemClass" TestId="item-catalog-search-item-class" />
+        <QuroText Label="@L["Sd.ItemCatalog.ItemCd"]" @bind-Value="_itemCd" TextCase="TextCase.Upper" TestId="item-catalog-search-item-cd" />
+        <QuroText Label="@L["Sd.ItemCatalog.ItemNm"]" @bind-Value="_itemNm" TextCase="TextCase.Upper" TestId="item-catalog-search-item-nm" />
+        <QuroCodeSelect Major="DISPLAY_OPTIONS" Label="@L["Sd.ItemCatalog.CvalidFlag"]" @bind-Value="_validFlag" Radio TestId="item-catalog-search-cvalid-flag" />
+    </SearchContent>
+    <ChildContent>
+        @if (_page is { } page)
+        {
+            <div class="item-catalog-cards" data-testid="item-catalog-cards">
+                @foreach (var card in page.Cards)
+                {
+                    <article class="quro-panel item-catalog-card" data-testid="item-catalog-card" data-group="@card.ItemGroupCd">
+                        <div class="item-catalog-image" data-testid="item-catalog-card-image">
+                            @if (card.HasImage)
+                            {
+                                <ItemImage @key="card.ItemGroupCd" ItemCd="@card.ItemGroupCd" TestId="item-catalog-card-picture" />
+                            }
+                            else
+                            {
+                                <span class="item-catalog-no-image" data-testid="item-catalog-card-no-image">@L["Sd.ItemCatalog.NoImage"]</span>
+                            }
+                        </div>
+                        <div class="item-catalog-card-head">
+                            <span class="item-catalog-group" data-testid="item-catalog-card-group">@card.ItemGroupCd</span>
+                            <span class="item-catalog-class" data-testid="item-catalog-card-class">@ClassName(card.ItemClass)</span>
+                        </div>
+                        <table class="item-catalog-items">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@L["Sd.ItemCatalog.ItemCd"]</th>
+                                    <th scope="col" class="num">@L["Sd.ItemCatalog.SoUsdPrc"]</th>
+                                    <th scope="col" class="num">@L["Sd.ItemCatalog.OnhandQty"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in card.Items)
+                                {
+                                    <tr class="@(item.NotInUse ? "item-catalog-not-in-use" : null)" data-testid="item-catalog-card-item"
+                                        data-not-in-use="@(item.NotInUse ? "true" : "false")" title="@ItemTitle(item)">
+                                        <td class="code">@item.ItemCd</td>
+                                        <td class="num">@Format(item.SoUsdPrc, _priceFormat)</td>
+                                        <td class="num">@Format(item.OnhandQty, _qtyFormat)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        <div class="item-catalog-card-actions">
+                            <button type="button" disabled="@(card.CartItemCd is null)" data-testid="item-catalog-card-add-to-cart"
+                                    @onclick="() => _cartCard = card">@L["Sd.ItemCatalog.AddToCart"]</button>
+                            @if (card.AlternateItemGroupId is not null)
+                            {
+                                <button type="button" data-testid="item-catalog-card-alternates"
+                                        @onclick="() => _alternatesCard = card">@L["Sd.ItemCatalog.Alternates"]</button>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+            @if (page.Pages.Count > 0)
+            {
+                <nav class="item-catalog-pages" aria-label="@L["Sd.ItemCatalog.Pages"]" data-testid="item-catalog-pages">
+                    <span data-testid="item-catalog-count">@L["Sd.ItemCatalog.Count", page.TotalCount]</span>
+                    @foreach (var range in page.Pages)
+                    {
+                        var number = range.Page;
+                        <button type="button" disabled="@_busy" aria-current="@(number == page.Page ? "page" : null)"
+                                data-testid="item-catalog-page" data-page="@number" @onclick="() => GoToAsync(number)">
+                            @(range.FirstGroupCd == range.LastGroupCd ? range.FirstGroupCd : $"{range.FirstGroupCd} ~ {range.LastGroupCd}")
+                        </button>
+                    }
+                </nav>
+            }
+        }
+    </ChildContent>
+</QuroScreenFrame>
+
+<CartWindow ItemGroupCd="@_cartCard?.ItemGroupCd" ItemName="@CartItemName(_cartCard)" OnClosed="() => _cartCard = null" />
+
+<AlternateItemListWindow AlternateItemGroupId="@_alternatesCard?.AlternateItemGroupId" ExcludeItemGroup="@_alternatesCard?.ItemGroupCd"
+                         OnClosed="() => _alternatesCard = null" />
+
+@code {
+    private const string SdModule = "SD";
+    private const string MmModule = "MM";
+    private const string UnavailableCode = "BC-E-003";
+
+    private string? _itemClass;
+    private string? _itemCd;
+    private string? _itemNm;
+    private string? _validFlag = "Y";
+    private string? _priceFormat;
+    private string? _qtyFormat;
+    private Dictionary<string, string> _classNames = [];
+    private ItemCatalogPageDto? _page;
+    private ItemCatalogQuery? _searched;
+    private ItemCatalogCardDto? _cartCard;
+    private ItemCatalogCardDto? _alternatesCard;
+    private bool _busy;
+    private string? _error;
+    private string? _notice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            var localization = await LocalizationApi.GetAsync(lang, CancellationToken.None);
+            _priceFormat = localization.UnitPrice(SdModule) is { } price ? $"N{price.ToString(CultureInfo.InvariantCulture)}" : null;
+            _qtyFormat = localization.Qty(MmModule) is { } qty ? $"N{qty.ToString(CultureInfo.InvariantCulture)}" : null;
+            _classNames = (await Codes.GetAsync("ITEM_CLASS", lang, CancellationToken.None))
+                .GroupBy(c => c.Code).ToDictionary(g => g.Key, g => g.First().Name);
+        });
+    }
+
+    // SD-BR-606: a new search starts at the first page; the API compares the conditions in upper case
+    private async Task SearchAsync()
+    {
+        var query = new ItemCatalogQuery
+        {
+            ItemClass = Blank(_itemClass),
+            ItemCd = Blank(_itemCd)?.ToUpperInvariant(),
+            ItemNm = Blank(_itemNm)?.ToUpperInvariant(),
+            CvalidFlag = Blank(_validFlag),
+            Page = 1,
+        };
+        await LoadAsync(query);
+    }
+
+    // Another page keeps the conditions of the shown cards
+    private async Task GoToAsync(int page)
+    {
+        if (_searched is { } searched && _page?.Page != page)
+        {
+            await LoadAsync(new ItemCatalogQuery
+            {
+                ItemClass = searched.ItemClass,
+                ItemCd = searched.ItemCd,
+                ItemNm = searched.ItemNm,
+                CvalidFlag = searched.CvalidFlag,
+                Page = page,
+            });
+        }
+    }
+
+    private async Task LoadAsync(ItemCatalogQuery query)
+    {
+        _error = null;
+        _notice = null;
+        await RunAsync(async () =>
+        {
+            _page = await Api.GetAsync(query, CancellationToken.None);
+            _searched = query;
+            if (_page.Cards.Count == 0)
+            {
+                _notice = L["Common.NoData"];
+            }
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        try
+        {
+            await action();
+        }
+        catch (ApiProblemException e)
+        {
+            _error = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _error = Messages.Get(UnavailableCode);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string? ClassName(string? itemClass) =>
+        itemClass is null ? null : _classNames.GetValueOrDefault(itemClass, itemClass);
+
+    // The name of the item an add to cart takes (SD-BR-602)
+    private static string? CartItemName(ItemCatalogCardDto? card) =>
+        card?.Items.FirstOrDefault(i => i.ItemCd == card.CartItemCd)?.ItemName;
+
+    private string ItemTitle(ItemCatalogItemDto item) =>
+        item.NotInUse ? $"{item.ItemName} ({L["Sd.ItemCatalog.NotInUse"]})" : item.ItemName ?? item.ItemCd;
+
+    private static string? Format(decimal? value, string? format) =>
+        value?.ToString(format ?? "N", DisplayCulture.Current);
+
+    private static string? Blank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

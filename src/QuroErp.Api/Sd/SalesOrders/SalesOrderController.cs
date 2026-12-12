@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -36,14 +37,17 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
     [HttpPost, Authorize(Policy = Screen)]
     public async Task<ActionResult<SalesOrderDto>> Create(SaveSalesOrderRequest request, CancellationToken cancellationToken)
     {
-        var dto = await service.CreateAsync(request, User.Identity!.Name!, cancellationToken);
+        var dto = await service.CreateAsync(request, User.Identity!.Name!, AppUserId(), cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = dto.Id }, dto);
     }
 
-    /// <summary>200 with the saved order. 422 SD-E-003 when it is not SO, SD-E-023 for another customer; 409 SD-E-035 (SD-BR-035).</summary>
+    /// <summary>
+    /// 200 with the saved order. 422 SD-E-003 when it is not SO, SD-E-023 for another customer; 409 SD-E-035 (SD-BR-035). New lines
+    /// with a cartItemId delete that cart line of the signed-in user in the same transaction (SD-BR-011).
+    /// </summary>
     [HttpPut("{id:long}"), Authorize(Policy = Screen)]
     public Task<SalesOrderDto> Update(long id, SaveSalesOrderRequest request, CancellationToken cancellationToken) =>
-        service.UpdateAsync(id, request, User.Identity!.Name!, cancellationToken);
+        service.UpdateAsync(id, request, User.Identity!.Name!, AppUserId(), cancellationToken);
 
     /// <summary>204. 422 SD-E-003 when it is not SO or has a shipment or invoice.</summary>
     [HttpDelete("{id:long}"), Authorize(Policy = Screen)]
@@ -57,6 +61,25 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
     [HttpGet(SalesOrderRoutes.LineDefaults), Authorize(Policy = Screen)]
     public Task<SalesOrderLineDefaultsDto> LineDefaults([FromQuery] SalesOrderLineDefaultsQuery query, CancellationToken cancellationToken) =>
         service.GetLineDefaultsAsync(query, cancellationToken);
+
+    /// <summary>
+    /// Quotation lines the order can take (SD-BR-657): OP quotations of the customer in the currency with quantity left, with their
+    /// price, discount and tax code. 422 Common-E-005 without currencyCode.
+    /// </summary>
+    [HttpGet(SalesOrderRoutes.OpenQuotationLines), Authorize(Policy = Screen)]
+    public Task<IReadOnlyList<OpenQuotationLineDto>> OpenQuotationLines(
+        [FromQuery] SalesOrderOpenQuotationLinesQuery query, CancellationToken cancellationToken) =>
+        service.GetOpenQuotationLinesAsync(query, cancellationToken);
+
+    /// <summary>
+    /// The signed-in user's cart lines as new order lines (SD-UC-002 basic flow 4, SD-BR-601), and the lines skipped. Nothing is
+    /// saved. 422 Common-E-002 for a cartNo that is not a CART_NO code; 404 Common-E-006 for an unknown customer; 403 for a request
+    /// without a signed-in user (an API key has no cart).
+    /// </summary>
+    [HttpGet(SalesOrderRoutes.CartLines), Authorize(Policy = Screen)]
+    public async Task<ActionResult<SalesOrderCartLinesResult>> CartLines(
+        [FromQuery] SalesOrderCartLinesQuery query, CancellationToken cancellationToken) =>
+        AppUserId() is { } appUserId ? await service.GetCartLinesAsync(appUserId, query, cancellationToken) : Forbid();
 
     /// <summary>The discount codes a line can take, with their rates (SD-BR-404).</summary>
     [HttpGet(SalesOrderRoutes.DiscountRates), Authorize(Policy = Screen)]
@@ -73,9 +96,37 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
         [FromQuery] SalesOrderLineFileQuery query, [FromForm(Name = SalesOrderRoutes.LineFileFormField)] IFormFile file,
         CancellationToken cancellationToken)
     {
-        using var reader = new StreamReader(file.OpenReadStream(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        var text = await reader.ReadToEndAsync(cancellationToken);
+        var text = await ReadTextAsync(file, cancellationToken);
         return await service.ReadLineFileAsync(query, text, file.Length, cancellationToken);
+    }
+
+    /// <summary>
+    /// Lines of a UTF-8 barcode file, one "barcode,qty" per line (SD-UC-045, SD-BR-022), or the error rows (SD-BR-019). Nothing is
+    /// saved. 404 Common-E-006 for an unknown customer; 422 SD-E-017 for a file over 1 MB or 1,000 lines.
+    /// </summary>
+    [HttpPost(SalesOrderRoutes.BarcodeUploads), Authorize(Policy = Screen)]
+    [RequestSizeLimit(2 * SalesOrderLineFile.MaxBytes + 64 * 1024)]
+    public async Task<SalesOrderLineFileResult> BarcodeUpload(
+        [FromQuery] SalesOrderBarcodeUploadQuery query, [FromForm(Name = SalesOrderRoutes.LineFileFormField)] IFormFile file,
+        CancellationToken cancellationToken)
+    {
+        var text = await ReadTextAsync(file, cancellationToken);
+        return await service.ReadBarcodeFileAsync(query, text, file.Length, cancellationToken);
+    }
+
+    /// <summary>
+    /// Line upload (SD-UC-044): line candidates of a UTF-8 "item code,qty" file with the customer's price and amount
+    /// (SD-BR-017~021, SD-BR-401), or the error rows. Nothing is saved. 422 Common-E-005 without customerId, SD-E-017 for a file
+    /// over 1 MB or 1,000 lines; 404 Common-E-006 for an unknown customer.
+    /// </summary>
+    [HttpPost(SalesOrderRoutes.LineUploads), Authorize(Policy = Screen)]
+    [RequestSizeLimit(2 * SalesOrderLineFile.MaxBytes + 64 * 1024)]
+    public async Task<SalesOrderLineUploadResult> LineUpload(
+        [FromQuery] SalesOrderLineUploadQuery query, [FromForm(Name = SalesOrderRoutes.LineFileFormField)] IFormFile file,
+        CancellationToken cancellationToken)
+    {
+        var text = await ReadTextAsync(file, cancellationToken);
+        return await service.UploadLinesAsync(query, text, file.Length, cancellationToken);
     }
 
     /// <summary>The sales order form as PDF in the request language. 404 Common-E-006.</summary>
@@ -93,5 +144,15 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
     public async Task<IActionResult> PrintSetComponentList(long id, CancellationToken cancellationToken) =>
         Download(await print.SetComponentListPdfAsync(id, CultureInfo.CurrentUICulture, cancellationToken));
 
+    // The signed-in user (JWT sub); null for an API key client, which has no cart (SD-BR-601)
+    private long? AppUserId() =>
+        long.TryParse(User.FindFirstValue(AuthClaims.Subject), NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : null;
+
     private FileContentResult Download(PrintFile file) => File(file.Content, file.ContentType, file.FileName);
+
+    private static async Task<string> ReadTextAsync(IFormFile file, CancellationToken cancellationToken)
+    {
+        using var reader = new StreamReader(file.OpenReadStream(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        return await reader.ReadToEndAsync(cancellationToken);
+    }
 }

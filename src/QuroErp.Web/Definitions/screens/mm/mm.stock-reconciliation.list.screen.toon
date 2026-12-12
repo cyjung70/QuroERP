@@ -1,0 +1,32 @@
+# MM-UC-019 stock reconciliation (TASK-MM-029), screen type M. Read only: per item + warehouse the on-hand qty, the ledger balance
+# and the difference, and per item the item's on-hand against the warehouse sum (MM-BR-605). The check text is a display text
+# made from the row; the page sets the qty format from the localization settings. Print gives the same rows as PDF.
+screen:
+  id: mm.stock-reconciliation.list
+  module: MM
+  title: Mm.StockReconciliation.Title
+  version: 1
+  api: /api/mm/reports/stock-reconciliations
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[7]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      kindText,Mm.StockReconciliation.Kind,text,120,false,false,"","",false,false
+      itemCd,Mm.StockReconciliation.ItemCd,text,130,false,false,"","",false,false
+      itemName,Mm.StockReconciliation.ItemName,text,200,false,false,"","",false,false
+      warehouseCode,Mm.StockReconciliation.WarehouseCode,text,110,false,false,"","",false,false
+      onhandQty,Mm.StockReconciliation.OnhandQty,number,120,false,false,N2,"",false,false
+      ledgerQty,Mm.StockReconciliation.LedgerQty,number,120,false,false,N2,"",false,false
+      diffQty,Mm.StockReconciliation.DiffQty,number,120,false,false,N2,"",false,false

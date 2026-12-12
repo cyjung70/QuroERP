@@ -19,7 +19,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         coalesce(o.so_dt, o.created_at::date) AS so_dt, o.exp_ship_dt, o.due_dt, o.currency_code, o.exchange_rate, o.billing_flow,
         o.rep, o.terms, o.ship_via, o.ship_name, o.ship_addr1, o.ship_addr2, o.ship_city, o.ship_state, o.ship_zip_code, o.ship_country,
         o.ship_phone, o.ship_fax, o.freight_charge, o.remarks, c.dc_status, o.supply_amt, o.tax_amt, coalesce(o.tot_so_amt, 0) AS tot_so_amt,
-        o.tot_base_amt, o.updated_at, o.created_at, o.created_by, o.updated_by
+        o.tot_base_amt, o.updated_at, o.created_at, o.created_by, o.updated_by, o.tax_included
         """;
 
     private const string Search = $"""
@@ -51,7 +51,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
                coalesce(l.dn_qty, 0) AS dn_qty,
                (SELECT max(d.dn_no) FROM sd_sales_invoice_line dl JOIN sd_sales_invoice d ON d.id = dl.sales_invoice_id
                 WHERE dl.company_id = l.company_id AND dl.sales_order_line_id = l.id) AS inv_no,
-               i.unit
+               i.unit, l.quotation_line_id
         FROM sd_sales_order_line l LEFT JOIN bc_item i ON i.id = l.item_id
         WHERE l.company_id = @CompanyId AND l.sales_order_id = @Id
         ORDER BY l.seq
@@ -108,10 +108,10 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         INSERT INTO sd_sales_order (company_id, so_no, status, customer_id, so_dt, exp_ship_dt, due_dt, currency_code, exchange_rate,
                                     billing_flow, rep, terms, ship_via, freight_charge, ship_name, ship_addr1, ship_addr2, ship_city,
                                     ship_state, ship_zip_code, ship_country, ship_phone, ship_fax, remarks, supply_amt, tax_amt, tot_so_amt, tot_base_amt,
-                                    business_place_id, created_by, updated_by)
+                                    business_place_id, tax_included, created_by, updated_by)
         VALUES (@CompanyId, @SoNo, 'SO', @CustomerId, @SoDt, @ExpShipDt, @DueDt, @CurrencyCode, @ExchangeRate, @BillingFlow, @Rep, @Terms,
                 @ShipVia, @FreightCharge, @ShipName, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipZipCode, @ShipCountry, @ShipPhone,
-                @ShipFax, @Remarks, @SupplyAmt, @TaxAmt, @TotSoAmt, @TotBaseAmt, @BusinessPlaceId, @User, @User)
+                @ShipFax, @Remarks, @SupplyAmt, @TaxAmt, @TotSoAmt, @TotBaseAmt, @BusinessPlaceId, @TaxIncluded, @User, @User)
         RETURNING id
         """;
 
@@ -121,7 +121,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
             billing_flow = @BillingFlow, rep = @Rep, terms = @Terms, ship_via = @ShipVia, freight_charge = @FreightCharge,
             ship_name = @ShipName, ship_addr1 = @ShipAddr1, ship_addr2 = @ShipAddr2, ship_city = @ShipCity, ship_state = @ShipState,
             ship_zip_code = @ShipZipCode, ship_country = @ShipCountry, ship_phone = @ShipPhone, ship_fax = @ShipFax, remarks = @Remarks,
-            supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_so_amt = @TotSoAmt, tot_base_amt = @TotBaseAmt, updated_at = now(),
+            supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_so_amt = @TotSoAmt, tot_base_amt = @TotBaseAmt, tax_included = @TaxIncluded, updated_at = now(),
             updated_by = @User
         WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt
         """;
@@ -141,10 +141,22 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
 
     private const string InsertLine = """
         INSERT INTO sd_sales_order_line (company_id, sales_order_id, seq, item_id, item_name, so_qty, so_prc, so_amt, dc_cd, dc_rate,
-                                         tax_code_id, supply_amt, tax_amt, dn_qty, created_by, updated_by)
-        VALUES (@CompanyId, @Id, @Seq, @ItemId, @ItemName, @SoQty, @SoPrc, @SoAmt, @DcCd, @DcRate, @TaxCodeId, @SupplyAmt, @TaxAmt, 0, @User,
-                @User)
+                                         tax_code_id, supply_amt, tax_amt, dn_qty, quotation_line_id, created_by, updated_by)
+        VALUES (@CompanyId, @Id, @Seq, @ItemId, @ItemName, @SoQty, @SoPrc, @SoAmt, @DcCd, @DcRate, @TaxCodeId, @SupplyAmt, @TaxAmt, 0,
+                @QuotationLineId, @User, @User)
         """;
+
+    // SD-BR-601: only the signed-in user's own cart lines, of one cart number or of every cart number
+    private const string SelectCartItems = """
+        SELECT id, app_user_id, cart_no, seq, item_id, coalesce(qty, 0) AS qty
+        FROM bc_cart_item
+        WHERE company_id = @CompanyId AND app_user_id = @AppUserId AND (@CartNo::integer IS NULL OR cart_no = @CartNo)
+        ORDER BY cart_no, seq
+        """;
+
+    // SD-BR-011, SD-BR-601: a save deletes the cart lines it took, and only the signed-in user's own
+    private const string DeleteCartItems =
+        "DELETE FROM bc_cart_item WHERE company_id = @CompanyId AND app_user_id = @AppUserId AND id = ANY(@Ids)";
 
     // Lines go with the header (ON DELETE CASCADE)
     private const string Delete = "DELETE FROM sd_sales_order WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt";
@@ -224,6 +236,18 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         (await transaction.Connection!.QueryAsync<(string Code, decimal Rate)>(
             CompanySql.Command(SelectDiscountRates, companyId, null, transaction, cancellationToken)))
         .ToDictionary(r => r.Code, r => r.Rate, StringComparer.Ordinal);
+
+    public async Task<IReadOnlyList<SalesOrderCartItem>> FindCartItemsAsync(
+        long appUserId, int? cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<SalesOrderCartItem>(CompanySql.Command(
+            SelectCartItems, companyId, new { AppUserId = appUserId, CartNo = cartNo }, transaction, cancellationToken))).AsList();
+
+    public Task<int> DeleteCartItemsAsync(
+        long appUserId, IReadOnlyCollection<long> cartItemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        cartItemIds.Count == 0
+            ? Task.FromResult(0)
+            : transaction.Connection!.ExecuteAsync(CompanySql.Command(
+                DeleteCartItems, companyId, new { AppUserId = appUserId, Ids = cartItemIds.ToArray() }, transaction, cancellationToken));
 
     public Task<long?> FindTaxCodeIdOfKindAsync(
         string taxKind, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
@@ -373,6 +397,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
             t.TaxAmt,
             t.TotSoAmt,
             t.TotBaseAmt,
+            h.TaxIncluded,
             User = user,
         });
         parameters.AddDynamicParams(keys);
@@ -394,6 +419,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         l.TaxCodeId,
         l.SupplyAmt,
         l.TaxAmt,
+        l.QuotationLineId,
         User = user,
     };
 
@@ -403,12 +429,13 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         string CurrencyCode, decimal ExchangeRate, string BillingFlow, string? Rep, string? Terms, string? ShipVia, string? ShipName,
         string? ShipAddr1, string? ShipAddr2, string? ShipCity, string? ShipState, string? ShipZipCode, string? ShipCountry, string? ShipPhone,
         string? ShipFax, string? FreightCharge, string? Remarks, string? DcStatus, decimal SupplyAmt, decimal TaxAmt, decimal TotSoAmt,
-        decimal TotBaseAmt, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy)
+        decimal TotBaseAmt, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded)
     {
         public SalesOrderRow ToSalesOrderRow() => new(
             Id, SoNo, Status, CustomerId, CustomerName, SoDt, ExpShipDt, DueDt, CurrencyCode, ExchangeRate, BillingFlow, Rep, Terms, ShipVia,
             new SalesOrderShipTo(ShipName, ShipAddr1, ShipAddr2, ShipCity, ShipState, ShipZipCode, ShipCountry, ShipPhone, ShipFax, FreightCharge),
-            Remarks, DcStatus, SupplyAmt, TaxAmt, TotSoAmt, TotBaseAmt, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy);
+            Remarks, DcStatus, SupplyAmt, TaxAmt, TotSoAmt, TotBaseAmt, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy,
+            TaxIncluded);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }

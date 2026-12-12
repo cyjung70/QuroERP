@@ -1,0 +1,31 @@
+@using QuroErp.Web.Components.Layout
+@inject IStringLocalizer<SharedResource> L
+
+@* The cart screen (BC-UC-017) for one item group, over the screen whose add to cart button opens it. The screen inside is not
+   the tab's screen, so it gets no tab state: the tab keeps the calling screen's title. *@
+
+@if (ItemGroupCd is not null)
+{
+    <div class="quro-dialog-backdrop">
+        <div class="quro-dialog cart-window" role="dialog" aria-modal="true" aria-label="@L["Bc.Cart.Title"]" data-testid="cart-window">
+            <CascadingValue TValue="ShellTabState" Value="null" IsFixed="true">
+                <Cart ItemGroupCd="@ItemGroupCd" ItemName="@ItemName" InWindow="true" />
+            </CascadingValue>
+            <div class="quro-dialog-actions">
+                <button type="button" data-testid="cart-window-close" @onclick="OnClosed">@L["Common.Close"]</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The item group to add; the window is open while it is set.</summary>
+    [Parameter]
+    public string? ItemGroupCd { get; set; }
+
+    [Parameter]
+    public string? ItemName { get; set; }
+
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+}

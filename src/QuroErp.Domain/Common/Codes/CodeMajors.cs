@@ -3,6 +3,7 @@ namespace QuroErp.Domain.Common.Codes;
 /// <summary>Major codes that code refers to as constants (glossary.md code list, SD-BR-904, SD-BR-916).</summary>
 public static class CodeMajors
 {
+    public const string Department = "DEPARTMENT";
     public const string DiscountStatus = "DISCOUNT_STATUS";
     public const string DisplayOptions = "DISPLAY_OPTIONS";
     public const string FreightCharge = "FREIGHT_CHARGE";

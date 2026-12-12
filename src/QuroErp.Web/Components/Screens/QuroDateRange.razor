@@ -1,0 +1,35 @@
+@* A period search condition: start and end in two date fields (screen-templates.md 2 "조회 조건"). The end field's label is
+   for screen readers only; the two fields read as one condition. *@
+@inject IStringLocalizer<SharedResource> L
+
+<div class="quro-date-range" role="group" aria-label="@Label" data-testid="@TestId">
+    <QuroDate Label="@Label" Value="From" ValueChanged="FromChanged" Required="Required" TestId="@Part("from")" />
+    <span class="quro-date-range-sep" aria-hidden="true">~</span>
+    <QuroDate Label="@L["Common.PeriodEnd", Label]" HideLabel Value="To" ValueChanged="ToChanged" Required="Required" TestId="@Part("to")" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter]
+    public DateOnly? From { get; set; }
+
+    [Parameter]
+    public EventCallback<DateOnly?> FromChanged { get; set; }
+
+    [Parameter]
+    public DateOnly? To { get; set; }
+
+    [Parameter]
+    public EventCallback<DateOnly?> ToChanged { get; set; }
+
+    [Parameter]
+    public bool Required { get; set; }
+
+    /// <summary>The group's test id; the fields get <c>{TestId}-from</c> and <c>{TestId}-to</c>.</summary>
+    [Parameter]
+    public string? TestId { get; set; }
+
+    private string? Part(string part) => TestId is null ? null : $"{TestId}-{part}";
+}

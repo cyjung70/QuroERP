@@ -35,6 +35,8 @@
                 <button type="button" aria-label="@L["Bc.Item.FindItem"]" data-testid="item-search-item-lookup" @onclick="() => _lookupOpen = true">…</button>
             </div>
             <QuroText Label="@L["Bc.Item.ItemName"]" Value="@_searchName" LockMode="LockMode.Always" TestId="item-search-item-name" />
+            @* Many new items at once from a CSV file (item spec, BC-UC-025); the screen has no menu of its own (MM-BR-829) *@
+            <a href="@ItemUpload.ScreenPath" data-testid="item-search-upload">@L["Bc.ItemUpload.Open"]</a>
         </SearchContent>
         <Fields Context="item">
             <QuroText Label="@L["Bc.Item.ItemCd"]" Field="ItemCd" LockMode="LockMode.NewOnly" TextCase="TextCase.Upper" TestId="item-header-item-cd" />
@@ -76,9 +78,10 @@
             <QuroText Label="@L["Bc.Item.Memo3"]" Field="Memo3" TextCase="TextCase.Upper" TestId="item-header-memo3" />
             <QuroText Label="@L["Bc.Item.Memo4"]" Field="Memo4" TextCase="TextCase.Upper" TestId="item-header-memo4" />
             <QuroText Label="@L["Bc.Item.Memo5"]" Field="Memo5" TextCase="TextCase.Upper" TestId="item-header-memo5" />
-            @* The image is viewed and uploaded on its own screen (item spec step 6, BC-UC-010) *@
+            @* The image opens large (BC-UC-022); it is uploaded on its own screen (item spec step 6, BC-UC-010) *@
             @if (item.Id != 0)
             {
+                <ItemImage ItemCd="@(item.ItemCd!)" ItemName="@item.ItemName" TestId="item-header-picture" />
                 <a href="@ItemImageUpload.PathOf(item.ItemCd!)" data-testid="item-header-image">@L["Bc.Item.Image"]</a>
             }
         </Fields>

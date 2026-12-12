@@ -28,6 +28,8 @@
     "MM-BR-753",
     "MM-BR-758",
     "MM-BR-762",
+    "BC-BR-553",
+    "BC-BR-556",
     "MM-BR-001",
     "MM-BR-002",
     "MM-BR-003",
@@ -85,5 +87,5 @@
     "줄 창고별 재고 이동, 줄 변경·삭제는 반대 부호 이동 (MM-BR-703·601)"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

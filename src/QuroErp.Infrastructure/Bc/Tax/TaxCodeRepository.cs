@@ -10,7 +10,7 @@ namespace QuroErp.Infrastructure.Bc.Tax;
 internal sealed partial class TaxCodeRepository : ITaxCodeRepository
 {
     private const string SelectAll = """
-        SELECT t.id, t.tax_code, t.tax_kind, t.rate, t.tax_area_id, a.tax_area_code, t.price_included, t.use_yn, t.updated_at
+        SELECT t.id, t.tax_code, t.tax_kind, t.rate, t.tax_area_id, a.tax_area_code, t.use_yn, t.updated_at
         FROM bc_tax_code t
         LEFT JOIN bc_tax_area a ON a.id = t.tax_area_id AND a.company_id = @CompanyId
         WHERE t.company_id = @CompanyId
@@ -22,15 +22,14 @@ internal sealed partial class TaxCodeRepository : ITaxCodeRepository
     private const string SelectTaxAreas = "SELECT id FROM bc_tax_area WHERE company_id = @CompanyId AND id = ANY(@Ids)";
 
     private const string Insert = """
-        INSERT INTO bc_tax_code (company_id, tax_code, tax_kind, rate, tax_area_id, price_included, use_yn, created_by, updated_by)
-        VALUES (@CompanyId, @TaxCode, @TaxKind, @Rate, @TaxAreaId, @PriceIncluded, @UseYn, @By, @By)
+        INSERT INTO bc_tax_code (company_id, tax_code, tax_kind, rate, tax_area_id, use_yn, created_by, updated_by)
+        VALUES (@CompanyId, @TaxCode, @TaxKind, @Rate, @TaxAreaId, @UseYn, @By, @By)
         RETURNING id
         """;
 
     private const string Update = """
         UPDATE bc_tax_code
-        SET tax_code = @TaxCode, tax_kind = @TaxKind, rate = @Rate, tax_area_id = @TaxAreaId, price_included = @PriceIncluded,
-            use_yn = @UseYn, updated_at = now(), updated_by = @By
+        SET tax_code = @TaxCode, tax_kind = @TaxKind, rate = @Rate, tax_area_id = @TaxAreaId, use_yn = @UseYn, updated_at = now(), updated_by = @By
         WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt
         """;
 
@@ -49,10 +48,10 @@ internal sealed partial class TaxCodeRepository : ITaxCodeRepository
     public async Task<IReadOnlyList<TaxCodeRecord>> FindAllAsync(
         bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         (await transaction.Connection!.QueryAsync<(
-            long Id, string TaxCode, string TaxKind, decimal Rate, long? TaxAreaId, string? TaxAreaCode, bool PriceIncluded, bool UseYn,
+            long Id, string TaxCode, string TaxKind, decimal Rate, long? TaxAreaId, string? TaxAreaCode, bool UseYn,
             DateTime UpdatedAt)>(CompanySql.Command(forUpdate ? LockAll : SelectAll, companyId, null, transaction, cancellationToken)))
         .Select(r => new TaxCodeRecord(
-            r.Id, r.TaxCode, r.TaxKind, r.Rate, r.TaxAreaId, r.TaxAreaCode, r.PriceIncluded, r.UseYn,
+            r.Id, r.TaxCode, r.TaxKind, r.Rate, r.TaxAreaId, r.TaxAreaCode, r.UseYn,
             new DateTimeOffset(DateTime.SpecifyKind(r.UpdatedAt, DateTimeKind.Utc))))
         .ToList();
 
@@ -74,7 +73,7 @@ internal sealed partial class TaxCodeRepository : ITaxCodeRepository
         transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
             Insert,
             companyId,
-            new { TaxCode = taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, fields.PriceIncluded, fields.UseYn, By = createdBy },
+            new { TaxCode = taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, fields.UseYn, By = createdBy },
             transaction,
             cancellationToken));
 
@@ -91,7 +90,6 @@ internal sealed partial class TaxCodeRepository : ITaxCodeRepository
                 fields.TaxKind,
                 fields.Rate,
                 fields.TaxAreaId,
-                fields.PriceIncluded,
                 fields.UseYn,
                 By = updatedBy,
                 ExpectedUpdatedAt = expectedUpdatedAt.UtcDateTime,

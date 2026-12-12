@@ -48,5 +48,5 @@
     "이관 검증 DB에서 uv run pytest -m migration 통과, uv run ruff check 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

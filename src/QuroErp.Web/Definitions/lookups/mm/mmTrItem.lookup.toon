@@ -1,0 +1,16 @@
+# Items a stock transfer line can move (TASK-MM-028): Inventory and Set items in use, which hold stock of their own (MM-BR-705,
+# MM-BR-008). The stock transfer screen answers it from the item API; the API checks the item again when the transfer is saved.
+lookup:
+  id: mmTrItem
+  title: Mm.StockTransfer.FindItem
+  version: 1
+  api: /api/bc/items
+  key: itemCd
+  text: itemName
+  minChars: 1
+queries[1]{id,params}:
+  all,""
+columns[3]{id,label,type,width,fmt}:
+  itemCd,Mm.StockTransfer.ItemId,text,130,""
+  itemName,Mm.StockTransfer.ItemName,text,220,""
+  unit,Mm.StockTransfer.Unit,text,60,""

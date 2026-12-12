@@ -9,7 +9,7 @@
     "quro-pytest"
   ],
   "estimateHours": 2,
-  "status": "todo",
+  "status": "done",
   "title": "MM Lot 추적 테스트: 정전개·역전개, 조립 Set Lot ↔ 구성품 Lot, Excel",
   "module": "MM",
   "scenarios": [

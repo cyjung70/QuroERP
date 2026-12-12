@@ -1,4 +1,5 @@
 @page "/mm/vendor"
+@page "/mm/vendor/{VendorId:long}"
 @rendermode InteractiveServer
 @using System.Globalization
 @using QuroErp.Contracts.Bc.Localization
@@ -32,7 +33,7 @@
     <QuroSingleForm @ref="_form" TModel="VendorModel" Title="@L["Mm.Vendor.Title"]" TestId="vendor" ReadOnly="!_canEdit"
                     Path="@L["Menu.G1BA"]" PolicyScreen="Mm.Vendor" RecordCode="vendor => vendor.VName"
                     Audit="vendor => QuroAudit.From(vendor.Audit)" SavedNotice="_ => _savedWarning"
-                    Load="LoadAsync" Create="() => new VendorModel()" Save="SaveAsync" Delete="DeleteAsync"
+                    Load="LoadAsync" LoadOnStart="_picked is not null" Create="() => new VendorModel()" Save="SaveAsync" Delete="DeleteAsync"
                     LoadPrevious="vendor => LoadAdjacentAsync(vendor, forward: false)" LoadNext="vendor => LoadAdjacentAsync(vendor, forward: true)">
         <SearchContent>
             <div class="quro-lookup-field">
@@ -79,6 +80,9 @@
             <QuroText Policy="Mm.Vendor.CeoName" Field="CeoName" TestId="vendor-header-ceo-name" />
             <QuroText Policy="Mm.Vendor.BusinessType" Field="BusinessType" TestId="vendor-header-business-type" />
             <QuroText Policy="Mm.Vendor.BusinessItem" Field="BusinessItem" TestId="vendor-header-business-item" />
+            @* VAT included default of new documents; empty uses the company default. KR only by the field policy (BC-BR-550) *@
+            <QuroSelect Label="@L["Mm.Vendor.TaxIncluded"]" Policy="Mm.Vendor.TaxIncluded" Field="TaxIncluded" Options="_taxIncludedOptions"
+                        TestId="vendor-header-tax-included" />
             <QuroText Policy="Mm.Vendor.Remarks" Field="Remarks" Rows="3" TestId="vendor-header-remarks" />
         </Fields>
     </QuroSingleForm>
@@ -103,12 +107,17 @@
     // These messages name the field by its property name; the screen shows its label instead
     private static readonly HashSet<string> FieldCodes = ["MM-E-851", "MM-E-859", "MM-E-872", "BC-E-522"];
 
+    /// <summary>Vendor id from the address /mm/vendor/{VendorId}.</summary>
+    [Parameter]
+    public long? VendorId { get; set; }
+
     private QuroSingleForm<VendorModel>? _form;
     private LocalizationDto? _localization;
     private IReadOnlyList<TaxCodeDto> _taxCodeRows = [];
     private IReadOnlyList<CodeItemDto> _currencies = [];
     private IReadOnlyList<CodeItemDto> _taxCodes = [];
     private IReadOnlyList<CodeItemDto> _taxPartyTypes = [];
+    private IReadOnlyList<CodeItemDto> _taxIncludedOptions = [];
     private int? _amountDecimals;
     private bool _canEdit;
     private bool _ready;
@@ -122,6 +131,7 @@
     {
         // Write access of this screen (security.md "화면 쓰기 권한")
         _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        _taxIncludedOptions = TaxIncludedChoice.Options(L);
         _taxPartyTypes =
         [
             new(VendorModel.Business, L[$"Mm.Vendor.TaxPartyType.{VendorModel.Business}"]),
@@ -135,6 +145,12 @@
             _currencies = [.. _localization.Currencies.Select(c => new CodeItemDto(c.CurrencyCode, $"{c.CurrencyCode} {c.Name}"))];
             _taxCodeRows = await TaxCodeApi.InUseAsync(lang, CancellationToken.None);
             _taxCodes = [.. _taxCodeRows.Select(t => new CodeItemDto(t.TaxCode, $"{t.TaxCode} {t.Name}"))];
+            if (VendorId is { } vendorId)
+            {
+                // Opened from another screen (the vendor center, MM-BR-977): that vendor is searched when the form starts
+                _picked = await Api.GetAsync(vendorId, CancellationToken.None);
+                _searchName = _picked.VName;
+            }
         }
         catch (ApiProblemException e)
         {

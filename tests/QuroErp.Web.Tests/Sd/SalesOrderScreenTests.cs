@@ -61,7 +61,7 @@ public class SalesOrderScreenTests : BunitContext
         Services.AddScoped<FieldPolicyCache>();
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "SD-UC-002-T01"), Trait("Rule", "SD-BR-021")]
@@ -146,7 +146,7 @@ public class SalesOrderScreenTests : BunitContext
     }
 
     [Theory, Trait("Id", "SD-UT-003"), Trait("Id", "SD-UC-002-T07"), Trait("Rule", "SD-BR-003"), Trait("Rule", "SD-BR-012")]
-    [InlineData("SO", 0, "neutral", "save,add-row,mark-delete,delete,pdf,picking-list,set-component-list")]
+    [InlineData("SO", 0, "neutral", "save,add-row,mark-delete,import-quotation,import-cart,delete,pdf,picking-list,set-component-list")]
     [InlineData("RE", 4, "warn", "pdf,picking-list,set-component-list")]
     [InlineData("CL", 10, "ok", "pdf,picking-list,set-component-list")]
     public void Status_SetsTheChipAndTheEnabledButtons(string status, int shipped, string chip, string enabled)
@@ -332,7 +332,7 @@ public class SalesOrderScreenTests : BunitContext
         fields.Except(["customer-lookup", "ship-to-toggle"]).Should().Equal(
             "customer-name", "so-dt", "exp-ship-dt",
             "currency-code", "exchange-rate", "due-dt", "billing-flow",
-            "tax-code", "rep", "terms", "dc-status",
+            "tax-code", "tax-included", "rep", "terms", "dc-status",
             "ship-via", "freight-charge", "tot-base-amt",
             "ship-to", "ship-name", "ship-addr1", "ship-addr2", "ship-city", "ship-state", "ship-zip-code", "ship-country", "ship-phone", "ship-fax",
             "remarks");
@@ -478,6 +478,60 @@ public class SalesOrderScreenTests : BunitContext
         page.Find("[data-testid=sales-order-totals-tax]").TextContent.Should().Contain("100");
         page.Find("[data-testid=sales-order-totals-total]").TextContent.Should().Contain("1,099").And.Contain("KRW");
         page.FindAll("[data-testid=sales-order-header-tot-base-amt]").Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "SD-UC-002-T06"), Trait("Rule", "BC-BR-544"), Trait("Rule", "BC-BR-551")]
+    public void KoreanOrder_VatIncluded_AfterTheConfirm_TakesTheTaxOutOfTheSamePrices_AndSavesTheFlag()
+    {
+        _api.Localization = KoreanCompany;
+        _api.Order = Order() with { CurrencyCode = "KRW", Lines = [OrderLine(9001, 1, 3m, 333m, null, 0m)] };
+        _confirm.Answer = true;
+        var page = Open();
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-order-totals-total]").TextContent.Should().Contain("1,099"));
+
+        page.Find("[data-testid=sales-order-header-tax-included]").Change(true);
+
+        // 999 includes VAT 10%: tax 999 × 10 / 110 = 90.8 → 91, supply 908 (BC-BR-544); the price stays 333
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-order-totals-subtotal]").TextContent.Should().Contain("908"));
+        page.Find("[data-testid=sales-order-totals-tax]").TextContent.Should().Contain("91");
+        page.Find("[data-testid=sales-order-totals-total]").TextContent.Should().Contain("999");
+        _confirm.Questions.Should().ContainSingle().Which.Should().Contain("VAT 포함");
+        var key = Lines(page).KeyOf(0);
+        (Frame(page).Lines.GetItem(key).SoPrc, Frame(page).Lines.GetItem(key).TaxAmt).Should().Be((333m, 91m));
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => _api.Saved.Should().ContainSingle());
+        _api.Saved[0].TaxIncluded.Should().BeTrue();
+    }
+
+    [Fact, Trait("Id", "SD-UC-002-T06"), Trait("Rule", "BC-BR-551")]
+    public void KoreanOrder_VatIncluded_AnsweredNo_KeepsTheOrderVatExcluded()
+    {
+        _api.Localization = KoreanCompany;
+        _api.Order = Order() with { CurrencyCode = "KRW", Lines = [OrderLine(9001, 1, 3m, 333m, null, 0m)] };
+        _confirm.Answer = false;
+        var page = Open();
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-order-totals-total]").TextContent.Should().Contain("1,099"));
+
+        page.Find("[data-testid=sales-order-header-tax-included]").Change(true);
+
+        page.WaitForAssertion(() => _confirm.Questions.Should().ContainSingle());
+        page.WaitForAssertion(() => Frame(page).Header.TaxIncluded.Should().BeFalse());
+        page.Find("[data-testid=sales-order-header-tax-included]").HasAttribute("checked").Should().BeFalse();
+        page.Find("[data-testid=sales-order-totals-total]").TextContent.Should().Contain("1,099");
+        page.Find("[data-testid=sales-order-totals-tax]").TextContent.Should().Contain("100");
+    }
+
+    [Fact, Trait("Id", "SD-UC-002-T09"), Trait("Rule", "BC-BR-549")]
+    public void UsCompany_HidesTheVatIncludedFlag()
+    {
+        _api.Policies = [new("Sd.SalesOrder.TaxIncluded", FieldPolicyStates.Hidden, null, "Sd.SalesOrder.TaxIncluded", "CountryPack")];
+
+        var page = Open();
+
+        page.WaitForAssertion(() => page.FindAll("[data-testid=sales-order-header-tax-included]").Should().BeEmpty());
+        page.FindAll("[data-testid=sales-order-header-tax-code]").Should().ContainSingle();
     }
 
     [Fact, Trait("Id", "SD-UC-002-T07"), Trait("Rule", "SD-BR-003")]
@@ -843,6 +897,180 @@ public class SalesOrderScreenTests : BunitContext
         Frame(page).Lines.GetCellMark(key, field).Should().BeNull();
     }
 
+    [Fact, Trait("Id", "SD-UT-601"), Trait("Rule", "SD-BR-601")]
+    public void ImportCart_IsDisabled_UntilACustomerIsPicked()
+    {
+        var page = RenderAs("admin");
+
+        Button(page, "import-cart").HasAttribute("disabled").Should().BeTrue();
+        Button(page, "import-cart").TextContent.Should().Be("장바구니에서 가져오기");
+
+        PickCustomer(page);
+
+        page.WaitForAssertion(() => Button(page, "import-cart").HasAttribute("disabled").Should().BeFalse());
+    }
+
+    [Fact, Trait("Id", "SD-UT-011"), Trait("Rule", "SD-BR-011"), Trait("Rule", "SD-BR-601"), Trait("Id", "SD-UC-002-T01")]
+    public void ImportCart_AddsMyCartLines_OnceEach_AndTheSaveSendsTheirCartLines()
+    {
+        _api.CartLines = new(
+            [new SalesOrderCartLineDto(501, 1, 1, new SalesOrderLineDefaultsDto(11, "BOLT", "Hex Bolt", "EA", 3m, 9.5m, 12m, "D10", -10m, 1, null))],
+            [new SalesOrderCartSkipDto(1, 2, "OLD", "NOT_IN_USE")]);
+        var page = RenderAs("admin");
+        PickCustomer(page);
+        page.WaitForAssertion(() => Button(page, "import-cart").HasAttribute("disabled").Should().BeFalse());
+
+        Button(page, "import-cart").Click();
+        page.WaitForElement("[data-testid=sales-order-cart-import]");
+        page.Find("[data-testid=sales-order-cart-import-ok]").Click();
+
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(1));
+        page.FindAll("[data-testid=sales-order-cart-import]").Should().BeEmpty();
+        var line = Frame(page).Lines.GetItem(Lines(page).KeyOf(0));
+        (line.ItemId, line.ItemCd, line.SoQty, line.SoPrc, line.DcCd, line.TaxCode, line.CartItemId)
+            .Should().Be((11L, "BOLT", (decimal?)3m, (decimal?)9.5m, "D10", "ST10", (long?)501L));
+        page.Find("[data-testid=sales-order-message]").TextContent.Should().Contain("장바구니에서 줄 1개").And.Contain("OLD").And.Contain("사용 안 함 품목");
+        _api.Requests.Should().Contain(r => r.RequestUri!.AbsolutePath == "/api/sd/sales-orders/cart-lines" && r.RequestUri.Query.Contains("cartNo=1"));
+
+        // The same cart line is not added twice
+        Button(page, "import-cart").Click();
+        page.WaitForElement("[data-testid=sales-order-cart-import]");
+        page.Find("[data-testid=sales-order-cart-import-ok]").Click();
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-order-message]").TextContent.Should().Contain("가져올 장바구니 줄이 없습니다"));
+        Lines(page).Rows.Should().HaveCount(1);
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => _api.Saved.Should().ContainSingle());
+        _api.Saved[0].Lines.Select(l => (l.ItemId, l.SoQty, l.CartItemId)).Should().Equal((11L, (decimal?)3m, (long?)501L));
+    }
+
+    [Fact, Trait("Id", "SD-UT-011"), Trait("Rule", "SD-BR-011")]
+    public void SavedLine_DoesNotSendItsCartLineAgain()
+    {
+        var line = new SalesOrderLine { Id = 9001, ItemId = 11, SoQty = 1m, CartItemId = 501 };
+
+        line.ToRequest().CartItemId.Should().BeNull();
+        new SalesOrderLine { ItemId = 11, SoQty = 1m, CartItemId = 501 }.ToRequest().CartItemId.Should().Be(501);
+    }
+
+    [Fact, Trait("Rule", "SD-BR-657")]
+    public void ImportQuotation_IsDisabled_UntilACustomerIsPicked()
+    {
+        var page = RenderAs("admin");
+
+        Button(page, "import-quotation").HasAttribute("disabled").Should().BeTrue();
+        Button(page, "import-quotation").TextContent.Should().Be("견적 가져오기");
+
+        PickCustomer(page);
+
+        page.WaitForAssertion(() => Button(page, "import-quotation").HasAttribute("disabled").Should().BeFalse());
+    }
+
+    [Theory, Trait("Rule", "SD-BR-657"), Trait("Rule", "SD-BR-003")]
+    [InlineData("SO", false)]
+    [InlineData("RE", true)]
+    public void ImportQuotation_IsDisabled_OnAnOrderThatCannotChange(string status, bool disabled)
+    {
+        _api.Order = Order(status, status == "RE" ? 4 : 0);
+
+        var page = Open();
+
+        Button(page, "import-quotation").HasAttribute("disabled").Should().Be(disabled);
+    }
+
+    [Fact, Trait("Id", "SD-UT-657"), Trait("Rule", "SD-BR-657"), Trait("Rule", "SD-BR-658")]
+    public void ImportQuotation_AddsThePickedLine_WithTheQuotationPriceDiscountAndTax_AndTheQtyTyped()
+    {
+        _api.OpenQuotationLines = [QuotationLine(7001, 10m, 4m), QuotationLine(7002, 3m, 0m, itemId: 12, itemCd: "PANEL")];
+        var page = RenderAs("admin");
+        PickCustomer(page);
+        page.WaitForAssertion(() => Button(page, "import-quotation").HasAttribute("disabled").Should().BeFalse());
+
+        Button(page, "import-quotation").Click();
+        page.WaitForElement("[data-testid=sales-order-quotation-import]");
+        page.FindAll("[data-testid=sales-order-quotation-import-available]").Select(c => c.TextContent).Should().Equal("6.00", "3.00");
+        page.FindAll("[data-testid=sales-order-quotation-import-pick]")[0].Change(true);
+        page.FindAll("[data-testid=sales-order-quotation-import-qty]")[0].Change("4");
+        page.Find("[data-testid=sales-order-quotation-import-ok]").Click();
+
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(1));
+        page.FindAll("[data-testid=sales-order-quotation-import]").Should().BeEmpty();
+        var line = Frame(page).Lines.GetItem(Lines(page).KeyOf(0));
+        (line.ItemId, line.ItemCd, line.SoQty, line.SoPrc, line.DcCd, line.DcRate, line.TaxCodeId, line.TaxCode, line.QuotationLineId)
+            .Should().Be((11L, "BOLT", (decimal?)4m, (decimal?)80m, "D5", (decimal?)-5m, (long?)2L, "NONE", (long?)7001L));
+        line.SoAmt.Should().Be(304m, "4 × 80 less 5%");
+        page.Find("[data-testid=sales-order-message]").TextContent.Should().Contain("1");
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => _api.Saved.Should().ContainSingle());
+        _api.Saved[0].Lines.Select(l => (l.ItemId, l.SoQty, l.SoPrc, l.DcCd, l.TaxCodeId, l.QuotationLineId))
+            .Should().Equal((11L, (decimal?)4m, (decimal?)80m, "D5", (long?)2L, (long?)7001L));
+    }
+
+    [Fact, Trait("Rule", "SD-BR-658")]
+    public void ImportQuotation_Again_OffersOnlyWhatIsLeft_AfterTheUnsavedLines()
+    {
+        _api.OpenQuotationLines = [QuotationLine(7001, 10m, 4m)];
+        var page = RenderAs("admin");
+        PickCustomer(page);
+        page.WaitForAssertion(() => Button(page, "import-quotation").HasAttribute("disabled").Should().BeFalse());
+        Button(page, "import-quotation").Click();
+        page.WaitForElement("[data-testid=sales-order-quotation-import]");
+        page.Find("[data-testid=sales-order-quotation-import-pick]").Change(true);
+        page.Find("[data-testid=sales-order-quotation-import-qty]").Change("4");
+        page.Find("[data-testid=sales-order-quotation-import-ok]").Click();
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(1));
+
+        Button(page, "import-quotation").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-order-quotation-import-available]").TextContent.Should().Be("2.00"));
+        page.Find("[data-testid=sales-order-quotation-import-qty]").GetAttribute("value").Should().Be("2.00", "the qty left is the default");
+    }
+
+    [Theory, Trait("Rule", "SD-BR-657")]
+    [InlineData("7")]
+    [InlineData("0")]
+    public void ImportQuotation_AQtyAboveWhatIsLeftOrZero_StaysInTheDialog(string qty)
+    {
+        _api.OpenQuotationLines = [QuotationLine(7001, 10m, 4m)];
+        var page = RenderAs("admin");
+        PickCustomer(page);
+        page.WaitForAssertion(() => Button(page, "import-quotation").HasAttribute("disabled").Should().BeFalse());
+        Button(page, "import-quotation").Click();
+        page.WaitForElement("[data-testid=sales-order-quotation-import]");
+        page.Find("[data-testid=sales-order-quotation-import-pick]").Change(true);
+        page.Find("[data-testid=sales-order-quotation-import-qty]").Change(qty);
+
+        page.Find("[data-testid=sales-order-quotation-import-ok]").Click();
+
+        page.Find("[data-testid=sales-order-quotation-import-message]").TextContent.Should().Contain("남은 수량 이하");
+        Lines(page).Rows.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Rule", "SD-BR-657")]
+    public async Task AQuotationLine_KeepsItsItemPriceDiscountAndTaxCode_ButTheQtyChanges()
+    {
+        _api.Order = Order() with
+        {
+            Lines = [new SalesOrderLineDto(9001, 1, 11, "BOLT", "Hex Bolt", 4m, 80m, 304m, "D5", -5m, 12m, 2, 304m, 0m, 0m, 0m, null, "EA", 7001)],
+        };
+        var page = Open();
+        var lines = Lines(page);
+
+        (await lines.EditAsync(0, "soPrc", "99")).Should().BeFalse();
+        (await lines.EditAsync(0, "itemCd", "PANEL")).Should().BeFalse();
+        (await lines.EditAsync(0, "soQty", "3")).Should().BeTrue();
+
+        var line = Frame(page).Lines.GetItem(lines.KeyOf(0));
+        (line.SoPrc, line.SoQty, line.QuotationLineId).Should().Be(((decimal?)80m, (decimal?)3m, (long?)7001L));
+    }
+
+    private static OpenQuotationLineDto QuotationLine(long id, decimal qty, decimal converted, long itemId = 11, string itemCd = "BOLT") => new(
+        id, 5001, "QT2611000001", new DateOnly(2026, 11, 2), new DateOnly(2099, 12, 31), (int)(id - 7000), itemId, itemCd, "Hex Bolt", "EA",
+        qty, converted, qty - converted, 80m, "D5", -5m, 2);
+
     private IRenderedComponent<SalesOrder> RenderAs(string role, string? soNo = null)
     {
         var store = Services.GetRequiredService<AccessTokenStore>();
@@ -946,6 +1174,12 @@ public class SalesOrderScreenTests : BunitContext
 
         public SalesOrderLineFileResult FileResult { get; set; } = new([], []);
 
+        /// <summary>The open quotation lines of the customer and currency (SD-BR-657).</summary>
+        public IReadOnlyList<OpenQuotationLineDto> OpenQuotationLines { get; set; } = [];
+
+        /// <summary>The signed-in user's cart lines (SD-UC-002 basic flow 4).</summary>
+        public SalesOrderCartLinesResult CartLines { get; set; } = new([], []);
+
         public LocalizationDto Localization { get; set; } = UsCompany;
 
         public CustomerDto Customer { get; set; } = Acme;
@@ -978,8 +1212,8 @@ public class SalesOrderScreenTests : BunitContext
                 case "/" + TaxCodeRoutes.Base:
                     return Json(new List<TaxCodeDto>
                     {
-                        new(1, "ST10", "Sales tax 10%", new Dictionary<string, string>(), "SALES_TAX", 10m, null, null, false, true, true, AuditTimes.Updated),
-                        new(2, "NONE", "Exempt", new Dictionary<string, string>(), "NONE", 0m, null, null, false, true, false, AuditTimes.Updated),
+                        new(1, "ST10", "Sales tax 10%", new Dictionary<string, string>(), "SALES_TAX", 10m, null, null, true, true, AuditTimes.Updated),
+                        new(2, "NONE", "Exempt", new Dictionary<string, string>(), "NONE", 0m, null, null, true, false, AuditTimes.Updated),
                     });
                 case "/api/sd/sales-orders/discount-rates":
                     return Json(new List<SalesOrderDiscountRateDto> { new("D10", -10m), new("D5", -5m) });
@@ -995,8 +1229,12 @@ public class SalesOrderScreenTests : BunitContext
                     var item = Items.First(i => i.ItemCd.Equals(query["itemCd"], StringComparison.OrdinalIgnoreCase));
                     return Json(new SalesOrderLineDefaultsDto(item.Id, item.ItemCd, item.ItemName, item.Unit, 1m, 9.5m, item.SoUsdPrc, "D10", -10m,
                         query["shipState"] == "NY" ? 2 : 1, null));
+                case "/api/sd/sales-orders/open-quotation-lines":
+                    return Json(query["customerId"] == "801" && query["currencyCode"] == "USD" ? OpenQuotationLines : []);
                 case "/api/sd/sales-orders/line-file":
                     return Json(FileResult);
+                case "/api/sd/sales-orders/cart-lines":
+                    return Json(query["customerId"] == "801" ? CartLines : new SalesOrderCartLinesResult([], []));
                 case "/api/sd/sales-orders" when request.Method == HttpMethod.Get:
                     // The server filters by the customer name; the screen shows what comes back
                     return Json(string.IsNullOrEmpty(query["customerName"]) || (Order.CustomerName ?? "").Contains(query["customerName"]!, StringComparison.OrdinalIgnoreCase)
@@ -1040,6 +1278,7 @@ public class SalesOrderScreenTests : BunitContext
             "SHIPMENT_VIA" => [new("UPS", "UPS")],
             "FREIGHT_CHARGE" => [new("Y", "Y"), new("N", "N")],
             "DISCOUNT_STATUS" => [new("D10", "10%"), new("D5", "5%")],
+            "CART_NO" => [new("1", "1"), new("2", "2")],
             _ => [],
         };
 

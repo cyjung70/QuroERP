@@ -52,7 +52,7 @@ public class CustomerScreenTests : BunitContext
         Services.AddHttpClient<FieldPolicyApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "SD-UT-301"), Trait("Rule", "SD-BR-301")]
@@ -100,6 +100,31 @@ public class CustomerScreenTests : BunitContext
         page.FindAll("[data-testid=customer-header-state]").Should().BeEmpty();
         page.FindAll("[data-testid=customer-tax-exemptions]").Should().BeEmpty("the KR policy hides the certificates");
         _api.Requests.Should().NotContain(r => r.RequestUri!.AbsolutePath.EndsWith("/tax-exemptions", StringComparison.Ordinal));
+    }
+
+    [Fact, Trait("Id", "SD-UC-001-T01"), Trait("Rule", "BC-BR-550")]
+    public void KrCompany_VatIncludedDefault_IsSaved_AndEmptyUsesTheCompanyValue()
+    {
+        _api.Country = "KR";
+        var page = RenderAs("admin");
+        Search(page, "ACME");
+        page.Field("customer-header-tax-included").Selected.Should().BeNullOrEmpty("empty uses the company default");
+        page.Field("customer-header-tax-included").Options.Select(o => o.Text).Should().Equal("VAT 포함", "VAT 별도");
+
+        page.Field("customer-header-tax-party-type").Change("BUSINESS");
+        page.Field("customer-header-tax-included").Change("Y");
+        page.Find("[data-testid=customer-toolbar-save]").Click();
+
+        page.WaitForAssertion(() => _api.Updated.Should().ContainSingle());
+        _api.Updated[0].TaxIncluded.Should().BeTrue();
+    }
+
+    [Fact, Trait("Id", "BC-UT-434"), Trait("Rule", "BC-BR-549")]
+    public void UsCompany_HidesTheVatIncludedDefault()
+    {
+        var page = RenderAs("admin");
+
+        page.FindAll("[data-testid=customer-header-tax-included]").Should().BeEmpty();
     }
 
     [Fact, Trait("Id", "SD-UC-001-T01")]
@@ -282,6 +307,23 @@ public class CustomerScreenTests : BunitContext
         page.WaitForAssertion(() => Exemptions(page).IsReadOnly(0, "certificateNo").Should().BeTrue());
     }
 
+    // TASK-SD-057: the customer center opens /sd/customer/{id} (SD-BR-812)
+    [Fact, Trait("Id", "SD-UT-812"), Trait("Rule", "SD-BR-812")]
+    public void OpenedWithACustomerId_LoadsThatCustomer()
+    {
+        var store = Services.GetRequiredService<AccessTokenStore>();
+        var sessionId = store.Add(new LoginResponse("token-admin", DateTimeOffset.UtcNow.AddHours(24), "kim", "Kim", "admin", false, "ko"));
+        _auth.SetAuthorized("kim");
+        _auth.SetRoles("admin");
+        _auth.SetClaims(new Claim(WebAuthClaims.SessionId, sessionId));
+
+        var page = Render<Customer>(p => p.Add(c => c.CustomerId, 801L));
+
+        page.WaitForAssertion(() => page.Field("customer-header-c-name").Value.Should().Be("ACME"));
+        page.Field("customer-search-c-name").Value.Should().Be("ACME");
+        page.Field("customer-header-phone1").Value.Should().Be("555-0100");
+    }
+
     private static DataGridPage<CustomerTaxExemptionRow> Exemptions(IRenderedComponent<Customer> page) =>
         page.DataGrid<CustomerTaxExemptionRow, Customer>(ExemptionGrid);
 
@@ -328,6 +370,8 @@ public class CustomerScreenTests : BunitContext
 
         public List<CreateCustomerRequest> Created { get; } = [];
 
+        public List<UpdateCustomerRequest> Updated { get; } = [];
+
         public List<BatchRequest<CustomerTaxExemptionSaveRow, CustomerTaxExemptionKey>> SavedExemptions { get; } = [];
 
         public string Country { get; set; } = "US";
@@ -361,7 +405,7 @@ public class CustomerScreenTests : BunitContext
             {
                 return Json(new List<TaxCodeDto>
                 {
-                    new(7, "NONE", "비과세", new Dictionary<string, string>(), "NONE", 0, null, null, false, true, false, AuditTimes.Updated),
+                    new(7, "NONE", "비과세", new Dictionary<string, string>(), "NONE", 0, null, null, true, false, AuditTimes.Updated),
                 });
             }
             if (path.EndsWith("/" + CustomerRoutes.TaxExemptions, StringComparison.Ordinal))
@@ -384,6 +428,7 @@ public class CustomerScreenTests : BunitContext
             }
             if (request.Method == HttpMethod.Put)
             {
+                Updated.Add((await request.Content!.ReadFromJsonAsync<UpdateCustomerRequest>(cancellationToken))!);
                 return UpdateProblem is { } problem ? Problem(problem) : Json(Acme with { Warnings = Warnings });
             }
             if (request.Method == HttpMethod.Delete && path == "/api/sd/customers/801")
@@ -429,6 +474,7 @@ public class CustomerScreenTests : BunitContext
                 Policy("BusinessType", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
                 Policy("BusinessItem", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
                 Policy("TaxExemptions", kr ? FieldPolicyStates.Hidden : FieldPolicyStates.Optional),
+                Policy("TaxIncluded", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
             ];
         }
 

@@ -1,0 +1,40 @@
+# MM-UC-009 item stock list (TASK-MM-017, TASK-MM-019), screen type M. Read only: the items of the conditions with on hand, reorder
+# point, prices, this month's sales qty, location and bar code, item class then item code (MM-BR-651, MM-BR-652, MM-BR-654), read a
+# page of 100 rows at a time inside the most rows. On hand and sales qty follow the chosen warehouse. The order is the rule's and the
+# API has no column filters, so the headers neither sort nor filter. The page sets the number formats from the localization
+# settings. Print and Excel are the server's files of every row of the same conditions (MM-BR-653).
+screen:
+  id: mm.report-item-list.list
+  module: MM
+  title: Mm.ItemListReport.Title
+  version: 1
+  api: /api/mm/reports/item-list
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    pageSize: 100
+    columns[12]{id,label,type,width,edit,req,fmt,lookup,sum,hidden,filter,sort}:
+      unused,Mm.ItemListReport.Unused,checkbox,70,false,false,"","",false,false,false,false
+      itemClass,Mm.ItemListReport.ItemClass,text,110,false,false,"","",false,false,false,false
+      itemCd,Mm.ItemListReport.ItemCd,text,130,false,false,"","",false,false,false,false
+      itemName,Mm.ItemListReport.ItemName,text,200,false,false,"","",false,false,false,false
+      onhandQty,Mm.ItemListReport.OnhandQty,number,110,false,false,N2,"",false,false,false,false
+      reorderPoint,Mm.ItemListReport.ReorderPoint,number,110,false,false,N2,"",false,false,false,false
+      soUsdPrc,Mm.ItemListReport.SoUsdPrc,number,110,false,false,N2,"",false,false,false,false
+      usdPrc,Mm.ItemListReport.UsdPrc,number,110,false,false,N2,"",false,false,false,false
+      salesQty,Mm.ItemListReport.SalesQty,number,110,false,false,N2,"",false,false,false,false
+      location,Mm.ItemListReport.Location,text,110,false,false,"","",false,false,false,false
+      upcCode,Mm.ItemListReport.UpcCode,text,140,false,false,"","",false,false,false,false
+      hasImage,Mm.ItemListReport.HasImage,checkbox,70,false,false,"","",false,false,false,false

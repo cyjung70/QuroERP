@@ -34,29 +34,39 @@ public static class FieldCatalog
                 optional: ["Contact", "Contact2", "Phone2", "Phone3", "FaxNo", "Email", "PriceLevel", "FreightCharge", "BalAmt", "Remarks",
                     "Memo2", "Memo3", "ValidFlag", "Addr1", "Addr2", "City", "State", "Country", "ShipAddr1", "ShipAddr2", "ShipCity",
                     "ShipState", "ShipCountry", "ShipZipCode", "ShipPhone", "ShipFax", "CreditLimit", "DcStatus", "StartDt",
-                    "BusinessRegNo", "CeoName", "BusinessType", "BusinessItem", "TaxExemptions"],
+                    "BusinessRegNo", "CeoName", "BusinessType", "BusinessItem", "TaxExemptions", "TaxIncluded"],
                 countries: ["Country", "ShipCountry"]),
-            // SD sales-order.md "화면 항목": the ship-to fields
+            // SD quotation.md: the VAT included flag (BC-BR-549)
+            ["Sd.Quotation"] = Screen("Sd.Quotation", required: [], optional: ["TaxIncluded"], countries: []),
+            // SD sales-order.md "화면 항목": the VAT included flag (No 13) and the ship-to fields
             ["Sd.SalesOrder"] = Screen("Sd.SalesOrder",
                 required: ["ShipZipCode"],
-                optional: ["ShipName", "ShipAddr1", "ShipAddr2", "ShipCity", "ShipState", "ShipCountry", "ShipPhone", "ShipFax"],
+                optional: ["TaxIncluded", "ShipName", "ShipAddr1", "ShipAddr2", "ShipCity", "ShipState", "ShipCountry", "ShipPhone", "ShipFax"],
                 countries: ["ShipCountry"]),
             // SD shipment.md "화면 항목": the ship-to fields
             ["Sd.Shipment"] = Screen("Sd.Shipment",
                 required: ["ShipZipCode"],
                 optional: ["ShipName", "ShipAddr1", "ShipAddr2", "ShipCity", "ShipState", "ShipCountry", "ShipPhone"],
                 countries: ["ShipCountry"]),
-            // SD sales-invoice.md "화면 항목": the exemption certificate (No 14) and the ship-to fields (No 16)
+            // SD sales-invoice.md "화면 항목": the exemption certificate and VAT included flag (No 14) and the ship-to fields (No 16)
             ["Sd.SalesInvoice"] = Screen("Sd.SalesInvoice",
                 required: ["ShipZipCode"],
-                optional: ["TaxExemptionCertNo", "ShipName", "ShipAddr1", "ShipAddr2", "ShipCity", "ShipState", "ShipCountry", "ShipPhone", "ShipFax"],
+                optional: ["TaxExemptionCertNo", "TaxIncluded", "ShipName", "ShipAddr1", "ShipAddr2", "ShipCity", "ShipState", "ShipCountry", "ShipPhone", "ShipFax"],
                 countries: ["ShipCountry"]),
+            // SD credit-memo.md: the VAT included flag (BC-BR-549, BC-BR-553)
+            ["Sd.CreditMemo"] = Screen("Sd.CreditMemo", required: [], optional: ["TaxIncluded"], countries: []),
+            // MM purchase-order.md "화면 항목": the VAT included flag (No 13)
+            ["Mm.PurchaseOrder"] = Screen("Mm.PurchaseOrder", required: [], optional: ["TaxIncluded"], countries: []),
+            // MM goods-receipt.md: the VAT included flag (BC-BR-549)
+            ["Mm.GoodsReceipt"] = Screen("Mm.GoodsReceipt", required: [], optional: ["TaxIncluded"], countries: []),
+            // MM supplier-invoice.md: the VAT included flag of invoices and Debit Memos (BC-BR-549, BC-BR-553)
+            ["Mm.SupplierInvoice"] = Screen("Mm.SupplierInvoice", required: [], optional: ["TaxIncluded"], countries: []),
             // MM vendor.md "화면 필드"
             ["Mm.Vendor"] = Screen("Mm.Vendor",
                 required: ["VName", "Phone1", "ZipCode"],
                 optional: ["Contact", "Contact2", "Phone2", "Phone3", "FaxNo", "Email", "Terms", "ValidFlag", "BalAmt", "Remarks", "Addr1",
                     "Addr2", "City", "State", "Country", "ShipAddr1", "ShipAddr2", "ShipCity", "ShipState", "ShipCountry", "ShipZipCode",
-                    "VendorPrice", "BusinessRegNo", "CeoName", "BusinessType", "BusinessItem"],
+                    "VendorPrice", "BusinessRegNo", "CeoName", "BusinessType", "BusinessItem", "TaxIncluded"],
                 countries: ["Country", "ShipCountry"]),
         };
 

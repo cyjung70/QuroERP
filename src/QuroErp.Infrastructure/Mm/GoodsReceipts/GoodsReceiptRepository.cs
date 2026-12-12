@@ -20,7 +20,7 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
     private const string HeaderColumns = """
         g.id, g.gr_no, coalesce(g.vendor_id, 0) AS vendor_id, v.v_name AS vendor_name, coalesce(g.gr_dt, g.created_at::date) AS gr_dt,
         g.warehouse_id, g.ref_no, g.remarks, g.currency_code, g.exchange_rate, g.supply_amt, g.tax_amt,
-        coalesce(g.tot_gr_amt, 0) AS tot_gr_amt, g.tot_base_amt, g.updated_at, g.created_at, g.created_by, g.updated_by
+        coalesce(g.tot_gr_amt, 0) AS tot_gr_amt, g.tot_base_amt, g.updated_at, g.created_at, g.created_by, g.updated_by, g.tax_included
         """;
 
     // Only item receipts; expense receipts (type EXPENSE) are not part of the MVP
@@ -70,7 +70,7 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
         """;
 
     private const string SelectVendor =
-        "SELECT id, v_name, currency_code, tax_code_id FROM bc_vendor WHERE company_id = @CompanyId AND id = @Id";
+        "SELECT id, v_name, currency_code, tax_code_id, tax_included FROM bc_vendor WHERE company_id = @CompanyId AND id = @Id";
 
     private const string SelectItemTypes =
         "SELECT id, type AS item_type FROM bc_item WHERE company_id = @CompanyId AND id = ANY(@Ids) AND type IS NOT NULL";
@@ -104,7 +104,7 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
     // Migrated orders may lack a status; they read as approved (MM-BR-019)
     private const string SelectPoLines = """
         SELECT l.id, l.purchase_order_id, p.po_no, l.seq AS po_seq, coalesce(p.status, 'PO') AS status, coalesce(p.vendor_id, 0) AS vendor_id,
-               p.currency_code, p.exchange_rate, coalesce(l.po_qty, 0) AS po_qty, coalesce(l.receipt_qty, 0) AS received_qty
+               p.currency_code, p.exchange_rate, coalesce(l.po_qty, 0) AS po_qty, coalesce(l.receipt_qty, 0) AS received_qty, p.tax_included
         FROM mm_purchase_order_line l JOIN mm_purchase_order p ON p.id = l.purchase_order_id
         WHERE l.company_id = @CompanyId AND l.id = ANY(@Ids)
         """;
@@ -129,9 +129,10 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
 
     private const string InsertHeader = """
         INSERT INTO mm_goods_receipt (company_id, gr_no, type, vendor_id, gr_dt, warehouse_id, ref_no, remarks, currency_code,
-                                      exchange_rate, supply_amt, tax_amt, tot_gr_amt, tot_base_amt, business_place_id, created_by, updated_by)
+                                      exchange_rate, supply_amt, tax_amt, tot_gr_amt, tot_base_amt, business_place_id, tax_included, created_by,
+                                      updated_by)
         VALUES (@CompanyId, @GrNo, 'ITEM', @VendorId, @GrDt, @WarehouseId, @RefNo, @Remarks, @CurrencyCode, @ExchangeRate, @SupplyAmt, @TaxAmt,
-                @TotGrAmt, @TotBaseAmt, @BusinessPlaceId, @User, @User)
+                @TotGrAmt, @TotBaseAmt, @BusinessPlaceId, @TaxIncluded, @User, @User)
         RETURNING id
         """;
 
@@ -139,7 +140,7 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
         UPDATE mm_goods_receipt
         SET gr_dt = @GrDt, warehouse_id = @WarehouseId, ref_no = @RefNo, remarks = @Remarks, currency_code = @CurrencyCode,
             exchange_rate = @ExchangeRate, supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_gr_amt = @TotGrAmt, tot_base_amt = @TotBaseAmt,
-            updated_at = now(), updated_by = @User
+            tax_included = @TaxIncluded, updated_at = now(), updated_by = @User
         WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt
         """;
 
@@ -195,6 +196,22 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
     // Lines go with the header (ON DELETE CASCADE)
     private const string Delete =
         "DELETE FROM mm_goods_receipt WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt";
+
+    // MM-BR-790: only a vendor return that is not void locks the receipt. The void returns of the receipt (All) or of its deleted
+    // lines go with them, with their void Debit Memos; their stock movements and reversals stay in the ledger
+    private const string DeleteVoidReturns = """
+        DELETE FROM mm_supplier_invoice s
+        WHERE s.company_id = @CompanyId AND s.type = 'DM' AND s.status = 'VO'
+          AND s.vendor_return_id IN (SELECT r.id FROM mm_vendor_return r
+                                     WHERE r.company_id = @CompanyId AND r.status = 'VO' AND r.goods_receipt_id = @Id
+                                       AND (@All OR EXISTS (SELECT 1 FROM mm_vendor_return_line l
+                                                            WHERE l.company_id = @CompanyId AND l.vendor_return_id = r.id
+                                                              AND l.goods_receipt_line_id = ANY(@Ids))));
+        DELETE FROM mm_vendor_return r
+        WHERE r.company_id = @CompanyId AND r.status = 'VO' AND r.goods_receipt_id = @Id
+          AND (@All OR EXISTS (SELECT 1 FROM mm_vendor_return_line l
+                               WHERE l.company_id = @CompanyId AND l.vendor_return_id = r.id AND l.goods_receipt_line_id = ANY(@Ids)));
+        """;
 
     private const string SelectOpenPoLines = """
         SELECT l.id AS purchase_order_line_id, p.id AS purchase_order_id, p.po_no, l.seq AS po_seq, coalesce(p.po_dt, p.created_at::date) AS po_dt,
@@ -345,6 +362,11 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
         {
             return false;
         }
+        if (deletedLineIds.Count > 0)
+        {
+            await connection.ExecuteAsync(CompanySql.Command(
+                DeleteVoidReturns, companyId, new { Id = id, All = false, Ids = deletedLineIds.ToArray() }, transaction, cancellationToken));
+        }
         await connection.ExecuteAsync(CompanySql.Command(
             DeleteLines, companyId, new { Id = id, Ids = deletedLineIds.ToArray() }, transaction, cancellationToken));
         await connection.ExecuteAsync(CompanySql.CommandPerRow(
@@ -399,9 +421,13 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
             transaction, cancellationToken))];
 
     public async Task<bool> DeleteAsync(
-        long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
         await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            DeleteVoidReturns, companyId, new { Id = id, All = true, Ids = Array.Empty<long>() }, transaction, cancellationToken));
+        return await transaction.Connection!.ExecuteAsync(CompanySql.Command(
             Delete, companyId, new { Id = id, UpdatedAt = updatedAt }, transaction, cancellationToken)) == 1;
+    }
 
     public async Task<IReadOnlyList<OpenPoLineDto>> FindOpenPoLinesAsync(
         long? vendorId, string? poNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
@@ -463,6 +489,7 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
             t.TaxAmt,
             t.TotGrAmt,
             t.TotBaseAmt,
+            h.TaxIncluded,
             User = user,
         });
         parameters.AddDynamicParams(keys);
@@ -473,11 +500,11 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
     private sealed record Row(
         long Id, string GrNo, long VendorId, string? VendorName, DateOnly GrDt, long WarehouseId, string? RefNo, string? Remarks,
         string CurrencyCode, decimal ExchangeRate, decimal SupplyAmt, decimal TaxAmt, decimal TotGrAmt, decimal TotBaseAmt,
-        DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy)
+        DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded)
     {
         public GoodsReceiptRow ToGoodsReceiptRow() => new(
             Id, GrNo, VendorId, VendorName, GrDt, WarehouseId, RefNo, Remarks, CurrencyCode, ExchangeRate, SupplyAmt, TaxAmt, TotGrAmt,
-            TotBaseAmt, Utc(UpdatedAt), Utc(CreatedAt), CreatedBy, UpdatedBy);
+            TotBaseAmt, Utc(UpdatedAt), Utc(CreatedAt), CreatedBy, UpdatedBy, TaxIncluded);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 

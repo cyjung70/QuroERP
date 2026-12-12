@@ -24,13 +24,16 @@
   ],
   "dependsOn": [
     "TASK-BC-033",
-    "TASK-CORE-006"
+    "TASK-CORE-006",
+    "TASK-SD-034"
   ],
   "acceptance": [
     "화면유형 공통 컴포넌트 사용",
     "명세 화면 필드 반영",
-    "ko·en 리소스"
+    "ko·en 리소스",
+    "품목 카탈로그 화면(`/sd/item-catalog`) 카드의 '담기' 버튼을 켜서 이 창을 그 카드의 품목 그룹(`ItemGroupCd`, 담기 API 계약)으로 연다. 카드의 `CartItemCd`가 null이면(담을 수 있는 품목이 없음, SD-BR-602) 버튼은 숨기지 않고 비활성이다 (SD-BR-607)",
+    "bUnit: 카탈로그 카드 담기 버튼 활성 조건(`CartItemCd`)과 창에 채워진 품목 그룹"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

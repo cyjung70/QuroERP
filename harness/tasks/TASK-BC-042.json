@@ -23,13 +23,18 @@
   ],
   "dependsOn": [
     "TASK-BC-041",
-    "TASK-CORE-006"
+    "TASK-CORE-006",
+    "TASK-CORE-105",
+    "TASK-SD-034"
   ],
   "acceptance": [
     "화면유형 공통 컴포넌트 사용",
     "명세 화면 필드 반영",
-    "ko·en 리소스"
+    "ko·en 리소스",
+    "품목 카탈로그 화면(`/sd/item-catalog`) 카드의 '대체 품목' 버튼(카드의 `AlternateItemGroupId`가 있을 때만 보임)을 켜서 이 창을 그 대체 품목 그룹 id와 `excludeItemGroup` = 카드의 품목 그룹으로 연다 (SD-BR-607·608)",
+    "bUnit: 카탈로그 카드 대체 품목 버튼이 연 창의 대체 품목 그룹 id·제외 품목 그룹",
+    "이 창은 자기 메뉴가 없다. 화면 권한 판단(행의 담기 버튼 포함)은 품목 카탈로그 경로(`/sd/item-catalog`)로 한다. API가 404 Common-E-006이면 그 메시지를 보이고 빈 목록으로 둔다 (SD-BR-608)"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

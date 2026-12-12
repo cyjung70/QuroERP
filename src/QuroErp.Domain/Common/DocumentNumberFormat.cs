@@ -15,6 +15,9 @@ public sealed record DocumentNumberFormat(string Prefix, int Digits, bool Restar
     /// <summary>SD-BR-006: SO + yymm + 6 digits. Migrated orders keep their 5-digit numbers and the counter continues after them.</summary>
     public static readonly DocumentNumberFormat SalesOrder = new("SO", 6, RestartsMonthly: true);
 
+    /// <summary>SD-BR-652: quotations, QT + yymm of the quotation date + 6 digits.</summary>
+    public static readonly DocumentNumberFormat Quotation = new("QT", 6, RestartsMonthly: true);
+
     /// <summary>SD-BR-106: DN + 7 digits, no month.</summary>
     public static readonly DocumentNumberFormat SalesInvoice = new("DN", 7, RestartsMonthly: false);
 
@@ -32,6 +35,12 @@ public sealed record DocumentNumberFormat(string Prefix, int Digits, bool Restar
 
     /// <summary>MM-BR-752: VI + yymm + 6 digits.</summary>
     public static readonly DocumentNumberFormat SupplierInvoice = new("VI", 6, RestartsMonthly: true);
+
+    /// <summary>MM-BR-782: vendor returns, VR + yymm of the return date + 6 digits.</summary>
+    public static readonly DocumentNumberFormat VendorReturn = new("VR", 6, RestartsMonthly: true);
+
+    /// <summary>SD-BR-552: sales returns, SR + yymm of the return date + 6 digits.</summary>
+    public static readonly DocumentNumberFormat SalesReturn = new("SR", 6, RestartsMonthly: true);
 
     /// <summary>MM-BR-951: AP payments, CP + yymm of the payment date + 6 digits (the legacy 5 digits are continued after).</summary>
     public static readonly DocumentNumberFormat ApPayment = new("CP", 6, RestartsMonthly: true);
@@ -51,11 +60,17 @@ public sealed record DocumentNumberFormat(string Prefix, int Digits, bool Restar
     /// <summary>MM-BR-708: stock transfers, TR + yymm + 10 digits.</summary>
     public static readonly DocumentNumberFormat StockTransfer = new("TR", 10, RestartsMonthly: true);
 
+    /// <summary>MM-BR-510: purchase simulations, PS + yymm of the simulation date + 10 digits.</summary>
+    public static readonly DocumentNumberFormat PurchaseSimulation = new("PS", 10, RestartsMonthly: true);
+
     /// <summary>MM-BR-910: Pallets, PL + yymm of the receipt date + 6 digits.</summary>
     public static readonly DocumentNumberFormat Pallet = new("PL", 6, RestartsMonthly: true);
 
     /// <summary>SD-BR-514: Set assemblies and disassemblies, AS + yymm of the assembly date + 6 digits.</summary>
     public static readonly DocumentNumberFormat Assembly = new("AS", 6, RestartsMonthly: true);
+
+    /// <summary>MM-BR-416: cost adjustments, CA + yymm of the closing target month + 4 digits.</summary>
+    public static readonly DocumentNumberFormat CostAdjustment = new("CA", 4, RestartsMonthly: true);
 
     /// <summary>The sys_document_number.period of a document dated documentDt: yymm, or "" for continuous numbers.</summary>
     public string Period(DateOnly documentDt) =>

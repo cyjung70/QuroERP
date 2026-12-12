@@ -22,7 +22,7 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
         coalesce((SELECT sum(g.gr_qty)
                   FROM mm_goods_receipt_line g JOIN mm_purchase_order_line l ON l.id = g.purchase_order_line_id
                   WHERE l.company_id = p.company_id AND l.purchase_order_id = p.id), 0) AS received_qty,
-        p.updated_at, p.created_at, p.created_by, p.updated_by
+        p.updated_at, p.created_at, p.created_by, p.updated_by, p.tax_included
         """;
 
     private const string Search = $"""
@@ -58,7 +58,7 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
         """;
 
     private const string SelectVendor =
-        "SELECT id, v_name, currency_code, tax_code_id, vendor_price FROM bc_vendor WHERE company_id = @CompanyId AND id = @Id";
+        "SELECT id, v_name, currency_code, tax_code_id, vendor_price, tax_included FROM bc_vendor WHERE company_id = @CompanyId AND id = @Id";
 
     private const string SelectPrintVendor = """
         SELECT v_name, addr1, addr2, city, state, zip_code, country, contact, phone1, fax_no, email
@@ -91,10 +91,10 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
         INSERT INTO mm_purchase_order (company_id, po_no, status, vendor_id, po_dt, currency_code, exchange_rate, incoterms, due_dt,
                                        warehouse_id,
                                        payment_terms, buyer, remarks, supply_amt, tax_amt, tot_po_amt, tot_base_amt, revision_no,
-                                       business_place_id, created_by, updated_by)
+                                       business_place_id, tax_included, created_by, updated_by)
         VALUES (@CompanyId, @PoNo, @Status, @VendorId, @PoDt, @CurrencyCode, @ExchangeRate, @Incoterms, @DueDt, @WarehouseId,
                 @PaymentTerms, @Buyer,
-                @Remarks, @SupplyAmt, @TaxAmt, @TotPoAmt, @TotBaseAmt, @RevisionNo, @BusinessPlaceId, @User, @User)
+                @Remarks, @SupplyAmt, @TaxAmt, @TotPoAmt, @TotBaseAmt, @RevisionNo, @BusinessPlaceId, @TaxIncluded, @User, @User)
         RETURNING id
         """;
 
@@ -103,7 +103,7 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
         SET status = @Status, vendor_id = @VendorId, po_dt = @PoDt, currency_code = @CurrencyCode, exchange_rate = @ExchangeRate,
             incoterms = @Incoterms, due_dt = @DueDt, warehouse_id = @WarehouseId, payment_terms = @PaymentTerms, buyer = @Buyer,
             remarks = @Remarks, supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_po_amt = @TotPoAmt, tot_base_amt = @TotBaseAmt,
-            revision_no = @RevisionNo, updated_at = now(), updated_by = @User
+            revision_no = @RevisionNo, tax_included = @TaxIncluded, updated_at = now(), updated_by = @User
         WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt
         """;
 
@@ -314,6 +314,7 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
             t.TotPoAmt,
             t.TotBaseAmt,
             order.RevisionNo,
+            h.TaxIncluded,
             User = user,
         });
         parameters.AddDynamicParams(keys);
@@ -347,12 +348,12 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
         string? Incoterms, DateOnly? DueDt, long? WarehouseId, string? PaymentTerms, string? Buyer, string? Remarks, decimal SupplyAmt,
         decimal TaxAmt, decimal TotPoAmt, decimal TotBaseAmt, int RevisionNo, DateTime? ApprovedAt, string? ApprovedBy,
         DateTime? ClosedAt, string? ClosedBy, DateTime? CancelledAt, string? CancelledBy, decimal ReceivedQty, DateTime UpdatedAt,
-        DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy)
+        DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded)
     {
         public PurchaseOrderRow ToPurchaseOrderRow() => new(
             Id, PoNo, Status, VendorId, VendorName, PoDt, CurrencyCode, ExchangeRate, Incoterms, DueDt, WarehouseId, PaymentTerms, Buyer,
             Remarks, SupplyAmt, TaxAmt, TotPoAmt, TotBaseAmt, RevisionNo, Utc(ApprovedAt), ApprovedBy, Utc(ClosedAt), ClosedBy,
-            Utc(CancelledAt), CancelledBy, ReceivedQty, Utc(UpdatedAt), Utc(CreatedAt), CreatedBy, UpdatedBy);
+            Utc(CancelledAt), CancelledBy, ReceivedQty, Utc(UpdatedAt), Utc(CreatedAt), CreatedBy, UpdatedBy, TaxIncluded);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 

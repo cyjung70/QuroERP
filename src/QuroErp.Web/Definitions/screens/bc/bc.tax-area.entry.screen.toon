@@ -1,0 +1,31 @@
+# BC-UC-029 US tax area (TASK-BC-058), screen type SM on the entry frame. The header is the area (code, name, state) and the
+# lines are the combined rates by start date (BC-BR-511, BC-BR-512). The API checks every rule again and saves the header and
+# the lines in one transaction; the lines sent replace the stored ones.
+screen:
+  id: bc.tax-area.entry
+  module: BC
+  title: Bc.TaxArea.Title
+  version: 1
+  api: /api/bc/tax-areas
+  key: id
+  layout: form-grid
+  perm:
+    read: BC.Read
+    write: BC.Write
+toolbar[4]: query,new,save,delete
+# The state combo (STATE code) is drawn by the page
+form:
+  cols: 4
+  fields[4]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    taxAreaCode,Bc.TaxArea.TaxAreaCode,text,req,20,upper,"","",1,""
+    taxAreaName,Bc.TaxArea.TaxAreaName,text,req,"","","","",2,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: rates
+    rowKey: effectiveFrom
+    deletedRows: strike
+    columns[2]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      effectiveFrom,Bc.TaxArea.EffectiveFrom,date,140,true,true,"","",false,false
+      rate,Bc.TaxArea.Rate,number,120,true,true,N4,"",false,false

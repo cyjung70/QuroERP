@@ -9,11 +9,15 @@ public sealed record ShipmentShipTo(
     string? ShipName, string? ShipAddr1, string? ShipAddr2, string? ShipCity, string? ShipState, string? ShipZipCode, string? ShipCountry,
     string? ShipPhone);
 
-/// <summary>sd_shipment row with the customer name, order number and the SHIP_AND_BILL invoice number.</summary>
+/// <summary>
+/// sd_shipment row with the customer name, order number and the SHIP_AND_BILL invoice number. TaxIncluded is the VAT included
+/// flag of its invoice, else of its order (BC-BR-550); a shipment has no flag of its own.
+/// </summary>
 public sealed record ShipmentRow(
     long Id, string ShipNo, string Status, string BillingFlow, long CustomerId, string? CustomerName, long? SalesOrderId, string? SoNo,
     DateOnly ShipDt, long WarehouseId, string CurrencyCode, decimal ExchangeRate, string? ShipVia, ShipmentShipTo ShipTo, string? Remarks,
-    long? SalesInvoiceId, string? SalesInvoiceNo, DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy);
+    long? SalesInvoiceId, string? SalesInvoiceNo, DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy,
+    bool TaxIncluded = false);
 
 /// <summary>
 /// sd_shipment_line row with item, warehouse, Location, lot, Pallet, on-hand qty now and the source order or invoice line.
@@ -54,10 +58,13 @@ public sealed record ShipmentOrderTerms(string? Rep, string? Terms, DateOnly? Du
 /// <summary>The SHIP_AND_BILL invoice of a shipment: number, amounts and status (SD-BR-104).</summary>
 public sealed record ShipmentInvoiceRow(long Id, string DnNo, decimal TotDnAmt, decimal BalAmt, string? Status);
 
-/// <summary>Header of the SHIP_AND_BILL invoice: the shipment's date, ship-to, currency and warehouse and the order's terms.</summary>
+/// <summary>
+/// Header of the SHIP_AND_BILL invoice: the shipment's date, ship-to, currency and warehouse and the order's terms. TaxIncluded is
+/// written only when the invoice is made (BC-BR-550); later saves keep the invoice's flag.
+/// </summary>
 public sealed record ShipmentInvoiceHeader(
     long CustomerId, long? SalesOrderId, DateOnly DnDt, DateOnly DueDt, string? Terms, string? Rep, string? ShipVia, string? FreightCharge,
-    ShipmentShipTo ShipTo, string CurrencyCode, decimal ExchangeRate, long WarehouseId, string? Remarks);
+    ShipmentShipTo ShipTo, string CurrencyCode, decimal ExchangeRate, long WarehouseId, string? Remarks, bool TaxIncluded = false);
 
 /// <summary>A SHIP_AND_BILL invoice line to insert: one shipment line with its amounts (SD-BR-167).</summary>
 public sealed record ShipmentInvoiceLineWrite(
@@ -116,6 +123,13 @@ public interface IShipmentRepository
     /// <summary>Rep, terms, due date and freight of the order, or null when it does not exist.</summary>
     Task<ShipmentOrderTerms?> FindOrderTermsAsync(long salesOrderId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The VAT included flags of the orders with these ids, and of the orders of these order lines, one per order (BC-BR-550).
+    /// </summary>
+    Task<IReadOnlyList<bool>> FindOrderTaxIncludedAsync(
+        IReadOnlyCollection<long> salesOrderIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken,
+        IReadOnlyCollection<long>? salesOrderLineIds = null);
+
     /// <summary>Item codes of the items with these ids that exist.</summary>
     Task<IReadOnlyDictionary<long, string>> FindItemCodesAsync(
         IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
@@ -134,6 +148,9 @@ public interface IShipmentRepository
     Task<IReadOnlyList<long>> FindOpenMovementIdsAsync(
         IReadOnlyCollection<string> refKeys, IReadOnlyCollection<int> seqs,
         long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>Whether the shipment has a sales return that is not void (SD-BR-561).</summary>
+    Task<bool> HasOpenReturnAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Inserts the header and lines.</summary>
     /// <param name="businessPlaceId">bc_business_place.id of the shipment (BC-BR-321).</param>

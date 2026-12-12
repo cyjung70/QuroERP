@@ -1,4 +1,5 @@
 @page "/sd/customer"
+@page "/sd/customer/{CustomerId:long}"
 @rendermode InteractiveServer
 @using System.Globalization
 @using Quro.Grid.Data
@@ -38,7 +39,7 @@
     <QuroSingleForm @ref="_form" TModel="CustomerModel" Title="@L["Sd.Customer.Title"]" TestId="customer" ReadOnly="!_canEdit"
                     Path="@L["Menu.G3SD"]" PolicyScreen="@PolicyScreen" RecordCode="customer => customer.CName"
                     Audit="customer => QuroAudit.From(customer.Audit)" SavedNotice="_ => _savedWarning"
-                    Load="LoadAsync" Create="NewCustomer" Save="SaveAsync" Delete="DeleteAsync"
+                    Load="LoadAsync" LoadOnStart="_picked is not null" Create="NewCustomer" Save="SaveAsync" Delete="DeleteAsync"
                     HasSectionChanges="() => _exemptions.HasChanges">
         <SearchContent>
             <div class="quro-lookup-field">
@@ -98,6 +99,9 @@
             <QuroText Policy="Sd.Customer.CeoName" Field="CeoName" TestId="customer-header-ceo-name" />
             <QuroText Policy="Sd.Customer.BusinessType" Field="BusinessType" TestId="customer-header-business-type" />
             <QuroText Policy="Sd.Customer.BusinessItem" Field="BusinessItem" TestId="customer-header-business-item" />
+            @* VAT included default of new documents; empty uses the company default. KR only by the field policy (BC-BR-550) *@
+            <QuroSelect Label="@L["Sd.Customer.TaxIncluded"]" Policy="Sd.Customer.TaxIncluded" Field="TaxIncluded" Options="_taxIncludedOptions"
+                        TestId="customer-header-tax-included" />
             <QuroText Policy="Sd.Customer.Remarks" Field="Remarks" Rows="3" TestId="customer-header-remarks" />
             <QuroText Policy="Sd.Customer.Memo2" Field="Memo2" Rows="3" TestId="customer-header-memo2" />
             <QuroText Policy="Sd.Customer.Memo3" Field="Memo3" Rows="3" TestId="customer-header-memo3" />
@@ -159,12 +163,17 @@
     // Codes whose first argument is a property name (of the customer or of an exemption certificate)
     private static readonly HashSet<string> FieldCodes = ["SD-E-301", "SD-E-314", "SD-E-331", "SD-E-332", "BC-E-522", "BC-E-524"];
 
+    /// <summary>Customer id from the address /sd/customer/{CustomerId}.</summary>
+    [Parameter]
+    public long? CustomerId { get; set; }
+
     private QuroSingleForm<CustomerModel>? _form;
     private LocalizationDto? _localization;
     private IReadOnlyList<TaxCodeDto> _taxCodeRows = [];
     private IReadOnlyList<CodeItemDto> _currencies = [];
     private IReadOnlyList<CodeItemDto> _taxCodes = [];
     private IReadOnlyList<CodeItemDto> _taxPartyTypes = [];
+    private IReadOnlyList<CodeItemDto> _taxIncludedOptions = [];
     private IReadOnlyList<CodeItemDto> _billingFlows = [];
     private int? _amountDecimals;
     private bool _canEdit;
@@ -191,6 +200,7 @@
         // Write access of this screen (security.md "화면 쓰기 권한")
         _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
         _exemptionGrid = ScreenDefinitions.Shared.Get(ExemptionDefinition).Grids[0];
+        _taxIncludedOptions = TaxIncludedChoice.Options(L);
         _taxPartyTypes =
         [
             new(CustomerModel.Business, L[$"Sd.Customer.TaxPartyType.{CustomerModel.Business}"]),
@@ -208,6 +218,12 @@
             // The country pack hides the certificates in KR (field-policy.md 3); the form reads the same cached policies
             _exemptionsHidden = (await PolicyCache.GetAsync(PolicyScreen, CancellationToken.None))
                 .Any(p => p.FieldKey == ExemptionsField && p.State == FieldPolicyStates.Hidden);
+            if (CustomerId is { } customerId)
+            {
+                // Opened from another screen (the customer center, SD-BR-812): that customer is searched when the form starts
+                _picked = await Api.GetAsync(customerId, CancellationToken.None);
+                _searchName = _picked.CName;
+            }
         }
         catch (ApiProblemException e)
         {

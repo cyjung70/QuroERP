@@ -58,11 +58,11 @@ public class TaxCodeServiceTests
     {
         var after = await _service.SaveAsync(Batch(
             added: [new TaxCodeSaveRow(null, " vatex ", "VAT_EXEMPT", null, null, null, null, new Dictionary<string, string?> { ["en"] = "Exempt", ["ko"] = "면세" }, null)],
-            updated: [new TaxCodeSaveRow(12, "VAT10", TaxKind.VatStandard, 10, null, true, false, En("VAT 10% incl."), Read)],
+            updated: [new TaxCodeSaveRow(12, "VAT10", TaxKind.VatStandard, 10, null, null, false, En("VAT 10% incl."), Read)],
             deleted: [new TaxCodeKey(13, Read)]), "en", "kim", None);
 
-        after.Select(t => (t.TaxCode, t.Name, t.TaxKind, t.PriceIncluded, t.UseYn)).Should().Equal(
-            ("NONE", "No tax", "NONE", false, true), ("VAT10", "VAT 10% incl.", "VAT_STANDARD", true, false), ("VATEX", "Exempt", "VAT_EXEMPT", false, true));
+        after.Select(t => (t.TaxCode, t.Name, t.TaxKind, t.UseYn)).Should().Equal(
+            ("NONE", "No tax", "NONE", true), ("VAT10", "VAT 10% incl.", "VAT_STANDARD", false), ("VATEX", "Exempt", "VAT_EXEMPT", true));
         _uow.Commits.Should().Be(1);
     }
 
@@ -166,6 +166,18 @@ public class TaxCodeServiceTests
         _taxCodes.Writes.Should().Be(0);
     }
 
+    [Theory, Trait("Id", "BC-UT-504"), Trait("Rule", "BC-BR-504")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Save_ARowThatSendsPriceIncluded_IsBcE504_AndSavesNothing(bool priceIncluded)
+    {
+        var act = () => _service.SaveAsync(Batch(added: [new TaxCodeSaveRow(null, " vat5 ", TaxKind.VatStandard, 5, null, priceIncluded, null,
+            En("VAT 5%"), null)]), "en", "kim", None);
+
+        (await act.Should().ThrowAsync<BadRequestException>()).Which.Should().BeEquivalentTo(new { Code = "BC-E-504", Args = new object[] { "VAT5" } });
+        _taxCodes.Writes.Should().Be(0);
+    }
+
     [Fact, Trait("Id", "BC-UT-404"), Trait("Rule", "BC-BR-404")]
     public async Task Save_ANameInALanguageNotInUse_IsBcE405()
     {
@@ -192,7 +204,7 @@ public class TaxCodeServiceTests
 
         public void Add(long id, string code, string kind, decimal rate, Dictionary<string, string> names)
         {
-            _rows[id] = new TaxCodeRecord(id, code, kind, rate, null, null, false, true, Read);
+            _rows[id] = new TaxCodeRecord(id, code, kind, rate, null, null, true, Read);
             _names[id] = names;
         }
 
@@ -212,7 +224,7 @@ public class TaxCodeServiceTests
         {
             Writes++;
             var id = _nextId++;
-            _rows[id] = new TaxCodeRecord(id, taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, null, fields.PriceIncluded, fields.UseYn, Read.AddDays(1));
+            _rows[id] = new TaxCodeRecord(id, taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, null, fields.UseYn, Read.AddDays(1));
             return Task.FromResult(id);
         }
 
@@ -225,7 +237,7 @@ public class TaxCodeServiceTests
             {
                 return Task.FromResult(false);
             }
-            _rows[id] = new TaxCodeRecord(id, taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, null, fields.PriceIncluded, fields.UseYn, Read.AddDays(1));
+            _rows[id] = new TaxCodeRecord(id, taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, null, fields.UseYn, Read.AddDays(1));
             return Task.FromResult(true);
         }
 

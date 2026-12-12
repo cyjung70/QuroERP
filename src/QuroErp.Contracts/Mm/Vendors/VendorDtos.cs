@@ -62,6 +62,9 @@ public sealed record VendorDto(
     string UpdatedBy) : AuditInfo(CreatedAt, CreatedBy, UpdatedAt, UpdatedBy)
 {
     public IReadOnlyList<ApiWarning> Warnings { get; init; } = [];
+
+    /// <summary>VAT included default for the vendor's new documents; null uses the company default (BC-BR-550, KR only).</summary>
+    public bool? TaxIncluded { get; init; }
 }
 
 /// <summary>A page of vendors in name order (the screen's previous and next order).</summary>
@@ -120,6 +123,12 @@ public abstract record VendorFieldsRequest
     public string? CeoName { get; init; }
     public string? BusinessType { get; init; }
     public string? BusinessItem { get; init; }
+
+    /// <summary>
+    /// VAT included default for new documents; null uses the company default (BC-BR-550). KR only: true in a US company is 400
+    /// BC-E-549 (BC-BR-549).
+    /// </summary>
+    public bool? TaxIncluded { get; init; }
 }
 
 /// <summary>New vendor. Missing Terms, ValidFlag, Country and ShipCountry get NET_30, Y, USA and USA (MM-BR-851).</summary>

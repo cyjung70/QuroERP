@@ -1,0 +1,143 @@
+@page "/bc/cart"
+@rendermode InteractiveServer
+@using System.Globalization
+@using QuroErp.Contracts.Bc.Carts
+@using QuroErp.Web.Bc.Carts
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@inject CartApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IStringLocalizer<SharedResource> L
+@inject IQuroConfirm Confirm
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+@inject IJSRuntime Js
+@inject NavigationManager Navigation
+
+@* BC-UC-017 cart, screen type S. The item catalog opens it in a window for an item group (CartWindow); from the menu it has no
+   item group, so it only shows and empties a cart. Save adds a new line of the item group (SD-BR-602, SD-BR-603; the API checks
+   them). The cart number picked last is the default of the next add, kept in the browser's session storage only (SD-BR-601).
+   The quantity is not part of the record: leaving without saving it asks nothing. *@
+
+@if (!InWindow)
+{
+    <PageTitle>@L["Bc.Cart.Title"]</PageTitle>
+}
+
+<QuroSingleForm @ref="_form" TModel="CartForm" Title="@L["Bc.Cart.Title"]" Path="@L["Menu.G3SD"]" TestId="cart" Load="LoadAsync"
+                Create="() => new CartForm()" Save="AddAsync" CanCreate="false" CanSave="CanAdd" RecordCode="_ => ItemGroupCd">
+    <Fields Context="cart">
+        <QuroText Label="@L["Bc.Cart.ItemGroupCd"]" Value="@ItemGroupCd" LockMode="LockMode.Always" TestId="cart-item-group-cd" />
+        <QuroText Label="@L["Bc.Cart.ItemName"]" Value="@ItemName" LockMode="LockMode.Always" TestId="cart-item-name" />
+        <QuroCodeSelect Major="CART_NO" Label="@L["Bc.Cart.CartNo"]" Value="@_cartNo" ValueChanged="CartNoChangedAsync" Required
+                        TestId="cart-cart-no" />
+        <QuroNumber Label="@L["Bc.Cart.Qty"]" @bind-Value="_qty" Decimals="_qtyDecimals" Required="CanAdd"
+                    LockMode="@(CanAdd ? LockMode.None : LockMode.Always)" TestId="cart-qty" />
+        <QuroText Label="@L["Bc.Cart.TotalQty"]" Value="@TotalQty(cart)" LockMode="LockMode.Always" TestId="cart-total-qty" />
+        @if (ItemGroupCd is null)
+        {
+            <p class="quro-span-4" data-testid="cart-no-item-group">@L["Bc.Cart.NoItemGroup"]</p>
+        }
+    </Fields>
+    <ExtraCommands Context="cart">
+        <button type="button" disabled="@(!_canWrite || cart.CartNo is null || cart.CartNo != CartNumber)" data-testid="cart-toolbar-clear"
+                @onclick="ClearAsync">@L["Bc.Cart.Clear"]</button>
+        <button type="button" data-testid="cart-toolbar-contents" @onclick="OpenContents">@L["Bc.Cart.Contents"]</button>
+    </ExtraCommands>
+</QuroSingleForm>
+
+@code {
+    private const string ScreenPath = "/bc/cart";
+    private const string ContentsPath = "/bc/cart-detail";
+    private const string SdModule = "SD";
+    private const string DefaultCartNo = "1";
+
+    private QuroSingleForm<CartForm>? _form;
+    private string? _cartNo = DefaultCartNo;
+    private decimal? _qty = 0m;
+    private int? _qtyDecimals;
+    private bool _canWrite;
+
+    /// <summary>The item group to add, given by the window; null on the menu's page.</summary>
+    [Parameter]
+    public string? ItemGroupCd { get; set; }
+
+    /// <summary>Name of the item an add takes.</summary>
+    [Parameter]
+    public string? ItemName { get; set; }
+
+    /// <summary>Drawn in another screen's window: the browser title stays that screen's.</summary>
+    [Parameter]
+    public bool InWindow { get; set; }
+
+    private bool CanAdd => _canWrite && ItemGroupCd is not null;
+
+    private int? CartNumber => int.TryParse(_cartNo, NumberStyles.None, CultureInfo.InvariantCulture, out var no) ? no : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _canWrite = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            var lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            _qtyDecimals = (await LocalizationApi.GetAsync(lang, CancellationToken.None)).Qty(SdModule);
+        }
+        catch (Exception e) when (e is ApiProblemException or HttpRequestException)
+        {
+            // Any number of decimals is taken then
+        }
+    }
+
+    // The session storage is the browser's, so the first cart is read after the first render
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _cartNo = await Js.InvokeAsync<string?>("quroCart.load") is { Length: > 0 } last ? last : DefaultCartNo;
+            await _form!.SearchAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task CartNoChangedAsync(string? cartNo)
+    {
+        _cartNo = cartNo;
+        if (CartNumber is not null)
+        {
+            await Js.InvokeVoidAsync("quroCart.save", _cartNo);
+            await _form!.SearchAsync();
+        }
+    }
+
+    private async Task<CartForm?> LoadAsync() =>
+        CartNumber is { } no ? CartForm.From(await Api.GetSummaryAsync(no, CancellationToken.None)) : null;
+
+    private async Task<CartForm> AddAsync(CartForm cart, bool isNew)
+    {
+        var summary = await Api.AddAsync(CartNumber!.Value, new AddCartItemRequest(ItemGroupCd, _qty), CancellationToken.None);
+        // A second save must not add the same quantity again by accident
+        _qty = 0m;
+        return CartForm.From(summary);
+    }
+
+    // SD-BR-604: the user confirms first
+    private async Task ClearAsync()
+    {
+        if (CartNumber is not { } no || !await Confirm.ConfirmAsync(L["Bc.Cart.ConfirmClear", no]))
+        {
+            return;
+        }
+        await _form!.RunActionAsync(async _ =>
+        {
+            await Api.ClearAsync(no, CancellationToken.None);
+            return CartForm.From(await Api.GetSummaryAsync(no, CancellationToken.None));
+        }, L["Bc.Cart.Cleared", no]);
+    }
+
+    // The cart contents screen (BC-UC-020); a window stays open in the tab it was opened from
+    private void OpenContents() => Navigation.NavigateTo(ContentsPath);
+
+    // Only the picked cart's total: nothing while another number's could not be read
+    private string? TotalQty(CartForm cart) =>
+        cart.CartNo == CartNumber ? cart.TotalQty?.ToString(_qtyDecimals is { } d ? $"N{d}" : "#,0.######", DisplayCulture.Current) : null;
+}

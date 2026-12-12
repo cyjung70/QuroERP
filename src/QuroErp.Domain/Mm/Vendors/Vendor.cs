@@ -39,7 +39,8 @@ public sealed record VendorFields(
     string? BusinessRegNo = null,
     string? CeoName = null,
     string? BusinessType = null,
-    string? BusinessItem = null);
+    string? BusinessItem = null,
+    bool? TaxIncluded = null);
 
 /// <summary>Vendor master (bc_vendor) and its rules MM-BR-851~859, 871, 872 with BC-BR-521~523.</summary>
 public sealed partial class Vendor
@@ -207,7 +208,8 @@ public sealed partial class Vendor
         ShipState = Text(f.ShipState),
         ShipCountry = Text(f.ShipCountry),
         ShipZipCode = Text(f.ShipZipCode),
-        VendorPrice = Text(f.VendorPrice),
+        // MM-BR-854: the purchase price table finds the group in upper case (MM-BR-901)
+        VendorPrice = Text(f.VendorPrice)?.ToUpperInvariant(),
         CurrencyCode = Text(f.CurrencyCode)?.ToUpperInvariant(),
         TaxPartyType = Text(f.TaxPartyType)?.ToUpperInvariant(),
         BusinessRegNo = Text(f.BusinessRegNo),
@@ -259,6 +261,11 @@ public sealed partial class Vendor
         if (krCompany)
         {
             f = CheckKr(f);
+        }
+        else
+        {
+            // BC-BR-549, BC-BR-550: only KR companies have VAT included documents; the service answers true with 400 BC-E-549
+            f = f with { TaxIncluded = null };
         }
 
         // MM-BR-859

@@ -49,7 +49,7 @@ public class VendorScreenTests : BunitContext
         Services.AddHttpClient<FieldPolicyApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "MM-UT-851"), Trait("Rule", "MM-BR-851")]
@@ -68,6 +68,17 @@ public class VendorScreenTests : BunitContext
         page.Field("vendor-header-tax-code").Options.Should().Contain(("none", "NONE 비과세"));
     }
 
+    [Fact, Trait("Id", "MM-UC-001-T01"), Trait("Rule", "BC-BR-550")]
+    public void KrCompany_ShowsTheVatIncludedDefault_EmptyForTheCompanyValue()
+    {
+        _api.Country = "KR";
+
+        var page = RenderAs("admin");
+
+        page.WaitForAssertion(() => page.Field("vendor-header-tax-included").Options.Select(o => o.Text).Should().Equal("VAT 포함", "VAT 별도"));
+        page.Field("vendor-header-tax-included").Selected.Should().BeNullOrEmpty();
+    }
+
     [Fact, Trait("Id", "BC-UT-434"), Trait("Rule", "BC-BR-434")]
     public void UsPolicies_HideTheKrFields_AndSalesTax_HidesTheTaxPartyType()
     {
@@ -76,6 +87,7 @@ public class VendorScreenTests : BunitContext
         page.FindAll("[data-testid=vendor-header-business-reg-no]").Should().BeEmpty();
         page.FindAll("[data-testid=vendor-header-ceo-name]").Should().BeEmpty();
         page.FindAll("[data-testid=vendor-header-tax-party-type]").Should().BeEmpty();
+        page.FindAll("[data-testid=vendor-header-tax-included]").Should().BeEmpty("only KR documents include VAT (BC-BR-549)");
         page.Find("[data-testid=vendor-header-state]").Closest(".quro-field")!.ClassList.Should().Contain("quro-field-required");
         page.Find("[data-testid=vendor-header-v-name]").Closest(".quro-field")!.QuerySelector("label")!.TextContent
             .Should().Be("공급자 이름*", "the label comes from the policy's label key");
@@ -221,6 +233,22 @@ public class VendorScreenTests : BunitContext
         _api.Requests.Should().Contain(r => r.RequestUri!.AbsolutePath == "/api/mm/vendors/701");
     }
 
+    // TASK-MM-038: the vendor center opens /mm/vendor/{id} (MM-BR-977)
+    [Fact, Trait("Id", "MM-UT-977"), Trait("Rule", "MM-BR-977")]
+    public void OpenedWithAVendorId_LoadsThatVendor()
+    {
+        var store = Services.GetRequiredService<AccessTokenStore>();
+        var sessionId = store.Add(new LoginResponse("token-admin", DateTimeOffset.UtcNow.AddHours(24), "kim", "Kim", "admin", false, "ko"));
+        _auth.SetAuthorized("kim");
+        _auth.SetRoles("admin");
+        _auth.SetClaims(new Claim(WebAuthClaims.SessionId, sessionId));
+
+        var page = Render<Vendor>(p => p.Add(v => v.VendorId, 701L));
+
+        page.WaitForAssertion(() => page.Field("vendor-header-v-name").Value.Should().Be("ACME"));
+        page.Field("vendor-search-v-name").Value.Should().Be("ACME");
+        page.Field("vendor-header-phone1").Value.Should().Be("555-0100");
+    }
     [Fact, Trait("Id", "BC-UT-214")]
     public void UserWithoutFullAccess_SeesSearchAndMoveOnly_AndLockedInputs()
     {
@@ -297,7 +325,7 @@ public class VendorScreenTests : BunitContext
             {
                 return Json(new List<TaxCodeDto>
                 {
-                    new(7, "NONE", "비과세", new Dictionary<string, string>(), "NONE", 0, null, null, false, true, false, AuditTimes.Updated),
+                    new(7, "NONE", "비과세", new Dictionary<string, string>(), "NONE", 0, null, null, true, false, AuditTimes.Updated),
                 });
             }
             if (request.Method == HttpMethod.Get && path == "/" + VendorRoutes.Base)
@@ -348,6 +376,7 @@ public class VendorScreenTests : BunitContext
                 Policy("CeoName", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
                 Policy("BusinessType", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
                 Policy("BusinessItem", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
+                Policy("TaxIncluded", kr ? FieldPolicyStates.Optional : FieldPolicyStates.Hidden),
             ];
         }
 

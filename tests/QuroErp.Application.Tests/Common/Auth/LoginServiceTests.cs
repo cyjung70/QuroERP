@@ -580,6 +580,16 @@ public class LoginServiceTests
         (await Service.RefreshAsync(7, 0, 1, CancellationToken.None)).Should().BeNull();
     }
 
+    [Fact, Trait("Id", "BC-UT-130")]
+    public async Task RefreshAsync_TokenVersionRaised_ReturnsNull_TheNewVersionRefreshes()
+    {
+        // Password change or reset, not in use, or revoked tokens raise the version (BC-BR-125, 129, 130)
+        _users.Users.Add(new AppUser { CompanyId = 1, Id = 11, UserId = "revoked", ValidFlag = "Y", TokenVersion = 3 });
+
+        (await Service.RefreshAsync(11, 2, 1, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(11, 3, 1, CancellationToken.None))!.AccessToken.Should().Be("token-11-v3");
+    }
+
     [Fact, Trait("Id", "CORE-083-UT-01")]
     public async Task RefreshAsync_TokenOfAnotherCompany_ReturnsNull()
     {

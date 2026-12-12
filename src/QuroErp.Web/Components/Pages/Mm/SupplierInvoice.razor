@@ -45,7 +45,7 @@
                       DocumentNo="i => i.InvoiceNo" Audit="i => i.ToAudit()"
                       Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="_ => new SupplierInvoiceLine()"
                       Save="SaveAsync" CanAddLine="false"
-                      Definition="mm.supplier-invoice.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
+                      PolicyScreen="Mm.SupplierInvoice" Definition="mm.supplier-invoice.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
                       ColumnFormats="SupplierInvoiceFormats.Of(_decimals)" IsLineReadOnly="l => l.IsSaved()"
                       CanSave="SupplierInvoiceStatus.CanSave" CanDelete="i => _canEdit && SupplierInvoiceStatus.CanDelete(i)"
                       Delete="DeleteAsync" DeleteText="@L["Mm.SupplierInvoice.Delete"]" LinesHint="LinesHint">
@@ -103,6 +103,9 @@
                         TestId="supplier-invoice-header-bal-amt" />
             <QuroText Label="@L["Mm.SupplierInvoice.Type"]" Value="@TypeText(invoice.Type ?? SupplierInvoiceType.Invoice)"
                       LockMode="LockMode.Always" TestId="supplier-invoice-header-type" />
+            @* VAT included (KR only by the field policy): locked once paid or posted, and on a Debit Memo, which follows its original (BC-BR-551, BC-BR-553) *@
+            <QuroCheckbox Label="@L["Mm.SupplierInvoice.TaxIncluded"]" Policy="Mm.SupplierInvoice.TaxIncluded" Field="TaxIncluded"
+                          LockMode="@(TaxIncludedLocked(invoice) ? LockMode.Always : LockMode.None)" TestId="supplier-invoice-header-tax-included" />
             @* 4: remarks *@
             <QuroText Label="@L["Mm.SupplierInvoice.Remarks"]" Field="Remarks" Rows="3" Span="4" TestId="supplier-invoice-header-remarks" />
         </HeaderFields>
@@ -164,6 +167,7 @@
     private bool _vendorLookupOpen;
     private bool _importOpen;
     private bool _applying;
+    private bool _revertingTaxIncluded;
     private string? _loadError;
     private string? _findVendor;
     private DateOnly? _findFrom;
@@ -326,7 +330,14 @@
         {
             return;
         }
-        if (string.Equals(field, nameof(SupplierInvoiceHeader.VendorName), StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(field, nameof(SupplierInvoiceHeader.TaxIncluded), StringComparison.OrdinalIgnoreCase))
+        {
+            if (!_revertingTaxIncluded)
+            {
+                _ = InvokeAsync(TaxIncludedChangedAsync);
+            }
+        }
+        else if (string.Equals(field, nameof(SupplierInvoiceHeader.VendorName), StringComparison.OrdinalIgnoreCase))
         {
             var name = Header().VendorName;
             _ = InvokeAsync(() => _frame!.RunCommandAsync(() => FindVendorAsync(name)));
@@ -364,6 +375,11 @@
     {
         SetHeader(nameof(SupplierInvoiceHeader.VendorName), vendor.VName);
         SetHeader(nameof(SupplierInvoiceHeader.VendorId), vendor.Id);
+        // A new document starts with the vendor's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+        if (Header().Id == 0)
+        {
+            Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (vendor.TaxIncluded ?? company.TaxIncludedDefault);
+        }
         SetHeader(nameof(SupplierInvoiceHeader.Terms), vendor.Terms);
         if (!HasLines)
         {
@@ -491,14 +507,45 @@
         PurchaseOrderCalculator.Line(line.Qty ?? 0, line.Prc ?? 0, 0m, _decimals.Amount, _decimals.RoundingMode).Amount;
 
     private decimal LineTax(SupplierInvoiceLine line, decimal amount) => TaxOf(line.TaxCodeId) is { } tax
-        ? PurchaseOrderCalculator.Tax(amount, tax.Rate, tax.PriceIncluded, _decimals.Amount, _decimals.RoundingMode)
+        ? PurchaseOrderCalculator.Tax(amount, tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode)
         : 0m;
+
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
+
+    // BC-BR-551: a payment or credit (ClsAmt) or saved lines that posted price variances keep the flag, as the API does;
+    // BC-BR-553: a Debit Memo has its vendor return's original flag
+    private static bool TaxIncludedLocked(SupplierInvoiceHeader invoice) =>
+        invoice.Type == SupplierInvoiceType.DebitMemo || (invoice.Id != 0 && (invoice.ClsAmt != 0 || invoice.HasSavedLines));
+
+    // BC-BR-551: with lines the user confirms first; no sets the flag back. Unit prices stay, the line tax is calculated again
+    private async Task TaxIncludedChangedAsync()
+    {
+        if (await TaxIncludedSwitch.ConfirmAsync(Confirm, L, HasLines))
+        {
+            Header().TaxIncludedChosen = true;
+            TaxIncludedSwitch.Recalculate(_frame!.Lines, nameof(SupplierInvoiceLine.TaxAmt), l => LineTax(l, LineAmount(l)), (l, v) => l.TaxAmt = v);
+        }
+        else
+        {
+            _revertingTaxIncluded = true;
+            try
+            {
+                _frame!.SetHeaderValue(nameof(SupplierInvoiceHeader.TaxIncluded), !Header().TaxIncluded);
+            }
+            finally
+            {
+                _revertingTaxIncluded = false;
+            }
+        }
+        StateHasChanged();
+    }
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private PoDisplayTotals TotalsOf(IEnumerable<SupplierInvoiceLine> lines) => PurchaseOrderCalculator.Totals(
         lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-            ? new PoLineInput(l.Qty ?? 0, l.Prc ?? 0, 0m, tax.Id, tax.Rate, tax.PriceIncluded)
+            ? new PoLineInput(l.Qty ?? 0, l.Prc ?? 0, 0m, tax.Id, tax.Rate, TaxIncludedPreview)
             : new PoLineInput(l.Qty ?? 0, l.Prc ?? 0, 0m, l.TaxCodeId ?? 0, 0m)),
         _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
 

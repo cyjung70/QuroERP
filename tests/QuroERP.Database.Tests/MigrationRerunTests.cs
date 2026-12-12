@@ -1,6 +1,7 @@
 using DbUp.Engine.Output;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
@@ -28,11 +29,11 @@ public sealed class MigrationRerunTests : IDisposable
     [DatabaseFact, Trait("Id", "DB-IT-01")]
     public void SalesInvoiceCancellation_OverItsOwnObjects_RunsAgain_AndKeepsOneOfEach()
     {
-        DatabaseMigrator.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Successful.Should().BeTrue();
+        SchemaLock.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog()).Error.Should().BeNull("the migration succeeds");
         // The objects stay, the journal forgets the script: the state of a database that ran the same script under 0413
         Execute(_connectionString, $"DELETE FROM {DatabaseMigrator.JournalTable} WHERE scriptname = '{CancellationScript}'");
 
-        var rerun = DatabaseMigrator.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog());
+        var rerun = SchemaLock.Upgrade(_connectionString, includeDemo: false, _schema, new NoOpUpgradeLog());
 
         rerun.Successful.Should().BeTrue(rerun.Error?.Message);
         rerun.Scripts.Select(s => s.Name).Should().Equal(CancellationScript);
@@ -58,7 +59,7 @@ public sealed class MigrationRerunTests : IDisposable
     {
         if (_connectionString.Length > 0)
         {
-            Execute(TestDatabase.ConnectionString!, $"DROP SCHEMA {_schema} CASCADE");
+            SchemaLock.DropSchema(TestDatabase.ConnectionString!, _schema);
         }
     }
 

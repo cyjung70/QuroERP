@@ -13,11 +13,11 @@ public class TaxCodeRulesTests
     private static readonly IReadOnlyList<string> Us = CountryProfiles.Get(CountryProfiles.Us).TaxKinds;
     private static readonly HashSet<long> Areas = [7];
 
-    private static TaxCodeFields Kr1(string? kind, decimal? rate = null, long? area = null, bool? priceIncluded = null) =>
-        TaxCodeRules.Normalize("T1", kind, rate, area, priceIncluded, null, EnName, Kr, Areas);
+    private static TaxCodeFields Kr1(string? kind, decimal? rate = null, long? area = null) =>
+        TaxCodeRules.Normalize("T1", kind, rate, area, null, EnName, Kr, Areas);
 
-    private static TaxCodeFields Us1(string? kind, decimal? rate = null, long? area = null, bool? priceIncluded = null) =>
-        TaxCodeRules.Normalize("T1", kind, rate, area, priceIncluded, null, EnName, Us, Areas);
+    private static TaxCodeFields Us1(string? kind, decimal? rate = null, long? area = null) =>
+        TaxCodeRules.Normalize("T1", kind, rate, area, null, EnName, Us, Areas);
 
     [Theory, Trait("Id", "BC-UT-501"), Trait("Rule", "BC-BR-501")]
     [InlineData(" vat10 ", "VAT10")]
@@ -50,7 +50,7 @@ public class TaxCodeRulesTests
     [Fact, Trait("Id", "BC-UT-404"), Trait("Rule", "BC-BR-404")]
     public void Normalize_WithoutAnEnName_IsBcE404()
     {
-        var act = () => TaxCodeRules.Normalize("T1", TaxKind.VatZero, null, null, null, null, new Dictionary<string, string?> { ["ko"] = "영세" }, Kr, Areas);
+        var act = () => TaxCodeRules.Normalize("T1", TaxKind.VatZero, null, null, null, new Dictionary<string, string?> { ["ko"] = "영세" }, Kr, Areas);
 
         act.Should().Throw<DomainException>().Which.Code.Should().Be("BC-E-404");
     }
@@ -111,23 +111,8 @@ public class TaxCodeRulesTests
     {
         Us1(TaxKind.SalesTax, 8.25m, 7).Should().BeEquivalentTo(new { Rate = 0m, TaxAreaId = 7L });
         Us1(TaxKind.SalesTaxExempt, 5m, 7).Should().BeEquivalentTo(new { Rate = 0m, TaxAreaId = (long?)null });
-        Kr1(TaxKind.VatZero, 10m, 7).Should().BeEquivalentTo(new { Rate = 0m, TaxAreaId = (long?)null, UseYn = true, PriceIncluded = false });
+        Kr1(TaxKind.VatZero, 10m, 7).Should().BeEquivalentTo(new { Rate = 0m, TaxAreaId = (long?)null, UseYn = true });
     }
-
-    [Theory, Trait("Id", "BC-UT-504"), Trait("Rule", "BC-BR-504")]
-    [InlineData("KR", "VAT_ZERO")]
-    [InlineData("KR", "NONE")]
-    [InlineData("US", "SALES_TAX")]
-    public void Normalize_PriceIncludedOnAnotherKind_IsBcE504(string country, string kind)
-    {
-        var act = () => country == "KR" ? Kr1(kind, priceIncluded: true) : Us1(kind, area: 7, priceIncluded: true);
-
-        act.Should().Throw<DomainException>().Which.Code.Should().Be("BC-E-504");
-    }
-
-    [Fact, Trait("Id", "BC-UT-504"), Trait("Rule", "BC-BR-504")]
-    public void Normalize_PriceIncludedOnVatStandard_IsKept() =>
-        Kr1(TaxKind.VatStandard, priceIncluded: true).PriceIncluded.Should().BeTrue();
 
     [Theory, Trait("Id", "BC-UT-505"), Trait("Rule", "BC-BR-505")]
     [InlineData("NONE", "NONE", true, false)]
@@ -135,11 +120,11 @@ public class TaxCodeRulesTests
     [InlineData("NONE", "NONE", false, true)]
     [InlineData("VAT0", "VAT00", false, false)]
     public void ChangesNone_RenamingOrDisablingNone_IsTrue(string stored, string sent, bool useYn, bool expected) =>
-        TaxCodeRules.ChangesNone(stored, sent, new TaxCodeFields(TaxKind.None, 0, null, false, useYn, EnName)).Should().Be(expected);
+        TaxCodeRules.ChangesNone(stored, sent, new TaxCodeFields(TaxKind.None, 0, null, useYn, EnName)).Should().Be(expected);
 
     [Fact, Trait("Id", "BC-UT-505"), Trait("Rule", "BC-BR-505")]
     public void ChangesNone_AnotherKind_IsTrue() =>
-        TaxCodeRules.ChangesNone("NONE", "NONE", new TaxCodeFields(TaxKind.VatZero, 0, null, false, true, EnName)).Should().BeTrue();
+        TaxCodeRules.ChangesNone("NONE", "NONE", new TaxCodeFields(TaxKind.VatZero, 0, null, true, EnName)).Should().BeTrue();
 
     [Theory, Trait("Id", "BC-UT-506"), Trait("Rule", "BC-BR-506")]
     [InlineData("VAT_STANDARD", "10", null, false)]
@@ -149,6 +134,6 @@ public class TaxCodeRulesTests
     public void ChangesWhatDocumentsUse_KindRateOrArea_IsTrue(string kind, string rate, long? area, bool expected) =>
         TaxCodeRules.ChangesWhatDocumentsUse(
             new StoredTaxCode("VAT10", TaxKind.VatStandard, 10m, null),
-            new TaxCodeFields(kind, decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture), area, true, false, EnName))
+            new TaxCodeFields(kind, decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture), area, true, EnName))
             .Should().Be(expected);
 }

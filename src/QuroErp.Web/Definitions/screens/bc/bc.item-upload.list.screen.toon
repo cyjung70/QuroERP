@@ -1,0 +1,29 @@
+# BC-UC-025 item upload (TASK-BC-050), screen type M. Read only: the wrong rows of the checked item file, each with its row
+# number, column, value as read and reason (MM-BR-828). The file and the row count are above the grid; register saves the file
+# only when the check found no wrong row. No other screen opens from here.
+screen:
+  id: bc.item-upload.list
+  module: BC
+  title: Bc.ItemUpload.Title
+  version: 1
+  api: /api/bc/items/uploads
+  key: key
+  layout: grid
+  perm:
+    read: BC.Read
+    write: BC.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: errors
+    bind: errors
+    rowKey: key
+    columns[4]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      row,Bc.ItemUpload.Row,number,80,false,false,N0,"",false,false
+      column,Bc.ItemUpload.Column,text,140,false,false,"","",false,false
+      value,Bc.ItemUpload.Value,text,200,false,false,"","",false,false
+      reason,Bc.ItemUpload.Reason,text,420,false,false,"","",false,false

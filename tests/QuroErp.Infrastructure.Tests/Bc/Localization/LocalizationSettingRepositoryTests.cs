@@ -80,6 +80,36 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
         sd.Should().Equal("KRW");
     }
 
+    // TASK-SD-067: quotation lines are document lines in their quotation's currency
+    [DatabaseFact, Trait("Id", "BC-UT-425"), Trait("Rule", "BC-BR-425"), Trait("Rule", "BC-BR-429")]
+    public async Task FindDocumentCurrencies_CountsQuotationsWithLines()
+    {
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        var repository = db.Get<ILocalizationSettingRepository>();
+        // The EUR quotation has no lines, so it does not count
+        await uow.Transaction.Connection!.ExecuteAsync(
+            """
+            WITH c AS (INSERT INTO bc_customer (company_id, c_name, created_by, updated_by) VALUES (@Company, 'QT-IT', 's', 's') RETURNING id),
+                 i AS (INSERT INTO bc_item (company_id, item_cd, created_by, updated_by) VALUES (@Company, 'QT-IT', 's', 's') RETURNING id),
+                 q AS (INSERT INTO sd_quotation (company_id, quotation_no, customer_id, business_place_id, quotation_dt, valid_to, currency_code,
+                                                 exchange_rate, created_by, updated_by)
+                       SELECT @Company, 'QT-IT', c.id, (SELECT id FROM bc_business_place WHERE is_default), '2026-11-05', '2026-12-05', 'KRW', 1,
+                              's', 's' FROM c RETURNING id, customer_id),
+                 e AS (INSERT INTO sd_quotation (company_id, quotation_no, customer_id, business_place_id, quotation_dt, valid_to, currency_code,
+                                                 exchange_rate, created_by, updated_by)
+                       SELECT @Company, 'QT-IT2', c.id, (SELECT id FROM bc_business_place WHERE is_default), '2026-11-05', '2026-12-05', 'EUR', 1,
+                              's', 's' FROM c RETURNING id)
+            INSERT INTO sd_quotation_line (company_id, quotation_id, seq, item_id, qty, prc, tax_code_id, created_by, updated_by)
+            SELECT @Company, q.id, 1, i.id, 1, 1, (SELECT id FROM bc_tax_code WHERE tax_code = 'NONE'), 's', 's' FROM q, i, e;
+            """,
+            new { Company = db.Company.CompanyId },
+            uow.Transaction);
+
+        var sd = await repository.FindDocumentCurrenciesAsync("SD", false, db.Company.CompanyId, uow.Transaction, None);
+
+        sd.Should().Equal("KRW");
+    }
+
     [DatabaseFact, Trait("Id", "BC-UC-027-IT-03")]
     public async Task Updates_ChangeOnlyRowsWithNewValues()
     {
@@ -119,6 +149,49 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
         (await localization.FindCountryDecimalsAsync(uow.Transaction, None)).Should().Contain(new CountryDecimalRow("KR", "SD", 1));
         (await localization.FindDecimalSettingsAsync(db.Company.CompanyId, uow.Transaction, None)).Should().Contain(new DecimalSettingRow("SD", 0, "DOWN"));
         (await repository.GetVersionAsync(forUpdate: false, db.Company.CompanyId, uow.Transaction, None)).Should().BeAfter(DateTimeOffset.UnixEpoch);
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UC-027-IT-05"), Trait("Rule", "BC-BR-439")]
+    public async Task UpdateCompanyDefaults_SavesTheFourValues_AndSkipsAnUnchangedRow()
+    {
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
+        var repository = db.Get<ILocalizationSettingRepository>();
+        var localization = db.Get<ILocalizationRepository>();
+        var connection = uow.Transaction.Connection!;
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO bc_company (id, company_code, name, country_code, base_currency_code, default_lang_code, time_zone, date_format,
+                                    created_by, updated_by)
+            VALUES (@Company, 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 'yyyy-MM-dd', 's', 'old');
+            """,
+            new { Company = db.Company.CompanyId },
+            uow.Transaction);
+        var stored = (await localization.FindCompanyAsync(db.Company.CompanyId, uow.Transaction, None))!;
+
+        await repository.UpdateCompanyDefaultsAsync(
+            new CompanyDefaultsRow("ko", "Asia/Seoul", "yyyy-MM-dd", false), "same", db.Company.CompanyId, uow.Transaction, None);
+        var unchangedBy = await connection.ExecuteScalarAsync<string>(
+            "SELECT updated_by FROM bc_company WHERE id = @Company", new { Company = db.Company.CompanyId }, uow.Transaction);
+        await repository.UpdateCompanyDefaultsAsync(
+            new CompanyDefaultsRow("en", "America/New_York", "dd/MM/yyyy", true), "admin", db.Company.CompanyId, uow.Transaction, None);
+        var saved = (await localization.FindCompanyAsync(db.Company.CompanyId, uow.Transaction, None))!;
+
+        (stored.DateFormat, stored.TaxIncludedDefault).Should().Be(("yyyy-MM-dd", false));
+        unchangedBy.Should().Be("old");
+        (saved.DefaultLangCode, saved.TimeZone, saved.DateFormat, saved.TaxIncludedDefault)
+            .Should().Be(("en", "America/New_York", "dd/MM/yyyy", true));
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-438"), Trait("Rule", "BC-BR-438")]
+    public async Task DateFormat_OutsideTheThreeFormats_IsRefusedByTheTable()
+    {
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+
+        var act = () => uow.Transaction.Connection!.ExecuteAsync(
+            "UPDATE bc_company SET date_format = 'yyyy/MM/dd' WHERE id = @Company", new { Company = db.Company.CompanyId }, uow.Transaction);
+
+        await act.Should().ThrowAsync<Npgsql.PostgresException>().Where(e => e.ConstraintName == "ck_bc_company_date_format");
     }
 
     [DatabaseFact, Trait("Id", "BC-UC-027-IT-04")]

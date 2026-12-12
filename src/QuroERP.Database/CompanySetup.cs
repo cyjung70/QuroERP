@@ -19,8 +19,8 @@ public static partial class CompanySetup
     /// ICountryProfile (UsCountryProfile, KrCountryProfile); a test keeps them equal.</summary>
     public static IReadOnlyDictionary<string, CountryDefaults> Countries { get; } = new Dictionary<string, CountryDefaults>
     {
-        ["US"] = new("US", "USD", "en", "America/New_York", [new("MM", 2, "HALF_UP"), new("SD", 0, "HALF_UP")]),
-        ["KR"] = new("KR", "KRW", "ko", "Asia/Seoul", [new("MM", 2, "HALF_UP"), new("SD", 0, "HALF_UP")]),
+        ["US"] = new("US", "USD", "en", "America/New_York", "MM/dd/yyyy", [new("MM", 2, "HALF_UP"), new("SD", 0, "HALF_UP")]),
+        ["KR"] = new("KR", "KRW", "ko", "Asia/Seoul", "yyyy-MM-dd", [new("MM", 2, "HALF_UP"), new("SD", 0, "HALF_UP")]),
     };
 
     /// <summary>BC-BR-301: company code missing or not 1~10 upper-case letters, digits, '-' or '_'.</summary>
@@ -53,8 +53,9 @@ public static partial class CompanySetup
         """;
 
     private const string InsertCompany = """
-        INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-        VALUES (@company_code, @name, @country_code, @currency_code, @lang_code, @time_zone, @audit_user, @audit_user)
+        INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, date_format,
+                                created_by, updated_by)
+        VALUES (@company_code, @name, @country_code, @currency_code, @lang_code, @time_zone, @date_format, @audit_user, @audit_user)
         RETURNING id
         """;
 
@@ -76,7 +77,10 @@ public static partial class CompanySetup
     private const string UpdateCompany = """
         UPDATE bc_company
         SET name = coalesce(@name, name), country_code = @country_code, base_currency_code = @currency_code,
-            default_lang_code = @lang_code, time_zone = @time_zone, updated_at = now(), updated_by = @audit_user
+            default_lang_code = @lang_code, time_zone = @time_zone,
+            -- BC-BR-438: a new country brings its date format; the same country keeps the one the localization setting chose
+            date_format = CASE WHEN country_code <> @country_code THEN @date_format ELSE date_format END,
+            updated_at = now(), updated_by = @audit_user
         WHERE id = @id
         """;
 
@@ -154,7 +158,7 @@ public static partial class CompanySetup
         (string, object?)[] company =
         [
             ("company_code", code), ("name", name), ("country_code", profile.CountryCode), ("currency_code", profile.BaseCurrencyCode),
-            ("lang_code", profile.DefaultLangCode), ("time_zone", zone), ("audit_user", AuditUser), ("id", companyId),
+            ("lang_code", profile.DefaultLangCode), ("time_zone", zone), ("date_format", profile.DateFormat), ("audit_user", AuditUser), ("id", companyId),
         ];
         var created = companyId is null;
         if (created)
@@ -264,7 +268,8 @@ public static partial class CompanySetup
 
 /// <summary>Installation defaults of one country (bc_company and sys_decimal_setting values).</summary>
 public sealed record CountryDefaults(
-    string CountryCode, string BaseCurrencyCode, string DefaultLangCode, string DefaultTimeZone, IReadOnlyList<DecimalDefaults> DecimalSettings);
+    string CountryCode, string BaseCurrencyCode, string DefaultLangCode, string DefaultTimeZone, string DateFormat,
+    IReadOnlyList<DecimalDefaults> DecimalSettings);
 
 /// <summary>One sys_decimal_setting row.</summary>
 public sealed record DecimalDefaults(string Module, int QtyDecimals, string RoundingMode);

@@ -221,7 +221,7 @@ public class ShipmentRulesTests
     [Fact, Trait("Id", "SD-UT-167"), Trait("Id", "SD-UT-109"), Trait("Id", "SD-UT-132")]
     public void TheInvoice_HasLineAmountsWithDiscount_TaxAtTheRate_AndTotalInBaseCurrency()
     {
-        var rates = new Dictionary<long, TaxCodeRate> { [Vat10] = new(Vat10, 10m, false), [NoTax] = new(NoTax, 0m, false) };
+        var rates = new Dictionary<long, TaxCodeRate> { [Vat10] = new(Vat10, 10m), [NoTax] = new(NoTax, 0m) };
 
         var (lines, totals) = ShipmentInvoice.Calculate(
             [new(1, 4m, 100m, -10m, Vat10), new(2, 2m, 120m, 0m, NoTax)], "USD", 1m, rates, new("USD", TaxCalcMode.Document), Rounder);
