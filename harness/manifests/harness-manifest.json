@@ -356,7 +356,7 @@
     },
     {
       "path": "docs/business-rules/SD/sales-order.md",
-      "sha256": "d2a99c14c9cd4f0276bc2fb5cc5d008a6c53a81c36e0196e4fb06d6de94527f7"
+      "sha256": "73906720d8009c13011ae4b06409d57f235b30039fe0a7a678169ee71b301311"
     },
     {
       "path": "docs/business-rules/SD/sales-report.md",
@@ -868,7 +868,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-order.md",
-      "sha256": "af14cb427616f218b83fceeee6e5cfcadfbe57a6d25ab0fe157fbd4b1a06679d"
+      "sha256": "4fa8fe2ea01174ddf8d5d889abfd182209b8ad6bce8ce477c0f3a6177cce54dc"
     },
     {
       "path": "docs/specifications/SD/sales-return.md",
@@ -2220,7 +2220,7 @@
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-005.md",
-      "sha256": "4410273821f5eb1cead954260222694e927a3836ff46ae1d95f990768930d277"
+      "sha256": "be381721a3ad80ea558f11bfbfcdc08ace7ff9ddab14d7bda1b6f3abbdc4baec"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-006.md",
@@ -2408,7 +2408,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-003.json",
-      "sha256": "35c457a01c86526e50907e1c7a6867f4a6a45dbb8afbbb453892ab80e07521fa"
+      "sha256": "0259e3197bd5f5d7072429a8833847c5ec1fc248b740180eb267c468f3f6115b"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-004.json",
