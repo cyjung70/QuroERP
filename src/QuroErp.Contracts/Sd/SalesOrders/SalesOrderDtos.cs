@@ -33,6 +33,12 @@ public static class SalesOrderRoutes
     /// </summary>
     public const string OpenQuotationLines = "open-quotation-lines";
 
+    /// <summary>
+    /// GET {Base}/cart-lines with <see cref="SalesOrderCartLinesQuery"/>: the signed-in user's cart lines as new order lines
+    /// (SD-UC-002 basic flow 4, SD-BR-601). The picked lines go back in the save request as <see cref="SaveSalesOrderLineRequest.CartItemId"/>.
+    /// </summary>
+    public const string CartLines = "cart-lines";
+
     /// <summary>Multipart field of the line file.</summary>
     public const string LineFileFormField = "file";
 
@@ -179,9 +185,13 @@ public sealed record SaveSalesOrderRequest(
 /// (SD-BR-033). DcCd null on a new line takes the customer's discount status (SD-BR-405); an empty string means no discount.
 /// QuotationLineId on a new line takes that quotation line (SD-BR-657): the line gets the quotation line's price, discount code and
 /// rate and tax code, and the quotation line's converted quantity grows (SD-BR-658). A saved line keeps the link it was saved with.
+/// CartItemId on a new line is the cart line it was imported from (<see cref="SalesOrderCartLineDto.CartItemId"/>): the save
+/// deletes that cart line of the signed-in user in the same transaction (SD-BR-011). It is not stored on the order line and is
+/// ignored on a saved line.
 /// </summary>
 public sealed record SaveSalesOrderLineRequest(
-    long? Id, long ItemId, string? ItemName, decimal? SoQty, decimal? SoPrc, string? DcCd, long? TaxCodeId, long? QuotationLineId = null);
+    long? Id, long ItemId, string? ItemName, decimal? SoQty, decimal? SoPrc, string? DcCd, long? TaxCodeId, long? QuotationLineId = null,
+    long? CartItemId = null);
 
 /// <summary>
 /// The item by code, for the customer and ship-to state of the order. SoDt picks valid exemption certificates (default today).
@@ -284,3 +294,23 @@ public sealed record OpenQuotationLineDto(
     string? DcCd,
     decimal DcRate,
     long TaxCodeId);
+
+/// <summary>
+/// The order that takes cart lines: its customer (for the price, discount and tax defaults), ship-to state, order date and VAT
+/// included flag, as for <see cref="SalesOrderLineDefaultsQuery"/>. CartNo is a CART_NO code; null reads every cart number of the
+/// signed-in user.
+/// </summary>
+public sealed record SalesOrderCartLinesQuery(long CustomerId, int? CartNo, string? ShipState = null, DateOnly? SoDt = null, bool? TaxIncluded = null);
+
+/// <summary>A cart line as a new order line: the cart line (bc_cart_item.id, cart number, sequence) and the line values with the cart quantity.</summary>
+public sealed record SalesOrderCartLineDto(long CartItemId, int CartNo, int Seq, SalesOrderLineDefaultsDto Line);
+
+/// <summary>A cart line the order cannot take: cart number, sequence, item code (null when the item no longer exists) and reason (NOT_FOUND, NOT_IN_USE). It stays in the cart.</summary>
+public sealed record SalesOrderCartSkipDto(int CartNo, int Seq, string? ItemCd, string Reason);
+
+/// <summary>
+/// The signed-in user's cart lines in cart number and sequence order (SD-BR-601), as new order lines with the customer's price
+/// (SD-BR-401), discount (SD-BR-405) and tax code (SD-BR-033), and the lines skipped. Nothing is saved and the cart does not
+/// change until the order is saved (SD-BR-011).
+/// </summary>
+public sealed record SalesOrderCartLinesResult(IReadOnlyList<SalesOrderCartLineDto> Lines, IReadOnlyList<SalesOrderCartSkipDto> Skipped);

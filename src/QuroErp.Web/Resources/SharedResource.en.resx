@@ -2916,6 +2916,14 @@
   <data name="Sd.SalesOrder.ImportQuotationPickOne" xml:space="preserve"><value>Pick at least one line.</value></data>
   <data name="Sd.SalesOrder.ImportQuotationQtyInvalid" xml:space="preserve"><value>The quantity to import must be above 0 and not more than the remaining quantity.</value></data>
   <data name="Sd.SalesOrder.QuotationLinesAdded" xml:space="preserve"><value>{0} lines were added from quotations. Save to keep them.</value></data>
+  <data name="Sd.SalesOrder.ImportCart" xml:space="preserve"><value>Import cart</value></data>
+  <data name="Sd.SalesOrder.ImportCartHint" xml:space="preserve"><value>Pick the cart number to import. Leave it empty to import all of your carts. Saving the order removes the imported lines from the cart.</value></data>
+  <data name="Sd.SalesOrder.ImportCartOk" xml:space="preserve"><value>Add lines</value></data>
+  <data name="Sd.SalesOrder.CartNo" xml:space="preserve"><value>Cart No</value></data>
+  <data name="Sd.SalesOrder.CartLinesAdded" xml:space="preserve"><value>{0} lines were added from the cart. Save to keep them; saving removes them from the cart.</value></data>
+  <data name="Sd.SalesOrder.NoCartLines" xml:space="preserve"><value>There are no cart lines to import.</value></data>
+  <data name="Sd.SalesOrder.CartLinesSkipped" xml:space="preserve"><value>{0} cart lines were not added (they stay in the cart):</value></data>
+  <data name="Sd.SalesOrder.CartSkippedRow" xml:space="preserve"><value>cart {0} seq {1} {2}: {3}</value></data>
   <data name="Bc.LocalizationSetting.Title" xml:space="preserve"><value>Localization Setting</value></data>
   <data name="Bc.LocalizationSetting.Defaults" xml:space="preserve"><value>Defaults</value></data>
   <data name="Bc.LocalizationSetting.CountryCode" xml:space="preserve"><value>Country</value></data>

@@ -30,6 +30,7 @@ public class SalesOrderApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             await client.DeleteAsync($"{SalesOrderRoutes.Base}/1?updatedAt=2026-11-05T00:00:00Z"),
             await client.GetAsync($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.LineDefaults}?customerId=1&itemCd=BOLT"),
             await client.GetAsync($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.OpenQuotationLines}?customerId=1&currencyCode=USD"),
+            await client.GetAsync($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.CartLines}?customerId=1&cartNo=1"),
             await client.PostAsync($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.LineFile}?customerId=1&kind=ITEM", file),
             await client.PostAsync($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.BarcodeUploads}?customerId=1", file),
             await client.PostAsync($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.LineUploads}?customerId=1", upload),
