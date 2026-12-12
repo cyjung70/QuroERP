@@ -40,6 +40,11 @@ AR_OPEN_INVOICES = "/api/sd/ar-receipts/open-invoices"
 CREDIT_MEMOS = "/api/sd/credit-memos"
 INVENTORY_CLOSING = "/api/mm/inventory-closing"
 COST_ADJUSTMENTS = "/api/mm/cost-adjustments"
+LOCALIZATION_SETTING = "/api/bc/localization-setting"
+CURRENCIES = "/api/bc/currencies"
+EXCHANGE_RATES = "/api/bc/exchange-rates"
+TAX_AREAS = "/api/bc/tax-areas"
+BUSINESS_PLACES = "/api/bc/business-places"
 
 DEFAULT_WAREHOUSE = "MAIN"
 NO_TAX = "NONE"
@@ -704,6 +709,143 @@ def put_credit_application(
         params={"applyFlag": apply_flag},
         json=request,
     )
+
+
+# Localization and tax: currencies, exchange rates, tax areas, tax codes, business place ---------------------------
+
+
+def tax_code_ids(api: ApiClient) -> dict[str, int]:
+    """Every tax code of the company: code -> ID."""
+    return {row["taxCode"]: row["id"] for row in expect(api.get(TAX_CODES), 200)}
+
+
+def ensure_currency_in_use(api: ApiClient, code: str, country: str, name_en: str) -> dict[str, Any]:
+    """The currency in use: added with its country when missing, set in use when it is not (BC-BR-411, BC-BR-428)."""
+    rows = expect(api.get(CURRENCIES), 200)
+    found = next((row for row in rows if row["currencyCode"] == code), None)
+    if found is not None and found["useYn"]:
+        return found
+    if found is None:
+        row = {"currencyCode": code, "decimals": None, "countryCode": country, "useYn": True, "names": {"en": name_en}}
+        request = {"added": [row], "updated": [], "deleted": []}
+    else:
+        row = {
+            "id": found["id"],
+            "currencyCode": code,
+            "decimals": found["decimals"],
+            "countryCode": found["countryCode"] or country,
+            "useYn": True,
+            "names": None,
+            "updatedAt": found["updatedAt"],
+        }
+        request = {"added": [], "updated": [row], "deleted": []}
+    saved = api.post(f"{CURRENCIES}/batch", json=request)
+    # Another xdist worker may have saved it first, so a refused save is judged by reading again
+    rows = expect(api.get(CURRENCIES), 200) if saved.status_code != 200 else body(saved)
+    found = next((row for row in rows if row["currencyCode"] == code and row["useYn"]), None)
+    assert found is not None, describe(saved)
+    return found
+
+
+def ensure_exchange_rate(api: ApiClient, code: str, rate_dt: dt.date, rate: str | Decimal) -> None:
+    """The rate of the currency and date (base currency per 1 unit, BC-BR-412): added, or changed to the value."""
+    wanted = Decimal(str(rate))
+    params = {"from": rate_dt.isoformat(), "to": rate_dt.isoformat(), "currencyCode": code}
+    rows = expect(api.get(EXCHANGE_RATES, params=params), 200)
+    found = next((row for row in rows if row["rateDt"] == rate_dt.isoformat()), None)
+    if found is not None and dec(found["rate"]) == wanted:
+        return
+    row: dict[str, Any] = {"rateDt": rate_dt.isoformat(), "currencyCode": code, "rate": num(wanted)}
+    if found is None:
+        request = {"added": [row], "updated": [], "deleted": []}
+    else:
+        row.update(id=found["id"], updatedAt=found["updatedAt"])
+        request = {"added": [], "updated": [row], "deleted": []}
+    saved = api.post(f"{EXCHANGE_RATES}/batch", json=request, params=params)
+    rows = body(saved) if saved.status_code == 200 else expect(api.get(EXCHANGE_RATES, params=params), 200)
+    stored = [dec(row["rate"]) for row in rows if row["rateDt"] == rate_dt.isoformat()]
+    assert stored == [wanted], describe(saved)
+
+
+def create_tax_area(
+    api: ApiClient, code: str, state: str, rates: list[tuple[dt.date, int | str | Decimal]]
+) -> dict[str, Any]:
+    """A US tax area with its rate lines (start date, percentage), BC-BR-512."""
+    request = {
+        "taxAreaCode": code,
+        "taxAreaName": f"{code} AREA",
+        "stateCode": state,
+        "rates": [{"effectiveFrom": day.isoformat(), "rate": num(rate)} for day, rate in rates],
+    }
+    return expect(api.post(TAX_AREAS, json=request), 201)
+
+
+def create_sales_tax_code(api: ApiClient, code: str, tax_area_id: int) -> int:
+    """A SALES_TAX code that takes the rate of its tax area (BC-BR-503); returns its ID."""
+    row = {"taxCode": code, "taxKind": "SALES_TAX", "taxAreaId": tax_area_id, "useYn": True, "names": {"en": code}}
+    rows = expect(api.post(f"{TAX_CODES}/batch", json={"added": [row], "updated": [], "deleted": []}), 200)
+    found = [r["id"] for r in rows if r["taxCode"] == code]
+    assert found, f"Tax code {code} was not saved"
+    return found[0]
+
+
+def ensure_business_place_details(api: ApiClient, reg_no: str, ceo_name: str) -> dict[str, Any]:
+    """The default business place has a registration number, name and CEO name (the tax invoice supplier, SD-BR-134).
+
+    Values already there are kept; only empty ones are filled.
+    """
+    places = expect(api.get(BUSINESS_PLACES), 200)
+    place = next((p for p in places if p["isDefault"]), places[0] if places else None)
+    assert place is not None, "No business place in the test DB"
+    if place["businessRegNo"] and place["ceoName"] and place["businessPlaceName"]:
+        return place
+    names = [
+        "businessPlaceName",
+        "businessRegNo",
+        "subBusinessNo",
+        "ceoName",
+        "businessType",
+        "businessItem",
+        "addr1",
+        "addr2",
+        "city",
+        "state",
+        "zipCode",
+        "telNo",
+        "useYn",
+        "updatedAt",
+    ]
+    request = {name: place[name] for name in names}
+    request["businessRegNo"] = place["businessRegNo"] or reg_no
+    request["ceoName"] = place["ceoName"] or ceo_name
+    request["businessType"] = place["businessType"] or "SERVICE"
+    request["businessItem"] = place["businessItem"] or "SOFTWARE"
+    request["addr1"] = place["addr1"] or "TEST ADDRESS 1"
+    saved = api.put(f"{BUSINESS_PLACES}/{place['id']}", json=request)
+    if saved.status_code == 200:
+        return body(saved)
+    # A concurrent save is judged by reading again
+    place = next(p for p in expect(api.get(BUSINESS_PLACES), 200) if p["id"] == place["id"])
+    assert place["businessRegNo"], describe(saved)
+    assert place["ceoName"], describe(saved)
+    return place
+
+
+def localization_setting(api: ApiClient) -> dict[str, Any]:
+    return expect(api.get(LOCALIZATION_SETTING), 200)
+
+
+def put_tax_calc_mode(api: ApiClient, mode: str) -> dict[str, Any]:
+    """Sets the tax calculation unit DOCUMENT or LINE (BC-BR-543); every other setting row is sent back as read."""
+    current = localization_setting(api)
+    request = {
+        "languages": current["languages"],
+        "countryDecimals": current["countryDecimals"],
+        "decimalSettings": current["decimalSettings"],
+        "taxCalcMode": mode,
+        "updatedAt": current["updatedAt"],
+    }
+    return expect(api.put(LOCALIZATION_SETTING, json=request), 200)
 
 
 def inventory_setting(api: ApiClient) -> dict[str, Any]:
