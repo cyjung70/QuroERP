@@ -2960,6 +2960,40 @@
   <data name="Bc.ChangeCustomerName.RenameDone" xml:space="preserve"><value>고객 {0}의 이름을 {1}(으)로 바꿨습니다. {2}</value></data>
   <data name="Bc.ChangeCustomerName.MergeConfirm" xml:space="preserve"><value>{1}은(는) 이미 있는 고객입니다. 고객 {0}의 문서를 {1}(으)로 옮겨 합치고, {0}은(는) 사용 안 함으로 바꿉니다. 옮길 건수: {2}. 실행할까요?</value></data>
   <data name="Bc.ChangeCustomerName.MergeDone" xml:space="preserve"><value>고객 {0}을(를) {1}(으)로 합쳤습니다. {2}</value></data>
+  <data name="Common.SendToTarget" xml:space="preserve"><value>선택 → 대상으로</value></data>
+  <data name="Common.ClearPicks" xml:space="preserve"><value>선택 해제</value></data>
+  <data name="Common.NoRowsPicked" xml:space="preserve"><value>보낼 행을 먼저 선택하세요.</value></data>
+  <data name="Common.RowsSent" xml:space="preserve"><value>{0}개 행을 대상에 더했습니다.</value></data>
+  <data name="Mm.PurchaseSimulation.Title" xml:space="preserve"><value>구매 시뮬레이션</value></data>
+  <data name="Mm.PurchaseSimulation.ItemClass" xml:space="preserve"><value>품목군</value></data>
+  <data name="Mm.PurchaseSimulation.ItemCd" xml:space="preserve"><value>품목 코드</value></data>
+  <data name="Mm.PurchaseSimulation.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Mm.PurchaseSimulation.ValidFlag" xml:space="preserve"><value>사용 여부</value></data>
+  <data name="Mm.PurchaseSimulation.Offset" xml:space="preserve"><value>오프셋</value></data>
+  <data name="Mm.PurchaseSimulation.M2Qty" xml:space="preserve"><value>M-2</value></data>
+  <data name="Mm.PurchaseSimulation.M1Qty" xml:space="preserve"><value>M-1</value></data>
+  <data name="Mm.PurchaseSimulation.M0Qty" xml:space="preserve"><value>M-0</value></data>
+  <data name="Mm.PurchaseSimulation.SalesTotalQty" xml:space="preserve"><value>판매 합계</value></data>
+  <data name="Mm.PurchaseSimulation.OpenSoQty" xml:space="preserve"><value>미결 수주</value></data>
+  <data name="Mm.PurchaseSimulation.OpenPoQty" xml:space="preserve"><value>미입고 발주</value></data>
+  <data name="Mm.PurchaseSimulation.RopQty" xml:space="preserve"><value>재주문점</value></data>
+  <data name="Mm.PurchaseSimulation.OffsetRopQty" xml:space="preserve"><value>기준량</value></data>
+  <data name="Mm.PurchaseSimulation.OnhandQty" xml:space="preserve"><value>현재고</value></data>
+  <data name="Mm.PurchaseSimulation.DiffQty" xml:space="preserve"><value>차이</value></data>
+  <data name="Mm.PurchaseSimulation.EstimatedPoQty" xml:space="preserve"><value>추천 발주 수량</value></data>
+  <data name="Mm.PurchaseSimulation.OrderQty" xml:space="preserve"><value>발주 수량</value></data>
+  <data name="Mm.PurchaseSimulation.PsNo" xml:space="preserve"><value>시뮬레이션 번호</value></data>
+  <data name="Mm.PurchaseSimulation.PsDt" xml:space="preserve"><value>시뮬레이션 일자</value></data>
+  <data name="Mm.PurchaseSimulation.VendorId" xml:space="preserve"><value>공급자</value></data>
+  <data name="Mm.PurchaseSimulation.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Mm.PurchaseSimulation.Remarks" xml:space="preserve"><value>비고</value></data>
+  <data name="Mm.PurchaseSimulation.LineCount" xml:space="preserve"><value>줄 수</value></data>
+  <data name="Mm.PurchaseSimulation.FindItem" xml:space="preserve"><value>품목 찾기</value></data>
+  <data name="Mm.PurchaseSimulation.FindVendor" xml:space="preserve"><value>공급자 찾기</value></data>
+  <data name="Mm.PurchaseSimulation.ClearVendor" xml:space="preserve"><value>공급자 지우기</value></data>
+  <data name="Mm.PurchaseSimulation.Find" xml:space="preserve"><value>시뮬레이션 찾기</value></data>
+  <data name="Mm.PurchaseSimulation.CreatePurchaseOrder" xml:space="preserve"><value>발주 생성</value></data>
+  <data name="Mm.PurchaseSimulation.PurchaseOrderCreated" xml:space="preserve"><value>발주 {0}을(를) 만들었습니다.</value></data>
   <data name="MM-E-860" xml:space="preserve"><value>공급자 파일을 쓸 수 없습니다: {0}</value></data>
   <data name="MM-E-862" xml:space="preserve"><value>공급자 파일에 잘못된 행이 {0}개 있어 아무 공급자도 등록하지 않았습니다. 파일을 고쳐 다시 검사하세요.</value></data>
   <data name="Mm.VendorUpload.Title" xml:space="preserve"><value>공급자 일괄 등록</value></data>

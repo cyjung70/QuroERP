@@ -29,6 +29,7 @@ using QuroErp.Web.Mm.StockTransfers;
 using QuroErp.Web.Mm.SupplierInvoices;
 using QuroErp.Web.Mm.UnplannedReceipts;
 using QuroErp.Web.Mm.PurchaseOrders;
+using QuroErp.Web.Mm.PurchaseSimulations;
 using QuroErp.Web.Mm.VendorReturns;
 using QuroErp.Web.Mm.Vendors;
 using QuroErp.Web.Sd.ArReceipts;
@@ -124,6 +125,7 @@ public static class WebApiClients
         services.AddHttpClient<ApStatusApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CustomerPaymentApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<BackOrderListApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<PurchaseSimulationApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VendorTransactionApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VendorBalanceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<HomeSummaryApiClient>(http => http.BaseAddress = apiBaseUrl);

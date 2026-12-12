@@ -1,6 +1,8 @@
 @* Screen type MM: pick a row in the source list → edit the target grid for it → save (screens.md).
    Both grids are the QuroGrid package over the screen's .toon (grids[0] source, grids[1] target; TASK-CORE-056). Row state,
-   the row commands and the permission lock are the frame's, as in the M frame (TASK-CORE-055). *@
+   the row commands and the permission lock are the frame's, as in the M frame (TASK-CORE-055).
+   Pick mode (PickTarget set, screen-templates.md 4): the source list has a check column, [Send to target] adds a target row for
+   each checked source row that is not there yet, and the target grid stays open; Save hands every target row to SaveAll. *@
 @typeparam TSource where TSource : class
 @typeparam TTarget where TTarget : class
 @inherits QuroScreenBase
@@ -16,9 +18,11 @@
         @* Save and the row commands need a selected source row and Full Access; until then they are disabled (screen-templates.md 0, 4) *@
         <QuroToolbar TestId="@TestId" Busy="Busy" OnSearch="SearchAsync" CanShowAllFields="CanShowAllFields" ShowAllFields="Policies.ShowAllFields" OnToggleShowAllFields="ToggleShowAllFields" CanNew="CanWrite" CanSave="CanChange"
                      OnNew="NewAsync" OnSave="SaveAsync"
-                     OnAddRow="AddTarget" CanAddRow="CanChange"
+                     OnAddRow="AddTarget" CanAddRow="CanChange && CanAddTargetRow"
                      OnMarkDelete="MarkDelete" CanMarkDelete="CanMarkCurrent" MarkDeletePressed="CurrentIsDeleted"
-                     OnRestoreRow="RestoreRow" CanRestoreRow="CanRestoreCurrent" ExtraCommands="ExtraCommands" />
+                     OnRestoreRow="RestoreRow" CanRestoreRow="CanRestoreCurrent"
+                     OnExport="@(ExportFile is null ? default : EventCallback.Factory.Create(this, ExportFileAsync))"
+                     ExtraCommands="@(IsPickMode ? PickCommands : ExtraCommands)" />
     </Toolbar>
     <ChildContent>
         <div class="quro-master-detail">
@@ -26,14 +30,22 @@
             <div class="quro-grid-host" data-testid="@Id("grid")">
                 <QuroGrid TItem="TSource" DataSet="_sources" Definition="_sourceDefinition" Localizer="L"
                                     Culture="CompanyDateFormat.CultureOf(ScopeServices)" ConfirmLeave="false"
-                                    OnCellValueChanging="CancelSourceEdit" OnRowAdded="TakeOutSource" OnRowDeleting="CancelSourceDelete"
-                                    OnPasting="CancelSourcePaste" OnCellButtonClick="SelectAsync">
-                    <Quro.Grid.QuroColumn Field="@SelectField" HeaderKey="Common.Select" Type="CellType.Button" TextKey="Common.Select" Width="70" />
+                                    OnCellValueChanging="CancelSourceEdit" OnCellValueChanged="KeepSourceUnchanged" OnRowAdded="TakeOutSource"
+                                    OnRowDeleting="CancelSourceDelete" OnPasting="CancelSourcePaste" OnCellButtonClick="SelectAsync">
+                    @if (IsPickMode)
+                    {
+                        <Quro.Grid.QuroColumn Field="@PickField" HeaderKey="Common.Select" Type="CellType.Check" Width="60" />
+                    }
+                    else
+                    {
+                        <Quro.Grid.QuroColumn Field="@SelectField" HeaderKey="Common.Select" Type="CellType.Button" TextKey="Common.Select" Width="70" />
+                    }
                 </QuroGrid>
             </div>
-            @if (_selected is not null)
+            @if (_selected is not null || IsPickMode)
             {
                 <div class="quro-master-detail-target">
+                    @TargetHeader
                     <QuroLineGrid @ref="_targetGrid" TLine="TTarget" Data="_targets" Definition="_targetDefinition" CanEdit="CanWrite"
                                   Lookup="Lookup" UpperCaseFields="UpperCaseFields" OnMessage="ShowMessage" OnChanged="StateHasChanged"
                                   TestId="@Id("line")">
@@ -48,6 +60,9 @@
 @code {
     /// <summary>Field of the source grid's select button column, for <c>ClickButton</c> in tests.</summary>
     public const string SelectField = "select";
+
+    /// <summary>Field of the source grid's check column in pick mode: the source row's <see cref="IQuroPickRow.Picked"/>.</summary>
+    public const string PickField = "picked";
 
     private const string StateField = "rowState";
 
@@ -101,7 +116,62 @@
     [Parameter]
     public RenderFragment? ExtraCommands { get; set; }
 
-    public override bool IsDirty => _targets.HasChanges;
+    /// <summary>
+    /// Pick mode (screen-templates.md 4): makes a target row of a checked source row. The source rows must implement
+    /// <see cref="IQuroPickRow"/>; <see cref="TargetKey"/> and <see cref="SaveAll"/> are needed with it.
+    /// </summary>
+    [Parameter]
+    public Func<TSource, TTarget>? PickTarget { get; set; }
+
+    /// <summary>Pick mode: the key of a target row; a checked source row whose target key is already there is not added again.</summary>
+    [Parameter]
+    public Func<TTarget, object?>? TargetKey { get; set; }
+
+    /// <summary>
+    /// Pick mode: saves the target rows (every row and the changes) and returns the rows to show after the save, unchanged.
+    /// </summary>
+    [Parameter]
+    public Func<IReadOnlyList<TTarget>, BatchChanges<TTarget>, Task<IReadOnlyList<TTarget>>>? SaveAll { get; set; }
+
+    /// <summary>Pick mode: false while checked rows cannot be sent, e.g. while the screen shows a saved document.</summary>
+    [Parameter]
+    public bool CanPick { get; set; } = true;
+
+    /// <summary>False when target rows only come from the source list: Add Row stays disabled.</summary>
+    [Parameter]
+    public bool CanAddTargetRow { get; set; } = true;
+
+    /// <summary>Inputs above the target grid, e.g. the partner the target rows are sent to.</summary>
+    [Parameter]
+    public RenderFragment? TargetHeader { get; set; }
+
+    /// <summary>The server's Excel file of the source conditions; shows the Excel button.</summary>
+    [Parameter]
+    public Func<Task<QuroErp.Web.Mm.PurchaseOrders.DownloadedFile>>? ExportFile { get; set; }
+
+    /// <summary>Changes both grid definitions before use, e.g. the number formats of the company's decimals.</summary>
+    [Parameter]
+    public Func<GridDef, GridDef>? Adjust { get; set; }
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = default!;
+
+    /// <summary>
+    /// Changes outside the target grid, e.g. remarks in <see cref="TargetHeader"/>: they count as unsaved changes and Save runs
+    /// without changed rows.
+    /// </summary>
+    [Parameter]
+    public bool HasOtherChanges { get; set; }
+
+    public override bool IsDirty => _targets.HasChanges || HasOtherChanges;
+
+    private bool IsPickMode => PickTarget is not null;
+
+    /// <summary>The target rows that are not marked deleted, in grid order.</summary>
+    public IReadOnlyList<TTarget> KeptTargets =>
+        [.. _targets.RowKeys.Where(k => _targets.GetState(k) != Quro.Grid.Data.RowState.Deleted).Select(k => _targets.GetItem(k))];
+
+    private bool AnyPicked => _sources.RowKeys.Any(k => _sources.GetItem(k) is IQuroPickRow { Picked: true });
 
     /// <summary>The source rows as a data set.</summary>
     public QuroDataSet<TSource> Sources => _sources;
@@ -112,7 +182,7 @@
     /// <summary>The package target grid, e.g. for tests that edit through its entry points.</summary>
     public QuroLineGrid<TTarget>? TargetGrid => _targetGrid;
 
-    private bool CanChange => CanWrite && _selected is not null;
+    private bool CanChange => CanWrite && (_selected is not null || IsPickMode);
 
     private bool CurrentIsDeleted =>
         _targets.CurrentRowKey is { } key && _targets.GetState(key) == Quro.Grid.Data.RowState.Deleted;
@@ -126,13 +196,13 @@
     {
         await LoadPoliciesAsync();
         var screen = ScreenDefinitions.Shared.Get(Definition);
-        var source = screen.Grids[0];
+        var source = Adjust?.Invoke(screen.Grids[0]) ?? screen.Grids[0];
         // The source list is for picking only
         _sourceDefinition = source with
         {
             Columns = [.. source.Columns.Select(c => c with { Edit = ColumnEdit.ReadOnly, Req = false })],
         };
-        _targetDefinition = screen.Grids[1];
+        _targetDefinition = Adjust?.Invoke(screen.Grids[1]) ?? screen.Grids[1];
         _targets.CurrentRowChanged += (_, _) => _ = InvokeAsync(StateHasChanged);
         if (LoadOnStart)
         {
@@ -142,11 +212,102 @@
 
     private async Task SearchAsync()
     {
-        if (await ConfirmDiscardAsync())
+        // In pick mode the target rows stay: a new search only changes the rows to pick from
+        if (IsPickMode || await ConfirmDiscardAsync())
         {
             await RunAsync(LoadSourcesAsync);
         }
     }
+
+    /// <summary>
+    /// Pick mode: shows rows read by the screen (e.g. a saved document) as the unchanged target rows, after asking about unsaved
+    /// changes. Returns false when the user keeps the changes or the read fails.
+    /// </summary>
+    public async Task<bool> OpenTargetsAsync(Func<Task<IReadOnlyList<TTarget>>> load)
+    {
+        if (Busy || !await ConfirmDiscardAsync())
+        {
+            return false;
+        }
+        var opened = false;
+        await RunAsync(async () =>
+        {
+            _targets.Load(await load());
+            opened = true;
+        });
+        StateHasChanged();
+        return opened;
+    }
+
+    /// <summary>
+    /// Runs a screen command (e.g. creating a document from the target rows) with the frame's busy state and messages: API problems
+    /// are shown as the error, the returned text as the notice.
+    /// </summary>
+    public async Task RunCommandAsync(Func<Task<string?>> command)
+    {
+        if (Busy)
+        {
+            return;
+        }
+        string? notice = null;
+        await RunAsync(async () => notice = await command());
+        if (Error is null)
+        {
+            Notice = notice;
+        }
+        StateHasChanged();
+    }
+
+    // Pick mode: each checked source row becomes a target row unless its key is there already; the checks are cleared
+    private void SendPicked()
+    {
+        if (!CanWrite || !CanPick)
+        {
+            return;
+        }
+        var picked = _sources.RowKeys.Where(k => _sources.GetItem(k) is IQuroPickRow { Picked: true }).ToList();
+        if (picked.Count == 0)
+        {
+            Error = null;
+            Notice = L["Common.NoRowsPicked"];
+            return;
+        }
+        var keys = _targets.RowKeys.Select(k => TargetKey!(_targets.GetItem(k))).ToHashSet();
+        int? last = _targets.CurrentRowKey;
+        var added = 0;
+        foreach (var key in picked)
+        {
+            var target = PickTarget!(_sources.GetItem(key));
+            if (keys.Add(TargetKey!(target)))
+            {
+                last = _targets.AddRow(target, last);
+                added++;
+            }
+        }
+        if (last is { } current)
+        {
+            _targets.MoveTo(current);
+        }
+        ClearPicks();
+        Error = null;
+        Notice = L["Common.RowsSent", added];
+    }
+
+    private void ClearPicks()
+    {
+        foreach (var key in _sources.RowKeys.Where(k => _sources.GetItem(k) is IQuroPickRow { Picked: true }).ToList())
+        {
+            _sources.SetValue(key, PickField, false);
+        }
+        _sources.AcceptChanges();
+    }
+
+    private async Task ExportFileAsync() =>
+        await RunAsync(async () =>
+        {
+            var file = await ExportFile!();
+            await QuroExcel.DownloadAsync(JS, file.FileName, file.Content);
+        });
 
     private async Task SelectAsync(CellButtonClickArgs<TSource> args)
     {
@@ -228,7 +389,7 @@
             return;
         }
         var changes = _targets.GetChanges();
-        if (changes.Inserted.Count + changes.Updated.Count + changes.Deleted.Count == 0)
+        if (changes.Inserted.Count + changes.Updated.Count + changes.Deleted.Count == 0 && !HasOtherChanges)
         {
             Error = null;
             Notice = L["Common.NoChanges"];
@@ -238,11 +399,19 @@
         {
             return;
         }
+        var batch = new BatchChanges<TTarget>(
+            [.. changes.Inserted.Select(r => r.Item)], [.. changes.Updated.Select(r => r.Item)], [.. changes.Deleted.Select(r => r.Item)]);
         await RunAsync(async () =>
         {
-            await SaveTargets(_selected!,
-                new([.. changes.Inserted.Select(r => r.Item)], [.. changes.Updated.Select(r => r.Item)], [.. changes.Deleted.Select(r => r.Item)]));
-            _targets.Load(await LoadTargets(_selected!));
+            if (IsPickMode)
+            {
+                _targets.Load(await SaveAll!(KeptTargets, batch));
+            }
+            else
+            {
+                await SaveTargets(_selected!, batch);
+                _targets.Load(await LoadTargets(_selected!));
+            }
             Notice = L["Common.Saved"];
         });
     }
@@ -276,7 +445,10 @@
     private async Task LoadSourcesAsync()
     {
         _selected = null;
-        _targets.Load([]);
+        if (!IsPickMode)
+        {
+            _targets.Load([]);
+        }
         var sources = await LoadSources();
         _sources.Load(sources);
         if (sources.Count == 0)
@@ -310,13 +482,34 @@
     }
 
     // The source list cannot change: edits, deletes and pastes are cancelled, and a row the grid adds is taken out (TODO(QuroGrid-R4))
-    private static void CancelSourceEdit(CellValueChangingArgs<TSource> args) => args.Cancel = true;
+    // Pick mode: only the check column changes, and a check does not make the source row changed
+    private void CancelSourceEdit(CellValueChangingArgs<TSource> args) => args.Cancel = !(IsPickMode && args.Field == PickField);
+
+    private void KeepSourceUnchanged(CellValueChangedArgs<TSource> args)
+    {
+        if (IsPickMode)
+        {
+            _sources.AcceptChanges();
+        }
+    }
 
     private static void CancelSourceDelete(RowDeletingArgs<TSource> args) => args.Cancel = true;
 
     private static void CancelSourcePaste(PastingArgs args) => args.Cancel = true;
 
     private void TakeOutSource(RowAddedArgs<TSource> args) => _sources.DeleteRow(args.RowKey);
+
+    // Pick mode commands: send and clear the checks, then the screen's own commands after a separator
+    private RenderFragment PickCommands => __builder =>
+    {
+        <button type="button" disabled="@(!CanWrite || !CanPick || !AnyPicked)" data-testid="@Id("toolbar-send")" @onclick="SendPicked">@L["Common.SendToTarget"]</button>
+        <button type="button" disabled="@(!AnyPicked)" data-testid="@Id("toolbar-clear-picks")" @onclick="ClearPicks">@L["Common.ClearPicks"]</button>
+        @if (ExtraCommands is not null)
+        {
+            <span class="quro-commandbar-sep" aria-hidden="true"></span>
+            @ExtraCommands
+        }
+    };
 
     private sealed record Missing(string Label) : IQuroField
     {

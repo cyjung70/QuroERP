@@ -240,6 +240,22 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(5, "the exchange rate screen lists them (0930)");
     }
 
+    // 0931 (TASK-MM-004): four demo inventory items with a reorder point, so the purchase simulation screen lists them
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-501")]
+    public void UpgradeWithDemo_GivesFourInventoryItems_AReorderPoint_ForThePurchaseSimulation()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item
+            WHERE (item_cd, reorder_point) IN (('DEMO-BOLT-10', 2000), ('DEMO-CABLE-LOT', 40), ('DEMO-PANEL-01', 10), ('DEMO-RESIN-LOC', 50))
+              AND type = 'INVENTORY' AND class IS NOT NULL
+            """).Should().Be(4, "the screen lists items with a reorder point above 0 that are not Service, Kit or Set (MM-BR-501)");
+    }
+
     // 0927 (TASK-SD-041): five open invoices of BLUE RIVER MARKET, one per aging bucket on 2026-12-05, the last in KRW
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-802"), Trait("Rule", "SD-BR-821")]
     public void UpgradeWithDemo_AddsAgingInvoices_InEachBucket_OneInKrw_WithTheCounterMovedOn()

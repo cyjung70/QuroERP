@@ -2960,6 +2960,40 @@
   <data name="Bc.ChangeCustomerName.RenameDone" xml:space="preserve"><value>Customer {0} was renamed to {1}. {2}</value></data>
   <data name="Bc.ChangeCustomerName.MergeConfirm" xml:space="preserve"><value>Customer {1} already exists. The documents of {0} will move to {1} and {0} will be set to not in use. To move: {2}. Run it?</value></data>
   <data name="Bc.ChangeCustomerName.MergeDone" xml:space="preserve"><value>Customer {0} was merged into {1}. {2}</value></data>
+  <data name="Common.SendToTarget" xml:space="preserve"><value>Send to Target</value></data>
+  <data name="Common.ClearPicks" xml:space="preserve"><value>Clear Selection</value></data>
+  <data name="Common.NoRowsPicked" xml:space="preserve"><value>Select the rows to send first.</value></data>
+  <data name="Common.RowsSent" xml:space="preserve"><value>Added {0} rows to the target.</value></data>
+  <data name="Mm.PurchaseSimulation.Title" xml:space="preserve"><value>Purchase Simulation</value></data>
+  <data name="Mm.PurchaseSimulation.ItemClass" xml:space="preserve"><value>Item Class</value></data>
+  <data name="Mm.PurchaseSimulation.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.PurchaseSimulation.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.PurchaseSimulation.ValidFlag" xml:space="preserve"><value>Use</value></data>
+  <data name="Mm.PurchaseSimulation.Offset" xml:space="preserve"><value>Offset</value></data>
+  <data name="Mm.PurchaseSimulation.M2Qty" xml:space="preserve"><value>M-2</value></data>
+  <data name="Mm.PurchaseSimulation.M1Qty" xml:space="preserve"><value>M-1</value></data>
+  <data name="Mm.PurchaseSimulation.M0Qty" xml:space="preserve"><value>M-0</value></data>
+  <data name="Mm.PurchaseSimulation.SalesTotalQty" xml:space="preserve"><value>Sales Total</value></data>
+  <data name="Mm.PurchaseSimulation.OpenSoQty" xml:space="preserve"><value>Open SO</value></data>
+  <data name="Mm.PurchaseSimulation.OpenPoQty" xml:space="preserve"><value>Open PO</value></data>
+  <data name="Mm.PurchaseSimulation.RopQty" xml:space="preserve"><value>ROP</value></data>
+  <data name="Mm.PurchaseSimulation.OffsetRopQty" xml:space="preserve"><value>Offset ROP</value></data>
+  <data name="Mm.PurchaseSimulation.OnhandQty" xml:space="preserve"><value>Onhand</value></data>
+  <data name="Mm.PurchaseSimulation.DiffQty" xml:space="preserve"><value>Diff</value></data>
+  <data name="Mm.PurchaseSimulation.EstimatedPoQty" xml:space="preserve"><value>Estimated PO</value></data>
+  <data name="Mm.PurchaseSimulation.OrderQty" xml:space="preserve"><value>Order Qty</value></data>
+  <data name="Mm.PurchaseSimulation.PsNo" xml:space="preserve"><value>Simulation No.</value></data>
+  <data name="Mm.PurchaseSimulation.PsDt" xml:space="preserve"><value>Simulation Date</value></data>
+  <data name="Mm.PurchaseSimulation.VendorId" xml:space="preserve"><value>Vendor</value></data>
+  <data name="Mm.PurchaseSimulation.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Mm.PurchaseSimulation.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Mm.PurchaseSimulation.LineCount" xml:space="preserve"><value>Lines</value></data>
+  <data name="Mm.PurchaseSimulation.FindItem" xml:space="preserve"><value>Find Item</value></data>
+  <data name="Mm.PurchaseSimulation.FindVendor" xml:space="preserve"><value>Find Vendor</value></data>
+  <data name="Mm.PurchaseSimulation.ClearVendor" xml:space="preserve"><value>Clear Vendor</value></data>
+  <data name="Mm.PurchaseSimulation.Find" xml:space="preserve"><value>Find Simulation</value></data>
+  <data name="Mm.PurchaseSimulation.CreatePurchaseOrder" xml:space="preserve"><value>Create PO</value></data>
+  <data name="Mm.PurchaseSimulation.PurchaseOrderCreated" xml:space="preserve"><value>Created purchase order {0}.</value></data>
   <data name="MM-E-860" xml:space="preserve"><value>The vendor file cannot be used: {0}</value></data>
   <data name="MM-E-862" xml:space="preserve"><value>The vendor file has {0} wrong rows, so no vendor was registered. Fix the file and check it again.</value></data>
   <data name="Mm.VendorUpload.Title" xml:space="preserve"><value>Vendor Upload</value></data>
