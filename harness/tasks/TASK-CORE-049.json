@@ -27,7 +27,7 @@
   "acceptance": [
     "고객·공급자 화면의 입력 필드에 `Policy`를 단다. 국가팩 값은 field-policy.md 4장 표(US: 주·Zip 필수, 사업자등록번호 영역 숨김 / KR: 주 숨김, 우편번호 필수, 사업자등록번호 영역 표시, 면세 증명서 영역 숨김)",
     "고객·공급자 API가 `FieldPolicyService.Validate`를 부른다. 기존 국가 검사(BC-BR-521·524)는 `ICountryProfile`에 그대로 둔다",
-    "Tester BC-TS-008 고객·공급자 단계(US·KR, 보임·필수 검사, DOM 검사)가 통과",
+    "Tester BC-TS-008 고객·공급자 단계(US·KR, 보임·필수 검사, DOM 검사)는 TASK-TESTER-031이 구현한다. Tester 코드는 본체 태스크 뒤에 하므로 이 태스크의 완료 조건이 아니다",
     "파일럿 다음 화면인 구매 요청의 필드 정책(`FieldCatalog` `Mm.PurchaseRequest`, API `Validate`, 헤더·줄 `Policy`)은 TASK-MM-045·046이 한다. 발주·수주로 넓히는 것은 별도 태스크"
   ],
   "estimateHours": 3,
