@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
@@ -10,6 +11,7 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.Quotations;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Domain.Bc.BusinessPlaces;
+using QuroErp.Domain.Bc.Carts;
 using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
@@ -26,7 +28,8 @@ namespace QuroErp.Application.Sd.SalesOrders;
 /// Sales orders (SD-UC-002): list, find, save, delete, line defaults and line files. Every write locks the header row and checks
 /// updatedAt (409). Saves ask the ship-to (SD-BR-009), price level (SD-BR-010) and credit limit (SD-BR-309) questions. Lines can
 /// be taken from quotation lines (SD-BR-657); every save and delete recomputes the converted quantity of the quotation lines it
-/// touches in the same transaction (SD-BR-658). The cart (SD-BR-011) comes with its own task.
+/// touches in the same transaction (SD-BR-658). Lines can be taken from the signed-in user's cart (SD-UC-002 basic flow 4); a save
+/// deletes the cart lines its new lines came from in the same transaction (SD-BR-011, SD-BR-601).
 /// </summary>
 public sealed class SalesOrderService(
     ISalesOrderRepository orders,
@@ -70,8 +73,16 @@ public sealed class SalesOrderService(
     /// <exception cref="DomainException">SD-E-001, 002, 004, 006, 031, 035, 404; Common-E-002 for a code value not in use; Common-E-005, Common-E-006; BC-E-412; BC-E-423 for a quantity, price or rate with too many decimals.</exception>
     /// <exception cref="ConfirmationRequiredException">SD-W-009, SD-W-010 or SD-W-309 when that question is not answered yet.</exception>
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
-    public async Task<SalesOrderDto> CreateAsync(SaveSalesOrderRequest request, string user, CancellationToken cancellationToken)
+    public Task<SalesOrderDto> CreateAsync(SaveSalesOrderRequest request, string user, CancellationToken cancellationToken) =>
+        CreateAsync(request, user, appUserId: null, cancellationToken);
+
+    /// <summary>
+    /// Saves a new SO order (see <see cref="CreateAsync(SaveSalesOrderRequest, string, CancellationToken)"/>) and deletes the cart lines
+    /// of <paramref name="appUserId"/> its lines came from (SD-BR-011). Without a user no cart line is deleted.
+    /// </summary>
+    public async Task<SalesOrderDto> CreateAsync(SaveSalesOrderRequest request, string user, long? appUserId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var write = await PrepareAsync(request, stored: null, storedLines: [], user, uow.Transaction, cancellationToken);
@@ -81,6 +92,7 @@ public sealed class SalesOrderService(
         var soNo = await numbers.NextAsync(DocumentNumberFormat.SalesOrder, request.SoDt, user, uow.Transaction, cancellationToken);
         var id = await orders.InsertAsync(soNo, businessPlaceId, write, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, []), companyContext.CompanyId, uow.Transaction, cancellationToken);
+        await ClearCartAsync(request, appUserId, uow.Transaction, cancellationToken);
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -91,8 +103,17 @@ public sealed class SalesOrderService(
     /// <exception cref="ConflictException">409 SD-E-035 when the billing flow changes after a shipment or invoice.</exception>
     /// <exception cref="ConcurrencyException">updatedAt is missing or differs from the stored row.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
-    public async Task<SalesOrderDto> UpdateAsync(long id, SaveSalesOrderRequest request, string user, CancellationToken cancellationToken)
+    public Task<SalesOrderDto> UpdateAsync(long id, SaveSalesOrderRequest request, string user, CancellationToken cancellationToken) =>
+        UpdateAsync(id, request, user, appUserId: null, cancellationToken);
+
+    /// <summary>
+    /// Saves an SO order (see <see cref="UpdateAsync(long, SaveSalesOrderRequest, string, CancellationToken)"/>) and deletes the cart
+    /// lines of <paramref name="appUserId"/> its new lines came from (SD-BR-011). Without a user no cart line is deleted.
+    /// </summary>
+    public async Task<SalesOrderDto> UpdateAsync(
+        long id, SaveSalesOrderRequest request, string user, long? appUserId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await LockAsync(id, request.UpdatedAt ?? default, uow.Transaction, cancellationToken);
@@ -116,6 +137,7 @@ public sealed class SalesOrderService(
             throw new ConcurrencyException();
         }
         await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, lines), companyContext.CompanyId, uow.Transaction, cancellationToken);
+        await ClearCartAsync(request, appUserId, uow.Transaction, cancellationToken);
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -159,6 +181,38 @@ public sealed class SalesOrderService(
         return [.. rows.Select(r => new OpenQuotationLineDto(
             r.QuotationLineId, r.QuotationId, r.QuotationNo, r.QuotationDt, r.ValidTo, r.Seq, r.ItemId, r.ItemCd, r.ItemName, r.Unit, r.Qty,
             r.ConvertedQty, QuotationConversion.RemainingQty(r.Qty, r.ConvertedQty), r.Prc, r.DcCd, r.DcRate, r.TaxCodeId))];
+    }
+
+    /// <summary>
+    /// The signed-in user's cart lines as new order lines (SD-UC-002 basic flow 4): only the user's own lines (SD-BR-601), of the cart
+    /// number or of every cart number, in cart number and sequence order, with the cart quantity and the customer's price, discount
+    /// and tax code (SD-BR-401, SD-BR-405, SD-BR-033, BC-BR-552). Lines whose item is gone or not in use are skipped and stay in the
+    /// cart. Nothing changes until the order is saved (SD-BR-011).
+    /// </summary>
+    /// <exception cref="DomainException">Common-E-002 for a cart number that is not a CART_NO code in use.</exception>
+    /// <exception cref="NotFoundException">Common-E-006 for an unknown customer.</exception>
+    public async Task<SalesOrderCartLinesResult> GetCartLinesAsync(
+        long appUserId, SalesOrderCartLinesQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (query.CartNo is { } no)
+        {
+            await codes.EnsureValidAsync(CartRules.CartNoMajorCode, no.ToString(CultureInfo.InvariantCulture), cancellationToken);
+        }
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var context = await LineContextAsync(query.CustomerId, query.ShipState, query.SoDt, uow.Transaction, cancellationToken);
+        var cart = await orders.FindCartItemsAsync(appUserId, query.CartNo, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var items = (await orders.FindItemsByIdAsync(
+                [.. cart.Select(c => c.ItemId).OfType<long>().Distinct()], context.PriceLevel, companyContext.CompanyId, uow.Transaction, cancellationToken))
+            .ToDictionary(i => i.Id);
+        var (lines, skipped) = SalesOrderCart.Pick(cart, appUserId, query.CartNo, items.ToDictionary(i => i.Key, i => i.Value.ValidFlag));
+        var priced = await WithVatAsync(
+            [.. lines.Select(l => context.Defaults(items[l.ItemId!.Value], l.Qty))], query.TaxIncluded, query.SoDt, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return new SalesOrderCartLinesResult(
+            [.. lines.Select((l, i) => new SalesOrderCartLineDto(l.Id, l.CartNo, l.Seq, priced[i]))],
+            [.. skipped.Select(x => new SalesOrderCartSkipDto(
+                x.Item.CartNo, x.Item.Seq, x.Item.ItemId is { } itemId ? items.GetValueOrDefault(itemId)?.ItemCd : null, x.Reason))]);
     }
 
     /// <summary>The values of a new line for the item (SD-BR-016, 033, 401, 405).</summary>
@@ -327,6 +381,16 @@ public sealed class SalesOrderService(
         await codes.EnsureValidAsync(CodeMajors.ShipmentVia, Clean(r.ShipVia), cancellationToken);
         await codes.EnsureValidAsync(CodeMajors.FreightCharge, Clean(r.FreightCharge), cancellationToken);
         await codes.EnsureValidAsync(CodeMajors.State, Clean(r.ShipState)?.ToUpperInvariant(), cancellationToken);
+    }
+
+    // SD-BR-011: the cart lines the new lines came from go in the same transaction; only the user's own (SD-BR-601)
+    private async Task ClearCartAsync(SaveSalesOrderRequest request, long? appUserId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        var ids = SalesOrderCart.ItemsToClear(request.Lines.Select(l => (l.Id, l.CartItemId)));
+        if (appUserId is { } userId && ids.Count > 0)
+        {
+            await orders.DeleteCartItemsAsync(userId, ids, companyContext.CompanyId, transaction, cancellationToken);
+        }
     }
 
     private async Task<SalesOrderRow> LockAsync(

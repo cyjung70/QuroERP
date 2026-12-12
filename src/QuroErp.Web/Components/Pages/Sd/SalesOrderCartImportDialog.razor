@@ -1,0 +1,47 @@
+@using System.Globalization
+@inject IStringLocalizer<SharedResource> L
+
+@* "Import cart" of the sales order screen (sales-order.md basic flow 4, SD-BR-601, SD-BR-011): picks the cart number of the
+   signed-in user's cart (empty = every cart number). The page reads the cart lines and adds them to the grid; saving the order
+   deletes the cart lines it took in the same transaction. *@
+
+@if (Visible)
+{
+    <div class="quro-dialog-backdrop">
+        <div class="quro-dialog" role="dialog" aria-modal="true" aria-label="@L["Sd.SalesOrder.ImportCart"]" data-testid="@Id("")">
+            <h2>@L["Sd.SalesOrder.ImportCart"]</h2>
+            <p>@L["Sd.SalesOrder.ImportCartHint"]</p>
+            <QuroCodeSelect Major="CART_NO" Label="@L["Sd.SalesOrder.CartNo"]" @bind-Value="_cartNo" TestId="@Id("cart-no")" />
+            <div class="quro-dialog-actions">
+                <button type="button" class="quro-primary" data-testid="@Id("ok")" @onclick="ConfirmAsync">@L["Sd.SalesOrder.ImportCartOk"]</button>
+                <button type="button" data-testid="@Id("close")" @onclick="CloseAsync">@L["Common.Close"]</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private const string DefaultCartNo = "1";
+
+    private string? _cartNo = DefaultCartNo;
+
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    /// <summary>Called with the picked cart number, or null for every cart number; the page reads the lines and closes the dialog.</summary>
+    [Parameter]
+    public EventCallback<int?> OnConfirm { get; set; }
+
+    [Parameter]
+    public string TestId { get; set; } = "";
+
+    private Task ConfirmAsync() =>
+        OnConfirm.InvokeAsync(int.TryParse(_cartNo, NumberStyles.None, CultureInfo.InvariantCulture, out var no) ? no : null);
+
+    private Task CloseAsync() => VisibleChanged.InvokeAsync(false);
+
+    private string Id(string part) => part.Length == 0 ? TestId : $"{TestId}-{part}";
+}
