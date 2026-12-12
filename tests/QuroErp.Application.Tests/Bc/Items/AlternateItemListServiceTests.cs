@@ -1,6 +1,7 @@
 using System.Data;
 using FluentAssertions;
 using QuroErp.Application.Bc.Items;
+using QuroErp.Application.Common;
 using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Contracts.Bc.Items;
@@ -34,9 +35,28 @@ public class AlternateItemListServiceTests
         (await _service.GetAsync(6, null, None)).Should().BeEmpty();
     }
 
+    [Fact, Trait("Id", "BC-UC-021-T04"), Trait("Rule", "SD-BR-608")]
+    public async Task Get_AGroupNotInTheCompany_IsNotFoundCommonE006_WithoutReadingItems()
+    {
+        var act = () => _service.GetAsync(8, null, None);
+
+        (await act.Should().ThrowAsync<NotFoundException>()).Which.Code.Should().Be("Common-E-006");
+        _items.Exists.Should().Equal((8L, 7L));
+        _items.Calls.Should().BeEmpty();
+    }
+
     private sealed class FakeItems : IAlternateItemListRepository
     {
         public List<(long Id, long CompanyId)> Calls { get; } = [];
+
+        public List<(long Id, long CompanyId)> Exists { get; } = [];
+
+        // Groups 5 and 6 exist in company 7
+        public Task<bool> GroupExistsAsync(long alternateItemGroupId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            Exists.Add((alternateItemGroupId, companyId));
+            return Task.FromResult(companyId == 7 && alternateItemGroupId is 5 or 6);
+        }
 
         public Task<IReadOnlyList<AlternateListItem>> FindItemsAsync(
             long alternateItemGroupId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
