@@ -37,5 +37,5 @@
     "uv run pytest -k \"print_documents or login_lockout\" 통과 (QURO_COUNTRY=US, KR 각각), uv run ruff check 통과"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

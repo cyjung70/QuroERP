@@ -1,0 +1,38 @@
+{
+  "id": "TASK-TESTER-031",
+  "project": "tester",
+  "release": "1.1",
+  "title": "필드 정책 화면 E2E (BC-TS-008)와 첫 E2E 기반: Playwright `page` fixture, S Page Object",
+  "module": "BC",
+  "layer": [
+    "Tester"
+  ],
+  "scenarios": [
+    "tester/docs/scenarios/BC/BC-TS-008.md"
+  ],
+  "rules": [
+    "BC-BR-430",
+    "BC-BR-432",
+    "BC-BR-434"
+  ],
+  "skills": [
+    "quro-pytest"
+  ],
+  "dependsOn": [
+    "TASK-TESTER-001",
+    "TASK-CORE-049",
+    "TASK-SD-002",
+    "TASK-MM-002"
+  ],
+  "acceptance": [
+    "첫 E2E 기반: `page` fixture(function, `QURO_WEB_URL`, 로그인 상태를 세션에서 한 번 저장해 재사용 — tester/docs/architecture.md fixture 표). 실패한 E2E는 스크린샷과 Playwright trace를 `reports/`에 남긴다. 브라우저 설치(`uv run playwright install chromium`)를 실행 안내와 CI tester job에 둔다",
+    "S Page Object(pages/single.py): 상단바 모듈 메뉴 → 사이드 메뉴 → 화면 탭으로 이동, 신규, 필드 보임 여부와 필수 마커를 `data-testid`·필수 마커 클래스로 읽는다 (DOM 검사, 픽셀 스냅샷 없음). 화면별 차이만 화면 Page Object에 둔다. 다음 E2E 태스크(TASK-TESTER-025 등)가 이 fixture와 기준을 쓴다",
+    "tests/e2e/BC/test_field_policy.py: BC-TS-008 단계 1~7. 기대 값은 `QURO_COUNTRY`(US·KR)에 따라 시나리오 표의 해당 열을 쓴다. 단계 3·4·5·7은 `api` fixture로 호출한다",
+    "단계 8·9(구매 요청)는 구매 요청 화면(TASK-MM-046) 전까지 `skip`(사유: 구매 요청 화면 없음)으로 두고, 그 태스크가 skip을 푼다",
+    "단계 2는 `en`·`ko` 각 1회, 오류 단계 3은 error_lang으로 ko·en 두 번 실행. 단계 7(고객 사용 안 함)은 실패해도 fixture 정리로 실행한다. 고객 업무 키에 run_id를 붙인다",
+    "테스트마다 ts·br 마커와 e2e 마커",
+    "uv run pytest -m e2e -k field_policy 통과 (QURO_COUNTRY=US, KR 각각), uv run ruff check 통과"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

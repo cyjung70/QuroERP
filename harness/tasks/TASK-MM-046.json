@@ -36,7 +36,7 @@
     "명세 화면 필드 반영",
     "ko·en 리소스",
     "공통 엔트리 프레임 5단 (docs/architecture/entry-frame.md): 필수 입력 연노란색·일반 입력 흰색·읽기 전용 회색·필수 마커, 상태 칩, 비활성 버튼은 숨기지 않음",
-    "필드 정책: 구매 요청 헤더·줄 입력 필드에 `Policy`를 단다 (국가 차이 없음, 공통 동작만). Tester BC-TS-008 구매 요청 단계가 통과. TASK-CORE-049에서 넘어옴 (field-policy.md)"
+    "필드 정책: 구매 요청 헤더·줄 입력 필드에 `Policy`를 단다 (국가 차이 없음, 공통 동작만). Tester BC-TS-008 구매 요청 단계(TASK-TESTER-031 단계 8·9)의 skip을 풀고 통과. TASK-CORE-049에서 넘어옴 (field-policy.md)"
   ],
   "estimateHours": 3,
   "status": "todo"

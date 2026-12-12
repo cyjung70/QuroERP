@@ -1316,7 +1316,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-049.json",
-      "sha256": "fb98efecd88c5d039b2eaa78ec8c33b53e3f4c59677b85d8820682b03a1c8e31"
+      "sha256": "284fd61d62294f4f1f2df212d5d635ef335c1fc5d676461e8819ffe99a81ed49"
     },
     {
       "path": "harness/tasks/TASK-CORE-050.json",
@@ -1728,7 +1728,7 @@
     },
     {
       "path": "harness/tasks/TASK-MM-046.json",
-      "sha256": "fe7047fbc04cc075b51ae6e516770e62d8ac44e0c900e703477ae6ead507039f"
+      "sha256": "58b47a593c527c996a81a8f2fcb64547f5f25a400686a68594944b30712c83ed"
     },
     {
       "path": "harness/tasks/TASK-MM-047.json",
@@ -2496,7 +2496,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-025.json",
-      "sha256": "4d022fc221da19ab722d9a96835ba87cc746f5db8474ec7aed69b0c9d77456a9"
+      "sha256": "4cc88a6f0c03f65ed57dc3b758a0ccd2d79089032d305f4db361280f1d234086"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-026.json",
@@ -2517,6 +2517,10 @@
     {
       "path": "tester/harness/tasks/TASK-TESTER-030.json",
       "sha256": "8ea24d1029ce09c966700dc6d07aa0976a702eacdfef4ce953648f55fdea7fc3"
+    },
+    {
+      "path": "tester/harness/tasks/TASK-TESTER-031.json",
+      "sha256": "7d74b30e9755b4ebfe59e84e74f88e5af4aa96f0dc9d5e626b2f7e4e4849507b"
     },
     {
       "path": "tester/src/.gitkeep",
