@@ -143,18 +143,39 @@ def test_login_failures_lock_account_until_admin_unlocks(api, error_lang, user_c
     leaked = any(p0 in t or wrong in t for t in texts)
     assert not leaked, "a password string is stored in sys_app_user or sys_user_login_log"
 
-    # 7: HTTP is sent to HTTPS (skipped when QURO_API_HTTP_URL is not set)
-    if settings.api_http_url is not None:
-        with httpx.Client(timeout=30.0, follow_redirects=False) as http:
-            r = http.get(f"{settings.api_http_url}{LOGIN}")
-        assert r.status_code in (307, 308), describe(r)
-        assert r.headers.get("location", "").startswith("https://")
 
-    # 8: HSTS on the response of 6, outside Development (ASP.NET Core sends none there)
+def _development(settings) -> bool:
     with httpx.Client(base_url=settings.api_url, timeout=30.0) as anonymous:
-        development = anonymous.get(DEVELOPMENT_ONLY).status_code == 200
-    if not development:
-        assert "strict-transport-security" in login6.headers, "no Strict-Transport-Security header"
+        return anonymous.get(DEVELOPMENT_ONLY).status_code == 200
+
+
+@pytest.mark.api
+@pytest.mark.serial
+@pytest.mark.ts("BC-TS-001")
+def test_http_login_redirects_to_https(settings):
+    # 7: HTTP is sent to HTTPS, the redirect not followed (login.md security)
+    if settings.api_http_url is None:
+        pytest.skip("QURO_API_HTTP_URL is not set: the HTTP to HTTPS redirect is not checked")
+    with httpx.Client(timeout=30.0, follow_redirects=False) as http:
+        r = http.get(f"{settings.api_http_url}{LOGIN}")
+    assert r.status_code in (307, 308), describe(r)
+    assert r.headers.get("location", "").startswith("https://"), "the redirect does not go to https://"
+
+
+@pytest.mark.api
+@pytest.mark.serial
+@pytest.mark.ts("BC-TS-001")
+def test_login_response_has_hsts(api, user_client, settings, run_id):
+    # 8: the response of a successful login (step 6) has HSTS, outside Development (ASP.NET Core sends none there)
+    if _development(settings):
+        pytest.skip("Development environment: ASP.NET Core sends no Strict-Transport-Security header")
+    admin = admin_user(api, settings.user)
+    user_id = f"t{run_id}-u1-hsts".lower()
+    p0 = new_password()
+    create_user(api, user_id, p0, admin["roleId"])
+    r = user_client().login(user_id, p0)
+    assert r.status_code == 200, describe(r)
+    assert "strict-transport-security" in r.headers, "no Strict-Transport-Security header"
 
 
 def _events(db, app_user_id: int) -> list[tuple[str, bool | None, str | None]]:
