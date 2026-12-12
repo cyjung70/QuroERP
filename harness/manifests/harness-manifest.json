@@ -2108,7 +2108,7 @@
     },
     {
       "path": "tester/AGENTS.md",
-      "sha256": "dad01db2397fddd6064f6902e132aed7c41cf277696b7b3c07d4ea888fa7604b"
+      "sha256": "453ebb35a6b9773d2e1d8b6c2d5bd54ec89a847843100f385821025e06596111"
     },
     {
       "path": "tester/CLAUDE.md",
@@ -2184,19 +2184,19 @@
     },
     {
       "path": "tester/docs/scenarios/migration/MG-TS-001.md",
-      "sha256": "726a5cb29cccaf8714c41113aaaf5755cae40c9e78480dee99eaf6e243e2da80"
+      "sha256": "3052667a93280020f0bbff29f83a75c3efd3f417b4115e720ec4a0bf1b7eb792"
     },
     {
       "path": "tester/docs/scenarios/migration/MG-TS-002.md",
-      "sha256": "32f9b0bbf3f4bdc0fa6ff307d27b17fa0681efc5bcf057a2192ab43c1cbf75fd"
+      "sha256": "95183a202b0ff08e1dfb2a9b56e194c454928824ead7b58af9d521ba6d60b6cd"
     },
     {
       "path": "tester/docs/scenarios/migration/MG-TS-003.md",
-      "sha256": "e83db209cfa18dbfab273a5b478bdb3817976cbda653f76c9e9b63a999c3165d"
+      "sha256": "9e9e6d1917862329e457a7903f48039f90db0cac2e41c8fd162efe278a1a4537"
     },
     {
       "path": "tester/docs/scenarios/migration/MG-TS-004.md",
-      "sha256": "7654e3f02ca5c90c9af9e45b3c7cb5ec121b68c14ddb6c80cd82222b8d40886a"
+      "sha256": "3d05c9bc572aa3e7f5b62c12310b6701358fd123d00a2712982482642878b7a1"
     },
     {
       "path": "tester/docs/scenarios/MM/.gitkeep",
