@@ -1,0 +1,48 @@
+# MM-UC-005 unplanned receipt (TASK-MM-010), screen type SM on the entry frame. Receipt only: every line brings stock in (MM-BR-201).
+# A line names its item (stock items and Kits, no Service, MM-BR-202), its warehouse (default = the header warehouse, MM-BR-703),
+# Location and Lot ('*' by default; only a Location-managed item takes another Location, only a lot-managed item another Lot,
+# MM-BR-713, MM-BR-363), the qty and the amount (0 = free receipt, MM-BR-203). A saved line does not change: it is deleted and
+# added again (MM-BR-206). The on-hand qty is the item's stock in the line warehouse, given by the API for saved lines.
+screen:
+  id: mm.unplanned-receipt.entry
+  module: MM
+  title: Mm.UnplannedReceipt.Title
+  version: 1
+  api: /api/mm/unplanned-receipts
+  key: id
+  layout: form-grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[4]: query,new,save,delete
+# The page draws the header warehouse (its id is also the line column it is copied to) and the department code select
+form:
+  cols: 4
+  fields[6]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    urNo,Mm.UnplannedReceipt.UrNo,text,auto,"",upper,"","",1,""
+    urDt,Mm.UnplannedReceipt.UrDt,date,req,"","","","",1,""
+    requestor,Mm.UnplannedReceipt.Requestor,text,req,50,upper,"","",1,""
+    remarks,Mm.UnplannedReceipt.Remarks,textarea,opt,"","","","",4,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[10]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      seq,Mm.UnplannedReceipt.Seq,number,50,false,false,N0,"",false,false
+      itemCd,Mm.UnplannedReceipt.ItemCd,text,130,true,true,"",mmUrItem,false,false
+      itemName,Mm.UnplannedReceipt.ItemName,text,220,false,false,"","",false,false
+      unit,Mm.UnplannedReceipt.Unit,text,60,false,false,"","",false,false
+      warehouseCode,Mm.UnplannedReceipt.LineWarehouseId,text,110,true,true,"",mmUrWarehouse,false,false
+      locationCode,Mm.UnplannedReceipt.LocationCode,text,100,true,false,"",mmUrLocation,false,false
+      lotNo,Mm.UnplannedReceipt.LotNo,text,130,true,false,"",mmUrLot,false,false
+      urQty,Mm.UnplannedReceipt.UrQty,number,100,true,true,N2,"",true,false
+      urAmt,Mm.UnplannedReceipt.UrAmt,number,120,true,true,N2,"",true,false
+      onHandQty,Mm.UnplannedReceipt.OnHandQty,number,100,false,false,N2,"",false,false
+    rules[4]{on,action,target,expr}:
+      itemCd.change,lookup,"itemName|unit","mmUrItem.all()"
+      warehouseCode.change,lookup,"","mmUrWarehouse.all()"
+      locationCode.change,lookup,"","mmUrLocation.all()"
+      lotNo.change,lookup,"","mmUrLot.all()"

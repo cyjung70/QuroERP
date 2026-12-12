@@ -1,0 +1,16 @@
+# Items an unplanned receipt line can receive (TASK-MM-010): stock items and Kits, not Service (MM-BR-202, MM-BR-007). The unplanned
+# receipt screen answers it from the item API; the API checks the item again when the receipt is saved.
+lookup:
+  id: mmUrItem
+  title: Mm.UnplannedReceipt.FindItem
+  version: 1
+  api: /api/bc/items
+  key: itemCd
+  text: itemName
+  minChars: 1
+queries[1]{id,params}:
+  all,""
+columns[3]{id,label,type,width,fmt}:
+  itemCd,Mm.UnplannedReceipt.ItemCd,text,130,""
+  itemName,Mm.UnplannedReceipt.ItemName,text,220,""
+  unit,Mm.UnplannedReceipt.Unit,text,60,""
