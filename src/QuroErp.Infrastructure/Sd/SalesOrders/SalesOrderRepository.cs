@@ -146,6 +146,18 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
                 @QuotationLineId, @User, @User)
         """;
 
+    // SD-BR-601: only the signed-in user's own cart lines, of one cart number or of every cart number
+    private const string SelectCartItems = """
+        SELECT id, app_user_id, cart_no, seq, item_id, coalesce(qty, 0) AS qty
+        FROM bc_cart_item
+        WHERE company_id = @CompanyId AND app_user_id = @AppUserId AND (@CartNo::integer IS NULL OR cart_no = @CartNo)
+        ORDER BY cart_no, seq
+        """;
+
+    // SD-BR-011, SD-BR-601: a save deletes the cart lines it took, and only the signed-in user's own
+    private const string DeleteCartItems =
+        "DELETE FROM bc_cart_item WHERE company_id = @CompanyId AND app_user_id = @AppUserId AND id = ANY(@Ids)";
+
     // Lines go with the header (ON DELETE CASCADE)
     private const string Delete = "DELETE FROM sd_sales_order WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt";
 
@@ -224,6 +236,18 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         (await transaction.Connection!.QueryAsync<(string Code, decimal Rate)>(
             CompanySql.Command(SelectDiscountRates, companyId, null, transaction, cancellationToken)))
         .ToDictionary(r => r.Code, r => r.Rate, StringComparer.Ordinal);
+
+    public async Task<IReadOnlyList<SalesOrderCartItem>> FindCartItemsAsync(
+        long appUserId, int? cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        (await transaction.Connection!.QueryAsync<SalesOrderCartItem>(CompanySql.Command(
+            SelectCartItems, companyId, new { AppUserId = appUserId, CartNo = cartNo }, transaction, cancellationToken))).AsList();
+
+    public Task<int> DeleteCartItemsAsync(
+        long appUserId, IReadOnlyCollection<long> cartItemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        cartItemIds.Count == 0
+            ? Task.FromResult(0)
+            : transaction.Connection!.ExecuteAsync(CompanySql.Command(
+                DeleteCartItems, companyId, new { AppUserId = appUserId, Ids = cartItemIds.ToArray() }, transaction, cancellationToken));
 
     public Task<long?> FindTaxCodeIdOfKindAsync(
         string taxKind, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>

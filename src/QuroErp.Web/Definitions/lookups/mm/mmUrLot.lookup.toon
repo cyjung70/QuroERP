@@ -1,0 +1,17 @@
+# Lot of an unplanned receipt line of a lot-managed item (TASK-MM-010, MM-BR-362, MM-BR-363, MM-BR-365): the item's Lots with a
+# balance in the line warehouse at the receipt date, in FIFO order. An empty Lot is '*'; a Lot number the item does not have is
+# refused by the save (MM-E-355).
+lookup:
+  id: mmUrLot
+  title: Mm.UnplannedReceipt.FindLot
+  version: 1
+  api: /api/mm/lots
+  key: lotNo
+  text: locationCode
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[3]{id,label,type,width,fmt}:
+  lotNo,Mm.UnplannedReceipt.LotNo,text,140,""
+  locationCode,Mm.UnplannedReceipt.LocationCode,text,100,""
+  onHandQty,Mm.UnplannedReceipt.OnHandQty,number,100,""

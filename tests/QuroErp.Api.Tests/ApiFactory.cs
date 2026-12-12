@@ -163,6 +163,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Roles, menus and role menu assignments (BC-UC-005).</summary>
     public InMemoryRoleRepository Roles { get; } = new();
 
+    /// <summary>The closing month of the company for the inventory closing API (MM-UC-008, MM-UC-030).</summary>
+    public QuroErp.Api.Tests.Mm.Inventory.InMemoryInventoryClosingRepository InventoryClosing { get; } = new();
+
     /// <summary>Company menus (BC-UC-006).</summary>
     public InMemoryMenuRepository Menus { get; } = new();
 
@@ -283,7 +286,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IItemTransactionRepository>(new InMemoryItemTransactionRepository());
             services.AddSingleton<IVendorCenterRepository>(new InMemoryVendorCenterRepository());
             services.AddSingleton<IStockReconciliationRepository>(new InMemoryStockReconciliationRepository());
-            services.AddSingleton<IInventoryClosingRepository>(new QuroErp.Api.Tests.Mm.Inventory.InMemoryInventoryClosingRepository());
+            services.AddSingleton<IInventoryClosingRepository>(InventoryClosing);
             services.AddSingleton<IBackOrderListRepository>(new InMemoryBackOrderListRepository());
             services.AddSingleton<IInventoryAgingRepository>(new InMemoryInventoryAgingRepository());
             services.AddSingleton<IItemListRepository>(new InMemoryItemListRepository());

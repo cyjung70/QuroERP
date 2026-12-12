@@ -207,6 +207,31 @@ public sealed class SalesOrderLine
     /// <summary>A line taken from a quotation keeps the quotation line's item, price, discount and tax code (SD-BR-657).</summary>
     public bool IsFromQuotation() => QuotationLineId is not null;
 
+    /// <summary>
+    /// The cart line (bc_cart_item.id) a new line was imported from. Saving the order deletes that cart line in the same transaction
+    /// (SD-BR-011); the order line does not keep it.
+    /// </summary>
+    public long? CartItemId { get; set; }
+
+    /// <summary>A new line from a cart line: the line values with the cart quantity, linked to the cart line (SD-BR-011).</summary>
+    public static SalesOrderLine From(SalesOrderCartLineDto cartLine, IReadOnlyDictionary<long, string> taxCodes)
+    {
+        ArgumentNullException.ThrowIfNull(cartLine);
+        var line = From(cartLine.Line, taxCodes);
+        line.CartItemId = cartLine.CartItemId;
+        return line;
+    }
+
+    /// <summary>
+    /// The cart lines not on the grid yet: a cart line already imported into a new line of this order is not added twice. A removed
+    /// line no longer counts, so its cart line can be imported again.
+    /// </summary>
+    public static IReadOnlyList<SalesOrderCartLineDto> NotYetImported(IEnumerable<SalesOrderCartLineDto> cart, IEnumerable<SalesOrderLine> activeLines)
+    {
+        var taken = activeLines.Where(l => l.Id == 0).Select(l => l.CartItemId).OfType<long>().ToHashSet();
+        return [.. cart.Where(c => !taken.Contains(c.CartItemId))];
+    }
+
     /// <summary>A shipped or invoiced line is locked in every cell and cannot be removed (SD-BR-003).</summary>
     public bool IsShippedOrInvoiced() => ShipQty > 0 || DnQty > 0;
 
@@ -251,7 +276,7 @@ public sealed class SalesOrderLine
 
     /// <summary>An empty discount code is sent as "" (no discount), so the API does not put the customer's back (SD-BR-405).</summary>
     public SaveSalesOrderLineRequest ToRequest() =>
-        new(Id == 0 ? null : Id, ItemId ?? 0, ItemName, SoQty, SoPrc, DcCd?.Trim() ?? "", TaxCodeId, QuotationLineId);
+        new(Id == 0 ? null : Id, ItemId ?? 0, ItemName, SoQty, SoPrc, DcCd?.Trim() ?? "", TaxCodeId, QuotationLineId, Id == 0 ? CartItemId : null);
 }
 
 /// <summary>Sales order statuses (SD-BR-012) and their chips. Only SO can be changed or deleted (SD-BR-003).</summary>

@@ -59,6 +59,15 @@ public interface ISalesOrderRepository
     /// <summary>sd_discount_rate: rate by discount code.</summary>
     Task<IReadOnlyDictionary<string, decimal>> FindDiscountRatesAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>The user's own cart lines (bc_cart_item, SD-BR-601) of the cart number, or of every cart number when null, in cart number and sequence order.</summary>
+    Task<IReadOnlyList<SalesOrderCartItem>> FindCartItemsAsync(
+        long appUserId, int? cartNo, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>Deletes these cart lines of the user (SD-BR-011); ids of another user's lines or of lines already gone change nothing (SD-BR-601).</summary>
+    /// <returns>The number of lines deleted.</returns>
+    Task<int> DeleteCartItemsAsync(
+        long appUserId, IReadOnlyCollection<long> cartItemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>The first tax code in use of this tax kind (SALES_TAX_EXEMPT, VAT_EXEMPT), or null.</summary>
     Task<long?> FindTaxCodeIdOfKindAsync(string taxKind, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 

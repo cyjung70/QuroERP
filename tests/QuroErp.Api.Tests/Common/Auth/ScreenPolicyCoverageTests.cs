@@ -86,6 +86,8 @@ public class ScreenPolicyCoverageTests
             "SalesOrderController.PrintSalesOrder", "SalesOrderController.PrintPickingList", "SalesOrderController.PrintSetComponentList",
             // TASK-SD-067: quotation import of the sales order screen (SD-BR-657)
             "SalesOrderController.OpenQuotationLines",
+            // TASK-SD-069: cart import of the sales order screen (SD-BR-601)
+            "SalesOrderController.CartLines",
             "ShipmentController.Search", "ShipmentController.Get", "ShipmentController.OpenOrderLines", "ShipmentController.UnbilledLines",
             "ShipmentController.UnshippedInvoiceLines", "ShipmentController.Pallets", "ShipmentController.Print",
             "SalesInvoiceController.Search", "SalesInvoiceController.Get", "SalesInvoiceController.OpenOrderLines",
@@ -147,6 +149,8 @@ public class ScreenPolicyCoverageTests
             "CustomerBalanceController.DetailPdf",
             // TASK-SD-033: the item catalog is for the users the catalog menu is assigned to (SD-UC-028)
             "ItemCatalogController.Get",
+            // TASK-CORE-105: the alternate item list opens only from a catalog card, so it uses the catalog menu (BC-BR-214)
+            "AlternateItemListController.Get",
             // TASK-SD-067: quotations are for the users the quotation menu is assigned to (SD-UC-053)
             "QuotationController.Search", "QuotationController.Get", "QuotationController.Print",
             // TASK-SD-028: the monthly average sales detail is a view of the monthly average sales screen

@@ -34,11 +34,11 @@
   ],
   "acceptance": [
     "tests/scenario/MM/test_negative_stock_receipt_cancel.py: MM-TS-005 모드별 기대 결과 표 그대로 (parametrize indirect)",
-    "tests/scenario/MM/test_moving_average_cost.py: MM-TS-006, 단계 1은 ALLOW에서만",
+    "tests/scenario/MM/test_moving_average_cost.py: MM-TS-006, 단계 1(원가 0 예외 입고)을 포함한 모든 단계를 ALLOW_IN_MONTH·DENY 두 모드 모두 실행 (parametrize indirect)",
     "모드를 바꾸는 테스트는 모두 serial 마커, 모든 테스트에 country(\"US\")",
     "기대 원가·수량은 시나리오 문서 값을 상수로 쓰고 공식을 다시 계산하지 않는다",
     "uv run pytest -m serial -k MM 통과"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

@@ -26,10 +26,18 @@ INVENTORY_SETTING = "/api/mm/inventory-setting"
 VENDORS = "/api/mm/vendors"
 PURCHASE_ORDERS = "/api/mm/purchase-orders"
 GOODS_RECEIPTS = "/api/mm/goods-receipts"
+UNPLANNED_RECEIPTS = "/api/mm/unplanned-receipts"
+CODES = "/api/bc/codes"
 OPEN_PO_LINES = "/api/mm/goods-receipts/open-po-lines"
 SUPPLIER_INVOICES = "/api/mm/supplier-invoices"
 CUSTOMERS = "/api/sd/customers"
 SHIPMENTS = "/api/sd/shipments"
+SET_ITEMS = "/api/bc/set-items"
+SALES_ORDERS = "/api/sd/sales-orders"
+SALES_INVOICES = "/api/sd/sales-invoices"
+AR_RECEIPTS = "/api/sd/ar-receipts"
+AR_OPEN_INVOICES = "/api/sd/ar-receipts/open-invoices"
+CREDIT_MEMOS = "/api/sd/credit-memos"
 
 DEFAULT_WAREHOUSE = "MAIN"
 NO_TAX = "NONE"
@@ -87,19 +95,36 @@ def create_vendor(api: ApiClient, key: str, tax_id: int) -> dict[str, Any]:
     return expect(api.post(VENDORS, json={"vName": f"{key} VENDOR", "taxCodeId": tax_id}), 201)
 
 
-def create_customer(api: ApiClient, key: str, tax_id: int) -> dict[str, Any]:
-    return expect(api.post(CUSTOMERS, json={"cName": f"{key} CUSTOMER", "taxCodeId": tax_id}), 201)
+def create_customer(api: ApiClient, key: str, tax_id: int, **fields: Any) -> dict[str, Any]:
+    """A customer; fields adds or overrides request values, e.g. billingFlow="SHIP_AND_BILL"."""
+    request: dict[str, Any] = {"cName": f"{key} CUSTOMER", "taxCodeId": tax_id}
+    request.update(fields)
+    return expect(api.post(CUSTOMERS, json=request), 201)
 
 
-def create_stock_item(api: ApiClient, key: str, item_class: str) -> dict[str, Any]:
-    """An Inventory item that is taxable (country-neutral, architecture.md "국가"), with no stock and no cost."""
-    request = {
+def create_stock_item(
+    api: ApiClient, key: str, item_class: str, item_type: str = "INVENTORY", lot_managed: bool | None = None
+) -> dict[str, Any]:
+    """An item with its own stock (INVENTORY or SET), taxable (country-neutral, architecture.md "국가"), no stock yet.
+
+    lot_managed True keeps its stock per Lot (MM-BR-351, MM-BR-834).
+    """
+    return create_item(api, key, item_class, item_type, lot_managed)
+
+
+def create_item(
+    api: ApiClient, key: str, item_class: str, item_type: str, lot_managed: bool | None = None
+) -> dict[str, Any]:
+    """A taxable item of the type (INVENTORY, SERVICE, KIT, SET) with the key as item code (18 characters at most)."""
+    request: dict[str, Any] = {
         "itemCd": key,
         "itemName": f"{key} ITEM",
-        "itemType": "INVENTORY",
+        "itemType": item_type,
         "itemClass": item_class,
         "taxable": True,
     }
+    if lot_managed is not None:
+        request["lotManaged"] = lot_managed
     return expect(api.post(ITEMS, json=request), 201)
 
 
@@ -245,6 +270,38 @@ def delete_goods_receipt(api: ApiClient, gr: dict[str, Any]) -> httpx.Response:
     return api.delete(f"{GOODS_RECEIPTS}/{gr['id']}", params={"updatedAt": gr["updatedAt"]})
 
 
+def code_in_use(api: ApiClient, major: str) -> str:
+    """The first Minor code in use under a Major the Seed fills (for example DEPARTMENT)."""
+    rows = expect(api.get(CODES, params={"majorCode": major}), 200)
+    found = [row["minorCode"] for row in rows if row["useYn"]]
+    assert found, f"No {major} code in use in the test DB"
+    return found[0]
+
+
+def create_unplanned_receipt(
+    api: ApiClient,
+    ur_dt: dt.date,
+    dept: str,
+    warehouse: int,
+    item_id: int,
+    qty: int | str | Decimal,
+    amount: int | str | Decimal,
+) -> httpx.Response:
+    """An unplanned receipt with one line (MM-BR-204). Amount 0 is a free receipt (MM-BR-203)."""
+    request = {
+        "urDt": ur_dt.isoformat(),
+        "dept": dept,
+        "requestor": "TESTER",
+        "warehouseId": warehouse,
+        "lines": [{"itemId": item_id, "urQty": num(qty), "urAmt": num(amount)}],
+    }
+    return api.post(UNPLANNED_RECEIPTS, json=request)
+
+
+def delete_unplanned_receipt(api: ApiClient, ur: dict[str, Any]) -> httpx.Response:
+    return api.delete(f"{UNPLANNED_RECEIPTS}/{ur['id']}", params={"updatedAt": ur["updatedAt"]})
+
+
 def open_po_lines(api: ApiClient, vendor_id: int) -> list[dict[str, Any]]:
     return expect(api.get(OPEN_PO_LINES, params={"vendorId": vendor_id}), 200)
 
@@ -258,21 +315,26 @@ def create_direct_shipment(
     qty: int | str | Decimal,
     prc: int | str | Decimal,
     tax_id: int,
+    lot_no: str | None = None,
 ) -> httpx.Response:
-    """A shipment with one line entered directly, without a sales order (SD-BR-173)."""
+    """A shipment with one line entered directly, without a sales order (SD-BR-173).
+
+    lot_no picks the Lot of a lot-managed item (MM-BR-355); the shipment does not pick it for a line that is not a Kit.
+    """
+    line: dict[str, Any] = {
+        "itemId": item_id,
+        "warehouseId": warehouse,
+        "shipQty": num(qty),
+        "shipPrc": num(prc),
+        "taxCodeId": tax_id,
+    }
+    if lot_no is not None:
+        line["lotNo"] = lot_no
     request = {
         "customerId": customer_id,
         "shipDt": ship_dt.isoformat(),
         "warehouseId": warehouse,
-        "lines": [
-            {
-                "itemId": item_id,
-                "warehouseId": warehouse,
-                "shipQty": num(qty),
-                "shipPrc": num(prc),
-                "taxCodeId": tax_id,
-            }
-        ],
+        "lines": [line],
     }
     return api.post(SHIPMENTS, json=request)
 
@@ -291,6 +353,355 @@ def create_supplier_invoice(
         "lines": [{"goodsReceiptLineId": line, "qty": num(qty), "prc": num(prc)} for line, qty, prc in lines],
     }
     return api.post(SUPPLIER_INVOICES, json=request)
+
+
+# SD: sales order, shipment, sales invoice, AR receipt, Credit Memo ---------------------------------------------------
+
+
+def save_set_components(api: ApiClient, set_item_cd: str, components: list[tuple[str, int]]) -> dict[str, Any]:
+    """Adds the components (item code, qty per parent) to a Kit or Set item in one batch save."""
+    request = {
+        "added": [{"id": None, "itemCd": code, "qty": num(qty), "updatedAt": None} for code, qty in components],
+        "updated": [],
+        "deleted": [],
+    }
+    return expect(api.post(f"{SET_ITEMS}/batch", params={"itemCd": set_item_cd}, json=request), 200)
+
+
+def create_sales_order(
+    api: ApiClient,
+    customer_id: int,
+    so_dt: dt.date,
+    lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
+    tax_id: int,
+) -> httpx.Response:
+    """POST a sales order. Lines are (item ID, qty, price) with the tax code.
+
+    The price level question is answered no (SD-BR-010): a price that differs from the item's standard sales price
+    saves without the 422 SD-W-010 question.
+    """
+    request = {
+        "customerId": customer_id,
+        "soDt": so_dt.isoformat(),
+        "lines": [
+            {"itemId": item, "soQty": num(qty), "soPrc": num(prc), "taxCodeId": tax_id} for item, qty, prc in lines
+        ],
+        "updatePriceLevel": False,
+    }
+    return api.post(SALES_ORDERS, json=request)
+
+
+def get_sales_order(api: ApiClient, so_id: int) -> dict[str, Any]:
+    return expect(api.get(f"{SALES_ORDERS}/{so_id}"), 200)
+
+
+def so_update_request(so: dict[str, Any], **changes: Any) -> dict[str, Any]:
+    """The PUT body of a read sales order: the header as read (rep, ship-to) and every line unchanged with its id."""
+    header = [
+        "customerId",
+        "soDt",
+        "expShipDt",
+        "dueDt",
+        "currencyCode",
+        "billingFlow",
+        "rep",
+        "terms",
+        "shipVia",
+        "freightCharge",
+        "shipName",
+        "shipAddr1",
+        "shipAddr2",
+        "shipCity",
+        "shipState",
+        "shipZipCode",
+        "shipCountry",
+        "shipPhone",
+        "shipFax",
+        "remarks",
+        "updatedAt",
+    ]
+    request: dict[str, Any] = {name: so[name] for name in header}
+    request["exchangeRate"] = num(so["exchangeRate"])
+    request["lines"] = [
+        {
+            "id": line["id"],
+            "itemId": line["itemId"],
+            "itemName": line["itemName"],
+            "soQty": num(line["soQty"]),
+            "soPrc": num(line["soPrc"]),
+            "dcCd": line["dcCd"] or "",
+            "taxCodeId": line["taxCodeId"],
+        }
+        for line in so["lines"]
+    ]
+    request["updateCustomerShipTo"] = False
+    request["updatePriceLevel"] = False
+    request.update(changes)
+    return request
+
+
+def create_order_shipment(
+    api: ApiClient,
+    customer_id: int,
+    ship_dt: dt.date,
+    warehouse: int,
+    lines: list[tuple[dict[str, Any], int | str | Decimal]],
+) -> httpx.Response:
+    """POST a shipment of sales order lines (SD-BR-172). Lines are (order line as read, qty).
+
+    The price is not sent, so it comes from the order line. With the default billing flow SHIP_AND_BILL the invoice is
+    made with the shipment (SD-BR-167).
+    """
+    request = {
+        "customerId": customer_id,
+        "shipDt": ship_dt.isoformat(),
+        "warehouseId": warehouse,
+        "lines": [
+            {"itemId": line["itemId"], "warehouseId": warehouse, "shipQty": num(qty), "salesOrderLineId": line["id"]}
+            for line, qty in lines
+        ],
+    }
+    return api.post(SHIPMENTS, json=request)
+
+
+def get_shipment(api: ApiClient, shipment_id: int) -> dict[str, Any]:
+    return expect(api.get(f"{SHIPMENTS}/{shipment_id}"), 200)
+
+
+def shipment_update_request(shipment: dict[str, Any], **changes: Any) -> dict[str, Any]:
+    """The PUT body of a read shipment: the header as read and every saved line unchanged with its id (SD-BR-171)."""
+    header = [
+        "customerId",
+        "shipDt",
+        "warehouseId",
+        "currencyCode",
+        "shipVia",
+        "shipName",
+        "shipAddr1",
+        "shipAddr2",
+        "shipCity",
+        "shipState",
+        "shipZipCode",
+        "shipCountry",
+        "shipPhone",
+        "remarks",
+        "updatedAt",
+    ]
+    request: dict[str, Any] = {name: shipment[name] for name in header}
+    request["exchangeRate"] = num(shipment["exchangeRate"])
+    request["lines"] = [
+        {
+            "id": line["id"],
+            "itemId": line["itemId"],
+            "itemName": line["itemName"],
+            "warehouseId": line["warehouseId"],
+            "shipQty": num(line["shipQty"]),
+            "shipPrc": num(line["shipPrc"]),
+            "taxCodeId": line["taxCodeId"],
+            "salesOrderLineId": line["salesOrderLineId"],
+            "salesInvoiceLineId": line["salesInvoiceLineId"],
+        }
+        for line in shipment["lines"]
+    ]
+    request.update(changes)
+    return request
+
+
+def void_shipment(api: ApiClient, shipment: dict[str, Any]) -> httpx.Response:
+    return api.post(f"{SHIPMENTS}/{shipment['id']}/void", json={"updatedAt": shipment["updatedAt"]})
+
+
+def direct_invoice_line(
+    item_id: int, qty: int | str | Decimal, prc: int | str | Decimal, tax_id: int
+) -> dict[str, Any]:
+    """A new direct invoice line of an item that keeps no stock (a service item, SD-BR-116)."""
+    return {"itemId": item_id, "dnQty": num(qty), "dnPrc": num(prc), "taxCodeId": tax_id}
+
+
+def create_direct_invoice(
+    api: ApiClient,
+    customer_id: int,
+    dn_dt: dt.date,
+    lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
+    tax_id: int,
+) -> httpx.Response:
+    """POST a sales invoice of direct lines (item ID, qty, price), without a shipment."""
+    request = {
+        "customerId": customer_id,
+        "dnDt": dn_dt.isoformat(),
+        "lines": [direct_invoice_line(item, qty, prc, tax_id) for item, qty, prc in lines],
+    }
+    return api.post(SALES_INVOICES, json=request)
+
+
+def get_sales_invoice(api: ApiClient, invoice_id: int) -> dict[str, Any]:
+    return expect(api.get(f"{SALES_INVOICES}/{invoice_id}"), 200)
+
+
+def invoice_update_request(invoice: dict[str, Any], **changes: Any) -> dict[str, Any]:
+    """The PUT body of a read sales invoice: the header as read (rep, ship-to), every saved line unchanged (SD-BR-107).
+
+    Pass `lines` to send another line list.
+    """
+    header = [
+        "customerId",
+        "dnDt",
+        "dueDt",
+        "currencyCode",
+        "warehouseId",
+        "rep",
+        "terms",
+        "shipVia",
+        "freightCharge",
+        "shipName",
+        "shipAddr1",
+        "shipAddr2",
+        "shipCity",
+        "shipState",
+        "shipZipCode",
+        "shipCountry",
+        "shipPhone",
+        "shipFax",
+        "remarks",
+        "updatedAt",
+    ]
+    request: dict[str, Any] = {name: invoice[name] for name in header}
+    request["exchangeRate"] = num(invoice["exchangeRate"])
+    request["lines"] = [invoice_saved_line(line) for line in invoice["lines"]]
+    request["updateCustomerShipTo"] = False
+    request.update(changes)
+    return request
+
+
+def invoice_saved_line(line: dict[str, Any]) -> dict[str, Any]:
+    """A saved invoice line as read, for a PUT body."""
+    return {
+        "id": line["id"],
+        "itemId": line["itemId"],
+        "itemName": line["itemName"],
+        "dnQty": num(line["dnQty"]),
+        "dnPrc": num(line["dnPrc"]),
+        "dcCd": line["dcCd"] or "",
+        "taxCodeId": line["taxCodeId"],
+        "warehouseId": line["warehouseId"],
+        "shipmentLineId": line["shipmentLineId"],
+        "salesOrderLineId": line["salesOrderLineId"],
+    }
+
+
+def void_sales_invoice(api: ApiClient, invoice: dict[str, Any]) -> httpx.Response:
+    return api.post(f"{SALES_INVOICES}/{invoice['id']}/void", json={"updatedAt": invoice["updatedAt"]})
+
+
+def create_ar_receipt(
+    api: ApiClient,
+    customer_id: int,
+    cls_dt: dt.date,
+    receive_amt: int | str | Decimal,
+    lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
+    pay_method: str = "CHECK",
+    **extra: Any,
+) -> httpx.Response:
+    """POST an AR receipt. Lines are (sales invoice ID, applied amount, discount). `extra` adds other body members."""
+    request: dict[str, Any] = {
+        "customerId": customer_id,
+        "clsDt": cls_dt.isoformat(),
+        "payMethod": pay_method,
+        "receiveAmt": num(receive_amt),
+        "lines": [{"salesInvoiceId": invoice, "clsAmt": num(cls), "dcAmt": num(dc)} for invoice, cls, dc in lines],
+    }
+    request.update(extra)
+    return api.post(AR_RECEIPTS, json=request)
+
+
+def get_ar_receipt(api: ApiClient, receipt_id: int) -> dict[str, Any]:
+    return expect(api.get(f"{AR_RECEIPTS}/{receipt_id}"), 200)
+
+
+def delete_ar_receipt(api: ApiClient, receipt: dict[str, Any]) -> httpx.Response:
+    return api.delete(f"{AR_RECEIPTS}/{receipt['id']}", params={"updatedAt": receipt["updatedAt"]})
+
+
+def ar_open_invoices(api: ApiClient, customer_id: int) -> list[dict[str, Any]]:
+    return expect(api.get(AR_OPEN_INVOICES, params={"customerId": customer_id}), 200)
+
+
+def credit_memo_line(item_id: int, qty: int | str | Decimal, prc: int | str | Decimal, tax_id: int) -> dict[str, Any]:
+    """A new Credit Memo line, positive as the screen shows it (SD-BR-201)."""
+    return {"itemId": item_id, "dnQty": num(qty), "dnPrc": num(prc), "taxCodeId": tax_id}
+
+
+def create_credit_memo(
+    api: ApiClient,
+    customer_id: int,
+    dn_dt: dt.date,
+    reasons: list[bool],
+    lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
+    tax_id: int,
+) -> httpx.Response:
+    """POST a Credit Memo. Reasons are the eight checks in order (SD-BR-208); lines are (item ID, qty, price)."""
+    request = {
+        "customerId": customer_id,
+        "dnDt": dn_dt.isoformat(),
+        "reasons": reasons,
+        "lines": [credit_memo_line(item, qty, prc, tax_id) for item, qty, prc in lines],
+    }
+    return api.post(CREDIT_MEMOS, json=request)
+
+
+def get_credit_memo(api: ApiClient, cm_id: int) -> dict[str, Any]:
+    return expect(api.get(f"{CREDIT_MEMOS}/{cm_id}"), 200)
+
+
+def cm_update_request(cm: dict[str, Any], **changes: Any) -> dict[str, Any]:
+    """The PUT body of a read Credit Memo with every line as read (with its id)."""
+    request: dict[str, Any] = {
+        "customerId": cm["customerId"],
+        "dnDt": cm["dnDt"],
+        "rep": cm["rep"],
+        "remarks": cm["remarks"],
+        "reasons": cm["reasons"],
+        "lines": [
+            {
+                "id": line["id"],
+                "itemId": line["itemId"],
+                "itemName": line["itemName"],
+                "dnQty": num(line["dnQty"]),
+                "dnPrc": num(line["dnPrc"]),
+                "taxCodeId": line["taxCodeId"],
+            }
+            for line in cm["lines"]
+        ],
+        "updatedAt": cm["updatedAt"],
+        "exchangeRate": num(cm["exchangeRate"]),
+    }
+    request.update(changes)
+    return request
+
+
+def delete_credit_memo(api: ApiClient, cm: dict[str, Any]) -> httpx.Response:
+    return api.delete(f"{CREDIT_MEMOS}/{cm['id']}", params={"updatedAt": cm["updatedAt"]})
+
+
+def credit_application(api: ApiClient, invoice_id: int, apply_flag: str = "I") -> dict[str, Any]:
+    """The Credit Memo application window of the invoice and path (SD-BR-259); its updatedAt is the invoice's."""
+    return expect(api.get(f"{SALES_INVOICES}/{invoice_id}/credit-applications", params={"applyFlag": apply_flag}), 200)
+
+
+def put_credit_application(
+    api: ApiClient,
+    window: dict[str, Any],
+    cls_dt: dt.date,
+    lines: list[dict[str, Any]],
+    apply_flag: str = "I",
+) -> httpx.Response:
+    """PUT the application of the invoice the window was read for. Saved lines left out of `lines` are deleted."""
+    request = {"clsDt": cls_dt.isoformat(), "lines": lines, "updatedAt": window["updatedAt"]}
+    return api.put(
+        f"{SALES_INVOICES}/{window['salesInvoiceId']}/credit-applications",
+        params={"applyFlag": apply_flag},
+        json=request,
+    )
 
 
 def inventory_setting(api: ApiClient) -> dict[str, Any]:

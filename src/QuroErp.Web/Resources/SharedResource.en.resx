@@ -2328,6 +2328,35 @@
   <data name="Mm.StockCount.FindLocation" xml:space="preserve"><value>Find Location</value></data>
   <data name="Mm.StockCount.FindLot" xml:space="preserve"><value>Find Lot</value></data>
   <data name="Mm.StockCount.Delete" xml:space="preserve"><value>Delete Count</value></data>
+  <data name="Mm.UnplannedReceipt.Title" xml:space="preserve"><value>Unplanned Receipt</value></data>
+  <data name="Mm.UnplannedReceipt.UrNo" xml:space="preserve"><value>Receipt No.</value></data>
+  <data name="Mm.UnplannedReceipt.UrDt" xml:space="preserve"><value>Receipt Date</value></data>
+  <data name="Mm.UnplannedReceipt.Dept" xml:space="preserve"><value>Department</value></data>
+  <data name="Mm.UnplannedReceipt.Requestor" xml:space="preserve"><value>Requestor</value></data>
+  <data name="Mm.UnplannedReceipt.Remarks" xml:space="preserve"><value>Remarks</value></data>
+  <data name="Mm.UnplannedReceipt.WarehouseId" xml:space="preserve"><value>Default Warehouse</value></data>
+  <data name="Mm.UnplannedReceipt.LineCount" xml:space="preserve"><value>Lines</value></data>
+  <data name="Mm.UnplannedReceipt.TotAmt" xml:space="preserve"><value>Total Amount</value></data>
+  <data name="Mm.UnplannedReceipt.Seq" xml:space="preserve"><value>Seq</value></data>
+  <data name="Mm.UnplannedReceipt.ItemCd" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.UnplannedReceipt.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.UnplannedReceipt.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mm.UnplannedReceipt.LineWarehouseId" xml:space="preserve"><value>Warehouse</value></data>
+  <data name="Mm.UnplannedReceipt.WarehouseName" xml:space="preserve"><value>Warehouse Name</value></data>
+  <data name="Mm.UnplannedReceipt.LocationCode" xml:space="preserve"><value>Location</value></data>
+  <data name="Mm.UnplannedReceipt.LocationName" xml:space="preserve"><value>Location Name</value></data>
+  <data name="Mm.UnplannedReceipt.LotNo" xml:space="preserve"><value>Lot</value></data>
+  <data name="Mm.UnplannedReceipt.UrQty" xml:space="preserve"><value>Qty</value></data>
+  <data name="Mm.UnplannedReceipt.UrAmt" xml:space="preserve"><value>Amount</value></data>
+  <data name="Mm.UnplannedReceipt.OnHandQty" xml:space="preserve"><value>On Hand</value></data>
+  <data name="Mm.UnplannedReceipt.FindItem" xml:space="preserve"><value>Find Item</value></data>
+  <data name="Mm.UnplannedReceipt.FindWarehouse" xml:space="preserve"><value>Find Warehouse</value></data>
+  <data name="Mm.UnplannedReceipt.FindLocation" xml:space="preserve"><value>Find Location</value></data>
+  <data name="Mm.UnplannedReceipt.FindLot" xml:space="preserve"><value>Find Lot</value></data>
+  <data name="Mm.UnplannedReceipt.UploadFile" xml:space="preserve"><value>Upload File</value></data>
+  <data name="Mm.UnplannedReceipt.Delete" xml:space="preserve"><value>Delete Receipt</value></data>
+  <data name="Mm.UnplannedReceipt.Status.RECEIVED" xml:space="preserve"><value>Received</value></data>
+  <data name="Mm.UnplannedReceipt.SavedHint" xml:space="preserve"><value>Saved lines cannot change; delete a line and add it again. The receipt date stays while there are lines.</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Title" xml:space="preserve"><value>Upload Unplanned Receipt Lines</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.WarehouseCode" xml:space="preserve"><value>Warehouse Code</value></data>
@@ -2887,6 +2916,14 @@
   <data name="Sd.SalesOrder.ImportQuotationPickOne" xml:space="preserve"><value>Pick at least one line.</value></data>
   <data name="Sd.SalesOrder.ImportQuotationQtyInvalid" xml:space="preserve"><value>The quantity to import must be above 0 and not more than the remaining quantity.</value></data>
   <data name="Sd.SalesOrder.QuotationLinesAdded" xml:space="preserve"><value>{0} lines were added from quotations. Save to keep them.</value></data>
+  <data name="Sd.SalesOrder.ImportCart" xml:space="preserve"><value>Import cart</value></data>
+  <data name="Sd.SalesOrder.ImportCartHint" xml:space="preserve"><value>Pick the cart number to import. Leave it empty to import all of your carts. Saving the order removes the imported lines from the cart.</value></data>
+  <data name="Sd.SalesOrder.ImportCartOk" xml:space="preserve"><value>Add lines</value></data>
+  <data name="Sd.SalesOrder.CartNo" xml:space="preserve"><value>Cart No</value></data>
+  <data name="Sd.SalesOrder.CartLinesAdded" xml:space="preserve"><value>{0} lines were added from the cart. Save to keep them; saving removes them from the cart.</value></data>
+  <data name="Sd.SalesOrder.NoCartLines" xml:space="preserve"><value>There are no cart lines to import.</value></data>
+  <data name="Sd.SalesOrder.CartLinesSkipped" xml:space="preserve"><value>{0} cart lines were not added (they stay in the cart):</value></data>
+  <data name="Sd.SalesOrder.CartSkippedRow" xml:space="preserve"><value>cart {0} seq {1} {2}: {3}</value></data>
   <data name="Bc.LocalizationSetting.Title" xml:space="preserve"><value>Localization Setting</value></data>
   <data name="Bc.LocalizationSetting.Defaults" xml:space="preserve"><value>Defaults</value></data>
   <data name="Bc.LocalizationSetting.CountryCode" xml:space="preserve"><value>Country</value></data>
@@ -2957,4 +2994,67 @@
   <data name="Mm.PurchaseSimulation.Find" xml:space="preserve"><value>Find Simulation</value></data>
   <data name="Mm.PurchaseSimulation.CreatePurchaseOrder" xml:space="preserve"><value>Create PO</value></data>
   <data name="Mm.PurchaseSimulation.PurchaseOrderCreated" xml:space="preserve"><value>Created purchase order {0}.</value></data>
+  <data name="MM-E-860" xml:space="preserve"><value>The vendor file cannot be used: {0}</value></data>
+  <data name="MM-E-862" xml:space="preserve"><value>The vendor file has {0} wrong rows, so no vendor was registered. Fix the file and check it again.</value></data>
+  <data name="Mm.VendorUpload.Title" xml:space="preserve"><value>Vendor Upload</value></data>
+  <data name="Mm.VendorUpload.File" xml:space="preserve"><value>Vendor File (CSV)</value></data>
+  <data name="Mm.VendorUpload.Hint" xml:space="preserve"><value>UTF-8 CSV whose first line is the header (VName, Phone1 and ZipCode are required), at most {0} bytes and {1} rows. Download the template and fill it in.</value></data>
+  <data name="Mm.VendorUpload.RowCount" xml:space="preserve"><value>Rows Checked</value></data>
+  <data name="Mm.VendorUpload.Errors" xml:space="preserve"><value>Wrong Rows</value></data>
+  <data name="Mm.VendorUpload.Row" xml:space="preserve"><value>Row No.</value></data>
+  <data name="Mm.VendorUpload.Column" xml:space="preserve"><value>Column</value></data>
+  <data name="Mm.VendorUpload.Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Mm.VendorUpload.Reason" xml:space="preserve"><value>Reason</value></data>
+  <data name="Mm.VendorUpload.Template" xml:space="preserve"><value>Download Template</value></data>
+  <data name="Mm.VendorUpload.Check" xml:space="preserve"><value>Check</value></data>
+  <data name="Mm.VendorUpload.Register" xml:space="preserve"><value>Register</value></data>
+  <data name="Mm.VendorUpload.CheckedOk" xml:space="preserve"><value>{0} rows were checked without an error. You can register them.</value></data>
+  <data name="Mm.VendorUpload.CheckedWithErrors" xml:space="preserve"><value>{0} rows were checked and {1} rows are wrong. Fix the file and upload it again.</value></data>
+  <data name="Mm.VendorUpload.ConfirmRegister" xml:space="preserve"><value>Register {0} vendors?</value></data>
+  <data name="Mm.VendorUpload.Created" xml:space="preserve"><value>{0} vendors were registered.</value></data>
+  <data name="Mm.VendorUpload.Problem.Empty" xml:space="preserve"><value>the file has no header line</value></data>
+  <data name="Mm.VendorUpload.Problem.TooLarge" xml:space="preserve"><value>the file is larger than {0} bytes</value></data>
+  <data name="Mm.VendorUpload.Problem.TooManyRows" xml:space="preserve"><value>the file has more than {0} rows</value></data>
+  <data name="Mm.VendorUpload.Problem.NotUtf8" xml:space="preserve"><value>the file is not UTF-8 text</value></data>
+  <data name="Mm.VendorUpload.Problem.BadQuote" xml:space="preserve"><value>the quotes on line {0} do not match</value></data>
+  <data name="Mm.VendorUpload.Problem.MissingColumn" xml:space="preserve"><value>the required column {0} is missing</value></data>
+  <data name="Mm.VendorUpload.Problem.UnknownColumn" xml:space="preserve"><value>the column {0} is unknown</value></data>
+  <data name="Mm.VendorUpload.Problem.DuplicateColumn" xml:space="preserve"><value>the column {0} appears twice</value></data>
+  <data name="Mm.VendorUpload.Problem.ColumnCount" xml:space="preserve"><value>the number of values on line {0} does not match the header</value></data>
+  <data name="Menu.G2MM20" xml:space="preserve"><value>Vendor Upload</value></data>
+  <data name="Mm.InventoryClosing.Title" xml:space="preserve"><value>Inventory Closing</value></data>
+  <data name="Mm.InventoryClosing.LastClosedMonth" xml:space="preserve"><value>Last Closed Month</value></data>
+  <data name="Mm.InventoryClosing.TargetMonth" xml:space="preserve"><value>Month to Close</value></data>
+  <data name="Mm.InventoryClosing.None" xml:space="preserve"><value>None</value></data>
+  <data name="Mm.InventoryClosing.Calculate" xml:space="preserve"><value>Calculate</value></data>
+  <data name="Mm.InventoryClosing.ConfirmRecalculate" xml:space="preserve"><value>Calculating again discards the edited adjustment amounts. Calculate?</value></data>
+  <data name="Mm.InventoryClosing.Close" xml:space="preserve"><value>Confirm Closing</value></data>
+  <data name="Mm.InventoryClosing.ConfirmClose" xml:space="preserve"><value>Close {0}? Stock movements of a closed month are blocked in every document.</value></data>
+  <data name="Mm.InventoryClosing.Recalculate" xml:space="preserve"><value>Stock movements of the month changed after the calculation. Press Calculate again, then confirm.</value></data>
+  <data name="Mm.InventoryClosing.Calculated" xml:space="preserve"><value>Cost adjustment {0} was created. Review the lines, then confirm.</value></data>
+  <data name="Mm.InventoryClosing.Closed" xml:space="preserve"><value>{0} is closed.</value></data>
+  <data name="Mm.InventoryClosing.EditNotAllowed" xml:space="preserve"><value>The inventory setting does not allow editing the adjustment amount.</value></data>
+  <data name="Mm.InventoryClosing.FindKeyword" xml:space="preserve"><value>Number or month (YYYY-MM)</value></data>
+  <data name="Mm.InventoryClosingCancel.Title" xml:space="preserve"><value>Inventory Closing Cancel</value></data>
+  <data name="Mm.InventoryClosingCancel.LastClosedMonth" xml:space="preserve"><value>Last Closed Month</value></data>
+  <data name="Mm.InventoryClosingCancel.Cancel" xml:space="preserve"><value>Cancel Closing</value></data>
+  <data name="Mm.InventoryClosingCancel.Confirm" xml:space="preserve"><value>Cancel the closing of {0}? The confirmed costs and cost adjustment of that month are cancelled and the moving average is recalculated from that month.</value></data>
+  <data name="Mm.InventoryClosingCancel.Cancelled" xml:space="preserve"><value>The closing of {0} is cancelled.</value></data>
+  <data name="Mm.CostAdjustment.AdjustNo" xml:space="preserve"><value>Cost Adjustment No.</value></data>
+  <data name="Mm.CostAdjustment.YearMonth" xml:space="preserve"><value>Month</value></data>
+  <data name="Mm.CostAdjustment.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Mm.CostAdjustment.CalculatedAt" xml:space="preserve"><value>Calculated At</value></data>
+  <data name="Mm.CostAdjustment.ItemCode" xml:space="preserve"><value>Item Code</value></data>
+  <data name="Mm.CostAdjustment.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.CostAdjustment.IssueQty" xml:space="preserve"><value>Issue Qty</value></data>
+  <data name="Mm.CostAdjustment.MovingAvgAmt" xml:space="preserve"><value>Moving Average Cost</value></data>
+  <data name="Mm.CostAdjustment.PeriodAvgPrc" xml:space="preserve"><value>Month Average Price</value></data>
+  <data name="Mm.CostAdjustment.PeriodAvgAmt" xml:space="preserve"><value>Month Average Cost</value></data>
+  <data name="Mm.CostAdjustment.CalcAdjustAmt" xml:space="preserve"><value>Calculated Adjustment</value></data>
+  <data name="Mm.CostAdjustment.AdjustAmt" xml:space="preserve"><value>Adjustment Amount</value></data>
+  <data name="Mm.CostAdjustment.EditReason" xml:space="preserve"><value>Edit Reason</value></data>
+  <data name="Mm.CostAdjustment.EndingQty" xml:space="preserve"><value>Closing Qty</value></data>
+  <data name="Mm.CostAdjustment.Status.DRAFT" xml:space="preserve"><value>Draft</value></data>
+  <data name="Mm.CostAdjustment.Status.CONFIRMED" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="Mm.CostAdjustment.Status.CANCELLED" xml:space="preserve"><value>Cancelled</value></data>
 </root>

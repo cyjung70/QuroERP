@@ -176,6 +176,24 @@ public sealed class SalesOrderApiClient(HttpClient http, AccessTokenProvider tok
         return await response.Content.ReadFromJsonAsync<List<OpenQuotationLineDto>>(cancellationToken) ?? [];
     }
 
+    /// <summary>
+    /// The signed-in user's cart lines of the cart number (all cart numbers when null) as new lines with the customer's price,
+    /// discount and tax code, and the lines skipped (SD-UC-002 basic flow 4, SD-BR-601). Nothing is saved.
+    /// </summary>
+    public async Task<SalesOrderCartLinesResult> CartLinesAsync(SalesOrderCartLinesQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var parameters = new List<string>();
+        Add(parameters, "customerId", query.CustomerId.ToString(CultureInfo.InvariantCulture));
+        Add(parameters, "cartNo", query.CartNo?.ToString(CultureInfo.InvariantCulture));
+        Add(parameters, "shipState", query.ShipState);
+        Add(parameters, "soDt", Date(query.SoDt));
+        Add(parameters, "taxIncluded", query.TaxIncluded == true ? "true" : null);
+        var uri = Uri($"{SalesOrderRoutes.Base}/{SalesOrderRoutes.CartLines}", parameters);
+        using var response = await http.SendAuthorizedAsync(tokens, new HttpRequestMessage(HttpMethod.Get, uri), cancellationToken);
+        return await response.Content.ReadFromJsonAsync<SalesOrderCartLinesResult>(cancellationToken) ?? new SalesOrderCartLinesResult([], []);
+    }
+
     /// <summary>The sales order form as PDF in the user's language (print-documents.md).</summary>
     public Task<DownloadedFile> SalesOrderPdfAsync(long id, string soNo, CancellationToken cancellationToken) =>
         DownloadAsync($"{OrderUri(id)}/{SalesOrderRoutes.PrintSalesOrder}", soNo + ".pdf", cancellationToken);

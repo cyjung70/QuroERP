@@ -32,9 +32,10 @@
     "Back Order 목록(`/mm/back-order-list`)의 수주 번호 열을 링크 열(`CellType.Link`, `QuroColumn.Href`)로 바꾼다. 누르면 그 수주 화면이 열린다 (MM-BR-152, MM-UC-007 3번 단계·T04). 링크 주소의 화면 정의(.toon) 키가 아직 없으면 화면의 `AdjustGrid` 훅에서 C#으로 지정한다",
     "지급 처리(`ApPayment`)와 입금 처리(`ArReceipt`) 라인 그리드의 송장 번호 열도 링크 열로 바꿔 그 송장 화면을 연다 (두 명세의 '송장 번호(링크)'). 링크 열 TODO 주석을 지운다",
     "TASK-MM-014가 임시로 둔 열기 버튼·더블클릭은 링크와 함께 남겨도 되고 지워도 된다. 지우면 PR 설명에 적는다",
-    "bUnit: 세 화면의 링크 주소(수주 id·송장 id)와, 미저장 변경이 있을 때의 동작(QuroGrid 계약대로)",
+    "링크 주소는 대상 화면 경로의 문서 번호다 (수주 `/sd/sales-order/{SoNo}`, 공급자 송장 `/mm/supplier-invoice/{InvoiceNo}`, 매출 송장 `/sd/sales-invoice/{DnNo}`). 화면 정의(.toon v0.2)에 링크 키가 없으므로 화면 틀의 `GridLink(Field, Href)`로 선언한다 (qurogrid-integration.md 10장)",
+    "bUnit: 세 화면의 링크 주소(수주 번호·송장 번호)와, 미저장 변경이 있을 때의 동작(QuroGrid 계약대로)",
     "로컬 NuGet 캐시를 비운 상태에서 `dotnet restore`·`dotnet build -warnaserror`·`dotnet test`, `dotnet quro-deflint` 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
