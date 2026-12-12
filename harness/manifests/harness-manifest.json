@@ -156,7 +156,7 @@
     },
     {
       "path": "docs/architecture/qurogrid-integration.md",
-      "sha256": "869b3fedf338cceab703652235ebf4f06f2cd1b47b4df114f0470fc88973ccc0"
+      "sha256": "c3058ddcae65836c66fe929f6f6dabb69cb1b53fdee3da39f598f59a1abb9b6b"
     },
     {
       "path": "docs/architecture/reports.md",
@@ -1544,7 +1544,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-106.json",
-      "sha256": "133abd3136715a92fe97000bc2113e9bd60ba65853bf842a32c56516e48df859"
+      "sha256": "f9e58d33d582adb9740e6af67ba060306a32f3ad0c41a0a5df5b4ea5921296f5"
     },
     {
       "path": "harness/tasks/TASK-MM-001.json",
