@@ -53,7 +53,13 @@
                           OnRowAdded="OnRowAdded" OnRowDeleting="OnRowDeleting" OnPasting="OnPasting" OnPasted="OnPasted"
                           OnPopupRequested="OnPopupRequested" OnCellButtonClick="OnCellButtonClick" RowReadOnly="IsRowReadOnly"
                           TreeKeyField="@TreeKeyField" TreeParentField="@TreeParentField" TreeColumn="@TreeColumn">
-                    @* The package puts declared columns after the definition's: the screen's own, then row state *@
+                    @* The package puts declared columns after the definition's: the link columns (moved to their definition
+                       column's place once drawn, GridLinks), the screen's own, then row state *@
+                    @foreach (var (link, column) in GridLinks.Shown(_shown, Links))
+                    {
+                        <Quro.Grid.QuroColumn @key="link.Field" Field="@column.Id" HeaderKey="@column.Label" Type="CellType.Link" Href="@link.Href"
+                                              Width="column.Width" Filterable="column.Filter" Sortable="column.Sort" Groupable="column.Group" />
+                    }
                     @Columns
                     @if (OnOpen.HasDelegate)
                     {
@@ -105,8 +111,10 @@
     private QuroGrid<TRow>? _dataGrid;
     private readonly string _hostId = GridColors.NewHostId();
     private GridDef? _definition;
+    private GridDef? _shown;
     private GridDef? _applied;
     private GridDef? _locked;
+    private GridDef? _placed;
     private int _policyVersion = -1;
     private IReadOnlyList<RuleDef> _lookups = [];
     private bool _pasting;
@@ -143,6 +151,10 @@
     /// </summary>
     [Parameter]
     public RenderFragment? Columns { get; set; }
+
+    /// <summary>Definition columns drawn as links to another screen, e.g. the order number opening its order.</summary>
+    [Parameter]
+    public IReadOnlyList<GridLink>? Links { get; set; }
 
     /// <summary>
     /// Reads the lookups of the definition's code columns (popup cells and lookup rules, qurogrid-integration.md 4). Without it a
@@ -375,7 +387,8 @@
             return;
         }
         _policyVersion = version;
-        _applied = Policies.Apply(_definition);
+        _shown = Policies.Apply(_definition);
+        _applied = GridLinks.Hide(_shown, Links);
         _locked = _applied with
         {
             Columns = [.. _applied.Columns.Select(c => c with { Edit = ColumnEdit.ReadOnly, Req = false })],
@@ -645,11 +658,26 @@
     // TODO(QuroGrid-request): the package has no public row double-click or Enter event, so quro.js reads the row key from data-row
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        PlaceLinks();
         if (!_rowOpenWatched && OpenRow.HasDelegate && _definition is not null)
         {
             _rowOpenWatched = true;
             _self = DotNetObjectReference.Create(this);
             _rowOpen = await JS.InvokeAsync<IJSObjectReference?>("quroGridRowOpen", _host, _self);
+        }
+    }
+
+    // Each link column goes to its definition column's place once the grid has its columns, and again when the shown columns change
+    private void PlaceLinks()
+    {
+        if (_dataGrid is null || _shown is null || ReferenceEquals(_placed, _shown) || Links is not { Count: > 0 })
+        {
+            return;
+        }
+        _placed = _shown;
+        if (GridLinks.Place(_dataGrid.GetLayout(), _shown, Links) is { } layout)
+        {
+            _dataGrid.ApplyLayout(layout);
         }
     }
 

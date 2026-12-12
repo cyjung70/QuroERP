@@ -246,6 +246,47 @@ public class ArReceiptScreenTests : BunitContext
     }
 
     [Fact, Trait("Id", "SD-UC-029-T01")]
+    public void TheInvoiceNumber_IsALinkToItsInvoice_InItsPlace_ButNotOnADeletedLine()
+    {
+        var page = Open();
+        var lines = Lines(page);
+
+        page.WaitForAssertion(() => lines.Headers.Select(h => h.Field).Should()
+            .Equal("seq", "dnDt", "dnNo", "dueDt", "totDnAmt", "balAmt", "clsAmt", "creditAmt", "dcAmt"));
+        lines.Href(0, "dnNo").Should().Be("/sd/sales-invoice/DN0000101");
+        lines.Text(0, "dnNo").Should().Be("DN0000101");
+        lines.Href(0, "dnDt").Should().BeNull("only the invoice number is a link");
+
+        // QuroGrid draws a line marked deleted without its link
+        lines.Select(0);
+        Button(page, "mark-delete").Click();
+        page.WaitForAssertion(() => lines.Href(0, "dnNo").Should().BeNull());
+        lines.Text(0, "dnNo").Should().Be("DN0000101");
+    }
+
+    [Fact, Trait("Id", "SD-UC-029-T01")]
+    public void FollowingTheInvoiceLink_WithChangesNotSaved_AsksFirst()
+    {
+        var page = Open();
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var href = Lines(page).Href(0, "dnNo")!;
+        page.Field("ar-receipt-header-remarks").Change("changed");
+        var before = navigation.Uri;
+
+        _confirm.Answer = false;
+        navigation.NavigateTo(href);
+
+        page.WaitForAssertion(() => _confirm.Questions.Should().ContainSingle());
+        navigation.Uri.Should().Be(before, "the user kept the changes");
+
+        _confirm.Answer = true;
+        navigation.NavigateTo(href);
+
+        page.WaitForAssertion(() => navigation.Uri.Should().EndWith("/sd/sales-invoice/DN0000101"));
+        _confirm.Questions.Should().HaveCount(2);
+    }
+
+    [Fact, Trait("Id", "SD-UC-029-T01")]
     public void Find_SendsNumberCustomerAndPeriod()
     {
         var page = RenderAs("admin");
