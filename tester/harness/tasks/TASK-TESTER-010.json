@@ -38,7 +38,7 @@
   ],
   "acceptance": [
     "tests/api/BC/test_input_as_data.py: BC-TS-005. 시작·끝의 bc_item·bc_customer 건수는 읽기 전용 SELECT로 본다",
-    "tests/scenario/SD/test_change_customer_name.py: SD-TS-010. 사용자 U는 BC-TS-003의 역할 fixture를 재사용한다",
+    "tests/scenario/SD/test_change_customer_name.py: SD-TS-010. 사용자 U는 BC-TS-003의 역할 fixture(`role_r`)를 재사용하고, 그 8단계는 따로 떼어 `serial` 테스트로 둔다",
     "고객·품목 이름에 run_id를 붙여 병렬 실행과 섞이지 않게 한다",
     "오류 단계는 error_lang으로 ko·en 두 번 실행",
     "uv run pytest -k \"input_as_data or change_customer_name\" 통과 (QURO_COUNTRY=US, KR 각각), uv run ruff check 통과"
