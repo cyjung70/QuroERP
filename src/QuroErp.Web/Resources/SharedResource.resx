@@ -3057,4 +3057,20 @@
   <data name="Mm.CostAdjustment.Status.DRAFT" xml:space="preserve"><value>초안</value></data>
   <data name="Mm.CostAdjustment.Status.CONFIRMED" xml:space="preserve"><value>확정</value></data>
   <data name="Mm.CostAdjustment.Status.CANCELLED" xml:space="preserve"><value>취소</value></data>
+  <data name="MM-E-551" xml:space="preserve"><value>구매 요청 {0}번 줄: 필요일이 요청일보다 빠르거나, 수량이 0보다 크지 않거나, 품목이 없거나 재고품·서비스 품목이 아닙니다. 0번은 헤더입니다.</value></data>
+  <data name="MM-E-554" xml:space="preserve"><value>구매 요청 {0}의 {1}번 줄은 가져올 수 없습니다: 요청이 닫혔거나, 희망 공급자나 품목이 다르거나, 남은 수량보다 많이 가져옵니다.</value></data>
+  <data name="MM-E-556" xml:space="preserve"><value>구매 요청 {0}은(는) 바꿀 수 없습니다: 닫힌 요청이거나(닫기 취소는 닫히지 않은 요청), 발주된 줄을 지우거나 품목을 바꾸거나 발주 수량보다 작게 바꿨습니다. 발주된 줄이 있는 요청은 지울 수 없습니다.</value></data>
+  <data name="Menu.G2MM21" xml:space="preserve"><value>구매 요청</value></data>
+  <data name="Mm.PurchaseRequest.Title" xml:space="preserve"><value>구매 요청</value></data>
+  <data name="Mm.PurchaseRequest.RequestNo" xml:space="preserve"><value>요청 번호</value></data>
+  <data name="Mm.PurchaseRequest.RequesterId" xml:space="preserve"><value>요청자</value></data>
+  <data name="Mm.PurchaseRequest.RequestDt" xml:space="preserve"><value>요청일</value></data>
+  <data name="Mm.PurchaseRequest.NeedDt" xml:space="preserve"><value>필요일</value></data>
+  <data name="Mm.PurchaseRequest.Remarks" xml:space="preserve"><value>메모</value></data>
+  <data name="Mm.PurchaseRequest.Status" xml:space="preserve"><value>상태</value></data>
+  <data name="Mm.PurchaseRequest.Line.ItemId" xml:space="preserve"><value>품목</value></data>
+  <data name="Mm.PurchaseRequest.Line.Qty" xml:space="preserve"><value>수량</value></data>
+  <data name="Mm.PurchaseRequest.Line.WarehouseId" xml:space="preserve"><value>창고</value></data>
+  <data name="Mm.PurchaseRequest.Line.VendorId" xml:space="preserve"><value>희망 공급자</value></data>
+  <data name="Mm.PurchaseRequest.Line.OrderedQty" xml:space="preserve"><value>발주 수량</value></data>
 </root>

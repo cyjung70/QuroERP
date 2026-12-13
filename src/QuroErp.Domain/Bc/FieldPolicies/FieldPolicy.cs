@@ -40,6 +40,19 @@ public sealed class FieldPolicy
 
     public bool IsDeclared(string fieldKey) => _fields.ContainsKey(fieldKey);
 
+    /// <summary>
+    /// The policy of a screen area such as the line grid (field-policy.md "필드 키": {screen}.{area}.{property}), so a line DTO's
+    /// property P is the field {screen}.{area}.P.
+    /// </summary>
+    public FieldPolicy Area(string area)
+    {
+        var screenCode = $"{ScreenCode}.{area}";
+        var prefix = screenCode + ".";
+        return new FieldPolicy(
+            screenCode,
+            _fields.Where(f => f.Key.StartsWith(prefix, StringComparison.Ordinal)).ToDictionary(f => f.Key, f => f.Value, StringComparer.Ordinal));
+    }
+
     /// <param name="pack">The company country's pack, or null when there is no company or no pack for its country.</param>
     /// <param name="company">The company overrides (bc_field_policy) by field key.</param>
     public static FieldPolicy Merge(string screenCode, CountryPack? pack, IReadOnlyDictionary<string, FieldPolicyEntry> company)
