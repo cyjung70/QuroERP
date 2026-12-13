@@ -24,6 +24,12 @@ def pdf_text(content: bytes) -> str:
     return normalize(text)
 
 
+def page_texts(content: bytes) -> list[str]:
+    """Text of each page of the PDF in page order, made one line as pdf_text does (a label PDF, MM-BR-918)."""
+    reader = PdfReader(io.BytesIO(content))
+    return [normalize(page.extract_text() or "") for page in reader.pages]
+
+
 def normalize(text: str) -> str:
     """White space made one space (trimmed), the thousands separator between digits removed."""
     return _THOUSANDS.sub("", _SPACE.sub(" ", text)).strip()

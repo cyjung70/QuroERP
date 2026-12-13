@@ -9,7 +9,7 @@
     "quro-pytest"
   ],
   "estimateHours": 3,
-  "status": "todo",
+  "status": "done",
   "title": "MM Location·Pallet 테스트: `*` 기본, LT 이동, FIFO 추천, Pallet 생성·분할·병합·출하, 라벨",
   "module": "MM",
   "scenarios": [
