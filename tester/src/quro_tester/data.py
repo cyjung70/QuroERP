@@ -30,6 +30,8 @@ UNPLANNED_RECEIPTS = "/api/mm/unplanned-receipts"
 CODES = "/api/bc/codes"
 OPEN_PO_LINES = "/api/mm/goods-receipts/open-po-lines"
 SUPPLIER_INVOICES = "/api/mm/supplier-invoices"
+AP_PAYMENTS = "/api/mm/ap-payments"
+AP_PAYMENT_METHOD = "AP_PAYMENT_METHOD"
 CUSTOMERS = "/api/sd/customers"
 SHIPMENTS = "/api/sd/shipments"
 SET_ITEMS = "/api/bc/set-items"
@@ -355,15 +357,42 @@ def create_supplier_invoice(
     vendor_id: int,
     invoice_dt: dt.date,
     lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
+    due_dt: dt.date | None = None,
 ) -> httpx.Response:
-    """A supplier invoice matching receipt lines. Lines are (goods receipt line ID, qty, price)."""
-    request = {
+    """A supplier invoice matching receipt lines. Lines are (goods receipt line ID, qty, price).
+
+    due_dt is the payment due date; without it the server takes the invoice date.
+    """
+    request: dict[str, Any] = {
         "vendorId": vendor_id,
         "invoiceDt": invoice_dt.isoformat(),
         "taxInvoiceReceived": False,
         "lines": [{"goodsReceiptLineId": line, "qty": num(qty), "prc": num(prc)} for line, qty, prc in lines],
     }
+    if due_dt is not None:
+        request["dueDt"] = due_dt.isoformat()
     return api.post(SUPPLIER_INVOICES, json=request)
+
+
+def create_ap_payment(
+    api: ApiClient,
+    vendor_id: int,
+    cls_dt: dt.date,
+    pay_amt: int | str | Decimal,
+    lines: list[tuple[int, int | str | Decimal]],
+) -> httpx.Response:
+    """POST an AP payment in the vendor's currency. Lines are (supplier invoice ID, cleared amount).
+
+    The payment method is the first AP_PAYMENT_METHOD code in use (MM-BR-751).
+    """
+    request = {
+        "vendorId": vendor_id,
+        "clsDt": cls_dt.isoformat(),
+        "payMethod": code_in_use(api, AP_PAYMENT_METHOD),
+        "payAmt": num(pay_amt),
+        "lines": [{"supplierInvoiceId": invoice, "clsAmt": num(cls)} for invoice, cls in lines],
+    }
+    return api.post(AP_PAYMENTS, json=request)
 
 
 # SD: sales order, shipment, sales invoice, AR receipt, Credit Memo ---------------------------------------------------
