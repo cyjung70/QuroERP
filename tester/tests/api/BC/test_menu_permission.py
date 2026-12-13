@@ -1,11 +1,9 @@
 """BC-TS-003: menu permissions on the API — no sign-in, menu not assigned, read only, Full Access — and my info scope.
 
-The role R the test changes is saved first and put back as it was at the end (fixture `role_r`).
+The role R the test changes is saved first and put back as it was at the end (fixture `role_r` in tests/conftest.py).
 """
 
 from __future__ import annotations
-
-from collections.abc import Iterator
 
 import pytest
 
@@ -16,13 +14,12 @@ from quro_tester.users import (
     ROLE_MENU_SCREEN,
     USERS,
     VENDOR_SCREEN,
-    admin_user,
     create_user,
     menu_ids,
     new_password,
     ok,
+    role_assignment,
     role_menus,
-    roles,
     set_role_menus,
 )
 
@@ -45,23 +42,6 @@ USER_SQL = """
 SELECT u.role_id, u.username, u.updated_at FROM sys_app_user u JOIN bc_company c ON c.id = u.company_id
 WHERE c.company_code = %s AND u.userid = %s
 """
-
-
-def _assignment(api, role_id: int) -> dict[int, bool]:
-    return {m["menuId"]: m["fullAccess"] for m in role_menus(api, role_id)}
-
-
-@pytest.fixture
-def role_r(api, settings) -> Iterator[tuple[int, int]]:
-    """(R, the admin's role): R is a role in use that is not the admin's. Its menus are put back at the end."""
-    admin_role = admin_user(api, settings.user)["roleId"]
-    others = [r["id"] for r in roles(api) if r["id"] != admin_role]
-    assert others, "GET /api/sys/roles: no role in use other than the test admin's"
-    role_id = others[0]
-    saved = _assignment(api, role_id)
-    yield role_id, admin_role
-    ok(set_role_menus(api, role_id, saved))
-    assert _assignment(api, role_id) == saved, "role R was not put back as it was"
 
 
 def _one(db, sql: str, *args):
@@ -174,7 +154,7 @@ def test_menu_permission_enforced_by_api_and_profile_keeps_role(
     admin_menus = {m["menuId"]: m for m in role_menus(api, admin_role)}
     role_menu = menus[ROLE_MENU_SCREEN]
     assert admin_menus.get(role_menu, {}).get("fullAccess") is True, "the admin role has no Full Access to role menus"
-    before = _assignment(api, admin_role)
+    before = role_assignment(api, admin_role)
     body = {
         "inserted": [],
         "updated": [{"menuId": role_menu, "fullAccess": False, "updatedAt": admin_menus[role_menu]["updatedAt"]}],
@@ -182,4 +162,4 @@ def test_menu_permission_enforced_by_api_and_profile_keeps_role(
     }
     r = error_lang.put(f"/api/sys/roles/{admin_role}/menus", json=body)
     assert (r.status_code, problem_code(r)) == (422, "BC-E-216"), describe(r)
-    assert _assignment(api, admin_role) == before
+    assert role_assignment(api, admin_role) == before
