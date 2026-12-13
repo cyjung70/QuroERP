@@ -44,5 +44,5 @@
     "uv run pytest -k \"input_as_data or change_customer_name\" 통과 (QURO_COUNTRY=US, KR 각각), uv run ruff check 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

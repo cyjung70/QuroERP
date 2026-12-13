@@ -67,6 +67,11 @@ def role_menus(api: httpx.Client, role_id: int) -> list[dict[str, Any]]:
     return ok(api.get(f"{ROLES}/{role_id}/menus"))
 
 
+def role_assignment(api: httpx.Client, role_id: int) -> dict[int, bool]:
+    """The role's menus as menu id -> Full Access."""
+    return {m["menuId"]: m["fullAccess"] for m in role_menus(api, role_id)}
+
+
 def set_role_menus(api: httpx.Client, role_id: int, wanted: dict[int, bool]) -> httpx.Response:
     """Leaves the role with exactly the wanted menus (menu id → Full Access) in one save (PUT .../menus)."""
     current = {m["menuId"]: m for m in role_menus(api, role_id)}

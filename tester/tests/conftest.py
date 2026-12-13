@@ -27,6 +27,7 @@ from quro_tester.data import (
     put_inventory_setting,
 )
 from quro_tester.db import UnsafeDatabaseError, connect
+from quro_tester.users import admin_user, ok, role_assignment, roles, set_role_menus
 
 LOCALIZATION = "/api/bc/localization"
 CODES = "/api/bc/codes"
@@ -318,3 +319,21 @@ def user_client(settings: Settings, lang: str, _auth_budget: AuthBudget) -> Iter
     yield make
     for client in clients:
         client.close()
+
+
+@pytest.fixture
+def role_r(request: pytest.FixtureRequest, api: ApiClient, settings: Settings) -> Iterator[tuple[int, int]]:
+    """(R, the admin's role): R is a role in use that is not the admin's (BC-TS-003). Its menus are put back at the end.
+
+    Users of other tests may have R, so only a serial test may use it (tester/AGENTS.md §4).
+    """
+    if request.node.get_closest_marker("serial") is None:
+        pytest.fail("role_r changes the menus of a shared role: mark the test @pytest.mark.serial")
+    admin_role = admin_user(api, settings.user)["roleId"]
+    others = [r["id"] for r in roles(api) if r["id"] != admin_role]
+    assert others, "GET /api/sys/roles: no role in use other than the test admin's"
+    role_id = others[0]
+    saved = role_assignment(api, role_id)
+    yield role_id, admin_role
+    ok(set_role_menus(api, role_id, saved))
+    assert role_assignment(api, role_id) == saved, "role R was not put back as it was"
