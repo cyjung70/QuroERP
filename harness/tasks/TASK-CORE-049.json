@@ -31,5 +31,5 @@
     "파일럿 다음 화면인 구매 요청의 필드 정책(`FieldCatalog` `Mm.PurchaseRequest`, API `Validate`, 헤더·줄 `Policy`)은 TASK-MM-045·046이 한다. 발주·수주로 넓히는 것은 별도 태스크"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
