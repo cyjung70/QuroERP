@@ -120,9 +120,12 @@ def create_stock_item(
 
 
 def create_item(
-    api: ApiClient, key: str, item_class: str, item_type: str, lot_managed: bool | None = None
+    api: ApiClient, key: str, item_class: str, item_type: str, lot_managed: bool | None = None, **fields: Any
 ) -> dict[str, Any]:
-    """A taxable item of the type (INVENTORY, SERVICE, KIT, SET) with the key as item code (18 characters at most)."""
+    """A taxable item of the type (INVENTORY, SERVICE, KIT, SET) with the key as item code (18 characters at most).
+
+    fields adds request values, e.g. reorderPoint=110.
+    """
     request: dict[str, Any] = {
         "itemCd": key,
         "itemName": f"{key} ITEM",
@@ -132,6 +135,7 @@ def create_item(
     }
     if lot_managed is not None:
         request["lotManaged"] = lot_managed
+    request.update(fields)
     return expect(api.post(ITEMS, json=request), 201)
 
 
