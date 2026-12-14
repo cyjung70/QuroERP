@@ -11,7 +11,8 @@ tester/
     config.py             환경변수 읽기
     api.py                httpx 클라이언트 (로그인, Accept-Language, Problem Details)
     db.py                 읽기 전용 psycopg 연결
-    pdf.py                PDF 텍스트 추출 (pypdf, 공백 정리)
+    pdf.py                PDF 텍스트 추출 (pypdf, 공백 정리). 쪽마다 텍스트는 page_texts
+    datamatrix.py         라벨 PDF의 DataMatrix 해석 (pypdf만 사용, 다른 의존성 없음)
     pages/                화면유형 공통 Page Object: single.py, multi.py, single_multi.py, multi_multi.py
     data.py               테스트 데이터 생성 (API 호출)
   tests/
@@ -109,7 +110,7 @@ tester/
 | `over_receipt_mode` | function | 재고 설정 API(`PUT /api/mm/inventory-setting`의 `overReceiptMode`)로 초과 입고 모드를 바꾸고, 끝나면 원래 값으로 되돌린다. `DENY`·`WARN`으로 간접 매개변수화(`indirect=True`). MM-TS-002가 쓴다. 이 fixture를 쓰는 테스트는 `serial` |
 | `billing_mode` | function | 회사 청구 흐름 기본값(`PUT /api/bc/company`의 `defaultBillingFlow`, `SHIP_AND_BILL`·`SHIP_THEN_BILL`·`BILL_THEN_SHIP`)을 바꾸고, 끝나면(실패해도) `SHIP_AND_BILL`로 되돌린다. 요청은 GET으로 읽은 회사 값의 `UpdateCompanyRequest` 필드만 보낸다 (모르는 속성은 400). SD-TS-015가 쓴다. 이 fixture를 쓰는 테스트는 `serial` |
 | `inventory_closing` | function | 시작할 때 마감한 달이 없는지 확인하고(있으면 실패로 멈춤), 끝나면 이 테스트가 마감한 달을 최근 달부터 모두 취소한다. 마감 도우미 `close_month(month)`는 계산(`POST .../calculate`) 뒤 받은 `costAdjustmentId`로 확인(`POST .../close`)한다. 시나리오 표의 "`calculate` → `close`"가 이 도우미다. 계산이 오류면 그 상태·오류 코드를 단계 결과로 본다. 선행 마감 도우미 `close_until(month)`는 `nextTargetMonth`가 `month`가 될 때까지 차례로 마감한다 — 다른 테스트가 지난달 이전 날짜로 재고 이동을 만들 수 있어 첫 마감 대상 달을 가정하지 않는다. 이 fixture를 쓰는 테스트는 `serial` |
-| `api_company(code)` | function | 회사 관리 API(`POST /api/bc/companies`)로 만든 두 번째 회사의 첫 관리자로 로그인한 httpx 클라이언트. 응답의 임시 비밀번호로 로그인하고 비밀번호를 한 번 바꾼다. 회사 코드는 10자 이내 `^[A-Z0-9_-]+$`라 `QB` + run_id 뒤 8자리(대문자)를 쓴다. 새 회사에는 `system` 코드만 복사되므로 업무 데이터 코드는 `base_codes`와 같은 방법으로 그 회사에서 만든다. BC-TS-009가 쓴다 |
+| `api_company(code)` | function | 회사 관리 API(`POST /api/bc/companies`)로 만든 두 번째 회사의 첫 관리자로 로그인한 httpx 클라이언트. 응답의 임시 비밀번호로 로그인하고 비밀번호를 한 번 바꾼다. 회사 코드는 10자 이내 `^[A-Z0-9_-]+$`라 `QB` + run_id 뒤 6자리 + 테스트 태그 2자(대문자, 모두 10자)를 쓴다. 병렬로 도는 테스트마다 자기 회사가 필요하므로 테스트 태그는 테스트마다 다르게 둔다. 새 회사에는 `system` 코드만 복사되므로 업무 데이터 코드는 `base_codes`와 같은 방법으로 그 회사에서 만든다. BC-TS-009가 쓴다 |
 | `role_r` | function | BC-TS-003의 공유 역할 R(`GET /api/sys/roles`에서 관리자 테스트 계정의 역할이 아닌 사용 중 역할 하나)과 관리자 역할 id를 준다. 시작할 때 R의 메뉴 배정(`GET /api/sys/roles/{R}/menus`)을 저장하고, 끝나면 그대로 되돌린다. `tests/conftest.py`에 있다. 다른 테스트의 사용자도 R을 가질 수 있어 `serial` 테스트만 쓴다 (아니면 실패로 멈춘다). BC-TS-003, SD-TS-010 8단계가 쓴다 |
 | `user_client` | function | 테스트 사용자 전용 httpx 클라이언트를 만든다 (로그인·토큰을 관리자 `api`와 나눈다). 인증 시나리오(BC)가 쓴다 |
 | `error_lang` | function | 오류를 내는 테스트용. `ko`, `en`으로 매개변수화해 `Accept-Language`를 바꾼다. 정상 흐름 테스트는 쓰지 않는다 |

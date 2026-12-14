@@ -2108,7 +2108,7 @@
     },
     {
       "path": "tester/AGENTS.md",
-      "sha256": "453ebb35a6b9773d2e1d8b6c2d5bd54ec89a847843100f385821025e06596111"
+      "sha256": "0b115df8b81152c1afae0d826449ca6beaed602aa7b390f0135c6d171bc1d2cb"
     },
     {
       "path": "tester/CLAUDE.md",
@@ -2116,7 +2116,7 @@
     },
     {
       "path": "tester/docs/architecture.md",
-      "sha256": "e54d87d9dbaeaec8975142e25977130a2b4cddb09478c631c2dd422014bb6e8b"
+      "sha256": "9f8839a26051123f16a62ebd1ee65c02788b72625ec265a35c6050a84cb63620"
     },
     {
       "path": "tester/docs/INDEX.md",
@@ -2124,7 +2124,7 @@
     },
     {
       "path": "tester/docs/qa/defects.md",
-      "sha256": "8e36e1e4ca363d38ab20b4b30ce17f1be42049c673c0039a53c7a69bee18bc8e"
+      "sha256": "0de926d603552eaf65a76bc0cd053e4c691eb56a703df150864b36c49113c080"
     },
     {
       "path": "tester/docs/qa/quality-gate.md",
@@ -2172,11 +2172,11 @@
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-008.md",
-      "sha256": "0f11129043fdb9758af9591ae3005146f147a9f87a7093b7c318a43d80ea8d73"
+      "sha256": "e25c780f1049c12d48be5febbcf95e75ee84cded5ba1ad2f1a120d08601a4688"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-009.md",
-      "sha256": "79bfa04097e657a6b8c8eb774858592de9ac151fc3917315e6577c908c52d76f"
+      "sha256": "49ba5f25cd347c50d1681632cecbd38418170c3ed3ef66b3f958804d26f8621e"
     },
     {
       "path": "tester/docs/scenarios/migration/.gitkeep",
@@ -2244,7 +2244,7 @@
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-011.md",
-      "sha256": "edb3d62d098343a2b0366a57ed0162d34ba2f513c366bbd7d5726285b9ca3325"
+      "sha256": "baead0620b31902c1e0d0d64a93f7d1d31b887a947bb8f818d48b70a32b04d02"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-012.md",
@@ -2252,11 +2252,11 @@
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-013.md",
-      "sha256": "f2c41b734c4259482affe0b46580e3455b77ae2a0b9a081f4ef46c2945440369"
+      "sha256": "b46dcdc3ee50e6f65889630aa7e583343e1025c5d1413b4a658b409820e95b60"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-014.md",
-      "sha256": "a0f772a59efad888627951107b51e03a62ab3a2e360c5315690fc423c03a3b00"
+      "sha256": "e0946ce95ce25d0538dc356d16ea6645ff51306ddd74e8189a40ec22aa5dbfb4"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-015.md",
@@ -2296,7 +2296,7 @@
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-024.md",
-      "sha256": "42a67fb3b3e8f183ff84976239c2e31fb2aa1dffd17e48cb035917b6704f88c2"
+      "sha256": "87f3eec30c81ff25686dad6153d78599a6dbdab742e390063a5fa2c82cfef7b6"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-025.md",
@@ -2520,7 +2520,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-031.json",
-      "sha256": "7d74b30e9755b4ebfe59e84e74f88e5af4aa96f0dc9d5e626b2f7e4e4849507b"
+      "sha256": "e4f03b0833037be4bda2166454c42ea8f38a11ffa62efe3fbb08b74fd0f03c51"
     },
     {
       "path": "tester/src/.gitkeep",
