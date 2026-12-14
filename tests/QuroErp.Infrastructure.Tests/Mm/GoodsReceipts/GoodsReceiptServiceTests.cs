@@ -13,6 +13,7 @@ using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Labels;
 using QuroErp.Application.Mm.Pallets;
 using QuroErp.Application.Mm.PurchaseOrders;
+using QuroErp.Application.Mm.PurchaseRequests;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Contracts.Mm.GoodsReceipts;
 using QuroErp.Contracts.Mm.PurchaseOrders;
@@ -57,7 +58,8 @@ public partial class GoodsReceiptServiceTests(AuthSchemaFixture db)
     private PurchaseOrderService Orders => new(
         db.Get<IPurchaseOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        db.Get<IWarehouseRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
+        db.Get<IWarehouseRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company,
+        new PurchaseRequestLinks(db.Get<IPurchaseRequestRepository>(), db.Company));
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),

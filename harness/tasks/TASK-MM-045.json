@@ -44,5 +44,5 @@
     "필드 정책: `FieldCatalog`에 `Mm.PurchaseRequest` 헤더·줄 필드 키를 더하고(리소스 라벨 키, 국가 차이가 없어 모두 `OPTIONAL`/명세 값), 저장 API가 `FieldPolicyService.Validate`를 부른다. TASK-CORE-049에서 넘어옴 (field-policy.md)"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
