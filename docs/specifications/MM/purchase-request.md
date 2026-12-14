@@ -38,7 +38,7 @@ TO BE 신규 화면이다. 속성 이름은 제안이며 glossary 이름이 우�
 | 헤더 | `RequestDt` | date | 기본 오늘 |
 | 헤더 | `NeedDt` | date | 요청일 이후 (MM-BR-551) |
 | 헤더 | `Remarks` | text |  |
-| 헤더 | `Status` | text (읽기 전용) | `OP`·`PO`·`CL` (MM-BR-553) |
+| 헤더 | `Status` | 상태 칩 (타이틀바, 읽기 전용) | `OP` neutral, `PO` brand, `CL` neutral (MM-BR-553). 칩 문구는 화면 리소스 `Mm.PurchaseRequest.Status.<OP·PO·CL>`이고 상태 코드 Major는 없다 (BR 문서 상태 표). 신규는 칩이 없다 |
 | 줄 | `ItemId` | `bc_item` 찾기 | Inventory·Service (MM-BR-014) |
 | 줄 | `Qty` | number | > 0. 발주 수량보다 작게 못 바꿈 (MM-BR-556) |
 | 줄 | `WarehouseId` | `bc_warehouse` 찾기 | 기본 창고 |
