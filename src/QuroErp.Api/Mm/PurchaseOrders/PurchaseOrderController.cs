@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QuroErp.Api.Common.Auth;
 using QuroErp.Application.Mm.PurchaseOrders;
+using QuroErp.Application.Mm.PurchaseRequests;
 using QuroErp.Contracts.Mm.PurchaseOrders;
+using QuroErp.Contracts.Mm.PurchaseRequests;
 using QuroErp.Domain.Common.Auth;
 
 namespace QuroErp.Api.Mm.PurchaseOrders;
@@ -13,7 +15,8 @@ namespace QuroErp.Api.Mm.PurchaseOrders;
 /// the screen path policy (BC-BR-214). Writes answer 409 Common-E-004 when updatedAt is stale.
 /// </summary>
 [ApiController, Route(PurchaseOrderRoutes.Base)]
-public sealed class PurchaseOrderController(PurchaseOrderService service, PurchaseOrderPrintService print) : ControllerBase
+public sealed class PurchaseOrderController(
+    PurchaseOrderService service, PurchaseOrderPrintService print, PurchaseRequestService requests) : ControllerBase
 {
     private const string Screen = ScreenPolicy.Prefix + ScreenPaths.PurchaseOrder;
 
@@ -21,6 +24,14 @@ public sealed class PurchaseOrderController(PurchaseOrderService service, Purcha
     [HttpGet, Authorize(Policy = Screen)]
     public Task<IReadOnlyList<PurchaseOrderSummaryDto>> Search([FromQuery] PurchaseOrderSearchQuery query, CancellationToken cancellationToken) =>
         service.SearchAsync(query, cancellationToken);
+
+    /// <summary>
+    /// "요청 가져오기" (MM-BR-554): lines of purchase requests that are not closed, have something remaining and wish this vendor or
+    /// none. 400 Common-E-005 without vendorId.
+    /// </summary>
+    [HttpGet(PurchaseOrderRoutes.OpenRequestLines), Authorize(Policy = Screen)]
+    public Task<IReadOnlyList<OpenPurchaseRequestLineDto>> OpenRequestLines([FromQuery] long? vendorId, CancellationToken cancellationToken) =>
+        requests.OpenLinesAsync(vendorId, cancellationToken);
 
     /// <summary>Header and lines. 404 Common-E-006.</summary>
     [HttpGet("{id:long}"), Authorize(Policy = Screen)]

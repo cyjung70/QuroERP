@@ -25,6 +25,7 @@ from quro_tester.data import (
     ensure_base_codes,
     expect,
     inventory_setting,
+    put_company,
     put_inventory_setting,
 )
 from quro_tester.db import UnsafeDatabaseError, connect
@@ -206,6 +207,31 @@ def negative_stock_mode(request: pytest.FixtureRequest, _session_api: ApiClient)
     put_inventory_setting(_session_api, negativeStockMode=mode)
     yield mode
     put_inventory_setting(_session_api, negativeStockMode=original)
+
+
+# Company default billing flow the SD scenarios expect for new customers (BC-BR-316)
+DEFAULT_BILLING_FLOW = "SHIP_AND_BILL"
+
+
+@pytest.fixture
+def billing_mode(request: pytest.FixtureRequest, _session_api: ApiClient) -> Iterator[Callable[[str], Any]]:
+    """Gives a setter of the company default billing flow (PUT /api/bc/company defaultBillingFlow, BC-BR-316).
+
+    The flow is SHIP_AND_BILL when the test starts, and goes back to SHIP_AND_BILL after it, also when it fails. The
+    setter returns the PUT response, so a test can check the status. It changes company-wide state, so only a serial
+    test may use it (tester/AGENTS.md §4).
+    """
+    if request.node.get_closest_marker("serial") is None:
+        pytest.fail("billing_mode changes company-wide state: mark the test @pytest.mark.serial")
+
+    def set_flow(flow: str) -> httpx.Response:
+        return put_company(_session_api, defaultBillingFlow=flow)
+
+    expect(set_flow(DEFAULT_BILLING_FLOW), 200)
+    try:
+        yield set_flow
+    finally:
+        expect(set_flow(DEFAULT_BILLING_FLOW), 200)
 
 
 class InventoryClosing:

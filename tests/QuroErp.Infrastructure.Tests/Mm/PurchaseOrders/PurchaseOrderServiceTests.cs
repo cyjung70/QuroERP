@@ -9,6 +9,7 @@ using QuroErp.Application.Common;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.PurchaseOrders;
+using QuroErp.Application.Mm.PurchaseRequests;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Contracts.Mm.PurchaseOrders;
 using QuroErp.Domain.Common;
@@ -39,7 +40,8 @@ public partial class PurchaseOrderServiceTests(AuthSchemaFixture db)
     private PurchaseOrderService Service => new(
         db.Get<IPurchaseOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        db.Get<IWarehouseRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company);
+        db.Get<IWarehouseRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company,
+        new PurchaseRequestLinks(db.Get<IPurchaseRequestRepository>(), db.Company));
 
     [DatabaseFact, Trait("Id", "MM-UC-003-T01"), Trait("Id", "MM-UC-003-T07")]
     public async Task Create_SavesADraftWithANumber_AndServerAmounts()
