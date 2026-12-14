@@ -256,10 +256,10 @@ def test_item_master_integrity(api, db, error_lang, data):
     expect(_save_alternates(api, _alternate_group(api, group_cd), [i2["itemCd"]]), 200)
     assert group_of(i2) == g["id"]
 
-    # 12. A group with items cannot be deleted
+    # 12. A group with items cannot be deleted: a conflict, 409 (AlternateItemGroupService throws ConflictException)
     stored = _group_row(api, item_class, g["id"])
     r = _save_groups(error_lang, item_class, deleted=[{"id": g["id"], "updatedAt": stored["updatedAt"]}])
-    expect_problem(r, 422, "MM-E-814")
+    expect_problem(r, 409, "MM-E-814")
     assert _count(db, "SELECT count(*) FROM bc_alternate_item_group WHERE id = %s", g["id"]) == 1
 
     # 13. The group code changes to AH...

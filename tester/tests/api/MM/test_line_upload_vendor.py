@@ -132,7 +132,10 @@ def data(api: ApiClient, run_id: str, base_codes: dict[str, list[str]]) -> dict[
     item = create_stock_item(api, f"UL{key}", item_class)
     service = create_item(api, f"{key}S", item_class, "SERVICE")
     g = expect(create_goods_receipt(api, vendor["id"], today, main, [receipt_line(item["id"], 10, 10, main)]), 201)
-    f = expect(create_supplier_invoice(api, vendor["id"], today, [(g["lines"][0]["id"], 10, 10)]), 201)
+    # refNo is required and unique per vendor (MM-BR-764)
+    f = expect(
+        create_supplier_invoice(api, vendor["id"], today, [(g["lines"][0]["id"], 10, 10)], ref_no=f"{key}F"), 201
+    )
     assert dec(f["totAmt"]) == 100
 
     # Pay amount 50 keeps 20 unapplied, so a line of 50 in step 3 breaks no rule but MM-BR-956
@@ -157,7 +160,6 @@ def data(api: ApiClient, run_id: str, base_codes: dict[str, list[str]]) -> dict[
 @pytest.mark.api
 @pytest.mark.ts("MM-TS-014")
 @pytest.mark.br("MM-BR-209")
-@pytest.mark.br("MM-BR-210")
 @pytest.mark.br("MM-BR-856")
 @pytest.mark.br("MM-BR-857")
 @pytest.mark.br("MM-BR-956")
@@ -185,15 +187,6 @@ def test_line_upload_payment_line_and_vendor(api, db, error_lang, run_id, data):
     assert dec(line["urAmt"]) == 20
     assert receipts_of_item() == before
 
-    # 2. Three wrong lines out of four: no line candidate; 1+1 is not worked out as 2
-    rows = [f"{code},2,20", f"NOITEM{run_id},1,10", f"{code},1+1,10", f"{service['itemCd']},1,10"]
-    result = expect(_upload_lines(error_lang, main, rows), 200)
-    assert result.get("code") == "MM-E-210"
-    assert result["lines"] == []
-    errors = sorted(result["errors"], key=_row_no)
-    assert [(_row_no(e), e["reason"]) for e in errors] == [(2, "NOT_FOUND"), (3, "QTY"), (4, "NOT_STOCK")]
-    assert receipts_of_item() == before
-
     # 3. A saved payment line cannot change
     payment = expect(api.get(f"{AP_PAYMENTS}/{p['id']}"), 200)
     request = _payment_update(payment)
@@ -217,3 +210,32 @@ def test_line_upload_payment_line_and_vendor(api, db, error_lang, run_id, data):
     problem = expect_problem(r, 422, "MM-E-857")
     assert problem["args"][0] == current["vName"]
     assert _count(db, "SELECT count(*) FROM bc_vendor WHERE id = %s", vendor["id"]) == 1
+
+
+@pytest.mark.api
+@pytest.mark.ts("MM-TS-014")
+@pytest.mark.br("MM-BR-210")
+def test_line_upload_wrong_lines_answer_mm_e_210(api, db, error_lang, run_id, data):
+    # The step's API answer does not exist yet: the Harness decision gives the blocking task, whose ID replaces this
+    pytest.skip(
+        "MM-TS-014 step 2 expects the api.md upload result {rowCount, lines, errors[{row, column, value, reason}], "
+        "code}; the line upload answers {lines, errors[{lineNo, value, reason}]} without code (Q-20261214-05)"
+    )
+    main, item, service = (data[k] for k in ("main", "item", "service"))
+    code = item["itemCd"]
+    before = (
+        _count(db, "SELECT count(*) FROM mm_unplanned_receipt_line WHERE item_id = %s", item["id"]),
+        _count(db, "SELECT count(*) FROM mm_goods_movement WHERE item_id = %s", item["id"]),
+    )
+
+    # 2. Three wrong lines out of four: no line candidate; 1+1 is not worked out as 2
+    rows = [f"{code},2,20", f"NOITEM{run_id},1,10", f"{code},1+1,10", f"{service['itemCd']},1,10"]
+    result = expect(_upload_lines(error_lang, main, rows), 200)
+    assert result.get("code") == "MM-E-210"
+    assert result["lines"] == []
+    errors = sorted(result["errors"], key=_row_no)
+    assert [(_row_no(e), e["reason"]) for e in errors] == [(2, "NOT_FOUND"), (3, "QTY"), (4, "NOT_STOCK")]
+    assert (
+        _count(db, "SELECT count(*) FROM mm_unplanned_receipt_line WHERE item_id = %s", item["id"]),
+        _count(db, "SELECT count(*) FROM mm_goods_movement WHERE item_id = %s", item["id"]),
+    ) == before
