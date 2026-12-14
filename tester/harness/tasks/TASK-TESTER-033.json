@@ -1,0 +1,37 @@
+{
+  "id": "TASK-TESTER-033",
+  "project": "tester",
+  "release": "1.1",
+  "title": "공지사항 API 시나리오 (BC-TS-012)",
+  "module": "BC",
+  "layer": [
+    "Tester"
+  ],
+  "scenarios": [
+    "tester/docs/scenarios/BC/BC-TS-012.md"
+  ],
+  "rules": [
+    "BC-BR-651",
+    "BC-BR-652",
+    "BC-BR-653",
+    "BC-BR-654",
+    "BC-BR-655",
+    "BC-BR-656"
+  ],
+  "skills": [
+    "quro-pytest"
+  ],
+  "dependsOn": [
+    "TASK-TESTER-001",
+    "TASK-TESTER-030",
+    "TASK-CORE-117"
+  ],
+  "acceptance": [
+    "tests/api/BC/test_notice.py: BC-TS-012 단계 1~10. 두 번째 회사는 BC-TS-009(TASK-TESTER-030)의 회사 만들기 fixture를 쓴다",
+    "오류 단계(BC-E-651, Common-E-004·006·007, 칸 오류)는 error_lang으로 ko·en 두 번 실행한다",
+    "테스트마다 ts·br 마커와 api 마커. 제목에 run_id를 붙인다",
+    "uv run pytest -m api -k notice 통과, uv run ruff check 통과"
+  ],
+  "estimateHours": 2,
+  "status": "todo"
+}

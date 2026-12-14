@@ -1,0 +1,38 @@
+{
+  "id": "TASK-CORE-120",
+  "project": "core",
+  "release": "1.1",
+  "title": "입고·공급자 송장 검토 화면과 홈 확정 대기·공지사항 화면",
+  "module": "CORE",
+  "layer": [
+    "Blazor"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/review-grid.md",
+    "docs/architecture/app-shell.md",
+    "docs/architecture/notice-board.md",
+    "docs/business-rules/BC/notice.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-blazor",
+    "quro-grid",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-119",
+    "TASK-CORE-116",
+    "TASK-CORE-117"
+  ],
+  "acceptance": [
+    "`/mm/goods-receipt-review`, `/mm/supplier-invoice-review`: TASK-CORE-119의 틀을 쓴다. 메뉴 시드. SM 화면(입고·공급자 송장)의 확정·확정 취소 버튼",
+    "홈 맨 위 확정 대기 영역(`home-pending`, 숫자 → 검토 화면, 0은 회색, `null` 칸 숨김)과 공지사항 영역(`home-notice`, 최근 5개, 모두 보기·새 글) (app-shell.md 8장)",
+    "공지 목록 `/bc/notice`(M, 조회 전용), 글 `/bc/notice/{id}`·`/bc/notice/new`(S, 댓글 목록·입력, `canEdit`일 때만 수정·삭제). 본문은 텍스트로만 그린다 (`MarkupString` 금지)",
+    "리소스 키 `Home.Pending.*`·`Home.Notice.*`·`Common.ConfirmStatus.*` 등 `en`·`ko`",
+    "bUnit: 홈 건수 링크·숨김, 공지 수정 버튼 활성(작성자만), 본문 HTML이 그대로 텍스트로 보임"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

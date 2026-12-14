@@ -1,0 +1,33 @@
+{
+  "id": "TASK-CORE-115",
+  "project": "core",
+  "release": "1.1",
+  "title": "전기 이벤트 줄: 원천 문서와 거래항목 코드 (상위 에디션 하위 호환)",
+  "module": "CORE",
+  "layer": [
+    "Application"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/posting-events.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-084",
+    "TASK-CORE-113"
+  ],
+  "acceptance": [
+    "모든 이벤트 `payload` 줄에 `sourceDocType`·`sourceDocId`·`sourceDocNo`·`sourceLineId`·`txItem`·`partnerId`·`itemId`·`warehouseId`·`amt`·`baseAmt`를 넣는다. 공급자 송장 세액 줄에는 `deductible`을 넣는다 (posting-events.md 5.1). 이미 있는 필드 이름은 바꾸지 않고 더하기만 한다",
+    "Major `POSTING_TX_ITEM` Seed(`GOODS`·`SERVICE`·`TAX`·`FREIGHT`·`DISCOUNT`·`CASH_DISCOUNT`·`FX_DIFF`·`STOCK`·`SETTLEMENT`, `en`·`ko`)",
+    "공급자 송장 줄의 원천은 입고, 출하 줄은 수주, 매출 송장 줄은 출하(없으면 자신)다. 입금·지급의 입금액·지급액 줄은 `SETTLEMENT`다. 재고 월 마감 `MonthClosed`는 품목·창고별 월총평균 조정 줄(`STOCK`)을, 마감 취소 `MonthReopened`는 반대 부호 줄을 싣는다",
+    "테스트: 송장 이벤트의 세액 줄 `txItem` `TAX`, 입고 줄 원천 = 발주가 아닌 입고 자신, 공급자 송장 줄 원천 = 입고 번호, 반제 환차 `FX_DIFF`",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

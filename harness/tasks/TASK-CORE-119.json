@@ -1,0 +1,40 @@
+{
+  "id": "TASK-CORE-119",
+  "project": "core",
+  "release": "1.1",
+  "title": "검토 그리드 틀과 수주·출하 검토 화면 (일괄 확정·경고 한 번·확정 취소)",
+  "module": "CORE",
+  "layer": [
+    "Blazor"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/review-grid.md",
+    "docs/architecture/document-state.md",
+    "docs/business-rules/BC/document-confirm.md",
+    "docs/architecture/app-shell.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-blazor",
+    "quro-grid",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-113",
+    "TASK-CORE-114",
+    "TASK-CORE-118"
+  ],
+  "acceptance": [
+    "MM 검토 그리드 공통 틀(`QuroReviewGrid` 등): 위 문서 그리드(체크·행 상태 칩·헤더 편집) + 아래 줄 그리드, 커맨드바 조회·저장·확정·확정 취소·엑셀 (review-grid.md 1·2장)",
+    "`/sd/sales-order-review`, `/sd/shipment-review` 화면과 메뉴 시드(그 문서 메뉴 그룹, `Menu.<코드>` `en`·`ko`)",
+    "일괄 확정: 결과를 행마다 표시, 실패 행 칸 오류, 경고 문서는 `Common.ConfirmWithWarnings` 한 번 확인 뒤 `confirmWarnings: true`로 재전송, 메시지 줄 `Common.ConfirmPartial` (review-grid.md 4장)",
+    "확정 취소: 선택 1행이 `CF`이고 `canUnconfirm`일 때만 활성, 아니면 툴팁 이유, `Common.ConfirmUnconfirm` 확인 (5장)",
+    "SM 화면(수주·출하)의 `StatusCommands`에 확정·확정 취소 버튼 (screens.md \"상태 동작\")",
+    "QuroGrid 지원 전 우회(체크 열·행 칩)는 review-grid.md 6장대로, `// TODO(QuroGrid-G3)`·`G4`",
+    "bUnit: 일괄 확정 부분 성공 표시, 경고 확인 1회, 확정 취소 버튼 비활성 이유"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
