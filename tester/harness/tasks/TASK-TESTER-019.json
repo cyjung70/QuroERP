@@ -41,5 +41,5 @@
     "uv run pytest -k sales_return 통과 (QURO_COUNTRY=US, KR 각각), uv run ruff check 통과"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }
