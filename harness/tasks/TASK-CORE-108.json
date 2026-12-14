@@ -1,0 +1,39 @@
+{
+  "id": "TASK-CORE-108",
+  "project": "core",
+  "release": "1.1",
+  "title": "Lot 관리 품목의 Lot 없는 감소 줄을 MM-E-355(인자 줄 번호)로 차단",
+  "module": "CORE",
+  "layer": [
+    "Domain",
+    "Application"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/business-rules/MM/lot.md",
+    "docs/specifications/SD/shipment.md",
+    "docs/specifications/MM/stock-transfer.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-068",
+    "TASK-CORE-069",
+    "TASK-CORE-073"
+  ],
+  "acceptance": [
+    "Lot 관리 품목의 재고를 줄이는 줄(출하, 선청구 송장, 창고 이동, 실사 감소, 예외 출고, 공급자 반품)에 `lotId`도 Lot 번호도 없으면 저장을 막고 422 MM-E-355를 낸다 (MM-BR-355). 지금처럼 Lot `*`로 저장하지 않는다",
+    "Lot `*`에 잔고가 있는 Lot 관리 품목은 Lot 찾기에서 `*`을 골라(`lotId`) 줄일 수 있다 (MM-BR-362·365). Lot 관리를 하지 않는 품목은 지금처럼 빈 Lot = `*`이다 (MM-BR-363)",
+    "예외: 반대 부호 이동(줄 변경·삭제, Void, MM-BR-601)은 원 이동의 Lot을 쓰고, Kit 출하·조립 구성품은 시스템이 FIFO로 할당한다 (MM-BR-361·716). 이 둘은 MM-E-355를 내지 않는다",
+    "MM-E-355의 인자는 품목 코드가 아니라 1부터 센 줄 번호다 (MM-BR-355). 같은 코드를 내는 다른 경우(그 품목에 없는 Lot으로 줄이는 줄)도 줄 번호로 바꾸고 메시지 리소스(`en`·`ko`)를 맞춘다",
+    "Domain·Application 테스트(MM-UT-355): Lot 관리 품목 출하 줄 Lot 없음 → MM-E-355 인자 1, `*` 선택 → 저장, Lot 관리 아닌 품목 Lot 없음 → `*` 저장, Void·Kit 구성품 → 차단 없음",
+    "Tester MM-TS-019 단계 4(TASK-TESTER-020)는 Tester 태스크가 이 태스크 뒤에 통과시킨다. Tester 코드는 이 태스크의 완료 조건이 아니다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
