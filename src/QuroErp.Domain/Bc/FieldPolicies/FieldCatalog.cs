@@ -61,6 +61,11 @@ public static class FieldCatalog
             ["Mm.GoodsReceipt"] = Screen("Mm.GoodsReceipt", required: [], optional: ["TaxIncluded"], countries: []),
             // MM supplier-invoice.md: the VAT included flag of invoices and Debit Memos (BC-BR-549, BC-BR-553)
             ["Mm.SupplierInvoice"] = Screen("Mm.SupplierInvoice", required: [], optional: ["TaxIncluded"], countries: []),
+            // MM purchase-request.md "화면 필드": header fields and the line grid columns (Line.*). No country differs (field-policy.md)
+            ["Mm.PurchaseRequest"] = Screen("Mm.PurchaseRequest",
+                required: ["RequestNo", "RequestDt", "NeedDt", "Line.ItemId", "Line.Qty", "Line.WarehouseId"],
+                optional: ["RequesterId", "Remarks", "Status", "Line.VendorId", "Line.OrderedQty"],
+                countries: []),
             // MM vendor.md "화면 필드"
             ["Mm.Vendor"] = Screen("Mm.Vendor",
                 required: ["VName", "Phone1", "ZipCode"],

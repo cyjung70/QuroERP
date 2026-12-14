@@ -1,0 +1,309 @@
+@page "/mm/purchase-request"
+@page "/mm/purchase-request/{RequestNo}"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.PurchaseRequests
+@using QuroErp.Contracts.Mm.Vendors
+@using QuroErp.Contracts.Mm.Warehouses
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.UserProfiles
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.PurchaseRequests
+@using QuroErp.Web.Mm.Vendors
+@using QuroErp.Web.Mm.Warehouses
+@implements IDisposable
+@inject PurchaseRequestApiClient Api
+@inject ItemApiClient ItemApi
+@inject VendorApiClient VendorApi
+@inject WarehouseApiClient WarehouseApi
+@inject LocalizationApiClient LocalizationApi
+@inject UserProfileApiClient ProfileApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-031 purchase request, screen type SM on the entry frame (entry-frame.md). A request collects the items and quantities to
+   buy; there is no approval step. Saving numbers it and keeps it OP (MM-BR-551, MM-BR-552); purchase orders take its lines and set
+   the ordered qty and PO (MM-BR-553~555). A closed request does not change until it is reopened; an ordered line keeps its item and
+   cannot be removed (MM-BR-556). The header and line fields follow the field policies of Mm.PurchaseRequest (field-policy.md); no
+   country differs. The API checks every rule. *@
+
+<PageTitle>@L["Mm.PurchaseRequest.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="purchase-request-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="PurchaseRequestHeader" TLine="PurchaseRequestLine" Title="@L["Mm.PurchaseRequest.Title"]"
+                      TestId="purchase-request" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
+                      DocumentNo="pr => pr.RequestNo" Audit="pr => pr.ToAudit()"
+                      Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine" Save="SaveAsync"
+                      PolicyScreen="@PolicyScreen" Definition="mm.purchase-request.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase"
+                      ColumnFormats="PurchaseRequestFormats.Of(_qtyDecimals)" IsCellLocked="CellLocked" IsLineRemovable="l => !l.IsOrdered()"
+                      CanSave="PurchaseRequestStatus.CanSave" CanDelete="pr => _canEdit && PurchaseRequestStatus.CanDelete(pr)"
+                      Delete="DeleteAsync" DeleteText="@L["Mm.PurchaseRequest.Delete"]" LinesHint="LinesHint">
+        <FindColumns>
+            <QuroColumn TRow="PurchaseRequestHeader" Title="@L["Mm.PurchaseRequest.RequestNo"]" Value="r => r.RequestNo" />
+            <QuroColumn TRow="PurchaseRequestHeader" Title="@L["Mm.PurchaseRequest.RequestDt"]" Value="r => r.RequestDt" />
+            <QuroColumn TRow="PurchaseRequestHeader" Title="@L["Mm.PurchaseRequest.NeedDt"]" Value="r => r.NeedDt" />
+            <QuroColumn TRow="PurchaseRequestHeader" Title="@L["Mm.PurchaseRequest.RequesterId"]" Value="r => r.RequesterName" />
+            <QuroColumn TRow="PurchaseRequestHeader" Title="@L["Mm.PurchaseRequest.Status"]" Value="r => StatusText(r.Status)" />
+            <QuroColumn TRow="PurchaseRequestHeader" Title="@L["Mm.PurchaseRequest.LineCount"]" Value="r => r.LineCount" />
+        </FindColumns>
+        <StatusChip Context="pr">
+            <QuroStatusChip Code="@(pr.Status ?? "")" Kind="PurchaseRequestStatus.ChipOf(pr.Status)" Text="@StatusText(pr.Status)" />
+        </StatusChip>
+        <StatusCommands Context="pr">
+            <button type="button" disabled="@(!_canEdit || !PurchaseRequestStatus.CanClose(pr))" data-testid="purchase-request-toolbar-close"
+                    @onclick="CloseAsync">@L["Mm.PurchaseRequest.Close"]</button>
+            <button type="button" disabled="@(!_canEdit || !PurchaseRequestStatus.CanReopen(pr))" data-testid="purchase-request-toolbar-reopen"
+                    @onclick="ReopenAsync">@L["Mm.PurchaseRequest.Reopen"]</button>
+        </StatusCommands>
+        <HeaderFields Context="pr">
+            @* 1: request number (given on save, MM-BR-552), requester (the signed-in user of a new request, MM-BR-551), request date,
+               need date (not before the request date, MM-BR-551) *@
+            <QuroText Policy="Mm.PurchaseRequest.RequestNo" Field="RequestNo" LockMode="LockMode.Always" TestId="purchase-request-header-request-no" />
+            <QuroText Policy="Mm.PurchaseRequest.RequesterId" Field="RequesterName" LockMode="LockMode.Always"
+                      TestId="purchase-request-header-requester-id" />
+            <QuroDate Policy="Mm.PurchaseRequest.RequestDt" Field="RequestDt" Required TestId="purchase-request-header-request-dt" />
+            <QuroDate Policy="Mm.PurchaseRequest.NeedDt" Field="NeedDt" Required TestId="purchase-request-header-need-dt" />
+            @* 2: status (OP, PO, CL, MM-BR-553), shown only; remarks *@
+            <QuroText Policy="Mm.PurchaseRequest.Status" Value="@StatusText(pr.Status)" LockMode="LockMode.Always"
+                      TestId="purchase-request-header-status" />
+            <QuroText Policy="Mm.PurchaseRequest.Remarks" Field="Remarks" Rows="3" Span="4" TestId="purchase-request-header-remarks" />
+        </HeaderFields>
+    </QuroHeaderDetail>
+}
+
+@code {
+    /// <summary>The field policy screen code (field-policy.md, FieldCatalog Mm.PurchaseRequest).</summary>
+    public const string PolicyScreen = "Mm.PurchaseRequest";
+
+    private const string ScreenPath = "/mm/purchase-request";
+
+    private const string UnavailableCode = "BC-E-003";
+    private const string NormalWarehouse = "NORMAL";
+    private const string ValidFlag = "Y";
+    private static readonly string[] RequestableTypes = ["INVENTORY", "SERVICE"];
+    private static readonly string[] UpperCase = ["itemCd", "warehouseCode", "vendorName"];
+
+    private QuroHeaderDetail<PurchaseRequestHeader, PurchaseRequestLine>? _frame;
+    private QuroDataSet<PurchaseRequestLine>? _watchedLines;
+    private int _qtyDecimals = 2;
+    private IReadOnlyList<WarehouseOptionDto> _warehouses = [];
+    private WarehouseOptionDto? _defaultWarehouse;
+    private string? _userName;
+    private readonly Dictionary<string, ItemDto> _items = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, VendorDto> _vendors = new(StringComparer.OrdinalIgnoreCase);
+    private bool _canEdit;
+    private bool _ready;
+    private string? _loadError;
+
+    /// <summary>Request number from the address /mm/purchase-request/{RequestNo}.</summary>
+    [Parameter]
+    public string? RequestNo { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한", BC-BR-214)
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            // MM qty decimals (BC-BR-421)
+            _qtyDecimals = PurchaseOrderDecimals.Of(
+                await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None), null).Qty;
+            // General warehouses in use; the consignment warehouse is the system's (MM-BR-710)
+            _warehouses = [.. (await WarehouseApi.GetOptionsAsync(CancellationToken.None)).Where(w => w.UseYn && w.WarehouseType == NormalWarehouse)];
+            var profile = await ProfileApi.GetAsync(CancellationToken.None);
+            _userName = string.IsNullOrWhiteSpace(profile.UserName) ? profile.UserId : profile.UserName;
+            _defaultWarehouse = _warehouses.FirstOrDefault(w => w.Id == profile.DefaultWarehouseId) ?? _warehouses.FirstOrDefault();
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The frame exists after its first render; its lines are watched once for the ids of the picked codes
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_frame is not null && _watchedLines is null)
+        {
+            _watchedLines = _frame.Lines;
+            _watchedLines.ValueChanged += OnLineValueChanged;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_watchedLines is not null)
+        {
+            _watchedLines.ValueChanged -= OnLineValueChanged;
+        }
+    }
+
+    // A new request is the signed-in user's, dated today and needed today (MM-BR-551)
+    private PurchaseRequestHeader CreateHeader()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        return new() { RequesterName = _userName, RequestDt = today, NeedDt = today };
+    }
+
+    // Add Row takes the user's default warehouse
+    private PurchaseRequestLine CreateLine(PurchaseRequestHeader pr) =>
+        new() { WarehouseCode = _defaultWarehouse?.WarehouseCode, WarehouseId = _defaultWarehouse?.Id };
+
+    private Func<Task<HeaderLines<PurchaseRequestHeader, PurchaseRequestLine>?>>? Initial => RequestNo is null
+        ? null
+        : async () => await Api.FindByNoAsync(RequestNo, CancellationToken.None) is { } request ? Document(request) : null;
+
+    // The find dialog (F3): a keyword that starts like a request number searches by number, any other keyword by requester or status
+    private async Task<IReadOnlyList<PurchaseRequestHeader>> FindAsync(string? keyword)
+    {
+        var text = keyword?.Trim();
+        var byNumber = text is { Length: > 0 } && text.StartsWith("PR", StringComparison.OrdinalIgnoreCase);
+        var requests = await Api.SearchAsync(new PurchaseRequestSearchQuery(byNumber ? text : null, null, null, null, null), CancellationToken.None);
+        return [.. requests
+            .Where(r => byNumber || string.IsNullOrEmpty(text)
+                        || (r.RequesterName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false)
+                        || StatusText(r.Status).Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Select(PurchaseRequestHeader.From)];
+    }
+
+    private async Task<HeaderLines<PurchaseRequestHeader, PurchaseRequestLine>?> LoadAsync(PurchaseRequestHeader picked) =>
+        Document(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    private HeaderLines<PurchaseRequestHeader, PurchaseRequestLine> Document(PurchaseRequestDto request) => new(
+        PurchaseRequestHeader.From(request),
+        [.. request.Lines.OrderBy(l => l.Seq).Select(l => PurchaseRequestLine.From(l, _warehouses.FirstOrDefault(w => w.Id == l.WarehouseId)?.WarehouseCode))]);
+
+    // The kept lines, in screen order, go in one request: lines left out are deleted, lines without an id are added
+    private async Task<HeaderLines<PurchaseRequestHeader, PurchaseRequestLine>> SaveAsync(
+        PurchaseRequestHeader pr, bool isNew, BatchChanges<PurchaseRequestLine> changes)
+    {
+        var request = pr.ToRequest(isNew, ActiveLines());
+        var saved = isNew
+            ? await Api.CreateAsync(request, CancellationToken.None)
+            : await Api.UpdateAsync(pr.Id, request, CancellationToken.None);
+        return Document(saved);
+    }
+
+    private Task DeleteAsync(PurchaseRequestHeader pr) => Api.DeleteAsync(pr.Id, pr.UpdatedAt!.Value, CancellationToken.None);
+
+    // Status commands: the frame asks to save first when there are changes, then asks the question (MM-BR-553)
+    private Task CloseAsync() => _frame!.RunStatusAsync(
+        async pr => Document(await Api.CloseAsync(pr.Id, pr.UpdatedAt!.Value, CancellationToken.None)),
+        L["Mm.PurchaseRequest.ConfirmClose"]);
+
+    private Task ReopenAsync() => _frame!.RunStatusAsync(
+        async pr => Document(await Api.ReopenAsync(pr.Id, pr.UpdatedAt!.Value, CancellationToken.None)),
+        L["Mm.PurchaseRequest.ConfirmReopen"]);
+
+    // An ordered line keeps its item (MM-BR-556); its qty and the other cells can change, and the API keeps the qty at or above the
+    // ordered qty
+    private static bool CellLocked(PurchaseRequestLine line, string field) =>
+        line.IsOrdered() && Is(field, nameof(PurchaseRequestLine.ItemCd));
+
+    private string? LinesHint(PurchaseRequestHeader pr) =>
+        pr.IsSaved && pr.Status == PurchaseRequestStatus.Closed ? L["Mm.PurchaseRequest.ClosedHint"].Value
+        : pr.HasOrderedLines ? L["Mm.PurchaseRequest.OrderedHint"].Value
+        : null;
+
+    // The status name; the request statuses have no code list, so the names are resources
+    private string StatusText(string? status) => status is null ? "" : L[$"Mm.PurchaseRequest.Status.{status}"].Value;
+
+    // Items a request takes: Inventory and Service (MM-BR-014)
+    private static bool Requestable(ItemDto item) => RequestableTypes.Contains(item.ItemType, StringComparer.OrdinalIgnoreCase);
+
+    // Line lookups: requestable items, general warehouses and vendors in use
+    private async Task<IReadOnlyList<LookupRow>> LookupAsync(LookupQuery query)
+    {
+        switch (query.LookupId)
+        {
+            case "mmPrItem":
+                IReadOnlyList<ItemDto> items = query.Codes is { } codes
+                    ? [.. (await Task.WhenAll(codes.Select(c => ItemApi.FindByCodeAsync(c, CancellationToken.None)))).OfType<ItemDto>()]
+                    : await ItemApi.LookupAsync(query.Keyword, CancellationToken.None);
+                var requestable = items.Where(Requestable).ToList();
+                requestable.ForEach(i => _items[i.ItemCd] = i);
+                return [.. requestable.Select(i => LookupRow.Of(("itemCd", i.ItemCd), ("itemName", i.ItemName), ("unit", i.Unit)))];
+            case "mmPrWarehouse":
+                return [.. _warehouses.Where(w => Matches(query, w.WarehouseCode, w.WarehouseName)).Select(w => LookupRow.Of(
+                    ("warehouseCode", w.WarehouseCode), ("warehouseName", w.WarehouseName)))];
+            case "mmPrVendor":
+                IReadOnlyList<VendorDto> vendors = query.Codes is { } names
+                    ? [.. (await Task.WhenAll(names.Select(n => VendorApi.FindByNameAsync(n, CancellationToken.None)))).OfType<VendorDto>()]
+                    : await VendorApi.LookupAsync(query.Keyword, CancellationToken.None);
+                var valid = vendors.Where(v => v.ValidFlag is null or ValidFlag).ToList();
+                valid.ForEach(v => _vendors[v.VName] = v);
+                return [.. valid.Select(v => LookupRow.Of(("vendorName", v.VName), ("currencyCode", v.CurrencyCode)))];
+            default:
+                return [];
+        }
+    }
+
+    private static bool Matches(LookupQuery query, string code, string? name) =>
+        query.Codes is { } codes
+            ? codes.Contains(code, StringComparer.OrdinalIgnoreCase)
+            : string.IsNullOrWhiteSpace(query.Keyword)
+              || code.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase)
+              || (name?.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase) ?? false);
+
+    // The ids of the codes a line names
+    private void OnLineValueChanged(object? sender, DataSetValueChangedEventArgs e)
+    {
+        var lines = _frame!.Lines;
+        if (lines.GetState(e.RowKey) == RowState.Deleted)
+        {
+            return;
+        }
+        var line = lines.GetItem(e.RowKey);
+        // The item lookup fills the name after the code, so the item is known by then (typed, picked or pasted)
+        if (Is(e.Field, nameof(PurchaseRequestLine.ItemCd)) || Is(e.Field, nameof(PurchaseRequestLine.ItemName)))
+        {
+            var item = line.ItemCd is { } code ? _items.GetValueOrDefault(code) : null;
+            if (line.ItemId != item?.Id)
+            {
+                lines.SetValue(e.RowKey, nameof(PurchaseRequestLine.ItemId), item?.Id);
+            }
+        }
+        else if (Is(e.Field, nameof(PurchaseRequestLine.WarehouseCode)))
+        {
+            var warehouseId = line.WarehouseCode is { } code ? _warehouses.FirstOrDefault(w => Is(w.WarehouseCode, code))?.Id : null;
+            if (line.WarehouseId != warehouseId)
+            {
+                lines.SetValue(e.RowKey, nameof(PurchaseRequestLine.WarehouseId), warehouseId);
+            }
+        }
+        else if (Is(e.Field, nameof(PurchaseRequestLine.VendorName)))
+        {
+            // An empty cell is any vendor (MM-BR-554)
+            var vendorId = string.IsNullOrWhiteSpace(line.VendorName) ? null : _vendors.GetValueOrDefault(line.VendorName.Trim())?.Id;
+            if (line.VendorId != vendorId)
+            {
+                lines.SetValue(e.RowKey, nameof(PurchaseRequestLine.VendorId), vendorId);
+            }
+        }
+    }
+
+    private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private List<PurchaseRequestLine> ActiveLines()
+    {
+        var lines = _frame!.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).Select(lines.GetItem)];
+    }
+}

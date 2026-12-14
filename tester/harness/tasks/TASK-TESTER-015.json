@@ -23,6 +23,7 @@
     "MM-BR-410",
     "MM-BR-412",
     "MM-BR-413",
+    "MM-BR-801",
     "MM-BR-804",
     "MM-BR-825",
     "MM-BR-826",
@@ -60,5 +61,5 @@
     "uv run pytest -k \"closing or master_uploads\" 통과 (QURO_COUNTRY=US, KR 각각), uv run ruff check 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

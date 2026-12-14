@@ -1,0 +1,49 @@
+# MM-UC-031 purchase request (TASK-MM-046), screen type SM on the entry frame. A request collects items and quantities to buy;
+# there is no approval step. A line names its item (Inventory or Service, MM-BR-014), its qty (above 0, MM-BR-551), its warehouse
+# (default = the user's warehouse) and the wished vendor (empty = any vendor, MM-BR-554). The ordered qty is what purchase orders
+# took (MM-BR-555): an ordered line keeps its item, cannot be removed and cannot go below its ordered qty (MM-BR-556). The line
+# column labels are the field policy keys (Mm.PurchaseRequest.Line.*, field-policy.md).
+screen:
+  id: mm.purchase-request.entry
+  module: MM
+  title: Mm.PurchaseRequest.Title
+  version: 1
+  api: /api/mm/purchase-requests
+  key: id
+  layout: form-grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[4]: query,new,save,delete
+# The page draws the header with the field policy keys; the request number, requester and status are shown only
+form:
+  cols: 4
+  fields[9]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+    requestNo,Mm.PurchaseRequest.RequestNo,text,auto,"",upper,"","",1,""
+    requesterName,Mm.PurchaseRequest.RequesterId,text,ro,"","","","",1,""
+    requestDt,Mm.PurchaseRequest.RequestDt,date,req,"","","","",1,""
+    needDt,Mm.PurchaseRequest.NeedDt,date,req,"","","","",1,""
+    status,Mm.PurchaseRequest.Status,text,ro,"","","","",1,""
+    remarks,Mm.PurchaseRequest.Remarks,textarea,opt,"","","","",4,""
+    requesterId,"",hidden,ro,"","","","",0,""
+    updatedAt,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: id
+    deletedRows: strike
+    columns[9]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      seq,Mm.PurchaseRequest.Seq,number,50,false,false,N0,"",false,false
+      itemCd,Mm.PurchaseRequest.Line.ItemId,text,130,true,true,"",mmPrItem,false,false
+      itemName,Mm.PurchaseRequest.ItemName,text,220,false,false,"","",false,false
+      unit,Mm.PurchaseRequest.Unit,text,60,false,false,"","",false,false
+      qty,Mm.PurchaseRequest.Line.Qty,number,100,true,true,N2,"",true,false
+      warehouseCode,Mm.PurchaseRequest.Line.WarehouseId,text,110,true,true,"",mmPrWarehouse,false,false
+      vendorName,Mm.PurchaseRequest.Line.VendorId,text,200,true,false,"",mmPrVendor,false,false
+      orderedQty,Mm.PurchaseRequest.Line.OrderedQty,number,100,false,false,N2,"",true,false
+      remainingQty,Mm.PurchaseRequest.RemainingQty,number,100,false,false,N2,"",true,false
+    rules[3]{on,action,target,expr}:
+      itemCd.change,lookup,"itemName|unit","mmPrItem.all()"
+      warehouseCode.change,lookup,"","mmPrWarehouse.all()"
+      vendorName.change,lookup,"","mmPrVendor.all()"

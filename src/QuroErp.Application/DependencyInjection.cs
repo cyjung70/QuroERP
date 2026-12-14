@@ -35,6 +35,7 @@ using QuroErp.Application.Mm.SupplierInvoices;
 using QuroErp.Application.Mm.VendorReturns;
 using QuroErp.Application.Sd.SalesReturns;
 using QuroErp.Application.Mm.PurchaseOrders;
+using QuroErp.Application.Mm.PurchaseRequests;
 using QuroErp.Application.Mm.PurchaseSimulations;
 using QuroErp.Application.Mm.Vendors;
 using QuroErp.Application.Sd.Customers;
@@ -138,6 +139,8 @@ public static class DependencyInjection
         services.AddScoped<CreditApplicationService>();
         services.AddScoped<PurchaseOrderPrintService>();
         services.AddScoped<PurchaseSimulationService>();
+        services.AddScoped<PurchaseRequestService>();
+        services.AddScoped<PurchaseRequestLinks>();
         services.AddScoped<RoleService>();
         services.AddScoped<MenuService>();
         services.AddSingleton<MenuPermissionService>();

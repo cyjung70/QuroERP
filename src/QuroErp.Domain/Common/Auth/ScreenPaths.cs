@@ -13,6 +13,7 @@ public static class ScreenPaths
     public const string PurchasePrice = "/bc/purchase-price";
     public const string PurchaseOrder = "/mm/purchase-order";
     public const string PurchaseSimulation = "/mm/purchase-simulation";
+    public const string PurchaseRequest = "/mm/purchase-request";
     public const string GoodsReceipt = "/mm/goods-receipt";
     public const string SupplierInvoice = "/mm/supplier-invoice";
     public const string ApPayment = "/mm/ap-payment";
@@ -96,7 +97,7 @@ public static class ScreenPaths
     /// <summary>Every path above. A test checks the seed gives the admin role Full Access to each.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
-        Item, Code, CodeMajor, ItemBarcode, PurchasePrice, PurchaseOrder, GoodsReceipt, Company, Currency, User, CompanyMenu, RoleMenu,
+        Item, Code, CodeMajor, ItemBarcode, PurchasePrice, PurchaseOrder, PurchaseRequest, GoodsReceipt, Company, Currency, User, CompanyMenu, RoleMenu,
         ExchangeRate, TaxCode, TaxArea, LocalizationSetting, SetItem, SalesPrice, AlternateItem, AlternateItemGroup, Vendor,
         Warehouse, Customer, SalesOrder, Shipment, SupplierInvoice, SalesInvoice, Location, Pallet, LabelFormat, LabelPrint,
         Assembly, LotTrace, StockTransfer, ApPayment, InventoryStatementReport, ArReceipt, CreditMemo, CreditMemoApply,

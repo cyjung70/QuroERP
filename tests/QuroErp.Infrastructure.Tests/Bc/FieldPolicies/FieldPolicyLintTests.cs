@@ -42,6 +42,19 @@ public class FieldPolicyLintTests
         }
     }
 
+    [Fact, Trait("Id", "BC-UT-437"), Trait("Rule", "BC-BR-437")]
+    public void PurchaseRequestCatalog_EveryFieldKey_IsALabelResourceInKoAndEn()
+    {
+        // TASK-MM-045: the purchase request screen has no country pack values, so its catalog keys are checked directly
+        var keys = FieldCatalog.FieldsOf("Mm.PurchaseRequest")!.Select(f => f.Key).ToList();
+
+        keys.Should().Contain("Mm.PurchaseRequest.Line.ItemId");
+        foreach (var file in new[] { "SharedResource.resx", "SharedResource.en.resx" })
+        {
+            keys.Except(ResourceKeys(file)).Should().BeEmpty($"every purchase request field key is a label in {file}");
+        }
+    }
+
     [Theory, Trait("Id", "BC-UT-437"), Trait("Rule", "BC-BR-437")]
     [MemberData(nameof(Countries))]
     public void Pack_HasALabelFileForEachLanguage(string country)
