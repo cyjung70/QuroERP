@@ -256,7 +256,7 @@
     },
     {
       "path": "docs/business-rules/MM/lot.md",
-      "sha256": "b58b0e652d221a8526dcb48d95f1a62c4ed1256404e6a8b86d3bd6c93e385056"
+      "sha256": "082ae287735192788940f734ad8f21402d75c29580422bed88cf6fa7309fd090"
     },
     {
       "path": "docs/business-rules/MM/pallet.md",
@@ -2116,7 +2116,7 @@
     },
     {
       "path": "tester/docs/architecture.md",
-      "sha256": "9f8839a26051123f16a62ebd1ee65c02788b72625ec265a35c6050a84cb63620"
+      "sha256": "c39cec30bcd552f666ab6447d87b72398bf00d5ef1c2ab1f7e02d01b4e8f0232"
     },
     {
       "path": "tester/docs/INDEX.md",
@@ -2276,7 +2276,7 @@
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-019.md",
-      "sha256": "c3bef85d1b4214baff11b6a26b9a0724188b0019afd1a81deedf8a197cee83b8"
+      "sha256": "e3d51eb39517ec4243124b38840e71c656d214cc422232ad12a830a239b5a63f"
     },
     {
       "path": "tester/docs/scenarios/MM/MM-TS-020.md",
@@ -2388,7 +2388,7 @@
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-021.md",
-      "sha256": "f3e69928803f5f3e7ebca07ba1148626b7b64bbadba714e3f758ee1917dbae8f"
+      "sha256": "fec96b9acbd8f1a3966b55fe34ee024048aafb920dbb569e20d40d219266c661"
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-022.md",
