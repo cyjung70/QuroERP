@@ -44,5 +44,5 @@
     "uv run pytest -k purchase_order_status 통과, uv run ruff check 통과"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }
