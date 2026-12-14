@@ -990,7 +990,8 @@ def put_tax_calc_mode(api: ApiClient, mode: str) -> dict[str, Any]:
     return expect(api.put(LOCALIZATION_SETTING, json=request), 200)
 
 
-# Fields of UpdateCompanyRequest: the PUT refuses any other property with 400
+# Fields of UpdateCompanyRequest: the PUT refuses any other property with 400. defaultLangCode and timeZone are left out: they
+# change on the localization setting only, and the PUT answers 400 BC-E-439 when either is sent (BC-BR-439)
 COMPANY_UPDATE_FIELDS = (
     "name",
     "billto",
@@ -1002,8 +1003,6 @@ COMPANY_UPDATE_FIELDS = (
     "email",
     "countryCode",
     "baseCurrencyCode",
-    "defaultLangCode",
-    "timeZone",
     "defaultBillingFlow",
     "updatedAt",
 )
