@@ -202,7 +202,7 @@ public class StockCountServiceTests(AuthSchemaFixture db)
         await ReceiveAsync(m.LotItem, 4m, 10m, lotNo: "B");
         await PostAsync(new StockMovementRequest("GI", Eighth, m.LotItem, m.Main, -2m, RefKey: "GI-TEST", RefSeq: 1, LotNo: "A"));
 
-        await ShouldFailAsync(Request(m, Fifth, new SaveStockCountLineRequest(m.LotItem, 1m, LotNo: "ZZ")), "MM-E-355", "L" + m.Key);
+        await ShouldFailAsync(Request(m, Fifth, new SaveStockCountLineRequest(m.LotItem, 1m, LotNo: "ZZ")), "MM-E-355", 1);
         await ShouldFailAsync(Request(m, Fifth, new SaveStockCountLineRequest(m.LotItem, 0m, LotNo: "A")), "MM-E-356");
 
         var dto = await Service.CreateAsync(
@@ -212,6 +212,14 @@ public class StockCountServiceTests(AuthSchemaFixture db)
 
         dto.Lines.Select(l => (l.LotNo, l.OldQty, l.NewQty, l.DifQty)).Should().Equal(("A", 3m, 2m, -1m), ("B", 4m, 5m, 1m), ("*", 0m, 1m, 1m));
         (await LotOnHandAsync(m.LotItem)).Should().Equal(("*", 1m), ("A", 0m), ("B", 5m));
+
+        // MM-BR-355: a count that decreases Lot '*' names it; without a Lot the line is refused with its line number
+        await ShouldFailAsync(
+            Request(m, Eighth, new SaveStockCountLineRequest(m.LotItem, 5m, LotNo: "B"), new SaveStockCountLineRequest(m.LotItem, 0m)),
+            "MM-E-355", 2);
+        var star = await Service.CreateAsync(Request(m, Eighth, new SaveStockCountLineRequest(m.LotItem, 0m, LotNo: "*")), "kim", None);
+        star.Lines.Single().DifQty.Should().Be(-1m);
+        (await LotOnHandAsync(m.LotItem)).Should().Equal(("*", 0m), ("A", 0m), ("B", 5m));
     }
 
     // Book 5 on the 4th; 4 issued on the 8th leave 1. Counting 2 on the 5th takes 3: the stock now would be −2 (MM-BR-001)

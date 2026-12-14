@@ -77,7 +77,7 @@
   <data name="MM-E-010" xml:space="preserve"><value>Item {0} in warehouse {1} would end month {2} at {3}, below zero, so the movement cannot be saved.</value></data>
   <data name="MM-E-351" xml:space="preserve"><value>Lot management of item {0} cannot change. Only an item with its own stock (Inventory or Set) can turn it on, and it can be turned off only when every balance on lots other than * is 0.</value></data>
   <data name="MM-E-352" xml:space="preserve"><value>Lot number '{1}' of item {0} cannot be used. Use up to 30 upper case letters, digits, - or _; * is the system lot.</value></data>
-  <data name="MM-E-355" xml:space="preserve"><value>Item {0} has no such lot. A line that decreases its stock needs one of its lots.</value></data>
+  <data name="MM-E-355" xml:space="preserve"><value>Line {0} needs a lot of its item. A line that decreases the stock of a lot-managed item takes one of its lots (choose '*' in the Lot lookup for stock without a lot).</value></data>
   <data name="MM-E-356" xml:space="preserve"><value>Lot {3} of item {0} in warehouse {1}, Location {2} would be {5} on {4}. A lot balance cannot go below zero, and no lot movement can be dated before lot management started.</value></data>
   <data name="MM-E-305" xml:space="preserve"><value>Line {0} {1}: the count qty must be 0 or more.</value></data>
   <data name="MM-E-306" xml:space="preserve"><value>Line {0} {1}: only stock items in the item master can be counted. Services and Kits are not counted (count a Kit's components).</value></data>

@@ -141,7 +141,7 @@ public static class VendorReturnRules
             if (receiptLine.LotId is not { } lotId
                 || (receiptLine.LotManaged && (receiptLine.LotNo is null || receiptLine.LotNo == StockKeyRules.System)))
             {
-                throw new DomainException(LotRules.RequiredCode, receiptLine.ItemCd);
+                throw new DomainException(LotRules.RequiredCode, seq);
             }
             // Another warehouse has its own Locations: the line leaves its Location '*' there
             var warehouseId = input.WarehouseId ?? receiptLine.WarehouseId;

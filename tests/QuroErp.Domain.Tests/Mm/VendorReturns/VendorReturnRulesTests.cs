@@ -105,7 +105,7 @@ public class VendorReturnRulesTests
     public void ALotManagedLine_WithoutALot_IsMmE355()
     {
         ErrorOf(() => Check(lines: Lines(lotNo: "*"), input: new VendorReturnLineInput(LotLine, null, 1m)))
-            .Should().Be((LotRules.RequiredCode, "RESIN"));
+            .Should().Be((LotRules.RequiredCode, "1"));
         ErrorOf(() => Check(lines: Lines(lotNo: null, lotId: null), input: new VendorReturnLineInput(LotLine, null, 1m)))
             .Code.Should().Be(LotRules.RequiredCode);
     }

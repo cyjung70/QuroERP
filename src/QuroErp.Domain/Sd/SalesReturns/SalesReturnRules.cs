@@ -259,7 +259,7 @@ public static class SalesReturnRules
         int seq, ReturnShipmentLine line, IReadOnlyList<ShipmentIssue> issues, long warehouseId, long? locationId, SalesReturnLineInput input)
     {
         var issue = issues.LastOrDefault(i => i.SetItemId is null && i.ItemId == line.ItemId)
-            ?? throw new DomainException(LotRules.RequiredCode, line.ItemCd);
+            ?? throw new DomainException(LotRules.RequiredCode, seq);
         var lotNo = string.IsNullOrWhiteSpace(input.LotNo) ? null : input.LotNo.Trim().ToUpperInvariant();
         return lotNo is null || lotNo == line.LotNo
             ? new ReturnReceipt(seq, line.ItemId, null, warehouseId, locationId, line.LotId, null, input.ReturnQty, issue.Prc)
