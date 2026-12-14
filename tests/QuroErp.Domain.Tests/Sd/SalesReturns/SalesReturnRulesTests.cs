@@ -132,7 +132,7 @@ public class SalesReturnRulesTests
         // A stock line with no issue in force has no cost or lot to come back with
         ErrorOf(() => SalesReturnRules.Check(
                 Sh(), null, ReturnDt, [new(LotLine, null, 1m)], noIssue, Array.Empty<ShipmentIssue>().ToLookup(i => i.RefSeq), Decimals))
-            .Should().Be((LotRules.RequiredCode, "RESIN"));
+            .Should().Be((LotRules.RequiredCode, "1"));
     }
 
     [Fact, Trait("Id", "SD-UT-556"), Trait("Rule", "SD-BR-556")]

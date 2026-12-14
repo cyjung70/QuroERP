@@ -58,6 +58,19 @@ public class LotRulesTests
             .Args.Should().Equal("A", "MAIN", "A01", "B", "2026-10-09", 3m);
     }
 
+    [Fact, Trait("Id", "MM-UT-355"), Trait("Rule", "MM-BR-355"), Trait("Rule", "MM-BR-363")]
+    public void EnsureDecreaseLot_ALotManagedDecreaseWithoutALot_IsMmE355WithTheLineNumber()
+    {
+        var error = Error(() => LotRules.EnsureDecreaseLot(1, lotManaged: true, -1m, lotGiven: false));
+        (error.Code, error.Args.Single()).Should().Be((LotRules.RequiredCode, (object)1));
+        Error(() => LotRules.EnsureDecreaseLot(3, lotManaged: true, -0.5m, lotGiven: false)).Args.Should().Equal(3);
+
+        // A lot chosen ('*' included), an item without lot management, or an increase passes
+        FluentActions.Invoking(() => LotRules.EnsureDecreaseLot(1, lotManaged: true, -1m, lotGiven: true)).Should().NotThrow();
+        FluentActions.Invoking(() => LotRules.EnsureDecreaseLot(1, lotManaged: false, -1m, lotGiven: false)).Should().NotThrow();
+        FluentActions.Invoking(() => LotRules.EnsureDecreaseLot(1, lotManaged: true, 1m, lotGiven: false)).Should().NotThrow();
+    }
+
     [Fact, Trait("Id", "MM-UT-351"), Trait("Rule", "MM-BR-351")]
     public void Item_TurningLotsOnAndOff_SetsAndClearsTheStartDay()
     {

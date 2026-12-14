@@ -227,7 +227,7 @@ public sealed class StockCountService(
         var items = (await stock.LockItemsAsync([.. itemIds.Distinct()], companyContext.CompanyId, tx, cancellationToken)).ToDictionary(i => i.ItemId);
         var (policy, amountDecimals) = await DecimalsAsync(tx, cancellationToken);
 
-        var keyed = new List<(int Seq, ItemStock Item, decimal NewQty, long LocationId, long LotId)>();
+        var keyed = new List<(int Seq, ItemStock Item, decimal NewQty, long LocationId, long LotId, bool LotGiven)>();
         for (var i = 0; i < requested.Count; i++)
         {
             var seq = i + 1;
@@ -240,8 +240,8 @@ public sealed class StockCountService(
             StockKeyRules.EnsureLocation(
                 item!.ItemCd, item.LocationManaged, warehouseId, warehouse.WarehouseCode, location,
                 line.LocationId?.ToString(CultureInfo.InvariantCulture) ?? StockKeyRules.System);
-            var lot = await LotAsync(item, line, tx, cancellationToken);
-            keyed.Add((seq, item, newQty, location!.Id, lot.Id));
+            var lot = await LotAsync(seq, item, line, tx, cancellationToken);
+            keyed.Add((seq, item, newQty, location!.Id, lot.Id, line.LotId is not null || Upper(line.LotNo) is not null));
         }
         StockCountRules.EnsureKeysOnce(keyed.Select(k => (k.Seq, k.Item.ItemCd, k.Item.ItemId, k.LocationId, k.LotId)));
 
@@ -253,6 +253,8 @@ public sealed class StockCountService(
         {
             var held = book.GetValueOrDefault((k.Item.ItemId, k.LocationId, k.LotId));
             var amounts = StockCountRules.Amounts(held?.Qty ?? 0m, held?.Amt ?? 0m, k.NewQty, k.Item.MovingAverageCost, amountDecimals);
+            // MM-BR-355: a count decrease of a lot-managed item names its Lot ('*' chosen counts); an increase without one is '*'
+            LotRules.EnsureDecreaseLot(k.Seq, k.Item.LotManaged, amounts.DifQty, k.LotGiven);
             return new NewStockCountLine(
                 k.Seq, k.Item.ItemId, k.LocationId, k.LotId, amounts.OldQty, amounts.OldAmt, amounts.NewQty, amounts.NewAmt, amounts.DifQty,
                 amounts.DifAmt, amounts.Prc);
@@ -261,12 +263,12 @@ public sealed class StockCountService(
     }
 
     // MM-BR-363, MM-BR-355, MM-BR-358: a line names one Lot of the item, or '*'. Stock found with no Lot on record is counted under '*'
-    private async Task<LotRef> LotAsync(ItemStock item, SaveStockCountLineRequest line, IDbTransaction tx, CancellationToken cancellationToken)
+    private async Task<LotRef> LotAsync(int seq, ItemStock item, SaveStockCountLineRequest line, IDbTransaction tx, CancellationToken cancellationToken)
     {
         if (line.LotId is { } lotId)
         {
             var byId = await stock.FindLotAsync(item.ItemId, lotId, null, companyContext.CompanyId, tx, cancellationToken)
-                ?? throw new DomainException(LotRules.RequiredCode, item.ItemCd);
+                ?? throw new DomainException(LotRules.RequiredCode, seq);
             StockKeyRules.EnsureLot(item.ItemCd, item.LotManaged, byId.LotNo);
             return byId;
         }
@@ -275,7 +277,7 @@ public sealed class StockCountService(
         return await stock.FindLotAsync(item.ItemId, null, lotNo, companyContext.CompanyId, tx, cancellationToken)
             ?? (lotNo == StockKeyRules.System
                 ? throw new InvalidOperationException($"Lot * of item {item.ItemId} does not exist.")
-                : throw new DomainException(LotRules.RequiredCode, item.ItemCd));
+                : throw new DomainException(LotRules.RequiredCode, seq));
     }
 
     // MM-BR-703, MM-BR-710: a warehouse of the company, in use, and not the consignment warehouse

@@ -339,17 +339,21 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
     }
 
     [DatabaseFact, Trait("Id", "SD-UC-051-T09"), Trait("Id", "SD-UC-054-T02"), Trait("Id", "SD-UC-054-T06"), Trait("Id", "MM-UT-714"),
-     Trait("Id", "MM-UT-356")]
-    public async Task LotItems_WithoutALotUseTheEmptyLotStar_AndALotBalanceBelowZeroIsRefusedEvenInAllowInMonth()
+     Trait("Id", "MM-UT-356"), Trait("Id", "MM-UT-355"), Trait("Id", "SD-UC-051-T11")]
+    public async Task LotItems_WithoutALotAreRefused_StarChosenFollowsTheMode_AndALotBalanceBelowZeroIsRefusedEvenInAllowInMonth()
     {
         await ModeAsync("DENY");
         var m = await MastersAsync(ShipAndBill);
         await ReceiveAsync(m.LotItem, m.Main, 5m, "A1");
         await ReceiveAsync(m.LotItem, m.Main, 5m, "B1");
 
-        // Without a lot the line takes Lot '*', which holds nothing: in DENY it cannot go below zero (MM-BR-363, MM-BR-714)
+        // Without a lot the line is refused with its line number (MM-BR-355); Lot '*' chosen holds nothing, so in DENY it cannot
+        // go below zero (MM-BR-363, MM-BR-714)
         var noLot = () => Service.CreateAsync(Request(m, Direct(m.LotItem, 1m)), "kim", None);
-        (await noLot.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(StockKeyRules.NegativeCode);
+        var star = () => Service.CreateAsync(Request(m, Direct(m.LotItem, 1m) with { LotNo = "*" }), "kim", None);
+        var refused = (await noLot.Should().ThrowAsync<DomainException>()).Which;
+        (refused.Code, refused.Args.Single()).Should().Be((LotRules.RequiredCode, (object)1));
+        (await star.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(StockKeyRules.NegativeCode);
 
         await ModeAsync("ALLOW_IN_MONTH");
         var tooMuch = () => Service.CreateAsync(Request(m, Direct(m.LotItem, 6m) with { LotNo = "a1" }), "kim", None);

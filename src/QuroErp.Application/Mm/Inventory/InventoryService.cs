@@ -14,7 +14,8 @@ namespace QuroErp.Application.Mm.Inventory;
 /// One stock change asked by a document line. Qty is signed (+ in, − out). Price null means the item's moving
 /// average cost at that moment (issues); receipts pass their price. LocationId names a Location of the warehouse, null is
 /// Location '*' (MM-BR-713). LotId or LotNo names a lot of the item, neither is Lot '*' (MM-BR-363), except that a purchase
-/// receipt (GR) of a lot-managed item without one gets a new automatic lot (MM-BR-353, MM-BR-365). A price difference (PV) has
+/// receipt (GR) of a lot-managed item without one gets a new automatic lot (MM-BR-353, MM-BR-365) and a decrease of a
+/// lot-managed item without one is refused (MM-BR-355). A price difference (PV) has
 /// Qty 0 and the value change in Amount; a vendor return (VR) passes the original receipt price. SetItemId names the Kit a
 /// component moves for when the caller moves the component itself (a sales return of a Kit line, SD-BR-555, MM-BR-007).
 /// </summary>
@@ -65,8 +66,8 @@ public sealed class InventoryService(
     /// set item code), SD-E-509 a set with no components, SD-E-518 a Kit component with Lot or Location management whose
     /// balances do not cover its decrease, MM-E-916 a decrease that is not a Pallet line taking stock its key's ACTIVE Pallets
     /// hold, MM-E-713 a Location the line cannot use, MM-E-363 a lot other than
-    /// '*' for an item without lot management, MM-E-352 a bad lot number, MM-E-355 a decrease from a lot the item does not
-    /// have, MM-E-356 / MM-E-714 a Location or lot balance below zero or a lot movement dated before lot management started.
+    /// '*' for an item without lot management, MM-E-352 a bad lot number, MM-E-355 (line number: the request's RefSeq) a
+    /// decrease of a lot-managed item without a lot or from a lot the item does not have, MM-E-356 / MM-E-714 a Location or lot balance below zero or a lot movement dated before lot management started.
     /// </exception>
     /// <exception cref="ConcurrencyException">A set's components changed between reading and locking.</exception>
     public async Task<IReadOnlyList<GoodsMovement>> PostAsync(
@@ -102,9 +103,11 @@ public sealed class InventoryService(
         }
 
         var lines = new List<Line>();
-        foreach (var request in requests)
+        foreach (var (request, index) in requests.Select((r, i) => (r, i)))
         {
             var item = items[request.ItemId];
+            // MM-BR-355: errors name the document line, the request's line number or else its place among the requests
+            var lineNo = request.RefSeq ?? index + 1;
             var amountOnly = MovementType.IsAmountOnly(request.MovType);
             if (!item.IsKit)
             {
@@ -113,7 +116,7 @@ public sealed class InventoryService(
                     stock => GoodsMovement.Create(
                         request.MovType, request.DocumentDt, request.ItemId, request.WarehouseId, request.Qty,
                         request.Price ?? stock.MovingAverageCost, request.RefKey, request.RefSeq, request.SetItemId, request.Amount),
-                    PalletId: request.PalletId));
+                    PalletId: request.PalletId, LineNo: lineNo));
                 continue;
             }
             if (amountOnly || request.MovType == MovementType.VendorReturn)
@@ -128,7 +131,7 @@ public sealed class InventoryService(
                     request.MovType, request.DocumentDt, componentId, request.WarehouseId, part,
                     stock.MovingAverageCost, request.RefKey, request.RefSeq, item.ItemId);
                 lines.Add(new Line(componentId, request.WarehouseId, request.DocumentDt, request.MovType, item.ItemCd, qty,
-                    null, null, null, false, false, Split(qty), Split));
+                    null, null, null, false, false, Split(qty), Split, LineNo: lineNo));
             }
         }
 
@@ -209,7 +212,7 @@ public sealed class InventoryService(
             companyId, transaction, cancellationToken);
         var lines = reversals.Select(r => new Line(
             r.ItemId, r.WarehouseId, r.DocumentDt, r.MovType, r.SetItemId is { } setId ? items[setId].ItemCd : "", r.Qty,
-            r.LocationId, r.LotId, null, true, MovementType.IsAmountOnly(r.MovType), _ => r, PalletId: r.PalletId)).ToList();
+            r.LocationId, r.LotId, null, true, MovementType.IsAmountOnly(r.MovType), _ => r, PalletId: r.PalletId, LineNo: r.RefSeq ?? 0)).ToList();
         var written = await ApplyAsync(lines, items, closeYearMonth, user, companyId, transaction, cancellationToken);
         _written.AddRange(written.Select(m => (transaction, m, true)));
         return written;
@@ -394,7 +397,7 @@ public sealed class InventoryService(
             var lot = await inventory.FindLotAsync(item.ItemId, lotId, null, companyId, transaction, cancellationToken);
             if (lot is null && line.Qty < 0)
             {
-                throw new DomainException(LotRules.RequiredCode, item.ItemCd);
+                throw new DomainException(LotRules.RequiredCode, line.LineNo);
             }
             if (lot is null)
             {
@@ -405,6 +408,8 @@ public sealed class InventoryService(
         }
 
         var number = line.LotNo?.Trim().ToUpperInvariant();
+        // MM-BR-355, MM-BR-363: a decrease of a lot-managed item names its lot; '*' is a lot the user can choose
+        LotRules.EnsureDecreaseLot(line.LineNo, item.LotManaged, line.Qty, !string.IsNullOrEmpty(number));
         if (string.IsNullOrEmpty(number) || number == StockKeyRules.System)
         {
             // MM-BR-353, MM-BR-365: only a purchase receipt of a lot-managed item numbers a new lot; everything else uses '*'
@@ -422,7 +427,7 @@ public sealed class InventoryService(
         {
             // A decrease takes one existing lot of the item
             return await inventory.FindLotAsync(item.ItemId, null, number, companyId, transaction, cancellationToken)
-                ?? throw new DomainException(LotRules.RequiredCode, item.ItemCd);
+                ?? throw new DomainException(LotRules.RequiredCode, line.LineNo);
         }
         var lotNo = LotRules.NormalizeNumber(item.ItemCd, number)!;
         if (line.MovType != MovementType.GoodsReceipt)
@@ -482,11 +487,12 @@ public sealed class InventoryService(
     // Build runs at posting time so an issue takes the moving average cost after the lines before it.
     // SetItemCd is the set a component line came from, empty otherwise (last arg of stock errors). Qty is the signed change;
     // LocationId, LotId and LotNo are what the caller asked for, or the original key of a reversal. AmountOnly is a price
-    // difference (PV). Split builds the movement of a part of a Kit component line (null for other lines)
+    // difference (PV). Split builds the movement of a part of a Kit component line (null for other lines). LineNo is the
+    // document line errors name (MM-BR-355)
     private sealed record Line(
         long ItemId, long WarehouseId, DateOnly DocumentDt, string MovType, string SetItemCd, decimal Qty, long? LocationId,
         long? LotId, string? LotNo, bool Reversal, bool AmountOnly, Func<ItemStock, GoodsMovement> Build,
-        Func<decimal, Func<ItemStock, GoodsMovement>>? Split = null, long? PalletId = null);
+        Func<decimal, Func<ItemStock, GoodsMovement>>? Split = null, long? PalletId = null, int LineNo = 0);
 }
 
 /// <summary>Which movements a reversal call takes (MM-BR-601): every one, those that took stock out (qty 0 included), or those that brought it in.</summary>
