@@ -160,7 +160,7 @@
     },
     {
       "path": "docs/architecture/posting-events.md",
-      "sha256": "cbaf436034242c5b6afb906f01c51cbedb2dd51991824ccc443761b284c85f4f"
+      "sha256": "058178b34ce555f149661a60f0342bae44350cf030a25f20ddc18a4cda6e1672"
     },
     {
       "path": "docs/architecture/print-documents.md",
@@ -1616,7 +1616,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-115.json",
-      "sha256": "a7f3233c8b91119ed8862221efc52c70723a8a458ad71359c44c9bee98dc7b7e"
+      "sha256": "4e29e117c6f47c33e73b7bce9c738d53a437bf8ca33c93c4a0b5cc4a5cd829be"
     },
     {
       "path": "harness/tasks/TASK-CORE-116.json",
