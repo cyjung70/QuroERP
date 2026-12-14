@@ -128,6 +128,7 @@ tester/
 - 화면 E2E는 화면유형 Page Object를 쓴다: 조회 조건 입력 → 조회 → 그리드·폼 확인 → 저장 → 메시지 확인. SM Page Object(`single_multi.py`)는 엔트리 프레임 영역(`title`·`doc-no`·`status-chip`·`toolbar`·`header`·`totals`·`line`·`audit`·`message`)으로 다룬다. 조회는 문서 찾기 대화상자이고, 커맨드바 버튼은 숨기지 않으므로 활성 여부(`disabled`)로 확인한다
 - Page Object는 패키지 QuroGrid DOM을 기준으로 만든다. 그리드는 래퍼의 `data-testid`, 행은 `data-row`(행 키)로 찾는다. 화면 이동은 상단바 모듈 메뉴 → 사이드 메뉴 → 화면 탭이다 (`docs/architecture/app-shell.md`). M·MM Page Object(`multi.py`·`multi_multi.py`)는 그 화면유형을 처음 쓰는 E2E 태스크가 같은 기준으로 만든다.
 - 확인 질문은 앱 대화상자(`data-testid` `confirm-dialog`)다. Page Object 공통 함수가 `confirm-dialog-yes`·`-no`를 누른다. 브라우저 탭 닫기 경고만 Playwright `dialog` 이벤트로 다룬다.
+  - 임시 처리: 앱이 아직 브라우저 `confirm()`으로 묻는 동안(앱 대화상자 `QuroConfirmDialog`가 들어오기 전) 공통 함수는 두 방식을 모두 받는다. 조작 전에 Playwright `dialog` 처리기를 한 번 걸어 예는 `accept()`, 아니오는 `dismiss()`로 답하고, 조작 뒤 `confirm-dialog`가 보이면 `confirm-dialog-yes`·`-no`를 누른다. 시나리오는 계속 `confirm-dialog-yes`·`-no`로 적고, 테스트는 공통 함수만 부른다. 앱 대화상자가 들어오면 브라우저 `confirm()` 처리를 지운다.
 
 ## 시나리오 문서
 
