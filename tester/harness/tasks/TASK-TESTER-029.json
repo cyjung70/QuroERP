@@ -23,7 +23,8 @@
     "BC-BR-550",
     "BC-BR-551",
     "BC-BR-552",
-    "BC-BR-553"
+    "BC-BR-553",
+    "SD-BR-207"
   ],
   "dependsOn": [
     "TASK-TESTER-002",
