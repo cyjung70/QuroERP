@@ -18,6 +18,8 @@ from playwright.sync_api import Locator, Page, expect
 REQUIRED_CLASS = "quro-field-required"
 REQUIRED_MARKER = ".quro-required"
 _REQUIRED = re.compile(rf"(^|\s){REQUIRED_CLASS}(\s|$)")
+SEARCH_ATTEMPTS = 3
+SEARCH_ATTEMPT_TIMEOUT_MS = 5_000
 
 
 def switch_language(page: Page, lang: str) -> None:
@@ -80,12 +82,22 @@ class SinglePage:
         return self
 
     def search(self, field_test_id: str, value: str) -> SinglePage:
-        """Types the key into a search condition and runs the command bar Search; the loaded record's code is shown."""
+        """Types the key into a search condition and runs the command bar Search; the loaded record's code is shown.
+
+        The tab is prerendered: until the Blazor circuit connects, typing and clicks are lost, so a search that shows
+        nothing is tried again (at most SEARCH_ATTEMPTS times).
+        """
         box = self.pane.get_by_test_id(field_test_id)
-        box.fill(value)
-        box.press("Tab")
-        self.toolbar_button("search").click()
-        expect(self.part("doc-no")).to_have_text(value)
+        for attempt in range(1, SEARCH_ATTEMPTS + 1):
+            box.fill(value)
+            box.press("Tab")
+            self.toolbar_button("search").click()
+            try:
+                expect(self.part("doc-no")).to_have_text(value, timeout=SEARCH_ATTEMPT_TIMEOUT_MS)
+                return self
+            except AssertionError:
+                if attempt == SEARCH_ATTEMPTS:
+                    raise
         return self
 
     def message(self) -> Locator:
