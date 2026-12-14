@@ -19,7 +19,7 @@ from contextlib import contextmanager
 
 from playwright.sync_api import Dialog, Locator, expect
 
-from quro_tester.pages.single import SinglePage
+from quro_tester.pages.single import SEARCH_ATTEMPT_TIMEOUT_MS, SEARCH_ATTEMPTS, SinglePage
 
 ROWS = ".quro-body [role=row][data-row]"
 EDITOR = ".quro-editor"
@@ -176,6 +176,31 @@ class SingleMultiPage(SinglePage):
         else:
             expect(self.tab).not_to_have_attribute("data-dirty", "true")
 
+    # Clicks the circuit may lose
+
+    def click_until(self, button: Locator, shown: Locator) -> None:
+        """Clicks until `shown` is visible: the tab is prerendered, so a click before the Blazor circuit connects is
+        lost (at most SEARCH_ATTEMPTS tries, as SinglePage.search)."""
+        for attempt in range(1, SEARCH_ATTEMPTS + 1):
+            button.click()
+            try:
+                expect(shown.first).to_be_visible(timeout=SEARCH_ATTEMPT_TIMEOUT_MS)
+                return
+            except AssertionError:
+                if attempt == SEARCH_ATTEMPTS:
+                    raise
+
+    def add_row(self) -> Locator:
+        """The row command Add row until the grid has one more row; returns the new last row."""
+        before = self.lines.rows.count()
+        self.click_until(self.line_command("add-row"), self.lines.rows.nth(before))
+        return self.lines.rows.last
+
+    def field_input(self, test_id: str) -> Locator:
+        """The input of a header field: a data set text box carries the test ID on its field element, not the input."""
+        element = self.element(test_id)
+        return element.locator("input, textarea").first
+
     # Opening an SM screen and its documents
 
     def open(self) -> SingleMultiPage:
@@ -210,7 +235,7 @@ class SingleMultiPage(SinglePage):
 
     def open_document(self, number: str, number_field: str) -> SingleMultiPage:
         """Command bar Search -> the find dialog by number -> Select: the document is shown."""
-        self.toolbar_button("search").click()
+        self.click_until(self.toolbar_button("search"), self.find_dialog.root)
         self.find(number)
         self.find_dialog.pick(number_field, number)
         expect(self.doc_no).to_have_text(number)
@@ -218,11 +243,11 @@ class SingleMultiPage(SinglePage):
 
     def pick_partner(self, lookup: str, name_part: str, name: str, name_field: str = "c0") -> None:
         """Header lookup button `{screen}-header-{lookup}-lookup` -> search by a part of the name -> Select."""
-        self.part(f"header-{lookup}-lookup").click()
         dialog = LookupDialog(self.pane, self.tid(f"{lookup}-lookup"))
+        self.click_until(self.part(f"header-{lookup}-lookup"), dialog.root)
         dialog.search(name_part)
         dialog.pick(name_field, name)
-        expect(self.pane.get_by_test_id(self.tid(f"header-{lookup}-name"))).to_have_value(name)
+        expect(self.field_input(self.tid(f"header-{lookup}-name"))).to_have_value(name)
 
     # Saving and questions
 

@@ -52,5 +52,5 @@
     "uv run pytest -m serial -k lot 통과, uv run ruff check 통과"
   ],
   "estimateHours": 2,
-  "status": "done"
+  "status": "todo"
 }
