@@ -30,7 +30,7 @@
 | 8 | 구매 요청 화면 (SM) 신규 | — |
 | 9 | `GET /api/bc/field-policies?screen=Mm.PurchaseRequest` | — |
 
-- 8·9는 구매 요청 API·화면이 생긴 뒤에 실행한다. 그 전에는 테스트 안에서 `pytest.skip("purchase request screen not available (TASK-MM-046)")`처럼 막는 태스크 ID를 사유에 넣어 건너뛴다 (`tester/AGENTS.md` 7장).
+- 8·9는 구매 요청 API·화면이 생긴 뒤에 실행한다. 화면이 있으면 skip 없이 쓴다 (헤더 필드 `data-testid` `purchase-request-header-*`, 줄 그리드 `purchase-request-line`). 그 전에는 테스트 안에서 `pytest.skip("purchase request screen not available (TASK-MM-046)")`처럼 막는 태스크 ID를 사유에 넣어 건너뛴다 (`tester/AGENTS.md` 7장).
 
 ## 기대 결과
 

@@ -6,6 +6,13 @@
 - 서버(Domain)에서 검사한다. 한 번의 저장은 한 트랜잭션이다.
 - 요청 없이 바로 발주할 수 있다.
 - 구매 요청 상태: `OP` 진행 / `PO` 일부·전부 발주 / `CL` 닫음.
+- 상태는 서버가 계산하는 값이고 사용자가 고르는 코드가 아니어서 코드 Major(`sys_code_major`)를 두지 않는다. 상태 이름(칩 문구)은 화면 리소스 `Mm.PurchaseRequest.Status.<코드>`다 (`en`·`ko`, 아래 표). 칩 종류는 [공통 엔트리 화면 프레임](../../architecture/entry-frame.md) 6장의 뜻을 따른다.
+
+| 코드 | 리소스 키 | en | ko | 상태 칩 |
+| --- | --- | --- | --- | --- |
+| `OP` | `Mm.PurchaseRequest.Status.OP` | Open | 진행 | neutral |
+| `PO` | `Mm.PurchaseRequest.Status.PO` | Ordered | 발주 | brand |
+| `CL` | `Mm.PurchaseRequest.Status.CL` | Closed | 닫음 | neutral |
 
 | ID | 규칙 | 조건 | 위반 시 처리 | AS IS 근거 | 테스트 |
 |---|---|---|---|---|---|
