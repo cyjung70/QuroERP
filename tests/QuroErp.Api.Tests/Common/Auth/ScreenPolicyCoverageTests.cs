@@ -70,6 +70,8 @@ public class ScreenPolicyCoverageTests
             "UserController.Search", "UserController.Get", "UserController.Previous", "UserController.Next",
             "RoleController.GetMenus", "RoleController.GetUnassignedMenus",
             "PurchaseOrderController.Search", "PurchaseOrderController.Get",
+            // TASK-MM-045: request import of the purchase order screen (MM-BR-554); requests are read on their own screen
+            "PurchaseOrderController.OpenRequestLines", "PurchaseRequestController.Search", "PurchaseRequestController.Get",
             "GoodsReceiptController.Search", "GoodsReceiptController.Get", "GoodsReceiptController.OpenPoLines",
             "GoodsReceiptController.PalletLabels",
             "SupplierInvoiceController.Search", "SupplierInvoiceController.Get", "SupplierInvoiceController.OpenReceiptLines",
