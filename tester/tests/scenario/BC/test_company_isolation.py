@@ -60,7 +60,7 @@ ROW_COMPANY_SQL = {
     "bc_vendor": "SELECT company_id FROM bc_vendor WHERE id = %s",
     "mm_purchase_order": "SELECT company_id FROM mm_purchase_order WHERE id = %s",
 }
-PO_LINE_COMPANY_SQL = "SELECT DISTINCT company_id FROM mm_purchase_order_line WHERE po_id = %s"
+PO_LINE_COMPANY_SQL = "SELECT DISTINCT company_id FROM mm_purchase_order_line WHERE purchase_order_id = %s"
 
 
 def _rows(db, sql: str, args: Any) -> list[tuple]:
