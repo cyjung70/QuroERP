@@ -1,0 +1,439 @@
+@page "/mm/unplanned-receipt"
+@page "/mm/unplanned-receipt/{UrNo}"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Contracts.Mm.Locations
+@using QuroErp.Contracts.Mm.UnplannedReceipts
+@using QuroErp.Contracts.Mm.Warehouses
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.UserProfiles
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Locations
+@using QuroErp.Web.Mm.Lots
+@using QuroErp.Web.Mm.UnplannedReceipts
+@using QuroErp.Web.Mm.Warehouses
+@implements IDisposable
+@inject UnplannedReceiptApiClient Api
+@inject ItemApiClient ItemApi
+@inject LocationApiClient LocationApi
+@inject LotApiClient LotApi
+@inject LocalizationApiClient LocalizationApi
+@inject WarehouseApiClient WarehouseApi
+@inject UserProfileApiClient ProfileApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-005 unplanned receipt, screen type SM on the entry frame (entry-frame.md). Receipt only: every line brings stock in at its
+   amount (MM-BR-201~204). The header warehouse is the default of a new line, which can pick another one (MM-BR-703). A saved line
+   does not change; it is deleted and added again (MM-BR-206), and a receipt with saved lines keeps its date (MM-BR-205). The line file
+   window adds lines with the header warehouse (MM-BR-211). The API checks every rule and moves the stock (MM-BR-001~010,
+   MM-BR-601~607, MM-BR-353~365, MM-BR-713~716). *@
+
+<PageTitle>@L["Mm.UnplannedReceipt.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="unplanned-receipt-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="UnplannedReceiptHeader" TLine="UnplannedReceiptLine" Title="@L["Mm.UnplannedReceipt.Title"]"
+                      TestId="unplanned-receipt" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
+                      DocumentNo="ur => ur.UrNo" Audit="ur => ur.ToAudit()"
+                      Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine"
+                      Save="SaveAsync" Definition="mm.unplanned-receipt.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase"
+                      ColumnFormats="UnplannedReceiptFormats.Of(_qtyDecimals, _amountDecimals)" IsCellLocked="CellLocked"
+                      CanDelete="ur => _canEdit && ur.IsSaved" Delete="DeleteAsync" DeleteText="@L["Mm.UnplannedReceipt.Delete"]"
+                      LinesHint="LinesHint">
+        <FindColumns>
+            <QuroColumn TRow="UnplannedReceiptHeader" Title="@L["Mm.UnplannedReceipt.UrNo"]" Value="r => r.UrNo" />
+            <QuroColumn TRow="UnplannedReceiptHeader" Title="@L["Mm.UnplannedReceipt.UrDt"]" Value="r => r.UrDt" />
+            <QuroColumn TRow="UnplannedReceiptHeader" Title="@L["Mm.UnplannedReceipt.WarehouseId"]" Value="r => r.WarehouseCode" />
+            <QuroColumn TRow="UnplannedReceiptHeader" Title="@L["Mm.UnplannedReceipt.Dept"]" Value="r => r.Dept" />
+            <QuroColumn TRow="UnplannedReceiptHeader" Title="@L["Mm.UnplannedReceipt.Requestor"]" Value="r => r.Requestor" />
+            <QuroColumn TRow="UnplannedReceiptHeader" Title="@L["Mm.UnplannedReceipt.LineCount"]" Value="r => r.LineCount" />
+            <QuroColumn TRow="UnplannedReceiptHeader" Title="@L["Mm.UnplannedReceipt.TotAmt"]" Value="r => r.TotAmt" Format="@AmountFormat" />
+        </FindColumns>
+        <StatusChip Context="ur">
+            @* No document status (unplanned-receipt.md): a saved receipt has received its lines (MM-BR-204) *@
+            <QuroStatusChip Code="@ReceivedStatus" Kind="ChipKind.Ok" Text="@L["Mm.UnplannedReceipt.Status.RECEIVED"]" />
+        </StatusChip>
+        <RowCommands Context="ur">
+            <button type="button" disabled="@(!CanUpload(ur))" data-testid="unplanned-receipt-line-upload-file"
+                    @onclick="() => _uploadOpen = true">@L["Mm.UnplannedReceipt.UploadFile"]</button>
+        </RowCommands>
+        <HeaderFields Context="ur">
+            @* 1: receipt date (kept once there are saved lines, MM-BR-205), header warehouse (default of new lines, MM-BR-703),
+               department, requestor *@
+            <QuroDate Label="@L["Mm.UnplannedReceipt.UrDt"]" Field="UrDt" Required
+                      LockMode="@(ur.HasSavedLines ? LockMode.Always : LockMode.None)" TestId="unplanned-receipt-header-ur-dt" />
+            <QuroSelect Label="@L["Mm.UnplannedReceipt.WarehouseId"]" Field="WarehouseCode" Options="_warehouseOptions" Required
+                        TestId="unplanned-receipt-header-warehouse-code" />
+            <QuroCodeSelect Major="DEPARTMENT" Label="@L["Mm.UnplannedReceipt.Dept"]" Field="Dept" Required
+                            TestId="unplanned-receipt-header-dept" />
+            <QuroText Label="@L["Mm.UnplannedReceipt.Requestor"]" Field="Requestor" Required MaxLength="50" TextCase="TextCase.Upper"
+                      TestId="unplanned-receipt-header-requestor" />
+            @* 2: remarks *@
+            <QuroText Label="@L["Mm.UnplannedReceipt.Remarks"]" Field="Remarks" Rows="3" Span="4" TestId="unplanned-receipt-header-remarks" />
+        </HeaderFields>
+    </QuroHeaderDetail>
+
+    @if (_uploadOpen)
+    {
+        @* The line file window as a dialog of this screen (MM-UC-024): it reads the file for the header warehouse and gives back the
+           lines, which go to the end of the grid unsaved (MM-BR-211) *@
+        <div class="quro-dialog-backdrop">
+            <div class="quro-dialog" role="dialog" aria-modal="true" aria-label="@L["Mm.UnplannedReceiptLineUpload.Title"]"
+                 data-testid="unplanned-receipt-upload-dialog">
+                <UnplannedReceiptLineUpload HeaderWarehouseId="HeaderWarehouse()?.Id" LinesRead="AddUploadedLinesAsync" />
+                <div class="quro-dialog-actions">
+                    <button type="button" data-testid="unplanned-receipt-upload-dialog-close"
+                            @onclick="() => _uploadOpen = false">@L["Common.Close"]</button>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private const string ScreenPath = "/mm/unplanned-receipt";
+
+    private const string UnavailableCode = "BC-E-003";
+    private const string NotFoundCode = "Common-E-006";
+    private const string ReceivedStatus = "RECEIVED";
+    private const string NormalWarehouse = "NORMAL";
+    private const string ServiceType = "SERVICE";
+    private const string KitType = "KIT";
+    private static readonly string[] UpperCase = ["itemCd", "warehouseCode", "locationCode", "lotNo"];
+
+    private QuroHeaderDetail<UnplannedReceiptHeader, UnplannedReceiptLine>? _frame;
+    private QuroDataSet<UnplannedReceiptLine>? _watchedLines;
+    private int _qtyDecimals = 2;
+    private int _amountDecimals = 2;
+    private IReadOnlyList<WarehouseOptionDto> _warehouses = [];
+    private IReadOnlyList<CodeItemDto> _warehouseOptions = [];
+    private string? _defaultWarehouseCode;
+    private readonly Dictionary<string, ItemDto> _items = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<long, IReadOnlyList<LocationOptionDto>> _locations = [];
+    private bool _canEdit;
+    private bool _ready;
+    private bool _uploadOpen;
+    private string? _loadError;
+
+    /// <summary>Receipt number from the address /mm/unplanned-receipt/{UrNo}.</summary>
+    [Parameter]
+    public string? UrNo { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            // MM qty decimals and base currency amount decimals (BC-BR-421, BC-BR-423)
+            var decimals = PurchaseOrderDecimals.Of(
+                await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None), null);
+            (_qtyDecimals, _amountDecimals) = (decimals.Qty, decimals.Amount);
+            // General warehouses in use; only the system receives into the consignment warehouse (MM-BR-710)
+            _warehouses = [.. (await WarehouseApi.GetOptionsAsync(CancellationToken.None)).Where(w => w.UseYn && w.WarehouseType == NormalWarehouse)];
+            _warehouseOptions = [.. _warehouses.Select(w => new CodeItemDto(w.WarehouseCode, $"{w.WarehouseCode} {w.WarehouseName}"))];
+            var profile = await ProfileApi.GetAsync(CancellationToken.None);
+            _defaultWarehouseCode = _warehouses.FirstOrDefault(w => w.Id == profile.DefaultWarehouseId)?.WarehouseCode
+                                    ?? _warehouses.FirstOrDefault()?.WarehouseCode;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The frame exists after its first render; its lines are watched once for the ids and item flags of new lines
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_frame is not null && _watchedLines is null)
+        {
+            _watchedLines = _frame.Lines;
+            _watchedLines.ValueChanged += OnLineValueChanged;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_watchedLines is not null)
+        {
+            _watchedLines.ValueChanged -= OnLineValueChanged;
+        }
+    }
+
+    // A new receipt is dated today in the user's default warehouse (MM-BR-703)
+    private UnplannedReceiptHeader CreateHeader() =>
+        new() { UrDt = DateOnly.FromDateTime(DateTime.Today), WarehouseCode = _defaultWarehouseCode };
+
+    // Add Row copies the header warehouse (MM-BR-703)
+    private UnplannedReceiptLine CreateLine(UnplannedReceiptHeader ur)
+    {
+        var warehouse = WarehouseOf(ur.WarehouseCode);
+        return new UnplannedReceiptLine { WarehouseCode = warehouse?.WarehouseCode, WarehouseId = warehouse?.Id };
+    }
+
+    private Func<Task<HeaderLines<UnplannedReceiptHeader, UnplannedReceiptLine>?>>? Initial => UrNo is null
+        ? null
+        : async () => await Api.FindByNoAsync(UrNo, CancellationToken.None) is { } receipt ? Document(receipt) : null;
+
+    // The find dialog (F3): a keyword that starts like a receipt number searches by number, any other keyword by warehouse,
+    // department or requestor
+    private async Task<IReadOnlyList<UnplannedReceiptHeader>> FindAsync(string? keyword)
+    {
+        var text = keyword?.Trim();
+        var byNumber = text is { Length: > 0 } && text.StartsWith("UR", StringComparison.OrdinalIgnoreCase);
+        var receipts = await Api.SearchAsync(new UnplannedReceiptSearchQuery { UrNo = byNumber ? text : null }, CancellationToken.None);
+        return [.. receipts
+            .Where(r => byNumber || string.IsNullOrEmpty(text)
+                        || r.WarehouseCode.Contains(text, StringComparison.OrdinalIgnoreCase)
+                        || (r.Dept?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false)
+                        || (r.Requestor?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Select(UnplannedReceiptHeader.From)];
+    }
+
+    private async Task<HeaderLines<UnplannedReceiptHeader, UnplannedReceiptLine>?> LoadAsync(UnplannedReceiptHeader picked) =>
+        Document(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    private static HeaderLines<UnplannedReceiptHeader, UnplannedReceiptLine> Document(UnplannedReceiptDto receipt) => new(
+        UnplannedReceiptHeader.From(receipt),
+        [.. receipt.Lines.OrderBy(l => l.Seq).Select(UnplannedReceiptLine.From)]);
+
+    // The kept lines, in screen order, go in one request: saved lines unchanged, saved lines left out are taken back, new lines are
+    // received (MM-BR-204, MM-BR-206)
+    private async Task<HeaderLines<UnplannedReceiptHeader, UnplannedReceiptLine>> SaveAsync(
+        UnplannedReceiptHeader ur, bool isNew, BatchChanges<UnplannedReceiptLine> changes)
+    {
+        var lines = ActiveLines();
+        foreach (var line in lines.Where(l => !l.IsSaved()))
+        {
+            line.LocationId = await LocationIdAsync(line);
+        }
+        var request = ur.ToRequest(isNew, HeaderWarehouse()?.Id, lines);
+        var saved = isNew
+            ? await Api.CreateAsync(request, CancellationToken.None)
+            : await Api.UpdateAsync(ur.Id, request, CancellationToken.None);
+        return Document(saved);
+    }
+
+    private Task DeleteAsync(UnplannedReceiptHeader ur) => Api.DeleteAsync(ur.Id, ur.UpdatedAt!.Value, CancellationToken.None);
+
+    // Saved lines do not change (MM-BR-206). A new line picks its item, warehouse, qty and amount; a Location other than '*' only for a
+    // Location-managed item (MM-BR-713) and a Lot other than '*' only for a lot-managed one (MM-BR-363). A Kit keeps both '*'
+    // (MM-BR-007)
+    private static bool CellLocked(UnplannedReceiptLine line, string field)
+    {
+        if (line.IsSaved())
+        {
+            return true;
+        }
+        if (Is(field, nameof(UnplannedReceiptLine.LocationCode)))
+        {
+            return !line.LocationManaged || line.Kit;
+        }
+        if (Is(field, nameof(UnplannedReceiptLine.LotNo)))
+        {
+            return !line.LotManaged || line.Kit;
+        }
+        return false;
+    }
+
+    // The Location id of a new line's code in its warehouse; '*' or empty is null (MM-BR-713)
+    private async Task<long?> LocationIdAsync(UnplannedReceiptLine line)
+    {
+        var code = line.LocationCode?.Trim();
+        if (string.IsNullOrEmpty(code) || code == UnplannedReceiptLine.System || line.WarehouseId is not { } warehouseId)
+        {
+            return null;
+        }
+        return (await LocationOptionsAsync(warehouseId)).FirstOrDefault(o => Is(o.LocationCode, code))?.Id
+               ?? throw new ApiProblemException(new ApiProblem(404, NotFoundCode, [code]));
+    }
+
+    private async Task<IReadOnlyList<LocationOptionDto>> LocationOptionsAsync(long warehouseId)
+    {
+        if (!_locations.TryGetValue(warehouseId, out var options))
+        {
+            options = await LocationApi.GetOptionsAsync(warehouseId, CancellationToken.None);
+            _locations[warehouseId] = options;
+        }
+        return options;
+    }
+
+    private string? LinesHint(UnplannedReceiptHeader ur) => ur.HasSavedLines ? L["Mm.UnplannedReceipt.SavedHint"].Value : null;
+
+    private string AmountFormat => "N" + _amountDecimals.ToString(CultureInfo.InvariantCulture);
+
+    private bool CanUpload(UnplannedReceiptHeader ur) => _canEdit && WarehouseOf(ur.WarehouseCode) is not null;
+
+    // The lines of a file read without an error row go to the end of the grid with the header warehouse (MM-BR-211)
+    private async Task AddUploadedLinesAsync(IReadOnlyList<UnplannedReceiptUploadLineDto> read)
+    {
+        var lines = new List<UnplannedReceiptLine>(read.Count);
+        foreach (var dto in read)
+        {
+            var line = UnplannedReceiptLine.From(dto, _warehouses.FirstOrDefault(w => w.Id == dto.WarehouseId)?.WarehouseCode);
+            SetItemFlags(line, await ItemOfAsync(dto.ItemCd));
+            lines.Add(line);
+        }
+        _frame!.AppendLines(lines);
+        _uploadOpen = false;
+        StateHasChanged();
+    }
+
+    private async Task<ItemDto?> ItemOfAsync(string code)
+    {
+        if (_items.TryGetValue(code, out var known))
+        {
+            return known;
+        }
+        if (await ItemApi.FindByCodeAsync(code, CancellationToken.None) is { } item)
+        {
+            _items[item.ItemCd] = item;
+            return item;
+        }
+        return null;
+    }
+
+    private static void SetItemFlags(UnplannedReceiptLine line, ItemDto? item)
+    {
+        line.Kit = item?.ItemType == KitType;
+        line.LotManaged = !line.Kit && (item?.LotManaged ?? false);
+        line.LocationManaged = !line.Kit && (item?.LocationManaged ?? false);
+    }
+
+    // Items a receipt takes: stock items and Kits, no Service (MM-BR-202)
+    private static bool Receivable(ItemDto item) => item.ItemType != ServiceType;
+
+    // Line lookups: receivable items, general warehouses, the Locations of the line warehouse and the item's Lots there
+    private async Task<IReadOnlyList<LookupRow>> LookupAsync(LookupQuery query)
+    {
+        switch (query.LookupId)
+        {
+            case "mmUrItem":
+                IReadOnlyList<ItemDto> items = query.Codes is { } codes
+                    ? [.. (await Task.WhenAll(codes.Select(c => ItemApi.FindByCodeAsync(c, CancellationToken.None)))).OfType<ItemDto>()]
+                    : await ItemApi.LookupAsync(query.Keyword, CancellationToken.None);
+                var receivable = items.Where(Receivable).ToList();
+                receivable.ForEach(i => _items[i.ItemCd] = i);
+                return [.. receivable.Select(i => LookupRow.Of(("itemCd", i.ItemCd), ("itemName", i.ItemName), ("unit", i.Unit)))];
+            case "mmUrWarehouse":
+                return [.. _warehouses.Where(w => Matches(query, w.WarehouseCode, w.WarehouseName)).Select(w => LookupRow.Of(
+                    ("warehouseCode", w.WarehouseCode), ("warehouseName", w.WarehouseName)))];
+            case "mmUrLocation":
+                return await LocationsAsync(query);
+            case "mmUrLot":
+                return await LotsAsync(query);
+            default:
+                return [];
+        }
+    }
+
+    // The Locations in use of the current line's warehouse, '*' first (MM-BR-717)
+    private async Task<IReadOnlyList<LookupRow>> LocationsAsync(LookupQuery query)
+    {
+        var lines = _frame!.Lines;
+        if (lines.CurrentRowKey is not { } key || lines.GetItem(key) is not { WarehouseId: { } warehouseId })
+        {
+            return [];
+        }
+        return [.. (await LocationOptionsAsync(warehouseId)).Where(o => Matches(query, o.LocationCode, o.LocationName)).Select(o => LookupRow.Of(
+            ("locationCode", o.LocationCode), ("locationName", o.LocationName)))];
+    }
+
+    // The current line's item Lots with a balance in the line warehouse at the receipt date, in FIFO order (MM-BR-362)
+    private async Task<IReadOnlyList<LookupRow>> LotsAsync(LookupQuery query)
+    {
+        var lines = _frame!.Lines;
+        if (lines.CurrentRowKey is not { } key || lines.GetItem(key) is not { ItemId: { } itemId, WarehouseId: { } warehouseId }
+            || Header().UrDt is not { } urDt)
+        {
+            return [];
+        }
+        var lots = await LotApi.SearchAsync(itemId, warehouseId, urDt, CancellationToken.None);
+        return [.. lots.Where(l => Matches(query, l.LotNo, null)).Select(l => LookupRow.Of(
+            ("lotNo", l.LotNo), ("locationCode", l.LocationCode), ("onHandQty", l.OnHandQty)))];
+    }
+
+    private static bool Matches(LookupQuery query, string code, string? name) =>
+        query.Codes is { } codes
+            ? codes.Contains(code, StringComparer.OrdinalIgnoreCase)
+            : string.IsNullOrWhiteSpace(query.Keyword)
+              || code.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase)
+              || (name?.Contains(query.Keyword.Trim(), StringComparison.OrdinalIgnoreCase) ?? false);
+
+    // The ids of the codes a new line names and its item flags
+    private void OnLineValueChanged(object? sender, DataSetValueChangedEventArgs e)
+    {
+        var lines = _frame!.Lines;
+        if (lines.GetState(e.RowKey) is RowState.Normal or RowState.Deleted)
+        {
+            return;
+        }
+        var line = lines.GetItem(e.RowKey);
+        // The item lookup fills the name after the code, so the item is known by then (typed, picked or pasted)
+        if (Is(e.Field, nameof(UnplannedReceiptLine.ItemCd)) || Is(e.Field, nameof(UnplannedReceiptLine.ItemName)))
+        {
+            var item = line.ItemCd is { } code ? _items.GetValueOrDefault(code) : null;
+            lines.SetValue(e.RowKey, nameof(UnplannedReceiptLine.ItemId), item?.Id);
+            SetItemFlags(line, item);
+            if (!line.LocationManaged && line.LocationCode != UnplannedReceiptLine.System)
+            {
+                lines.SetValue(e.RowKey, nameof(UnplannedReceiptLine.LocationCode), UnplannedReceiptLine.System);
+            }
+            if (!line.LotManaged && line.LotNo != UnplannedReceiptLine.System)
+            {
+                lines.SetValue(e.RowKey, nameof(UnplannedReceiptLine.LotNo), UnplannedReceiptLine.System);
+            }
+        }
+        else if (Is(e.Field, nameof(UnplannedReceiptLine.WarehouseCode)))
+        {
+            // A Location belongs to one warehouse, so another warehouse starts at '*'
+            lines.SetValue(e.RowKey, nameof(UnplannedReceiptLine.WarehouseId), WarehouseOf(line.WarehouseCode)?.Id);
+            if (line.LocationCode != UnplannedReceiptLine.System)
+            {
+                lines.SetValue(e.RowKey, nameof(UnplannedReceiptLine.LocationCode), UnplannedReceiptLine.System);
+            }
+        }
+        else if (Is(e.Field, nameof(UnplannedReceiptLine.LocationCode)))
+        {
+            lines.SetValue(e.RowKey, nameof(UnplannedReceiptLine.LocationId), null);
+        }
+        else if (Is(e.Field, nameof(UnplannedReceiptLine.LotNo)))
+        {
+            lines.SetValue(e.RowKey, nameof(UnplannedReceiptLine.LotId), null);
+        }
+    }
+
+    private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private WarehouseOptionDto? WarehouseOf(string? code) =>
+        code is null ? null : _warehouses.FirstOrDefault(w => Is(w.WarehouseCode, code));
+
+    private WarehouseOptionDto? HeaderWarehouse() => _frame is null ? null : WarehouseOf(Header().WarehouseCode);
+
+    private List<UnplannedReceiptLine> ActiveLines()
+    {
+        var lines = _frame!.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted).Select(lines.GetItem)];
+    }
+
+    // The header as the frame holds it (the inputs write to this object)
+    private UnplannedReceiptHeader Header() => _frame!.Header;
+}

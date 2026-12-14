@@ -13,8 +13,10 @@ namespace QuroErp.Infrastructure.Mm.Inventory;
 /// </summary>
 internal sealed class InventoryRepository : IInventoryRepository
 {
+    // MM-BR-413: FOR SHARE, so a save waits while a closing or its cancel (FOR UPDATE, MM-BR-405) runs, and saves do not wait for
+    // each other
     private const string SelectCloseYearMonth = """
-        SELECT close_year_month FROM bc_company WHERE id = @CompanyId
+        SELECT close_year_month FROM bc_company WHERE id = @CompanyId FOR SHARE
         """;
 
     private const string LockItems = """

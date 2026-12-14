@@ -95,6 +95,26 @@ public sealed class IdleSessionTests : IClassFixture<WebFactory>, IDisposable
         (await extended.Content.ReadFromJsonAsync<SessionStatusResponse>())!.RemainingSeconds.Should().Be(1800);
     }
 
+    [Fact, Trait("Id", "CORE-016-WT-01")]
+    public async Task Extend_From10MinutesBeforeTheTokenExpires_RefreshesTheToken_SoTheSessionOutlivesIt()
+    {
+        _factory.ApiResponse = () => Ok(Login(null, TimeSpan.FromMinutes(30)));
+        var browser = await SignInAsync();
+        var token = WebFactory.AntiforgeryToken(await (await browser.SendAsync(Page("/"))).Content.ReadAsStringAsync());
+        _factory.AuthRouteResponse = path => path.EndsWith(AuthRoutes.Refresh, StringComparison.Ordinal)
+            ? Ok(Login(null, TimeSpan.FromMinutes(30)) with { AccessToken = "access-refreshed" })
+            : null;
+        _clock.Advance(TimeSpan.FromMinutes(25));
+
+        using var extended = await browser.PostAsync(WebAuthentication.SessionExtendPath, new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["__RequestVerificationToken"] = token }));
+        _clock.Advance(TimeSpan.FromMinutes(25));
+
+        extended.StatusCode.Should().Be(HttpStatusCode.OK);
+        _factory.AuthCalls.Should().Contain(c => c.Path == "/" + AuthRoutes.Refresh && c.Bearer == "access");
+        (await StatusAsync(browser))!.RemainingSeconds.Should().Be(300);
+    }
+
     [Theory, Trait("Id", "BC-002-WT-15")]
     [InlineData("/bc/item", "/bc/login?reason=AUTH-006&ReturnUrl=%2Fbc%2Fitem")]
     [InlineData("https://evil.example/", "/bc/login?reason=AUTH-006&ReturnUrl=%2F")]
@@ -137,8 +157,8 @@ public sealed class IdleSessionTests : IClassFixture<WebFactory>, IDisposable
     private static string Expired(string returnUrl) =>
         WebAuthentication.SessionExpiredPath + "?returnUrl=" + Uri.EscapeDataString(returnUrl);
 
-    private LoginResponse Login(string? autoLoginToken) =>
-        new("access", _clock.GetUtcNow().AddHours(24), "kim", "Kim", "user", false, "ko", null, null,
+    private LoginResponse Login(string? autoLoginToken, TimeSpan? lifetime = null) =>
+        new("access", _clock.GetUtcNow() + (lifetime ?? TimeSpan.FromHours(24)), "kim", "Kim", "user", false, "ko", null, null,
             autoLoginToken, autoLoginToken is null ? null : _clock.GetUtcNow().AddDays(14));
 
     private static HttpResponseMessage Ok(LoginResponse login) => new(HttpStatusCode.OK) { Content = JsonContent.Create(login) };

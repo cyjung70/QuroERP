@@ -34,6 +34,17 @@ public class DocumentNumberServiceTests
         _numbers.Last[("SO", "2610")].Should().Be("SO2610000042");
     }
 
+    [Fact, Trait("Id", "CORE-032-UT-04"), Trait("Rule", "SD-BR-006")]
+    public async Task NextAsync_MigratedFiveDigitCounter_ContinuesWithSixDigits()
+    {
+        _numbers.Last[("PO", "2610")] = "PO261000041";
+
+        var issued = await Service.NextAsync(DocumentNumberFormat.PurchaseOrder, [Day, Day], "kim", null!, CancellationToken.None);
+
+        issued.Should().Equal("PO2610000042", "PO2610000043");
+        _numbers.Last[("PO", "2610")].Should().Be("PO2610000043");
+    }
+
     [Fact, Trait("Id", "CORE-007-T03"), Trait("Rule", "SD-BR-006")]
     public async Task NextAsync_NewCounter_CreatesItWithTheFirstNumbers()
     {

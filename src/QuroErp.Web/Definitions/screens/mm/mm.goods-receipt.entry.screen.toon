@@ -54,7 +54,7 @@ grids[1]:
       grAmt,Mm.GoodsReceipt.GrAmt,number,120,false,false,N2,"",false,false
       taxCode,Mm.GoodsReceipt.LineTaxCode,text,90,true,false,"",mmPoTaxCode,false,false
       taxAmt,Mm.GoodsReceipt.TaxAmt,number,100,false,false,N2,"",false,false
-      poNo,Mm.GoodsReceipt.PoNo,text,120,false,false,"","",false,false
+      poNo,Mm.GoodsReceipt.PoNo,text,130,false,false,"","",false,false
       poSeq,Mm.GoodsReceipt.PoSeq,number,50,false,false,N0,"",false,false
       poQty,Mm.GoodsReceipt.PoQty,number,90,false,false,N2,"",false,false
       poReceivedQty,Mm.GoodsReceipt.PoReceivedQty,number,90,false,false,N2,"",false,false

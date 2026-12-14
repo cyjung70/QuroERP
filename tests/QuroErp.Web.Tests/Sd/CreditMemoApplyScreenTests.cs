@@ -53,7 +53,7 @@ public class CreditMemoApplyScreenTests : BunitContext
         Services.AddHttpClient<FieldPolicyApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddScoped<FieldPolicyCache>();
         _auth = AddAuthorization();
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "SD-UC-030-T01")]

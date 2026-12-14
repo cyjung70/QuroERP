@@ -1,0 +1,51 @@
+@inject IStringLocalizer<SharedResource> L
+
+@* BC-UC-022 item image. Not a page of its own: the small image inside other screens (item master, catalog), which opens the
+   large image window. Without an image it is the default image and opens nothing (MM-BR-820). *@
+
+@if (_missing)
+{
+    <ItemImagePicture ItemCd="@ItemCd" HasImage="false" TestId="@($"{TestId}-none")" />
+}
+else
+{
+    <button type="button" class="item-image-thumb" aria-label="@L["Bc.ItemImage.Enlarge", ItemCd]" data-testid="@TestId" @onclick="() => _open = true">
+        <ItemImagePicture ItemCd="@ItemCd" OnMissing="OnMissing" />
+    </button>
+    @if (_open)
+    {
+        <ItemImageWindow ItemCd="@ItemCd" ItemName="@ItemName" TestId="@($"{TestId}-window")" OnClosed="() => _open = false" />
+    }
+}
+
+@code {
+    private bool _missing;
+    private bool _open;
+    private string? _shownCd;
+
+    /// <summary>An item code or an item group code (MM-BR-820).</summary>
+    [Parameter, EditorRequired]
+    public string ItemCd { get; set; } = "";
+
+    [Parameter]
+    public string? ItemName { get; set; }
+
+    [Parameter]
+    public string TestId { get; set; } = "item-image";
+
+    protected override void OnParametersSet()
+    {
+        if (_shownCd != ItemCd)
+        {
+            _shownCd = ItemCd;
+            _missing = false;
+            _open = false;
+        }
+    }
+
+    private void OnMissing()
+    {
+        _missing = true;
+        _open = false;
+    }
+}

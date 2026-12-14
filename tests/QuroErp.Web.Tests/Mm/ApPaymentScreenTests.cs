@@ -50,7 +50,7 @@ public class ApPaymentScreenTests : BunitContext
         Services.AddHttpClient<CodeApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "MM-UC-020-T01"), Trait("Rule", "MM-BR-952"), Trait("Rule", "MM-BR-961")]
@@ -188,6 +188,47 @@ public class ApPaymentScreenTests : BunitContext
         Button(page, "open-invoice").Click();
 
         Services.GetRequiredService<NavigationManager>().Uri.Should().EndWith("/mm/supplier-invoice/VI2611000001");
+    }
+
+    [Fact, Trait("Id", "MM-UC-020-T01")]
+    public void TheInvoiceNumber_IsALinkToItsInvoice_InItsPlace_ButNotOnADeletedLine()
+    {
+        var page = Open();
+        var lines = Lines(page);
+
+        page.WaitForAssertion(() => lines.Headers.Select(h => h.Field).Should()
+            .Equal("seq", "dueDt", "invoiceNo", "invoiceDt", "invoiceRefNo", "type", "totAmt", "balAmt", "clsAmt"));
+        lines.Href(0, "invoiceNo").Should().Be("/mm/supplier-invoice/VI2611000001");
+        lines.Text(0, "invoiceNo").Should().Be("VI2611000001");
+        lines.Href(0, "invoiceRefNo").Should().BeNull("only the invoice number is a link");
+
+        // QuroGrid draws a line marked deleted without its link
+        lines.Select(0);
+        Button(page, "mark-delete").Click();
+        page.WaitForAssertion(() => lines.Href(0, "invoiceNo").Should().BeNull());
+        lines.Text(0, "invoiceNo").Should().Be("VI2611000001");
+    }
+
+    [Fact, Trait("Id", "MM-UC-020-T01")]
+    public void FollowingTheInvoiceLink_WithChangesNotSaved_AsksFirst()
+    {
+        var page = Open();
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var href = Lines(page).Href(0, "invoiceNo")!;
+        page.Field("ap-payment-header-remarks").Change("changed");
+        var before = navigation.Uri;
+
+        _confirm.Answer = false;
+        navigation.NavigateTo(href);
+
+        page.WaitForAssertion(() => _confirm.Questions.Should().ContainSingle());
+        navigation.Uri.Should().Be(before, "the user kept the changes");
+
+        _confirm.Answer = true;
+        navigation.NavigateTo(href);
+
+        page.WaitForAssertion(() => navigation.Uri.Should().EndWith("/mm/supplier-invoice/VI2611000001"));
+        _confirm.Questions.Should().HaveCount(2);
     }
 
     [Fact, Trait("Id", "MM-UC-020-T01")]

@@ -44,7 +44,7 @@
                       DocumentNo="p => p.ClsArNo" Audit="p => p.ToAudit()"
                       Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="_ => new ArReceiptLine()"
                       Save="SaveAsync" CanAddLine="false"
-                      Definition="sd.ar-receipt.entry" OnHeaderChanged="HeaderChanged"
+                      Definition="sd.ar-receipt.entry" OnHeaderChanged="HeaderChanged" Links="InvoiceLinks"
                       ColumnFormats="ArReceiptFormats.Of(_decimals.Amount)" IsLineReadOnly="l => l.IsSaved()"
                       CanDelete="_ => _canEdit" Delete="DeleteAsync" DeleteText="@L["Sd.ArReceipt.Delete"]" LinesHint="LinesHint">
         @* Find conditions: number (the keyword), customer and period *@
@@ -70,7 +70,6 @@
         <RowCommands Context="receipt">
             <button type="button" disabled="@(!CanImport(receipt))" data-testid="ar-receipt-line-import-invoices"
                     @onclick="() => _importOpen = true">@L["Sd.ArReceipt.ImportInvoices"]</button>
-            @* TODO(QuroGrid-request): a link column type would open the invoice from the invoice number cell *@
             <button type="button" disabled="@(CurrentLine() is not { DnNo.Length: > 0 })" data-testid="ar-receipt-line-open-invoice"
                     @onclick="OpenInvoice">@L["Sd.ArReceipt.OpenInvoice"]</button>
         </RowCommands>
@@ -143,6 +142,9 @@
 @code {
     private const string ScreenPath = "/sd/ar-receipt";
     private const string SalesInvoicePath = "/sd/sales-invoice/";
+
+    // The invoice number of a line opens its invoice on the sales invoice screen
+    private static readonly IReadOnlyList<GridLink> InvoiceLinks = [new("dnNo", SalesInvoicePath + "{dnNo}")];
 
     private const string UnavailableCode = "BC-E-003";
     private const string NotFoundCode = "Common-E-006";

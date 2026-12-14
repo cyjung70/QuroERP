@@ -1,0 +1,2 @@
+/* Cart window: the whole cart screen over the calling screen */
+.cart-window { width: min(56rem, 94vw); display: grid; gap: .75rem; }

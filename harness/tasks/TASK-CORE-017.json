@@ -31,5 +31,5 @@
     "빈 DB를 US·KR로 각각 설치해 `GET /api/bc/localization`이 그 국가 값을 돌려주고 기본 세금 코드가 있는 통합 테스트"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

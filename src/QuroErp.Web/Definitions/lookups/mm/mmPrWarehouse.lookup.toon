@@ -1,0 +1,15 @@
+# Warehouses of a purchase request line (TASK-MM-046): general warehouses in use, no consignment warehouse (MM-BR-710). The purchase
+# request screen answers it from the warehouse options API.
+lookup:
+  id: mmPrWarehouse
+  title: Mm.PurchaseRequest.FindWarehouse
+  version: 1
+  api: /api/mm/warehouses/options
+  key: warehouseCode
+  text: warehouseName
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[2]{id,label,type,width,fmt}:
+  warehouseCode,Mm.PurchaseRequest.Line.WarehouseId,text,110,""
+  warehouseName,Mm.PurchaseRequest.WarehouseName,text,200,""

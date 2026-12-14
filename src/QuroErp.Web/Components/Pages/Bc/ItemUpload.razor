@@ -1,0 +1,210 @@
+@page "/bc/item-upload"
+@rendermode InteractiveServer
+@using System.Net
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Common
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@inject ItemUploadApiClient Api
+@inject IQuroConfirm Confirm
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* BC-UC-025 item upload, screen type M, read only grid. Download the empty CSV file (MM-BR-826), pick the filled file and check it:
+   the API checks every row as a new item on the item screen (MM-BR-827, MM-BR-825) and gives the number of rows and the wrong rows,
+   which the grid lists (MM-BR-828). Register is enabled only after a check without a wrong row; the API checks the file again and
+   saves all rows in one transaction or none. Checking and registering need Full Access on the item master screen; this screen has
+   no menu of its own (MM-BR-829). This screen only checks that a file of at most 2 MB is picked. *@
+
+<PageTitle>@L["Bc.ItemUpload.Title"]</PageTitle>
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="ItemUploadErrorRow" Title="@L["Bc.ItemUpload.Title"]" TestId="item-upload"
+                   Path="@L["Menu.G1BA"]" Definition="bc.item-upload.list" Load="LoadAsync" CanWrite="false">
+        <SearchContent>
+            <div class="quro-field">
+                <label for="item-upload-file">@L["Bc.ItemUpload.File"]</label>
+                @* A new InputFile after a save, so the same file can be picked again *@
+                <InputFile @key="_fileVersion" id="item-upload-file" accept=".csv,text/csv,text/plain" OnChange="PickFileAsync"
+                           disabled="@(!_canEdit)" data-testid="item-upload-search-file" />
+                <small>@L["Bc.ItemUpload.Hint"]</small>
+            </div>
+            <QuroNumber Label="@L["Bc.ItemUpload.RowCount"]" Value="_checked?.RowCount" Decimals="0" LockMode="LockMode.Always"
+                        TestId="item-upload-search-row-count" />
+        </SearchContent>
+        <ExtraCommands>
+            <button type="button" data-testid="item-upload-toolbar-template" @onclick="DownloadTemplateAsync">
+                @L["Bc.ItemUpload.Template"]
+            </button>
+            <button type="button" disabled="@(!_canEdit || _fileName is null)" data-testid="item-upload-toolbar-check"
+                    @onclick="CheckAsync">@L["Bc.ItemUpload.Check"]</button>
+            @* MM-BR-828: only a checked file without a wrong row can be registered *@
+            <button type="button" disabled="@(!CanRegister)" data-testid="item-upload-toolbar-register"
+                    @onclick="RegisterAsync">@L["Bc.ItemUpload.Register"]</button>
+        </ExtraCommands>
+    </QuroMultiGrid>
+
+    @if (_templateError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="item-upload-message-template">@_templateError</p>
+    }
+}
+
+@code {
+    /// <summary>The path of this screen. It has no menu: the item master screen links to it.</summary>
+    public const string ScreenPath = "/bc/item-upload";
+
+    /// <summary>The item master screen: its Full Access allows checking and registering a file (MM-BR-829, BC-BR-214).</summary>
+    private const string ItemScreenPath = "/bc/item";
+
+    private const string UnavailableCode = "BC-E-003";
+
+    /// <summary>The file cannot be used (MM-BR-826); also the reason of a row that cannot be read.</summary>
+    private const string FileCode = "MM-E-826";
+
+    /// <summary>Some rows are wrong, so nothing was saved (MM-BR-828).</summary>
+    private const string ErrorRowsCode = "MM-E-828";
+
+    private const string InvalidCodeCode = "Common-E-002";
+    private const string RequiredCode = "MM-E-802";
+    private const string NegativeCode = "MM-E-803";
+
+    private QuroMultiGrid<ItemUploadErrorRow>? _grid;
+    private string? _fileName;
+    private byte[]? _content;
+    private int _fileVersion;
+    private ItemUploadCheckDto? _checked;
+    private IReadOnlyList<ItemUploadErrorRow> _rows = [];
+    private bool _canEdit;
+    private bool _ready;
+    private string? _templateError;
+
+    private bool CanRegister => _canEdit && _content is not null && _checked is { RowCount: > 0, Errors.Count: 0 };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of the item master screen (security.md "화면 쓰기 권한", MM-BR-829)
+        _canEdit = await ScreenAccess.CanWriteAsync(ItemScreenPath);
+        _ready = true;
+    }
+
+    // The grid shows the wrong rows of the last check; checking is its own command, so a search reads nothing
+    private Task<IReadOnlyList<ItemUploadErrorRow>> LoadAsync() => Task.FromResult(_rows);
+
+    // A new file replaces the last check and its messages: it has to be checked before it can be registered.
+    // A file over the limit has no content; checking it tells so.
+    private Task PickFileAsync(InputFileChangeEventArgs e) => _grid!.RunActionAsync(async () =>
+    {
+        ClearCheck();
+        _fileName = null;
+        _content = null;
+        if (e.File.Size <= ItemUploadRoutes.MaxBytes)
+        {
+            using var buffer = new MemoryStream();
+            await using var stream = e.File.OpenReadStream(ItemUploadRoutes.MaxBytes);
+            await stream.CopyToAsync(buffer);
+            _content = buffer.ToArray();
+        }
+        _fileName = e.File.Name;
+        return null;
+    });
+
+    // MM-BR-827, MM-BR-828: the API checks every row and saves nothing
+    private Task CheckAsync() => _grid!.RunActionAsync(async () =>
+    {
+        ClearCheck();
+        if (_content is null)
+        {
+            // Over 2 MB: told before anything is sent
+            throw new ApiProblemException(new ApiProblem((int)HttpStatusCode.BadRequest, FileCode, [L["Bc.ItemUpload.TooLarge"].Value]));
+        }
+        _checked = await Api.ValidateAsync(_content, _fileName!, CancellationToken.None);
+        _rows = [.. _checked.Errors.Select((error, index) => ItemUploadErrorRow.From(error, index, Reason))];
+        var wrongRows = _checked.Errors.Select(r => r.Row).Distinct().Count();
+        return wrongRows == 0
+            ? L["Bc.ItemUpload.CheckedOk", _checked.RowCount]
+            : L["Bc.ItemUpload.CheckedWithErrors", _checked.RowCount, wrongRows];
+    });
+
+    // MM-BR-828: the API checks the file again and saves all rows in one transaction, or none (400 MM-E-828)
+    private async Task RegisterAsync()
+    {
+        if (!CanRegister || !await Confirm.ConfirmAsync(L["Bc.ItemUpload.ConfirmRegister", _checked!.RowCount]))
+        {
+            return;
+        }
+        await _grid!.RunActionAsync(async () =>
+        {
+            ItemUploadResultDto result;
+            try
+            {
+                result = await Api.SaveAsync(_content!, _fileName!, CancellationToken.None);
+            }
+            catch (ApiProblemException e) when (e.Problem.Code == ErrorRowsCode)
+            {
+                // Data changed since the check: checking again lists the wrong rows
+                ClearCheck();
+                throw;
+            }
+            ClearFile();
+            return L["Bc.ItemUpload.Created", result.CreatedCount];
+        });
+    }
+
+    private async Task DownloadTemplateAsync()
+    {
+        _templateError = null;
+        try
+        {
+            await QuroExcel.DownloadAsync(JS, "item-upload.csv", await Api.TemplateAsync(CancellationToken.None));
+        }
+        catch (ApiProblemException e)
+        {
+            _templateError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _templateError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    private void ClearFile()
+    {
+        ClearCheck();
+        _fileName = null;
+        _content = null;
+        _fileVersion++;
+    }
+
+    private void ClearCheck()
+    {
+        _checked = null;
+        _rows = [];
+    }
+
+    // The API gives a row's reason as a code without args. A code whose message needs more than the column and value has its own
+    // row message: {0} the column's label, {1} the value.
+    private string Reason(ItemUploadErrorDto error)
+    {
+        var label = error.Column is null ? "" : ColumnLabel(error.Column);
+        var value = error.Value ?? "";
+        var key = error is { Reason: FileCode, Column: null } ? "Bc.ItemUpload.Reason.CellCount" : $"Bc.ItemUpload.Reason.{error.Reason}";
+        var own = L[key, label, value];
+        if (!own.ResourceNotFound)
+        {
+            return own.Value;
+        }
+        return error.Reason switch
+        {
+            InvalidCodeCode => Messages.Get(error.Reason, label, value),
+            RequiredCode or NegativeCode => Messages.Get(error.Reason, label),
+            _ => Messages.Get(error.Reason, value, label),
+        };
+    }
+
+    private string ColumnLabel(string column) => L[$"Bc.Item.{column}"] is { ResourceNotFound: false } label ? label.Value : column;
+}

@@ -41,7 +41,7 @@
                       DocumentNo="p => p.ClsApNo" Audit="p => p.ToAudit()"
                       Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="_ => new ApPaymentLine()"
                       Save="SaveAsync" CanAddLine="false"
-                      Definition="mm.ap-payment.entry" OnHeaderChanged="HeaderChanged"
+                      Definition="mm.ap-payment.entry" OnHeaderChanged="HeaderChanged" Links="InvoiceLinks"
                       ColumnFormats="ApPaymentFormats.Of(_decimals.Amount)" IsLineReadOnly="l => l.IsSaved()"
                       CanDelete="_ => _canEdit" Delete="DeleteAsync" DeleteText="@L["Mm.ApPayment.Delete"]" LinesHint="LinesHint">
         @* Find conditions: number (the keyword), vendor and period *@
@@ -61,7 +61,6 @@
         <RowCommands Context="payment">
             <button type="button" disabled="@(!CanImport(payment))" data-testid="ap-payment-line-import-invoices"
                     @onclick="() => _importOpen = true">@L["Mm.ApPayment.ImportInvoices"]</button>
-            @* TODO(QuroGrid-request): a link column type would open the invoice from the invoice number cell *@
             <button type="button" disabled="@(CurrentLine() is not { InvoiceNo.Length: > 0 })" data-testid="ap-payment-line-open-invoice"
                     @onclick="OpenInvoice">@L["Mm.ApPayment.OpenInvoice"]</button>
         </RowCommands>
@@ -127,6 +126,9 @@
     private const string ScreenPath = "/mm/ap-payment";
     private const string SupplierInvoicePath = "/mm/supplier-invoice/";
     private const string DefaultPayMethod = "WIRE_TRANSFER";
+
+    // The invoice number of a line opens its invoice on the supplier invoice screen
+    private static readonly IReadOnlyList<GridLink> InvoiceLinks = [new("invoiceNo", SupplierInvoicePath + "{invoiceNo}")];
 
     private const string UnavailableCode = "BC-E-003";
     private const string NotFoundCode = "Common-E-006";

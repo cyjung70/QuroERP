@@ -76,7 +76,7 @@ public class ShipmentScreenTests : BunitContext
         Services.AddScoped<FieldPolicyCache>();
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "SD-UC-051-T01"), Trait("Rule", "MM-BR-703")]
@@ -909,8 +909,8 @@ public class ShipmentScreenTests : BunitContext
                 case "/" + TaxCodeRoutes.Base:
                     return Json(new List<TaxCodeDto>
                     {
-                        new(1, "ST10", "Sales tax 10%", new Dictionary<string, string>(), "SALES_TAX", 10m, null, null, false, true, true, AuditTimes.Updated),
-                        new(2, "NONE", "Exempt", new Dictionary<string, string>(), "NONE", 0m, null, null, false, true, false, AuditTimes.Updated),
+                        new(1, "ST10", "Sales tax 10%", new Dictionary<string, string>(), "SALES_TAX", 10m, null, null, true, true, AuditTimes.Updated),
+                        new(2, "NONE", "Exempt", new Dictionary<string, string>(), "NONE", 0m, null, null, true, false, AuditTimes.Updated),
                     });
                 case "/" + WarehouseRoutes.Options:
                     return Json(new List<WarehouseOptionDto> { new(1, "MAIN", "Main Store", "NORMAL", true), new(2, "CONSIGN", "Consignment", "CONSIGNMENT", true) });

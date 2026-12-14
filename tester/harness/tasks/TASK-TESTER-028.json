@@ -9,7 +9,7 @@
     "quro-pytest"
   ],
   "estimateHours": 3,
-  "status": "todo",
+  "status": "done",
   "title": "SD Kit·Set 테스트: Kit 출하 전개·FIFO 자동 할당, Set 조립 원가·해체, 구성품 표시",
   "module": "SD",
   "scenarios": [

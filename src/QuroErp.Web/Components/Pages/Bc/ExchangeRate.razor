@@ -1,0 +1,131 @@
+@page "/bc/exchange-rate"
+@rendermode InteractiveServer
+@using System.Globalization
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@inject ExchangeRateApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject TimeProvider Clock
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* BC-UC-024 exchange rates, screen type M. The rates of the last year (SD-BR-908) are listed on open; search another period or
+   one currency, then add, change or delete rows and save them together (SD-BR-905). The API checks every rule (SD-BR-906, 907);
+   a rejected row is selected. The legacy RP and WON columns are rows of IDR and KRW (SD-BR-909). *@
+
+<PageTitle>@L["Bc.ExchangeRate.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="exchange-rate-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="ExchangeRateRow" Title="@L["Bc.ExchangeRate.Title"]" TestId="exchange-rate" Path="@L["Menu.G5AD"]"
+                   Definition="bc.exchange-rate.list" UpperCaseFields="UpperCaseFields" LoadOnStart="true" Load="LoadAsync" Save="SaveAsync"
+                   CreateRow="NewRow" CanWrite="_canEdit" OnReset="ResetSearch">
+        <SearchContent>
+            <QuroDate Label="@L["Bc.ExchangeRate.FromDt"]" @bind-Value="_from" TestId="exchange-rate-search-from" />
+            <QuroDate Label="@L["Bc.ExchangeRate.ToDt"]" @bind-Value="_to" TestId="exchange-rate-search-to" />
+            <QuroSelect Label="@L["Bc.ExchangeRate.CurrencyCode"]" @bind-Value="_currency" Options="_currencies"
+                        TestId="exchange-rate-search-currency" />
+        </SearchContent>
+    </QuroMultiGrid>
+}
+
+@code {
+    private const string ScreenPath = "/bc/exchange-rate";
+    private const string UnavailableCode = "BC-E-003";
+    private static readonly string[] UpperCaseFields = ["currencyCode"];
+
+    private QuroMultiGrid<ExchangeRateRow>? _grid;
+    private IReadOnlyList<CodeItemDto> _currencies = [];
+    private TimeZoneInfo _zone = TimeZoneInfo.Utc;
+    private DateOnly? _from;
+    private DateOnly? _to;
+    private string? _currency;
+    private bool _canEdit;
+    private bool _ready;
+    private string? _loadError;
+
+    // The search date default is today in the company time zone (spec "기본값 오늘")
+    private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Clock.GetUtcNow(), _zone).DateTime);
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _zone = CompanyTime.Find(localization.TimeZone);
+            // A rate is for a currency in use that is not the base currency (SD-BR-907)
+            _currencies = [.. localization.Currencies
+                .Where(c => c.CurrencyCode != localization.BaseCurrencyCode)
+                .Select(c => new CodeItemDto(c.CurrencyCode, $"{c.CurrencyCode} {c.Name}"))];
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        ResetSearch();
+        _ready = true;
+    }
+
+    // SD-BR-908: the last year up to today, every currency
+    private void ResetSearch()
+    {
+        _to = Today;
+        _from = _to.Value.AddYears(-1);
+        _currency = null;
+    }
+
+    private async Task<IReadOnlyList<ExchangeRateRow>> LoadAsync() =>
+        [.. (await Api.SearchAsync(_from, _to, _currency, CancellationToken.None)).Select(ExchangeRateRow.From)];
+
+    // Nothing is saved when a row fails (SD-BR-905); the rejected row is selected. SD-E-906 and SD-E-907 name the date and currency
+    private async Task SaveAsync(BatchChanges<ExchangeRateRow> changes)
+    {
+        try
+        {
+            await Api.SaveAsync(ExchangeRateRow.ToRequest(changes), _from, _to, _currency, CancellationToken.None);
+        }
+        catch (ApiProblemException e) when (e.Problem.Args is [var date, var currency, ..])
+        {
+            SelectRow(date, currency);
+            throw;
+        }
+    }
+
+    private void SelectRow(string date, string currency)
+    {
+        var data = _grid!.Data;
+        // The last matching row: a repeated date and currency (SD-BR-906) is usually the row just entered
+        int? match = null;
+        foreach (var key in data.RowKeys)
+        {
+            var row = data.GetItem(key);
+            if (Format(row.RateDt) == date && string.Equals(row.CurrencyCode?.Trim(), currency, StringComparison.OrdinalIgnoreCase))
+            {
+                match = key;
+            }
+        }
+        if (match is { } found)
+        {
+            data.MoveTo(found);
+        }
+    }
+
+    private static string Format(DateOnly? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
+
+    // A new row is for today; one currency searched is its currency
+    private ExchangeRateRow NewRow() => new() { RateDt = Today, CurrencyCode = _currency };
+}

@@ -34,7 +34,7 @@ public class LocalizationServiceTests
     [Fact, Trait("Id", "CORE-014-T02")]
     public async Task GetAsync_KrCompany_ReturnsCompanyValuesAndOnlyItemsInUse()
     {
-        _localization.Company = new CompanyLocalizationRow("KR", "KRW", "ko", "LINE", "Asia/Seoul");
+        _localization.Company = new CompanyLocalizationRow("KR", "KRW", "ko", "LINE", "Asia/Seoul", "yyyy-MM-dd", TaxIncludedDefault: true);
         _localization.Languages[2] = new LanguageRow("sw", 3, false);
         _localization.Currencies[1] = new CurrencyRow(2, "USD", 2, false, "US");
 
@@ -47,6 +47,7 @@ public class LocalizationServiceTests
         dto.DateFormat.Should().Be("yyyy-MM-dd");
         dto.TimeZone.Should().Be("Asia/Seoul");
         dto.TaxCalcMode.Should().Be("LINE");
+        dto.TaxIncludedDefault.Should().BeTrue();
         dto.Languages.Should().Equal(new LanguageDto("en", 1), new LanguageDto("ko", 2));
         dto.Currencies.Should().Equal(new CurrencyDto("KRW", "Korean Won", 0, "KR"));
         dto.CountryDecimals.Should().Equal(
@@ -54,6 +55,20 @@ public class LocalizationServiceTests
             new CountryDecimalDto("US", "MM", 4), new CountryDecimalDto("US", "SD", 2));
         dto.DecimalSettings.Should().Equal(new DecimalSettingDto("MM", 2, "HALF_UP"), new DecimalSettingDto("SD", 0, "HALF_UP"));
         _unitOfWork.Commits.Should().Be(1);
+    }
+
+    [Theory, Trait("Id", "BC-UC-027-T06"), Trait("Rule", "BC-BR-438")]
+    [InlineData("US", "dd/MM/yyyy")]
+    [InlineData("KR", "MM/dd/yyyy")]
+    [InlineData("KR", "yyyy-MM-dd")]
+    public async Task GetAsync_ReturnsTheStoredDateFormat_NotTheCountryDefault(string countryCode, string dateFormat)
+    {
+        _localization.Company = new CompanyLocalizationRow(countryCode, "USD", "en", "DOCUMENT", "America/New_York", dateFormat);
+
+        var dto = await Service.GetAsync("en", CancellationToken.None);
+
+        dto.DateFormat.Should().Be(dateFormat);
+        dto.TaxIncludedDefault.Should().BeFalse();
     }
 
     [Fact, Trait("Id", "CORE-014-T03")]

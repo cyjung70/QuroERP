@@ -1,0 +1,174 @@
+@page "/bc/change-customer-name"
+@rendermode InteractiveServer
+@using System.Net.Http
+@using QuroErp.Contracts.Bc.CustomerNames
+@using QuroErp.Contracts.Sd.Customers
+@using QuroErp.Web.Bc.CustomerNames
+@using QuroErp.Web.Common
+@using QuroErp.Web.Sd.Customers
+@inject CustomerNameChangeApiClient Api
+@inject CustomerApiClient Customers
+@inject IQuroConfirm Confirm
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* BC-UC-016 customer name change (screen type S). There is no record to search, so the S frame has only the save button. Save
+   asks the API what the change would do, shows the mode and the document counts, and runs it after the user agrees (SD-BR-313). When
+   the mode or the target customer changed in between, the API refuses (409) and Save shows the new preview and asks again.
+   The API decides the mode and checks the names (SD-BR-310~312); this screen only checks that both names are filled. *@
+
+<PageTitle>@L["Bc.ChangeCustomerName.Title"]</PageTitle>
+
+@if (_ready)
+{
+    <QuroScreenFrame Title="@L["Bc.ChangeCustomerName.Title"]" Path="@L["Menu.G1BA"]" TestId="change-customer-name" IsDirty="IsDirty"
+                     OnBeforeInternalNavigation="GuardNavigationAsync" Error="@_error" Notice="@_notice">
+        <Toolbar>
+            <QuroToolbar TestId="change-customer-name" Busy="_busy" CanSave="_canEdit" OnSave="SaveAsync" />
+        </Toolbar>
+        <ChildContent>
+            <CascadingValue Value="_form" IsFixed="true">
+                <div class="quro-panel quro-form" data-testid="change-customer-name-header">
+                    <div class="quro-lookup-field">
+                        <QuroText Label="@L["Bc.ChangeCustomerName.FromCName"]" @bind-Value="_fromCName" Required TextCase="TextCase.Upper"
+                                  TestId="change-customer-name-header-from-c-name" />
+                        <button type="button" aria-label="@L["Bc.ChangeCustomerName.FindCustomer"]" disabled="@(!_canEdit || _busy)"
+                                data-testid="change-customer-name-header-customer-lookup" @onclick="() => _lookupOpen = true">…</button>
+                    </div>
+                    <QuroText Label="@L["Bc.ChangeCustomerName.ToCName"]" @bind-Value="_toCName" Required TextCase="TextCase.Upper"
+                              TestId="change-customer-name-header-to-c-name" />
+                </div>
+            </CascadingValue>
+        </ChildContent>
+    </QuroScreenFrame>
+
+    <QuroLookupDialog TItem="CustomerDto" Title="@L["Bc.ChangeCustomerName.FindCustomer"]" TestId="change-customer-name-customer-lookup"
+                      @bind-Visible="_lookupOpen" Search="k => Customers.LookupAsync(k, CancellationToken.None)" OnSelected="SelectCustomer">
+        <Columns>
+            <QuroColumn TRow="CustomerDto" Title="@L["Sd.Customer.CName"]" Value="c => c.CName" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string ScreenPath = "/bc/change-customer-name";
+    private const string RequiredCode = "Common-E-005";
+    private const string InvalidCode = "SD-E-310";
+    private const string UnavailableCode = "BC-E-003";
+    private const string StaleCode = "Common-E-004";
+    private const string MergeMode = "MERGE";
+
+    private readonly QuroFormContext _form = new();
+    private CustomerDto? _selected;
+    private string? _fromCName;
+    private string? _toCName;
+    private bool _canEdit;
+    private bool _ready;
+    private bool _lookupOpen;
+    private bool _busy;
+    private string? _error;
+    private string? _notice;
+
+    private bool IsDirty => _fromCName is not null || _toCName is not null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한", BC-BR-214)
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        _form.ReadOnly = !_canEdit;
+        _ready = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        _error = null;
+        _notice = null;
+        if (_form.FirstMissing() is { } missing)
+        {
+            _error = Messages.Get(RequiredCode, missing.Label);
+            return;
+        }
+
+        var from = _fromCName!;
+        var to = _toCName!;
+        _busy = true;
+        try
+        {
+            if (await FindCustomerAsync(from) is not { } customer)
+            {
+                _error = Messages.Get(InvalidCode, L["Bc.ChangeCustomerName.FromCName"].Value);
+                return;
+            }
+            // SD-BR-313: the mode and the counts first, then the change only when the user agrees
+            var preview = await Api.PreviewAsync(customer.Id, to, CancellationToken.None);
+            CustomerNameChangeResultDto? result = null;
+            while (result is null)
+            {
+                if (!await Confirm.ConfirmAsync(Text(preview.Mode, "Confirm", customer.CName, preview.NewName, preview.Counts)))
+                {
+                    return;
+                }
+                try
+                {
+                    result = await Api.ChangeAsync(
+                        new ChangeCustomerNameRequest
+                        {
+                            CustomerId = customer.Id,
+                            NewName = preview.NewName,
+                            ExpectedMode = preview.Mode,
+                            ExpectedTargetCustomerId = preview.TargetCustomerId,
+                        },
+                        CancellationToken.None);
+                }
+                catch (ApiProblemException e) when (e.Problem.Code == StaleCode)
+                {
+                    // Not what the user confirmed any more: show why, then ask again with the new mode and counts
+                    _error = Messages.Get(e.Problem);
+                    StateHasChanged();
+                    preview = await Api.PreviewAsync(customer.Id, to, CancellationToken.None);
+                }
+            }
+            _error = null;
+            _notice = Text(result.Mode, "Done", customer.CName, preview.NewName, result.Counts);
+            _selected = null;
+            _fromCName = null;
+            _toCName = null;
+        }
+        catch (ApiProblemException e)
+        {
+            _error = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _error = Messages.Get(UnavailableCode);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The customer picked in the dialog, unless another name was typed since
+    private async Task<CustomerDto?> FindCustomerAsync(string name) =>
+        _selected is { } picked && picked.CName == name ? picked : await Customers.FindByNameAsync(name, CancellationToken.None);
+
+    private void SelectCustomer(CustomerDto customer)
+    {
+        _selected = customer;
+        _fromCName = customer.CName;
+    }
+
+    // Bc.ChangeCustomerName.{RenameConfirm, RenameDone, MergeConfirm, MergeDone}: the names, then the document counts
+    private string Text(string mode, string step, string from, string to, CustomerNameChangeCountsDto counts) =>
+        L[$"Bc.ChangeCustomerName.{(mode == MergeMode ? "Merge" : "Rename")}{step}", from, to,
+            L["Bc.ChangeCustomerName.Counts", counts.SalesOrders, counts.Shipments, counts.Invoices, counts.Receipts, counts.OpeningBalances].Value];
+
+    private async Task GuardNavigationAsync(LocationChangingContext context)
+    {
+        if (IsDirty && !await Confirm.ConfirmAsync(L["Common.ConfirmUnsaved"]))
+        {
+            context.PreventNavigation();
+        }
+    }
+}

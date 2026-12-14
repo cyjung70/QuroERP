@@ -18,6 +18,29 @@ public static class DisplayCulture
     /// <summary>The read-only display culture of a language code; a language without its own row uses the en patterns.</summary>
     public static CultureInfo For(string? lang) => Cultures.GetOrAdd(string.IsNullOrWhiteSpace(lang) ? "en" : lang, Create);
 
+    /// <summary>The company date formats (BC-BR-438) a culture can take instead of the language's date pattern.</summary>
+    public static IReadOnlyList<string> DateFormats { get; } = ["yyyy-MM-dd", "MM/dd/yyyy", "dd/MM/yyyy"];
+
+    /// <summary>
+    /// The display culture of a language with the company date format (BC-BR-438) as its date pattern; the language's own pattern
+    /// when the format is null or not one of <see cref="DateFormats"/>. Times and numbers keep the language's patterns.
+    /// </summary>
+    public static CultureInfo For(string? lang, string? dateFormat)
+    {
+        var culture = For(lang);
+        if (dateFormat is null || !DateFormats.Contains(dateFormat, StringComparer.Ordinal))
+        {
+            return culture;
+        }
+        return Cultures.GetOrAdd($"{culture.Name}|{dateFormat}", _ =>
+        {
+            var withFormat = (CultureInfo)culture.Clone();
+            withFormat.DateTimeFormat.DateSeparator = dateFormat.Contains('-', StringComparison.Ordinal) ? "-" : "/";
+            withFormat.DateTimeFormat.ShortDatePattern = dateFormat;
+            return CultureInfo.ReadOnly(withFormat);
+        });
+    }
+
     /// <summary>A date in the display culture's date pattern.</summary>
     public static string FormatDate(DateOnly date, CultureInfo? culture = null) => FormatDate(date.ToDateTime(TimeOnly.MinValue), culture);
 

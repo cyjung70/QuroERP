@@ -224,6 +224,38 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(1, "the API numbers the next Credit Memo after the demo one");
     }
 
+    // 0930 (TASK-BC-048): KRW rates on 2026-12-01 to 2026-12-05 for the exchange rate screen, for the first company
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-907")]
+    public void UpgradeWithDemo_AddsKrwRates_ForTheFirstCompany()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_exchange_rate
+            WHERE currency_code = 'KRW' AND rate_dt BETWEEN DATE '2026-12-01' AND DATE '2026-12-05' AND rate > 0
+              AND company_id IS NOT DISTINCT FROM (SELECT id FROM bc_company ORDER BY id LIMIT 1)
+            """).Should().Be(5, "the exchange rate screen lists them (0930)");
+    }
+
+    // 0931 (TASK-MM-004): four demo inventory items with a reorder point, so the purchase simulation screen lists them
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-501")]
+    public void UpgradeWithDemo_GivesFourInventoryItems_AReorderPoint_ForThePurchaseSimulation()
+    {
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item
+            WHERE (item_cd, reorder_point) IN (('DEMO-BOLT-10', 2000), ('DEMO-CABLE-LOT', 40), ('DEMO-PANEL-01', 10), ('DEMO-RESIN-LOC', 50))
+              AND type = 'INVENTORY' AND class IS NOT NULL
+            """).Should().Be(4, "the screen lists items with a reorder point above 0 that are not Service, Kit or Set (MM-BR-501)");
+    }
+
     // 0927 (TASK-SD-041): five open invoices of BLUE RIVER MARKET, one per aging bucket on 2026-12-05, the last in KRW
     [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "SD-BR-802"), Trait("Rule", "SD-BR-821")]
     public void UpgradeWithDemo_AddsAgingInvoices_InEachBucket_OneInKrw_WithTheCounterMovedOn()
@@ -285,6 +317,40 @@ public sealed class DemoScriptTests : IDisposable
             LEFT JOIN mm_onhand o USING (item_id, warehouse_id, location_id, lot_id)
             WHERE coalesce(o.onhand_qty, 0) < p.qty
             """).Should().Be(0);
+    }
+
+    // 0928 (TASK-BC-038): two HARDWARE groups; the bolt is in the first, so the screen refuses to delete it (MM-BR-814)
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-810"), Trait("Rule", "MM-BR-814")]
+    public void UpgradeWithDemo_AddsAlternateItemGroups_OneWithTheBolt()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_alternate_item_group
+            WHERE class = 'HARDWARE' AND alt_item_group_cd IN ('DEMO-FASTENER', 'DEMO-SPARE')
+            """).Should().Be(2);
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item i JOIN bc_alternate_item_group g ON g.id = i.alternate_item_group_id
+            WHERE i.item_cd = 'DEMO-BOLT-10' AND g.alt_item_group_cd = 'DEMO-FASTENER'
+            """).Should().Be(1, "a group with items can't be deleted (0928)");
+    }
+
+    // 0929 (TASK-BC-024): the cable reel is in its own group, so adding it to the bolt's group asks to move it (MM-BR-812)
+    [DatabaseFact, Trait("Id", "DB-IT-12"), Trait("Rule", "MM-BR-812")]
+    public void UpgradeWithDemo_PutsTheCableReelInItsOwnAlternateItemGroup()
+    {
+        var result = DatabaseMigrator.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item i JOIN bc_alternate_item_group g ON g.id = i.alternate_item_group_id
+            WHERE i.item_cd = 'DEMO-CABLE-LOT' AND g.alt_item_group_cd = 'DEMO-ALT-CABLE' AND g.class = 'CABLE'
+            """).Should().Be(1, "the reel moves from DEMO-ALT-CABLE when added to DEMO-FASTENER (0929)");
     }
 
     public void Dispose()

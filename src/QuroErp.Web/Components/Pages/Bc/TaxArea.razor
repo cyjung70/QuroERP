@@ -1,0 +1,103 @@
+@page "/bc/tax-area"
+@rendermode InteractiveServer
+@using System.Globalization
+@using QuroErp.Contracts.Bc.Tax
+@using QuroErp.Contracts.Common
+@using QuroErp.Web.Bc.Tax
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@inject TaxAreaApiClient Api
+@inject IStringLocalizer<SharedResource> L
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* BC-UC-029 US tax area, screen type SM on the entry frame (entry-frame.md). The header is the area (code, name, state) and
+   the lines are the combined rates by start date; both are saved in one request (BC-BR-511, BC-BR-512). The rate of a
+   document is the line valid on the document date (BC-BR-513). The API checks every rule again; changes need Full Access
+   on this screen (BC-BR-507). A tax area has no status, so the title bar has no status chip. *@
+
+<PageTitle>@L["Bc.TaxArea.Title"]</PageTitle>
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="TaxAreaHeader" TLine="TaxAreaLine" Title="@L["Bc.TaxArea.Title"]"
+                      TestId="tax-area" Path="@L["Menu.G5AD"]" ReadOnly="!_canEdit"
+                      FindKeywordLabel="@L["Bc.TaxArea.Keyword"]"
+                      DocumentNo="a => a.TaxAreaCode" Audit="a => a.ToAudit()"
+                      Find="FindAsync" Load="LoadAsync" Create="() => new TaxAreaHeader()" CreateLine="_ => new TaxAreaLine()"
+                      Save="SaveAsync" AddRowOnLastEnter Definition="bc.tax-area.entry"
+                      CanDelete="_ => _canEdit" Delete="DeleteAsync" DeleteText="@L["Bc.TaxArea.Delete"]"
+                      LinesHint="LinesHint">
+        @* Find conditions: code or name (the keyword) and state *@
+        <FindFilters>
+            <QuroCodeSelect Major="STATE" Label="@L["Bc.TaxArea.StateCode"]" @bind-Value="_findState" TestId="tax-area-find-state" />
+        </FindFilters>
+        <FindColumns>
+            <QuroColumn TRow="TaxAreaHeader" Title="@L["Bc.TaxArea.TaxAreaCode"]" Value="a => a.TaxAreaCode" />
+            <QuroColumn TRow="TaxAreaHeader" Title="@L["Bc.TaxArea.TaxAreaName"]" Value="a => a.TaxAreaName" />
+            <QuroColumn TRow="TaxAreaHeader" Title="@L["Bc.TaxArea.StateCode"]" Value="a => a.StateCode" />
+            <QuroColumn TRow="TaxAreaHeader" Title="@L["Bc.TaxArea.EffectiveFrom"]" Value="a => a.EffectiveFrom" />
+            <QuroColumn TRow="TaxAreaHeader" Title="@L["Bc.TaxArea.CurrentRate"]" Value="a => a.Rate" Format="@RateFormat" />
+        </FindColumns>
+        <HeaderFields Context="area">
+            @* 1: code, name (2), state *@
+            <QuroText Label="@L["Bc.TaxArea.TaxAreaCode"]" Field="TaxAreaCode" Required MaxLength="20" TextCase="TextCase.Upper"
+                      TestId="tax-area-header-tax-area-code" />
+            <QuroText Label="@L["Bc.TaxArea.TaxAreaName"]" Field="TaxAreaName" Required Span="2" TestId="tax-area-header-tax-area-name" />
+            <QuroCodeSelect Major="STATE" Label="@L["Bc.TaxArea.StateCode"]" Field="StateCode" Required TestId="tax-area-header-state-code" />
+        </HeaderFields>
+    </QuroHeaderDetail>
+}
+
+@code {
+    private const string ScreenPath = "/bc/tax-area";
+    private const string RateFormat = "N4";
+
+    private QuroHeaderDetail<TaxAreaHeader, TaxAreaLine>? _frame;
+    private bool _canEdit;
+    private bool _ready;
+    private string? _findState;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한", BC-BR-507)
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        _ready = true;
+    }
+
+    // The find dialog (F3): the keyword is part of the code or name, the state narrows the list (the API filters both)
+    private async Task<IReadOnlyList<TaxAreaHeader>> FindAsync(string? keyword)
+    {
+        var text = keyword?.Trim();
+        var areas = await Api.SearchAsync(
+            new TaxAreaSearchQuery(string.IsNullOrEmpty(text) ? null : text, string.IsNullOrEmpty(_findState) ? null : _findState),
+            CancellationToken.None);
+        return [.. areas.Select(TaxAreaHeader.From)];
+    }
+
+    private async Task<HeaderLines<TaxAreaHeader, TaxAreaLine>?> LoadAsync(TaxAreaHeader picked) =>
+        Document(await Api.GetAsync(picked.Id, CancellationToken.None));
+
+    private static HeaderLines<TaxAreaHeader, TaxAreaLine> Document(TaxAreaDto area) =>
+        new(TaxAreaHeader.From(area), [.. area.Rates.OrderBy(r => r.EffectiveFrom).Select(TaxAreaLine.From)]);
+
+    // The kept lines go in one request and replace the stored ones (lines marked for delete are left out, BC-BR-512)
+    private async Task<HeaderLines<TaxAreaHeader, TaxAreaLine>> SaveAsync(TaxAreaHeader area, bool isNew, BatchChanges<TaxAreaLine> changes)
+    {
+        var request = area.ToRequest(isNew, ActiveLines());
+        var saved = isNew
+            ? await Api.CreateAsync(request, CancellationToken.None)
+            : await Api.UpdateAsync(area.Id, request, CancellationToken.None);
+        return Document(saved);
+    }
+
+    private Task DeleteAsync(TaxAreaHeader area) => Api.DeleteAsync(area.Id, area.UpdatedAt!.Value, CancellationToken.None);
+
+    // BC-BR-513: which line a document uses
+    private string? LinesHint(TaxAreaHeader area) => L["Bc.TaxArea.LinesHint"].Value;
+
+    private List<TaxAreaLine> ActiveLines()
+    {
+        var lines = _frame!.Lines;
+        return [.. lines.RowKeys.Where(k => lines.GetState(k) != Quro.Grid.Data.RowState.Deleted).Select(lines.GetItem)];
+    }
+}

@@ -33,11 +33,11 @@ public class CompanyRulesTests
     }
 
     [Fact, Trait("Id", "BC-UT-302")]
-    public void Text_IsTrimmed_CodesAreCased_AndBillingModeDefaultsToWithShipment()
+    public void Text_IsTrimmed_CodesAreCased_AndDefaultBillingFlowIsShipAndBill()
     {
         var fields = CompanyRules.Normalize(Us with { Name = " Quro Inc ", Email = " a@b.co ", Contact = " ", CountryCode = "us", DefaultLangCode = "EN" });
 
-        fields.Should().Be(Us with { Name = "Quro Inc", Email = "a@b.co", BillingMode = "WITH_SHIPMENT" });
+        fields.Should().Be(Us with { Name = "Quro Inc", Email = "a@b.co", DefaultBillingFlow = "SHIP_AND_BILL" });
     }
 
     [Theory, Trait("Id", "BC-UT-302")]
@@ -110,28 +110,30 @@ public class CompanyRulesTests
     [InlineData("", null)]
     public void KrBusinessNumber_ChecksTheCheckDigit(string input, string? expected) => KrBusinessNumber.Normalize(input).Should().Be(expected);
 
-    [Theory, Trait("Id", "BC-UT-316")]
-    [InlineData("separate", "SEPARATE")]
-    [InlineData(" WITH_SHIPMENT ", "WITH_SHIPMENT")]
-    public void BillingMode_IsUpperCase(string input, string expected) =>
-        CompanyRules.Normalize(Us with { BillingMode = input }).BillingMode.Should().Be(expected);
+    [Theory, Trait("Id", "BC-UT-316"), Trait("Rule", "BC-BR-316")]
+    [InlineData("ship_and_bill", "SHIP_AND_BILL")]
+    [InlineData(" SHIP_THEN_BILL ", "SHIP_THEN_BILL")]
+    [InlineData("Bill_Then_Ship", "BILL_THEN_SHIP")]
+    [InlineData(null, "SHIP_AND_BILL")]
+    public void DefaultBillingFlow_TakesTheThreeValues_InUpperCase(string? input, string expected) =>
+        CompanyRules.Normalize(Us with { DefaultBillingFlow = input }).DefaultBillingFlow.Should().Be(expected);
 
     [Fact, Trait("Id", "BC-UT-316")]
-    public void UnknownBillingMode_IsBcE316()
+    public void TheThreeBillingFlows_AreInScreenOrder() =>
+        CompanyRules.BillingFlows.Should().Equal("SHIP_AND_BILL", "SHIP_THEN_BILL", "BILL_THEN_SHIP");
+
+    [Theory, Trait("Id", "BC-UT-316"), Trait("Rule", "BC-BR-316")]
+    [InlineData("MONTHLY")]
+    [InlineData("WITH_SHIPMENT")]
+    [InlineData("SEPARATE")]
+    public void AnotherValue_IsBcE316(string value)
     {
-        var act = () => CompanyRules.Normalize(Us with { BillingMode = "MONTHLY" });
+        var act = () => CompanyRules.Normalize(Us with { DefaultBillingFlow = value });
 
         var error = act.Should().Throw<DomainException>().Which;
-        error.Code.Should().Be(CompanyRules.BillingModeCode);
-        error.Args.Should().Equal("MONTHLY");
+        error.Code.Should().Be(CompanyRules.BillingFlowCode);
+        error.Args.Should().Equal(value);
     }
-
-    [Theory, Trait("Id", "BC-UT-316")]
-    [InlineData("SEPARATE", "WITH_SHIPMENT", true)]
-    [InlineData("WITH_SHIPMENT", "SEPARATE", false)]
-    [InlineData("SEPARATE", "SEPARATE", false)]
-    public void OnlySeparateToWithShipment_NeedsAllShipmentsBilled(string current, string next, bool expected) =>
-        CompanyRules.NeedsAllShipmentsBilled(current, next).Should().Be(expected);
 
     [Theory, Trait("Id", "BC-UT-318"), Trait("Rule", "BC-BR-318")]
     [InlineData("America/New_York", true)]

@@ -81,7 +81,7 @@ public sealed class SamplePoStore
     ];
     private readonly List<SamplePo> _pos =
     [
-        new() { Id = 1, PoNo = "PO261000001", PoDt = new DateOnly(2026, 10, 1), VendorCode = "V0001", VendorName = "ABC Trading Co." },
+        new() { Id = 1, PoNo = "PO2610000001", PoDt = new DateOnly(2026, 10, 1), VendorCode = "V0001", VendorName = "ABC Trading Co." },
     ];
     private readonly List<SamplePoLine> _lines =
     [
@@ -133,7 +133,7 @@ public sealed class SamplePoStore
             if (saved.Id == 0)
             {
                 saved.Id = ++_nextId;
-                saved.PoNo = $"PO{saved.PoDt:yyMM}{++_nextPoNo:D5}";
+                saved.PoNo = $"PO{saved.PoDt:yyMM}{++_nextPoNo:D6}";
                 _pos.Add(saved);
             }
             else

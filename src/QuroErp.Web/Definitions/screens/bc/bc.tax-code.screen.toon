@@ -1,0 +1,36 @@
+# BC-UC-028 tax codes (TASK-BC-056), screen type M. Names per language in use. The tax kind has no common code: the screen
+# gives the kinds of the company country (BC-BR-502). The rate is entered for VAT_STANDARD and the tax area for SALES_TAX
+# (BC-BR-503); the screen hides the column the company country does not use.
+screen:
+  id: bc.tax-code
+  module: BC
+  title: Bc.TaxCode.Title
+  version: 1
+  api: /api/bc/tax-codes
+  key: id
+  layout: grid
+  perm:
+    read: BC.Read
+    write: BC.Write
+toolbar[7]: query,new,save,addRow,deleteRow,undoRow,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: taxCodes
+    bind: taxCodes
+    rowKey: id
+    deletedRows: strike
+    columns[8]{id,label,type,width,edit,req,fmt,lookup,source,hidden}:
+      taxCode,Bc.TaxCode.TaxCode,text,110,new,true,"","","",false
+      nameEn,Bc.TaxCode.NameEn,text,180,true,true,"","","",false
+      nameKo,Bc.TaxCode.NameKo,text,180,true,false,"","","",false
+      taxKind,Bc.TaxCode.TaxKind,select,170,true,true,"","",lookup:bcTaxKind,false
+      rate,Bc.TaxCode.Rate,number,90,true,false,"#,##0.####","","",false
+      taxAreaCode,Bc.TaxCode.TaxAreaId,text,130,true,false,"",bcTaxArea,"",false
+      taxAreaName,Bc.TaxCode.TaxAreaName,text,200,false,false,"","","",false
+      useYn,Bc.TaxCode.UseYn,checkbox,80,true,false,"","","",false
+    rules[1]{on,action,target,expr}:
+      taxAreaCode.change,lookup,taxAreaName,"bcTaxArea.all()"

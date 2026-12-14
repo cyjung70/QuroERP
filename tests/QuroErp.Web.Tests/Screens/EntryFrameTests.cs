@@ -15,7 +15,7 @@ public class EntryFrameTests : ScreenContext
 {
     private const string Screen = "po-entry";
 
-    private IRenderedComponent<SamplePoEntry> Open(string poNo = "PO261000001")
+    private IRenderedComponent<SamplePoEntry> Open(string poNo = "PO2610000001")
     {
         var page = Render<SamplePoEntry>(p => p.Add(x => x.PoNo, poNo));
         page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(2));
@@ -166,7 +166,7 @@ public class EntryFrameTests : ScreenContext
         Field(page, "vendor-code").ClassList.Should().Contain("quro-field-readonly");
         Lines(page).IsReadOnly(0, "qty").Should().BeTrue("an approved PO's lines are locked");
         Lines(page).Edit(0, "qty", "9").Should().BeFalse();
-        PoStore.FindPo("PO261000001")!.Value.Po.Status.Should().Be(SamplePoStore.Approved);
+        PoStore.FindPo("PO2610000001")!.Value.Po.Status.Should().Be(SamplePoStore.Approved);
     }
 
     [Fact]
@@ -181,7 +181,7 @@ public class EntryFrameTests : ScreenContext
         message.TextContent.Should().Be("변경 내용을 먼저 저장하세요.");
         message.GetAttribute("data-level").Should().Be("warn");
         Confirm.Questions.Should().BeEmpty();
-        PoStore.FindPo("PO261000001")!.Value.Po.Status.Should().Be(SamplePoStore.Draft);
+        PoStore.FindPo("PO2610000001")!.Value.Po.Status.Should().Be(SamplePoStore.Draft);
     }
 
     [Fact]
@@ -201,9 +201,9 @@ public class EntryFrameTests : ScreenContext
     [Fact]
     public void Address_WithDocumentNumber_OpensDocument_UnknownNumber_ShowsNoData()
     {
-        Open().Find("[data-testid=po-entry-doc-no]").TextContent.Should().Be("PO261000001");
+        Open().Find("[data-testid=po-entry-doc-no]").TextContent.Should().Be("PO2610000001");
 
-        var unknown = Render<SamplePoEntry>(p => p.Add(x => x.PoNo, "PO000000000"));
+        var unknown = Render<SamplePoEntry>(p => p.Add(x => x.PoNo, "PO0000000000"));
 
         unknown.Find("[data-testid=po-entry-doc-no]").TextContent.Should().Be("새 문서");
         unknown.Find("[data-testid=po-entry-message]").TextContent.Should().Be("조회된 내용이 없습니다.");
@@ -254,7 +254,7 @@ public class EntryFrameTests : ScreenContext
             .Add(x => x.FindColumns, (RenderFragment)(_ => { }))
             .Add(x => x.Find, _ => Task.FromResult<IReadOnlyList<SampleOrder>>([]))
             .Add(x => x.Load, _ => Task.FromResult<HeaderLines<SampleOrder, SampleLine>?>(null))
-            .Add(x => x.Initial, () => Task.FromResult(store.FindOrder("SO261000001") is { } o
+            .Add(x => x.Initial, () => Task.FromResult(store.FindOrder("SO2610000001") is { } o
                 ? new HeaderLines<SampleOrder, SampleLine>(o.Order, o.Lines) : null))
             .Add(x => x.Create, () => new SampleOrder())
             .Add(x => x.CreateLine, _ => new SampleLine())
@@ -283,7 +283,7 @@ public class EntryFrameTests : ScreenContext
             .Add(x => x.FindColumns, (RenderFragment)(_ => { }))
             .Add(x => x.Find, _ => Task.FromResult<IReadOnlyList<SampleOrder>>([]))
             .Add(x => x.Load, _ => Task.FromResult<HeaderLines<SampleOrder, SampleLine>?>(null))
-            .Add(x => x.Initial, () => Task.FromResult(store.FindOrder("SO261000001") is { } o
+            .Add(x => x.Initial, () => Task.FromResult(store.FindOrder("SO2610000001") is { } o
                 ? new HeaderLines<SampleOrder, SampleLine>(o.Order, o.Lines) : null))
             .Add(x => x.Create, () => new SampleOrder())
             .Add(x => x.CreateLine, _ => new SampleLine())

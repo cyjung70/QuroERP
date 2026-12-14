@@ -10,6 +10,16 @@ namespace QuroErp.Web.Components.Pages.Sd.Models;
 public sealed class SalesOrderHeader
 {
     public long Id { get; set; }
+
+    /// <summary>VAT included document (BC-BR-549): totals are previewed with it.</summary>
+    public bool TaxIncluded { get; set; }
+
+    /// <summary>
+    /// The user changed <see cref="TaxIncluded"/> on screen. A new document sends the flag only then; otherwise the API takes the
+    /// earlier document's, the partner's or the company's (BC-BR-550). A saved document always sends it (BC-BR-551).
+    /// </summary>
+    public bool TaxIncludedChosen { get; set; }
+
     public string? SoNo { get; set; }
     public string? Status { get; set; }
     public long? CustomerId { get; set; }
@@ -73,6 +83,7 @@ public sealed class SalesOrderHeader
     {
         TaxCode = defaultTaxCode,
         Id = order.Id,
+        TaxIncluded = order.TaxIncluded,
         SoNo = order.SoNo,
         Status = order.Status,
         CustomerId = order.CustomerId,
@@ -135,7 +146,8 @@ public sealed class SalesOrderHeader
             isNew ? null : UpdatedAt,
             answers.UpdateCustomerShipTo,
             answers.UpdatePriceLevel,
-            answers.ConfirmCreditLimit);
+            answers.ConfirmCreditLimit,
+            TaxIncluded: isNew && !TaxIncludedChosen ? null : TaxIncluded);
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
@@ -187,6 +199,39 @@ public sealed class SalesOrderLine
     public decimal DnQty { get; set; }
     public string? InvNo { get; set; }
 
+    /// <summary>
+    /// The quotation line this line was taken from (SD-BR-657). Its item, price, discount and tax code come from the quotation line.
+    /// </summary>
+    public long? QuotationLineId { get; set; }
+
+    /// <summary>A line taken from a quotation keeps the quotation line's item, price, discount and tax code (SD-BR-657).</summary>
+    public bool IsFromQuotation() => QuotationLineId is not null;
+
+    /// <summary>
+    /// The cart line (bc_cart_item.id) a new line was imported from. Saving the order deletes that cart line in the same transaction
+    /// (SD-BR-011); the order line does not keep it.
+    /// </summary>
+    public long? CartItemId { get; set; }
+
+    /// <summary>A new line from a cart line: the line values with the cart quantity, linked to the cart line (SD-BR-011).</summary>
+    public static SalesOrderLine From(SalesOrderCartLineDto cartLine, IReadOnlyDictionary<long, string> taxCodes)
+    {
+        ArgumentNullException.ThrowIfNull(cartLine);
+        var line = From(cartLine.Line, taxCodes);
+        line.CartItemId = cartLine.CartItemId;
+        return line;
+    }
+
+    /// <summary>
+    /// The cart lines not on the grid yet: a cart line already imported into a new line of this order is not added twice. A removed
+    /// line no longer counts, so its cart line can be imported again.
+    /// </summary>
+    public static IReadOnlyList<SalesOrderCartLineDto> NotYetImported(IEnumerable<SalesOrderCartLineDto> cart, IEnumerable<SalesOrderLine> activeLines)
+    {
+        var taken = activeLines.Where(l => l.Id == 0).Select(l => l.CartItemId).OfType<long>().ToHashSet();
+        return [.. cart.Where(c => !taken.Contains(c.CartItemId))];
+    }
+
     /// <summary>A shipped or invoiced line is locked in every cell and cannot be removed (SD-BR-003).</summary>
     public bool IsShippedOrInvoiced() => ShipQty > 0 || DnQty > 0;
 
@@ -210,6 +255,7 @@ public sealed class SalesOrderLine
         ShipQty = line.ShipQty,
         DnQty = line.DnQty,
         InvNo = line.InvNo,
+        QuotationLineId = line.QuotationLineId,
     };
 
     /// <summary>A new line from the line defaults or a line file row (SD-BR-016, 020, 033, 401, 405).</summary>
@@ -230,7 +276,7 @@ public sealed class SalesOrderLine
 
     /// <summary>An empty discount code is sent as "" (no discount), so the API does not put the customer's back (SD-BR-405).</summary>
     public SaveSalesOrderLineRequest ToRequest() =>
-        new(Id == 0 ? null : Id, ItemId ?? 0, ItemName, SoQty, SoPrc, DcCd?.Trim() ?? "", TaxCodeId);
+        new(Id == 0 ? null : Id, ItemId ?? 0, ItemName, SoQty, SoPrc, DcCd?.Trim() ?? "", TaxCodeId, QuotationLineId, Id == 0 ? CartItemId : null);
 }
 
 /// <summary>Sales order statuses (SD-BR-012) and their chips. Only SO can be changed or deleted (SD-BR-003).</summary>

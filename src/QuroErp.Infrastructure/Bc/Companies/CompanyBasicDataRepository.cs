@@ -37,8 +37,9 @@ public sealed class CompanyBasicDataRepository : ICompanyBasicDataRepository
     private const string CodeExists = "SELECT EXISTS (SELECT 1 FROM bc_company WHERE company_code = @CompanyCode)";
 
     private const string InsertCompany = """
-        INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
-        VALUES (@CompanyCode, @Name, @CountryCode, @BaseCurrencyCode, @DefaultLangCode, @TimeZone, @CreatedBy, @CreatedBy)
+        INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, date_format,
+                                created_by, updated_by)
+        VALUES (@CompanyCode, @Name, @CountryCode, @BaseCurrencyCode, @DefaultLangCode, @TimeZone, @DateFormat, @CreatedBy, @CreatedBy)
         RETURNING id
         """;
 
@@ -98,6 +99,7 @@ public sealed class CompanyBasicDataRepository : ICompanyBasicDataRepository
                 company.BaseCurrencyCode,
                 company.DefaultLangCode,
                 company.TimeZone,
+                company.DateFormat,
                 CreatedBy = createdBy,
             },
             transaction, cancellationToken: cancellationToken));

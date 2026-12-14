@@ -1,0 +1,272 @@
+@page "/mm/inventory-closing"
+@rendermode InteractiveServer
+@using System.Globalization
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Mm.Inventory
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Inventory
+@inject InventoryClosingApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject CompanyTime CompanyTime
+@inject IQuroConfirm Confirm
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-008 inventory month closing, screen type SM on the entry frame (entry-frame.md). The header is the target month and the cost
+   adjustment document, the lines its cost adjustment lines. Calculate makes a new DRAFT of the target month (MM-BR-416); the user
+   reviews the lines and, when the setting allows it, edits the adjustment amount with a reason (MM-BR-420, MM-BR-421); Confirm closes
+   the month (MM-BR-404, MM-BR-418). The API checks every rule (MM-BR-401~421); the checks here are for convenience. Lines carry no
+   Location or Lot: a cost adjustment is per item, so the Lot column rules of the stock documents do not apply. *@
+
+<PageTitle>@L["Mm.InventoryClosing.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="inventory-closing-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroHeaderDetail @ref="_frame" THeader="InventoryClosingHeader" TLine="CostAdjustmentLine" Title="@L["Mm.InventoryClosing.Title"]"
+                      TestId="inventory-closing" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
+                      DocumentNo="h => h.AdjustNo" Audit="h => h.ToAudit()" CanSave="h => h.IsOpenDraft"
+                      Find="FindAsync" Load="LoadAsync" Initial="InitialAsync" Create="CreateHeader" CreateLine="_ => new CostAdjustmentLine()"
+                      Save="SaveAsync" Definition="mm.inventory-closing.entry" CanAddLine="false" IsLineRemovable="_ => false"
+                      IsCellLocked="CellLocked" ColumnFormats="CostAdjustmentFormats.Of(_qtyDecimals, _amountDecimals, _priceDecimals)"
+                      LinesHint="LinesHint" FindKeywordLabel="@L["Mm.InventoryClosing.FindKeyword"]">
+        <FindColumns>
+            <QuroColumn TRow="InventoryClosingHeader" Title="@L["Mm.CostAdjustment.AdjustNo"]" Value="h => h.AdjustNo" />
+            <QuroColumn TRow="InventoryClosingHeader" Title="@L["Mm.CostAdjustment.YearMonth"]" Value="h => h.YearMonth" />
+            <QuroColumn TRow="InventoryClosingHeader" Title="@L["Mm.CostAdjustment.Status"]" Value="h => StatusText(h.Status)" />
+            <QuroColumn TRow="InventoryClosingHeader" Title="@L["Mm.CostAdjustment.CalculatedAt"]" Value="h => Format(h.CalculatedAt)" />
+        </FindColumns>
+        <StatusChip Context="h">
+            @if (h.Status is { } status)
+            {
+                <QuroStatusChip Code="@status" Kind="InventoryClosingHeader.KindOf(status)" Text="@StatusText(status)" TestId="inventory-closing-status-chip-value" />
+            }
+        </StatusChip>
+        <StatusCommands Context="h">
+            @* 3: Calculate the target month; 7: Confirm the DRAFT of it once its edits are saved (MM-BR-404, MM-BR-416, MM-BR-418) *@
+            <button type="button" disabled="@(!CanCalculate(h))" data-testid="inventory-closing-toolbar-calculate"
+                    @onclick="CalculateAsync">@L["Mm.InventoryClosing.Calculate"]</button>
+            <button type="button" disabled="@(!CanClose(h))" data-testid="inventory-closing-toolbar-close"
+                    @onclick="CloseAsync">@L["Mm.InventoryClosing.Close"]</button>
+        </StatusCommands>
+        <HeaderFields Context="h">
+            @* 1, 2: the last closed month and the target month (MM-BR-401, MM-BR-406) *@
+            <QuroText Label="@L["Mm.InventoryClosing.LastClosedMonth"]" Field="LastClosedMonth" LockMode="LockMode.Always"
+                      TestId="inventory-closing-header-last-closed-month" />
+            <QuroText Label="@L["Mm.InventoryClosing.TargetMonth"]" Field="TargetMonth" LockMode="LockMode.Always" Span="2"
+                      TestId="inventory-closing-header-target-month" />
+            @* 4: the document number, status and calculation time; empty without a DRAFT *@
+            <QuroText Label="@L["Mm.CostAdjustment.AdjustNo"]" Field="AdjustNo" LockMode="LockMode.Always"
+                      TestId="inventory-closing-header-adjust-no" />
+            <QuroText Label="@L["Mm.CostAdjustment.Status"]" Field="StatusText" LockMode="LockMode.Always"
+                      TestId="inventory-closing-header-status" />
+            <QuroText Label="@L["Mm.CostAdjustment.CalculatedAt"]" Field="CalculatedAtText" LockMode="LockMode.Always" Span="2"
+                      TestId="inventory-closing-header-calculated-at" />
+        </HeaderFields>
+        <Totals Context="lines">
+            @* 5: the sums of the moving average cost, the month total average cost and the adjustment amount *@
+            <div class="quro-totals-row" data-testid="inventory-closing-totals-moving-avg-amt">
+                <span>@L["Mm.CostAdjustment.MovingAvgAmt"]</span><b>@Amount(lines.Sum(l => l.MovingAvgAmt))</b>
+            </div>
+            <div class="quro-totals-row" data-testid="inventory-closing-totals-period-avg-amt">
+                <span>@L["Mm.CostAdjustment.PeriodAvgAmt"]</span><b>@Amount(lines.Sum(l => l.PeriodAvgAmt))</b>
+            </div>
+            <div class="quro-totals-total" data-testid="inventory-closing-totals-adjust-amt">
+                <span>@L["Mm.CostAdjustment.AdjustAmt"]</span>
+                <span><b>@Amount(lines.Sum(l => l.AdjustAmt ?? 0m))</b><small>@_baseCurrency</small></span>
+            </div>
+        </Totals>
+    </QuroHeaderDetail>
+}
+
+@code {
+    private const string ScreenPath = "/mm/inventory-closing";
+    private const string UnavailableCode = "BC-E-003";
+    private const string ChangedSinceCalculationCode = "MM-E-418";
+    private const string Fields = nameof(CostAdjustmentLine.AdjustAmt) + "," + nameof(CostAdjustmentLine.EditReason);
+
+    private QuroHeaderDetail<InventoryClosingHeader, CostAdjustmentLine>? _frame;
+    private InventoryClosingDto? _state;
+    private TimeZoneInfo _zone = TimeZoneInfo.Utc;
+    private int _qtyDecimals = 2;
+    private int _amountDecimals = 2;
+    private int _priceDecimals = 2;
+    private string? _baseCurrency;
+    private bool _canEdit;
+    private bool _ready;
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한", BC-BR-214)
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            // MM qty and unit price decimals and base currency amounts (BC-BR-421~423)
+            var decimals = PurchaseOrderDecimals.Of(
+                await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None), null);
+            (_qtyDecimals, _amountDecimals, _priceDecimals, _baseCurrency) = (decimals.Qty, decimals.Amount, decimals.Price, decimals.CurrencyCode);
+            _zone = await CompanyTime.GetZoneAsync(CancellationToken.None);
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The screen opens with the DRAFT of the target month, or with the months only when there is none (MM-BR-406)
+    private async Task<HeaderLines<InventoryClosingHeader, CostAdjustmentLine>?> InitialAsync() => await CurrentAsync();
+
+    private async Task<HeaderLines<InventoryClosingHeader, CostAdjustmentLine>> CurrentAsync()
+    {
+        var state = await StateAsync();
+        return state.Draft is { } draft ? await DocumentAsync(draft.CostAdjustmentId, read: false) : Empty();
+    }
+
+    // New shows the months as last read, without a document
+    private InventoryClosingHeader CreateHeader() =>
+        _state is null ? new InventoryClosingHeader() : InventoryClosingHeader.From(_state, L["Mm.InventoryClosing.None"]);
+
+    private HeaderLines<InventoryClosingHeader, CostAdjustmentLine> Empty() => new(CreateHeader(), []);
+
+    private async Task<InventoryClosingDto> StateAsync() => _state = await Api.GetAsync(CancellationToken.None);
+
+    // The cost adjustment with the closing state read again, so the target month and the setting are current
+    private async Task<HeaderLines<InventoryClosingHeader, CostAdjustmentLine>> DocumentAsync(long id, bool read = true)
+    {
+        if (read)
+        {
+            await StateAsync();
+        }
+        var document = await Api.GetCostAdjustmentAsync(id, CancellationToken.None);
+        return new(CreateHeader().With(document, StatusText(document.Status), Format(document.CalculatedAt)),
+            [.. document.Lines.Select(CostAdjustmentLine.From)]);
+    }
+
+    // The find dialog (F3): a YYYY-MM keyword searches by month, any other keyword by the start of the number
+    private async Task<IReadOnlyList<InventoryClosingHeader>> FindAsync(string? keyword)
+    {
+        var text = keyword?.Trim();
+        var byMonth = text is { Length: 7 } && DateTime.TryParseExact(text, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+        var documents = await Api.SearchAsync(new CostAdjustmentSearchQuery { YearMonth = byMonth ? text : null }, CancellationToken.None);
+        return [.. documents
+            .Where(d => byMonth || string.IsNullOrEmpty(text) || d.AdjustNo.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+            .Select(InventoryClosingHeader.From)];
+    }
+
+    private async Task<HeaderLines<InventoryClosingHeader, CostAdjustmentLine>?> LoadAsync(InventoryClosingHeader picked) =>
+        await DocumentAsync(picked.CostAdjustmentId);
+
+    // Save sends the edited lines one by one (MM-BR-420). A line saved before a later one fails keeps its new version
+    private async Task<HeaderLines<InventoryClosingHeader, CostAdjustmentLine>> SaveAsync(
+        InventoryClosingHeader h, bool isNew, BatchChanges<CostAdjustmentLine> changes)
+    {
+        if (isNew || !h.IsOpenDraft)
+        {
+            return await CurrentAsync();
+        }
+        if (changes.Updated.FirstOrDefault(l => l.NeedsReason) is not null)
+        {
+            throw new ApiProblemException(new ApiProblem(422, "MM-E-421", []));
+        }
+        foreach (var line in changes.Updated)
+        {
+            var saved = await Api.UpdateLineAsync(h.CostAdjustmentId, line.LineId, line.ToRequest(), CancellationToken.None);
+            line.UpdatedAt = saved.UpdatedAt;
+        }
+        return await DocumentAsync(h.CostAdjustmentId);
+    }
+
+    // 3: a DRAFT is replaced, and its edited amounts are lost, so the user confirms first (MM-BR-416, MM-BR-420)
+    private async Task CalculateAsync()
+    {
+        var frame = _frame!;
+        var target = frame.Header.TargetMonth;
+        if (target is null)
+        {
+            return;
+        }
+        if ((_state?.Draft is not null || frame.IsDirty) && !await Confirm.ConfirmAsync(L["Mm.InventoryClosing.ConfirmRecalculate"]))
+        {
+            return;
+        }
+        string? adjustNo = null;
+        await frame.RunReplaceAsync(async () =>
+        {
+            var result = await Api.CalculateAsync(new CalculateClosingRequest(target), CancellationToken.None);
+            adjustNo = result.AdjustNo;
+            return await DocumentAsync(result.CostAdjustmentId);
+        });
+        if (adjustNo is not null)
+        {
+            frame.ShowMessage(L["Mm.InventoryClosing.Calculated", adjustNo], isError: false);
+        }
+    }
+
+    // 7: the user confirms the target month (MM-BR-404); a month changed since the calculation asks to calculate again (MM-BR-418)
+    private async Task CloseAsync()
+    {
+        var frame = _frame!;
+        var h = frame.Header;
+        string? closedMonth = null;
+        var changed = false;
+        await frame.RunStatusAsync(async current =>
+        {
+            try
+            {
+                var result = await Api.CloseAsync(new CloseInventoryRequest(current.TargetMonth!, current.CostAdjustmentId), CancellationToken.None);
+                closedMonth = result.ClosedMonth;
+            }
+            catch (ApiProblemException e) when (e.Problem.Code == ChangedSinceCalculationCode)
+            {
+                changed = true;
+            }
+            return await DocumentAsync(current.CostAdjustmentId);
+        }, L["Mm.InventoryClosing.ConfirmClose", h.TargetMonth ?? ""]);
+        if (changed)
+        {
+            frame.ShowMessage(L["Mm.InventoryClosing.Recalculate"], isError: true);
+        }
+        else if (closedMonth is not null)
+        {
+            frame.ShowMessage(L["Mm.InventoryClosing.Closed", closedMonth], isError: false);
+        }
+    }
+
+    private bool CanCalculate(InventoryClosingHeader h) => _canEdit && h.TargetMonth is not null;
+
+    // Only the DRAFT of the target month with its edits saved (MM-BR-418, MM-BR-419)
+    private bool CanClose(InventoryClosingHeader h) => _canEdit && h.IsOpenDraft && _frame?.IsDirty != true;
+
+    // 5: only the adjustment amount and the reason, when the setting allows it and the item ends the month above zero (MM-BR-420, MM-BR-421)
+    private bool CellLocked(CostAdjustmentLine line, string field)
+    {
+        var h = _frame?.Header;
+        return !Fields.Split(',').Contains(field, StringComparer.OrdinalIgnoreCase)
+               || h is null || !h.IsOpenDraft || !line.CanEdit(h.AllowCostAdjustmentEdit);
+    }
+
+    private string? LinesHint(InventoryClosingHeader h) => h.IsOpenDraft && !h.AllowCostAdjustmentEdit
+        ? L["Mm.InventoryClosing.EditNotAllowed"].Value
+        : null;
+
+    private string StatusText(string? status) =>
+        status is null ? "" : L[$"Mm.CostAdjustment.Status.{status}"].Value;
+
+    private string Format(DateTimeOffset? at) => at is { } time ? CompanyTime.Format(time, _zone) : "";
+
+    private string Amount(decimal value) =>
+        value.ToString("N" + _amountDecimals.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture);
+}

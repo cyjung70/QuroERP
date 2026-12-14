@@ -18,7 +18,7 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
     private static readonly CancellationToken None = CancellationToken.None;
 
     private static readonly CompanyFields Fields = new(
-        "Quro Korea", "Seoul", "Busan", "Lee", "02-000-0000", null, "Kim", "info@quro.kr", "KR", "KRW", "ko", "Asia/Seoul", "SEPARATE");
+        "Quro Korea", "Seoul", "Busan", "Lee", "02-000-0000", null, "Kim", "info@quro.kr", "KR", "KRW", "ko", "Asia/Seoul", "SHIP_THEN_BILL");
 
     [DatabaseFact, Trait("Id", "BC-UC-007-IT-01")]
     public async Task Update_ChecksUpdatedAt_AndStoresTheValues()
@@ -35,11 +35,11 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
         var after = (await companies.FindAsync(false, company, uow.Transaction, None))!;
 
         loaded.Name.Should().Be("Quro");
-        loaded.BillingMode.Should().Be("WITH_SHIPMENT");
+        loaded.DefaultBillingFlow.Should().Be("SHIP_AND_BILL");
         stale.Should().BeFalse();
         saved.Should().BeTrue();
-        (after.Name, after.Shipto, after.Represent, after.Email, after.BillingMode, after.HasLogo)
-            .Should().Be(("Quro Korea", "Busan", "Kim", "info@quro.kr", "SEPARATE", false));
+        (after.Name, after.Shipto, after.Represent, after.Email, after.DefaultBillingFlow, after.HasLogo)
+            .Should().Be(("Quro Korea", "Busan", "Kim", "info@quro.kr", "SHIP_THEN_BILL", false));
     }
 
     [DatabaseFact, Trait("Id", "CORE-050-IT-13")]
@@ -92,8 +92,8 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
         (await companies.HasTransactionsAsync(db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
     }
 
-    [DatabaseFact, Trait("Id", "BC-UT-316")]
-    public async Task UnbilledShipments_LeaveOutVoidAndFullyBilledLines()
+    [DatabaseFact, Trait("Id", "BC-UT-316"), Trait("Rule", "BC-BR-316"), Trait("Rule", "SD-BR-174")]
+    public async Task ChangingTheDefaultBillingFlow_KeepsTheBillingFlowOfExistingShipments()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var companies = db.Get<ICompanyRepository>();
@@ -103,35 +103,26 @@ public class CompanyInfoRepositoryTests(AuthSchemaFixture db)
             WITH c AS (INSERT INTO bc_customer (c_name, created_by, updated_by) VALUES ('Customer', 't', 't') RETURNING id),
                  w AS (INSERT INTO bc_warehouse (warehouse_code, warehouse_name, business_place_id, created_by, updated_by)
                        VALUES ('ZW1', 'W', (SELECT id FROM bc_business_place WHERE is_default), 't', 't') RETURNING id)
-            INSERT INTO sd_shipment (ship_no, customer_id, ship_dt, warehouse_id, currency_code, exchange_rate, business_place_id, created_by, updated_by)
-            SELECT 'ZS1', c.id, '2026-10-29', w.id, 'USD', 1, (SELECT id FROM bc_business_place WHERE is_default), 't', 't' FROM c, w
+            INSERT INTO sd_shipment (ship_no, customer_id, ship_dt, warehouse_id, currency_code, exchange_rate, business_place_id, billing_flow,
+                                     created_by, updated_by)
+            SELECT 'ZS1', c.id, '2026-10-29', w.id, 'USD', 1, (SELECT id FROM bc_business_place WHERE is_default), 'SHIP_THEN_BILL', 't', 't'
+            FROM c, w
             RETURNING id
             """,
             transaction: uow.Transaction);
-        await connection.ExecuteAsync(
-            "INSERT INTO bc_item (item_cd, created_by, updated_by) VALUES ('ZI1', 't', 't')", transaction: uow.Transaction);
-        await connection.ExecuteAsync(
-            StarKeys.Ensure("SELECT warehouse_id FROM sd_shipment WHERE id = @shipment", "SELECT id FROM bc_item WHERE item_cd = 'ZI1'"),
-            new { shipment }, uow.Transaction);
-        await connection.ExecuteAsync(
-            $"""
-            INSERT INTO sd_shipment_line (shipment_id, seq, item_id, warehouse_id, location_id, lot_id, ship_qty, ship_prc, billed_qty, tax_code_id,
-                                          created_by, updated_by)
-            SELECT @shipment, 1, i.id, s.warehouse_id, {StarKeys.Location("s.warehouse_id")}, {StarKeys.Lot("i.id")}, 5, 1, 5,
-                   (SELECT id FROM bc_tax_code WHERE tax_code = 'NONE'), 't', 't'
-            FROM bc_item i, sd_shipment s WHERE i.item_cd = 'ZI1' AND s.id = @shipment
-            """,
-            new { shipment }, uow.Transaction);
-        var allBilled = await companies.HasUnbilledShipmentsAsync(db.Company.CompanyId, uow.Transaction, None);
+        var company = (await companies.FindAsync(true, db.Company.CompanyId, uow.Transaction, None))!;
+        var current = new CompanyFields(
+            company.Name, company.Billto, company.Shipto, company.Contact, company.TelNo, company.FaxNo, company.Represent, company.Email,
+            company.CountryCode, company.BaseCurrencyCode, company.DefaultLangCode, company.TimeZone, CompanyRules.BillThenShip);
 
-        await connection.ExecuteAsync("UPDATE sd_shipment_line SET billed_qty = 2 WHERE shipment_id = @shipment", new { shipment }, uow.Transaction);
-        var unbilled = await companies.HasUnbilledShipmentsAsync(db.Company.CompanyId, uow.Transaction, None);
-        await connection.ExecuteAsync("UPDATE sd_shipment SET status = 'VO' WHERE id = @shipment", new { shipment }, uow.Transaction);
-        var voided = await companies.HasUnbilledShipmentsAsync(db.Company.CompanyId, uow.Transaction, None);
+        var saved = await companies.UpdateAsync(current, company.UpdatedAt, "kim", db.Company.CompanyId, uow.Transaction, None);
+        var after = (await companies.FindAsync(false, db.Company.CompanyId, uow.Transaction, None))!;
+        var flow = await connection.ExecuteScalarAsync<string>(
+            "SELECT billing_flow FROM sd_shipment WHERE id = @shipment", new { shipment }, uow.Transaction);
 
-        allBilled.Should().BeFalse();
-        unbilled.Should().BeTrue();
-        voided.Should().BeFalse();
+        saved.Should().BeTrue();
+        after.DefaultBillingFlow.Should().Be(CompanyRules.BillThenShip);
+        flow.Should().Be(CompanyRules.ShipThenBill);
     }
 
     [DatabaseFact, Trait("Id", "BC-UT-310")]

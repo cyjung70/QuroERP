@@ -1,8 +1,11 @@
+@using System.Globalization
 @using QuroErp.Contracts.Common.Auth
+@using QuroErp.Contracts.Common.Home
 @inject IStringLocalizer<SharedResource> L
 
-@* The home page body (app-shell.md 6). No counts or amounts in phase 1. A step is a link only when it is ready; otherwise it is
-   grey: no permission (tooltip) or not built yet (badge). *@
+@* The home page body (app-shell.md 6, 7). A step is a link only when it is ready; otherwise it is grey: no permission (tooltip) or
+   not built yet (badge). Phase 2 adds the KPI cards and the waiting count of each ready step from GET /api/home/summary; a value
+   the summary leaves null (no permission) hides its card or badge, and without a summary the board is phase 1 only. *@
 <div class="home">
     <section class="home-welcome" data-testid="home-welcome">
         <h1>@L["Home.Welcome", UserName ?? ""]</h1>
@@ -11,6 +14,31 @@
             <p data-testid="home-last-login">@LastLogin</p>
         }
     </section>
+
+    @if (Summary is { } summary && HasCards(summary))
+    {
+        <section class="home-kpis" data-testid="home-kpis" aria-label="@L["Home.Kpi.Label"]">
+            @if (summary.SalesOrderBaseAmt is { } salesOrderAmt)
+            {
+                @(Card("home-kpi-sales-order-amt", "/sd/sales-order", L["Home.Kpi.SalesOrderAmt"], AmountText(salesOrderAmt, summary.BaseCurrencyCode),
+                      null))
+            }
+            @if (summary.OpenSalesOrders is { } open)
+            {
+                @(Card("home-kpi-open-sales-orders", "/sd/sales-order", L["Home.Kpi.OpenSalesOrders"], CountText(open.So + open.Re),
+                      L["Home.Kpi.OpenSalesOrders.Detail", CountText(open.So), CountText(open.Re)]))
+            }
+            @if (summary.NegativeStock is { } negative)
+            {
+                @(Card("home-kpi-negative-stock", "/mm/report-item-list", L["Home.Kpi.NegativeStock"], CountText(negative), null))
+            }
+            @if (summary.ApOpenInvoices is { } ap)
+            {
+                @(Card("home-kpi-ap-open-invoices", "/mm/supplier-invoice", L["Home.Kpi.ApOpenInvoices"], CountText(ap.Count),
+                      AmountText(ap.BaseAmt, summary.BaseCurrencyCode)))
+            }
+        </section>
+    }
 
     <section class="quro-panel" data-testid="home-flow-purchase" aria-labelledby="home-flow-purchase-title">
         <h2 id="home-flow-purchase-title">@L["Home.Flow.Purchase"]</h2>
@@ -47,6 +75,37 @@
     [Parameter]
     public IReadOnlyList<AuthMenu> Menus { get; set; } = [];
 
+    /// <summary>The home summary (app-shell.md 7.1); null before it is read or when the API cannot be reached.</summary>
+    [Parameter]
+    public HomeSummaryDto? Summary { get; set; }
+
+    /// <summary>Amount decimals of the base currency (the localization API); the summary already rounds to them.</summary>
+    [Parameter]
+    public int? AmountDecimals { get; set; }
+
+    private static bool HasCards(HomeSummaryDto summary) =>
+        summary.SalesOrderBaseAmt is not null || summary.OpenSalesOrders is not null || summary.NegativeStock is not null
+        || summary.ApOpenInvoices is not null;
+
+    // Without the decimals (localization not read) the amount keeps the decimals the API sent
+    private string AmountText(decimal amount, string currencyCode) =>
+        (AmountDecimals is { } decimals
+            ? amount.ToString("N" + decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture)
+            : amount.ToString("#,##0.##########", CultureInfo.CurrentCulture)) + " " + currencyCode;
+
+    private static string CountText(int count) => count.ToString("N0", CultureInfo.CurrentCulture);
+
+    // A KPI card opens its screen (app-shell.md 7.2)
+    private static RenderFragment Card(string testId, string path, string label, string value, string? detail) =>
+        @<a class="home-kpi quro-panel" href="@path" data-testid="@testId">
+            <span class="home-kpi-label">@label</span>
+            <span class="home-kpi-value">@value</span>
+            @if (detail is not null)
+            {
+                <span class="home-kpi-detail">@detail</span>
+            }
+        </a>;
+
     private RenderFragment Flow(IReadOnlyList<HomeStep> steps) =>
         @<ol class="home-flow">
             @for (var i = 0; i < steps.Count; i++)
@@ -73,9 +132,16 @@
         var name = L[step.ResourceKey];
         if (state == HomeStepState.Ready)
         {
+            var count = HomeSteps.CountOf(step, Summary?.Steps);
+            var badge = HomeSteps.BadgeText(count);
             <a class="home-step" href="@step.Path" data-state="@dataState" data-testid="@testId">
                 <span class="home-step-icon" aria-hidden="true">@number</span>
                 <span class="home-step-name">@name</span>
+                @if (badge is not null)
+                {
+                    <span class="home-step-count" title="@L["Home.Step.Count", count!.Value]" aria-label="@L["Home.Step.Count", count.Value]"
+                          data-testid="@($"{testId}-count")">@badge</span>
+                }
             </a>
         }
         else if (state == HomeStepState.NoPermission)

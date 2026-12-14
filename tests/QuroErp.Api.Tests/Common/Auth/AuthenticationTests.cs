@@ -42,7 +42,7 @@ public class AuthenticationTests(ApiFactory factory) : IClassFixture<ApiFactory>
         using var protectedResponse = await client.GetAsync(ProtectedPath);
 
         login.UserId.Should().Be(ApiFactory.UserId);
-        login.ExpiresAt.Should().BeCloseTo(DateTimeOffset.UtcNow.AddHours(24), TimeSpan.FromMinutes(1));
+        login.ExpiresAt.Should().BeCloseTo(DateTimeOffset.UtcNow.AddMinutes(30), TimeSpan.FromMinutes(1));
         refresh.StatusCode.Should().Be(HttpStatusCode.OK);
         protectedResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         factory.LoginLogs.Should().Contain(l => l.LoginUserId == ApiFactory.UserId && l.Success && l.AppUserId == 7);

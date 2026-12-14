@@ -106,4 +106,28 @@ public class SetItemRulesTests
         SetItemRules.NormalizeCode(input, "itemCd").Should().Be(expected);
         ErrorOf(() => SetItemRules.NormalizeCode(" ", "itemCd")).Code.Should().Be(SetItemRules.RequiredCode);
     }
+
+    [Theory, Trait("Id", "SD-UT-510"), Trait("Rule", "SD-BR-510")]
+    [InlineData(" kit ", "KIT")]
+    [InlineData("Ki", "KI")]
+    [InlineData(null, null)]
+    [InlineData("  ", null)]
+    public void DownloadCondition_IsTheTrimmedUpperCaseSetCodeStart_EmptyListsEverySet(string? input, string? expected) =>
+        SetItemRules.NormalizePrefix(input).Should().Be(expected);
+
+    [Fact, Trait("Id", "SD-UT-510"), Trait("Rule", "SD-BR-510")]
+    public void Download_ListsKitAndSetParentsOnly()
+    {
+        SetItemRules.DownloadTypes.Should().BeEquivalentTo(["KIT", "SET"]);
+        SetItemRules.DownloadTypes.Should().OnlyContain(t => SetItemRules.IsParentType(t));
+    }
+
+    [Theory, Trait("Id", "SD-UT-510"), Trait("Rule", "SD-BR-510")]
+    [InlineData(1, 50, 0, 50)]
+    [InlineData(3, 20, 40, 20)]
+    [InlineData(0, 0, 0, 1)]
+    [InlineData(2, 9999, 500, 500)]
+    [InlineData(int.MaxValue, 500, int.MaxValue, 500)]
+    public void DownloadPage_StartsAt1_AndSizeIs1To500(int page, int size, int offset, int limit) =>
+        SetItemRules.PageOf(page, size, 500).Should().Be((offset, limit));
 }

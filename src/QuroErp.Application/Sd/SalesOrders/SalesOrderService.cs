@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
@@ -10,6 +11,7 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.Quotations;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Domain.Bc.BusinessPlaces;
+using QuroErp.Domain.Bc.Carts;
 using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
@@ -26,7 +28,8 @@ namespace QuroErp.Application.Sd.SalesOrders;
 /// Sales orders (SD-UC-002): list, find, save, delete, line defaults and line files. Every write locks the header row and checks
 /// updatedAt (409). Saves ask the ship-to (SD-BR-009), price level (SD-BR-010) and credit limit (SD-BR-309) questions. Lines can
 /// be taken from quotation lines (SD-BR-657); every save and delete recomputes the converted quantity of the quotation lines it
-/// touches in the same transaction (SD-BR-658). The cart (SD-BR-011) comes with its own task.
+/// touches in the same transaction (SD-BR-658). Lines can be taken from the signed-in user's cart (SD-UC-002 basic flow 4); a save
+/// deletes the cart lines its new lines came from in the same transaction (SD-BR-011, SD-BR-601).
 /// </summary>
 public sealed class SalesOrderService(
     ISalesOrderRepository orders,
@@ -70,8 +73,16 @@ public sealed class SalesOrderService(
     /// <exception cref="DomainException">SD-E-001, 002, 004, 006, 031, 035, 404; Common-E-002 for a code value not in use; Common-E-005, Common-E-006; BC-E-412; BC-E-423 for a quantity, price or rate with too many decimals.</exception>
     /// <exception cref="ConfirmationRequiredException">SD-W-009, SD-W-010 or SD-W-309 when that question is not answered yet.</exception>
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
-    public async Task<SalesOrderDto> CreateAsync(SaveSalesOrderRequest request, string user, CancellationToken cancellationToken)
+    public Task<SalesOrderDto> CreateAsync(SaveSalesOrderRequest request, string user, CancellationToken cancellationToken) =>
+        CreateAsync(request, user, appUserId: null, cancellationToken);
+
+    /// <summary>
+    /// Saves a new SO order (see <see cref="CreateAsync(SaveSalesOrderRequest, string, CancellationToken)"/>) and deletes the cart lines
+    /// of <paramref name="appUserId"/> its lines came from (SD-BR-011). Without a user no cart line is deleted.
+    /// </summary>
+    public async Task<SalesOrderDto> CreateAsync(SaveSalesOrderRequest request, string user, long? appUserId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var write = await PrepareAsync(request, stored: null, storedLines: [], user, uow.Transaction, cancellationToken);
@@ -81,6 +92,7 @@ public sealed class SalesOrderService(
         var soNo = await numbers.NextAsync(DocumentNumberFormat.SalesOrder, request.SoDt, user, uow.Transaction, cancellationToken);
         var id = await orders.InsertAsync(soNo, businessPlaceId, write, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, []), companyContext.CompanyId, uow.Transaction, cancellationToken);
+        await ClearCartAsync(request, appUserId, uow.Transaction, cancellationToken);
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -91,8 +103,17 @@ public sealed class SalesOrderService(
     /// <exception cref="ConflictException">409 SD-E-035 when the billing flow changes after a shipment or invoice.</exception>
     /// <exception cref="ConcurrencyException">updatedAt is missing or differs from the stored row.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
-    public async Task<SalesOrderDto> UpdateAsync(long id, SaveSalesOrderRequest request, string user, CancellationToken cancellationToken)
+    public Task<SalesOrderDto> UpdateAsync(long id, SaveSalesOrderRequest request, string user, CancellationToken cancellationToken) =>
+        UpdateAsync(id, request, user, appUserId: null, cancellationToken);
+
+    /// <summary>
+    /// Saves an SO order (see <see cref="UpdateAsync(long, SaveSalesOrderRequest, string, CancellationToken)"/>) and deletes the cart
+    /// lines of <paramref name="appUserId"/> its new lines came from (SD-BR-011). Without a user no cart line is deleted.
+    /// </summary>
+    public async Task<SalesOrderDto> UpdateAsync(
+        long id, SaveSalesOrderRequest request, string user, long? appUserId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await LockAsync(id, request.UpdatedAt ?? default, uow.Transaction, cancellationToken);
@@ -116,6 +137,7 @@ public sealed class SalesOrderService(
             throw new ConcurrencyException();
         }
         await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, lines), companyContext.CompanyId, uow.Transaction, cancellationToken);
+        await ClearCartAsync(request, appUserId, uow.Transaction, cancellationToken);
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -161,6 +183,38 @@ public sealed class SalesOrderService(
             r.ConvertedQty, QuotationConversion.RemainingQty(r.Qty, r.ConvertedQty), r.Prc, r.DcCd, r.DcRate, r.TaxCodeId))];
     }
 
+    /// <summary>
+    /// The signed-in user's cart lines as new order lines (SD-UC-002 basic flow 4): only the user's own lines (SD-BR-601), of the cart
+    /// number or of every cart number, in cart number and sequence order, with the cart quantity and the customer's price, discount
+    /// and tax code (SD-BR-401, SD-BR-405, SD-BR-033, BC-BR-552). Lines whose item is gone or not in use are skipped and stay in the
+    /// cart. Nothing changes until the order is saved (SD-BR-011).
+    /// </summary>
+    /// <exception cref="DomainException">Common-E-002 for a cart number that is not a CART_NO code in use.</exception>
+    /// <exception cref="NotFoundException">Common-E-006 for an unknown customer.</exception>
+    public async Task<SalesOrderCartLinesResult> GetCartLinesAsync(
+        long appUserId, SalesOrderCartLinesQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (query.CartNo is { } no)
+        {
+            await codes.EnsureValidAsync(CartRules.CartNoMajorCode, no.ToString(CultureInfo.InvariantCulture), cancellationToken);
+        }
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var context = await LineContextAsync(query.CustomerId, query.ShipState, query.SoDt, uow.Transaction, cancellationToken);
+        var cart = await orders.FindCartItemsAsync(appUserId, query.CartNo, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var items = (await orders.FindItemsByIdAsync(
+                [.. cart.Select(c => c.ItemId).OfType<long>().Distinct()], context.PriceLevel, companyContext.CompanyId, uow.Transaction, cancellationToken))
+            .ToDictionary(i => i.Id);
+        var (lines, skipped) = SalesOrderCart.Pick(cart, appUserId, query.CartNo, items.ToDictionary(i => i.Key, i => i.Value.ValidFlag));
+        var priced = await WithVatAsync(
+            [.. lines.Select(l => context.Defaults(items[l.ItemId!.Value], l.Qty))], query.TaxIncluded, query.SoDt, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return new SalesOrderCartLinesResult(
+            [.. lines.Select((l, i) => new SalesOrderCartLineDto(l.Id, l.CartNo, l.Seq, priced[i]))],
+            [.. skipped.Select(x => new SalesOrderCartSkipDto(
+                x.Item.CartNo, x.Item.Seq, x.Item.ItemId is { } itemId ? items.GetValueOrDefault(itemId)?.ItemCd : null, x.Reason))]);
+    }
+
     /// <summary>The values of a new line for the item (SD-BR-016, 033, 401, 405).</summary>
     /// <exception cref="NotFoundException">Common-E-006 for an unknown customer or item code.</exception>
     /// <exception cref="DomainException">MM-E-809 when the item is not in use.</exception>
@@ -172,12 +226,13 @@ public sealed class SalesOrderService(
         var code = query.ItemCd.Trim().ToUpperInvariant();
         var found = await orders.FindItemsByKeyAsync([code], byBarcode: false, context.PriceLevel, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var item = found.Count > 0 ? found[0] : throw new NotFoundException(NotFoundCode, code);
-        await uow.CommitAsync(cancellationToken);
         if (item.ValidFlag == Item.ValidFlagNo)
         {
             throw new DomainException(Item.NotInUseCode, item.ItemCd);
         }
-        return context.Defaults(item, SalesOrderDefaults.Qty);
+        var defaults = await WithVatAsync([context.Defaults(item, SalesOrderDefaults.Qty)], query.TaxIncluded, query.SoDt, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return defaults[0];
     }
 
     /// <summary>The discount codes a line can take, in code order (SD-BR-404).</summary>
@@ -198,7 +253,7 @@ public sealed class SalesOrderService(
     public Task<SalesOrderLineFileResult> ReadBarcodeFileAsync(
         SalesOrderBarcodeUploadQuery query, string text, long byteLength, CancellationToken cancellationToken) =>
         ReadLineFileAsync(
-            new SalesOrderLineFileQuery(query.CustomerId, SalesOrderLineFileKind.Barcode, query.ShipState, query.SoDt), text, byteLength,
+            new SalesOrderLineFileQuery(query.CustomerId, SalesOrderLineFileKind.Barcode, query.ShipState, query.SoDt, query.TaxIncluded), text, byteLength,
             cancellationToken);
 
     /// <summary>
@@ -216,7 +271,8 @@ public sealed class SalesOrderService(
             SalesOrderLineFileKind.Barcode => true,
             _ => throw new DomainException("Common-E-002", "kind", query.Kind ?? string.Empty),
         };
-        var (lines, errors) = await ReadFileAsync(query.CustomerId, query.ShipState, query.SoDt, byBarcode, text, byteLength, cancellationToken);
+        var (lines, errors) = await ReadFileAsync(
+            query.CustomerId, query.ShipState, query.SoDt, query.TaxIncluded, byBarcode, text, byteLength, cancellationToken);
         return new SalesOrderLineFileResult([.. lines.Select(l => l.Line)], errors);
     }
 
@@ -233,7 +289,8 @@ public sealed class SalesOrderService(
         ArgumentNullException.ThrowIfNull(query);
         // SD-BR-021: a file is read only for the customer of the order
         var customerId = query.CustomerId ?? throw new DomainException(RequiredCode, "customerId");
-        var (lines, errors) = await ReadFileAsync(customerId, query.ShipState, query.SoDt, byBarcode: false, text, byteLength, cancellationToken);
+        var (lines, errors) = await ReadFileAsync(
+            customerId, query.ShipState, query.SoDt, query.TaxIncluded, byBarcode: false, text, byteLength, cancellationToken);
         return new SalesOrderLineUploadResult(
             [.. lines.Select(x => new SalesOrderUploadLineDto(
                 x.LineNo, x.Line.ItemId, x.Line.ItemCd, x.Line.ItemName, x.Line.Unit, x.Line.SoQty, x.Line.SoPrc,
@@ -244,7 +301,8 @@ public sealed class SalesOrderService(
 
     // SD-BR-017~020, SD-BR-022: the file rows with the customer's line defaults, or only the error rows when any row is wrong
     private async Task<(IReadOnlyList<(int LineNo, SalesOrderLineDefaultsDto Line)> Lines, IReadOnlyList<SalesOrderLineFileErrorDto> Errors)> ReadFileAsync(
-        long customerId, string? shipState, DateOnly? soDt, bool byBarcode, string text, long byteLength, CancellationToken cancellationToken)
+        long customerId, string? shipState, DateOnly? soDt, bool? taxIncluded, bool byBarcode, string text, long byteLength,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(text);
         var (rows, errors) = SalesOrderLineFile.Parse(text, byteLength);
@@ -253,7 +311,6 @@ public sealed class SalesOrderService(
         var keys = rows.Select(r => byBarcode ? r.Key : r.Key.ToUpperInvariant()).Distinct().ToList();
         var items = (await orders.FindItemsByKeyAsync(keys, byBarcode, context.PriceLevel, companyContext.CompanyId, uow.Transaction, cancellationToken))
             .GroupBy(i => byBarcode ? i.UpcCode! : i.ItemCd).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
-        await uow.CommitAsync(cancellationToken);
 
         var lines = new List<(int LineNo, SalesOrderLineDefaultsDto Line)>(rows.Count);
         var all = errors.ToList();
@@ -272,10 +329,48 @@ public sealed class SalesOrderService(
                 lines.Add((row.LineNo, context.Defaults(item, row.Qty)));
             }
         }
+        var priced = await WithVatAsync([.. lines.Select(l => l.Line)], taxIncluded, soDt, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
         // SD-BR-019: one wrong row and nothing is added
         return all.Count > 0
             ? ([], [.. all.OrderBy(e => e.LineNo).Select(e => new SalesOrderLineFileErrorDto(e.LineNo, e.Value, e.Reason))])
-            : (lines, []);
+            : ([.. lines.Select((l, i) => (l.LineNo, priced[i]))], []);
+    }
+
+    // BC-BR-552: price levels and standard prices exclude VAT, so the default price of a taxed line on a VAT included order gets its
+    // VAT, rounded to the unit price decimals. BC-BR-549: a US company has no VAT included orders (400 BC-E-549)
+    private async Task<IReadOnlyList<SalesOrderLineDefaultsDto>> WithVatAsync(
+        IReadOnlyList<SalesOrderLineDefaultsDto> lines, bool? taxIncluded, DateOnly? soDt, IDbTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        if (taxIncluded != true)
+        {
+            return lines;
+        }
+        var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
+        var country = company?.CountryCode ?? CountryProfiles.Us;
+        if (!TaxIncludedRules.Allowed(country, true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+        var date = soDt ?? DateOnly.FromDateTime(DateTime.Today);
+        var rates = new Dictionary<long, decimal>();
+        var ids = lines.Select(l => l.TaxCodeId).OfType<long>().Distinct().ToList();
+        foreach (var code in (await taxes.FindTaxCodesAsync(ids, companyContext.CompanyId, transaction, cancellationToken)).Where(x => x.UseYn))
+        {
+            rates[code.Id] = (await taxRates.GetRateAsync(code, date, transaction, cancellationToken)).Rate;
+        }
+        var currencies = await localization.FindCurrenciesAsync(transaction, cancellationToken);
+        var decimalPolicy = new DecimalPolicy(
+            country,
+            (await localization.FindDecimalSettingsAsync(companyContext.CompanyId, transaction, cancellationToken))
+                .Select(s => new DecimalSetting(s.Module, s.QtyDecimals, Rounding.ParseMode(s.RoundingMode))),
+            (await localization.FindCountryDecimalsAsync(transaction, cancellationToken)).Select(d => new CountryDecimal(d.CountryCode, d.Module, d.UnitPriceDecimals)),
+            currencies.ToDictionary(x => x.CurrencyCode, x => x.CountryCode));
+        var decimals = decimalPolicy.UnitPriceDecimalsOf(DecimalModule.Sd, null);
+        return [.. lines.Select(l => l.TaxCodeId is { } id && rates.TryGetValue(id, out var rate)
+            ? l with { SoPrc = TaxIncludedRules.DefaultPrice(l.SoPrc, rate, true, decimals) }
+            : l)];
     }
 
     // Code fields the request sends must be code values in use (codes.md); the customer's defaults were checked when it was saved
@@ -286,6 +381,16 @@ public sealed class SalesOrderService(
         await codes.EnsureValidAsync(CodeMajors.ShipmentVia, Clean(r.ShipVia), cancellationToken);
         await codes.EnsureValidAsync(CodeMajors.FreightCharge, Clean(r.FreightCharge), cancellationToken);
         await codes.EnsureValidAsync(CodeMajors.State, Clean(r.ShipState)?.ToUpperInvariant(), cancellationToken);
+    }
+
+    // SD-BR-011: the cart lines the new lines came from go in the same transaction; only the user's own (SD-BR-601)
+    private async Task ClearCartAsync(SaveSalesOrderRequest request, long? appUserId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        var ids = SalesOrderCart.ItemsToClear(request.Lines.Select(l => (l.Id, l.CartItemId)));
+        if (appUserId is { } userId && ids.Count > 0)
+        {
+            await orders.DeleteCartItemsAsync(userId, ids, companyContext.CompanyId, transaction, cancellationToken);
+        }
     }
 
     private async Task<SalesOrderRow> LockAsync(
@@ -334,7 +439,11 @@ public sealed class SalesOrderService(
         var sources = (await quotations.LockSourceLinesAsync(
                 [.. request.Lines.Select(LinkOf).OfType<long>().Concat(storedLinks.Values).Distinct()], companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(x => x.Id);
-        var lines = request.Lines.Select(l =>
+        // BC-BR-550: a new order takes the flag of the quotations its lines come from
+        var taxIncluded = TaxIncluded(
+            request.TaxIncluded, stored, [.. sources.Values.Select(x => (x.QuotationId, x.TaxIncluded)).Distinct().Select(x => x.TaxIncluded)], c, company);
+        header = header with { TaxIncluded = taxIncluded };
+        var drafts = request.Lines.Select(l =>
         {
             var item = items.GetValueOrDefault(l.ItemId);
             if (LinkOf(l) is { } link && sources.TryGetValue(link, out var source))
@@ -352,7 +461,7 @@ public sealed class SalesOrderService(
 
         var currencies = await localization.FindCurrenciesAsync(transaction, cancellationToken);
         var rates = new Dictionary<long, TaxCodeRate>();
-        foreach (var code in (await taxes.FindTaxCodesAsync([.. lines.Select(l => l.TaxCodeId).Distinct()], companyContext.CompanyId, transaction, cancellationToken)).Where(x => x.UseYn))
+        foreach (var code in (await taxes.FindTaxCodesAsync([.. drafts.Select(l => l.TaxCodeId).Distinct()], companyContext.CompanyId, transaction, cancellationToken)).Where(x => x.UseYn))
         {
             rates[code.Id] = await taxRates.GetRateAsync(code, request.SoDt, transaction, cancellationToken);
         }
@@ -363,6 +472,15 @@ public sealed class SalesOrderService(
             decimalSettings.Select(s => new DecimalSetting(s.Module, s.QtyDecimals, Rounding.ParseMode(s.RoundingMode))),
             (await localization.FindCountryDecimalsAsync(transaction, cancellationToken)).Select(d => new CountryDecimal(d.CountryCode, d.Module, d.UnitPriceDecimals)),
             currencies.ToDictionary(x => x.CurrencyCode, x => x.CountryCode));
+        // BC-BR-552: price levels and standard prices exclude VAT, so a defaulted price on a VAT included order gets the line's VAT;
+        // a quotation line's price stays as it is (SD-BR-657)
+        var lines = drafts.Select((l, i) => request.Lines[i].SoPrc is null && l.QuotationLineId is null && taxIncluded && rates.TryGetValue(l.TaxCodeId, out var rate)
+            ? l with
+            {
+                SoPrc = TaxIncludedRules.DefaultPrice(
+                    l.SoPrc, rate.Rate, taxIncluded, decimalPolicy.UnitPriceDecimalsOf(DecimalModule.Sd, header.CurrencyCode)),
+            }
+            : l).ToList();
         var masters = new SalesOrderMasters(items.ToDictionary(i => i.Key, i => i.Value.ItemType ?? string.Empty), context.DiscountRates, rates);
         var (computed, totals) = SalesOrderEntryRules.Calculate(
             header, lines, storedLines.Count > 0 ? stored?.CurrencyCode : null, masters, settings, rounder, decimalPolicy);
@@ -391,8 +509,9 @@ public sealed class SalesOrderService(
             await orders.UpdateCustomerShipToAsync(customer.Id, header.ShipTo, user, companyContext.CompanyId, transaction, cancellationToken);
         }
 
+        // BC-BR-552: price levels exclude VAT, so a VAT included order's prices are not compared with them
         var priceLevel = Clean(c.PriceLevel);
-        if (request.UpdatePriceLevel != false && priceLevel is not null)
+        if (request.UpdatePriceLevel != false && priceLevel is not null && !header.TaxIncluded)
         {
             var saved = storedLines.ToDictionary(
                 l => l.Id,
@@ -483,7 +602,21 @@ public sealed class SalesOrderService(
             [.. lines.Select(l => new SalesOrderLineDto(
                 l.Id, l.Seq, l.ItemId, l.ItemCd, l.ItemName, l.SoQty, l.SoPrc, l.SoAmt, l.DcCd, l.DcRate, l.StdPrc, l.TaxCodeId, l.SupplyAmt,
                 l.TaxAmt, l.ShipQty, l.DnQty, l.InvNo, l.Unit, l.QuotationLineId))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
+    }
+
+    // BC-BR-549, BC-BR-550: the sent flag, else the saved order's, else its quotations' (company default when they differ), else the
+    // customer's, else the company default. US is always false
+    private static bool TaxIncluded(
+        bool? sent, SalesOrderRow? stored, IReadOnlyCollection<bool> quotations, CustomerFields customer, CompanyLocalizationRow? company)
+    {
+        var country = company?.CountryCode ?? CountryProfiles.Us;
+        if (!TaxIncludedRules.Allowed(country, sent == true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+        return TaxIncludedRules.Resolve(
+            sent, stored?.TaxIncluded, () => TaxIncludedRules.Default(country, quotations, customer.TaxIncluded, company?.TaxIncludedDefault ?? false));
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

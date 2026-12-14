@@ -1,0 +1,146 @@
+# Test stack for the Tester (tester/docs/architecture.md "실행 환경", TASK-CORE-012): PostgreSQL + API + Blazor.
+# The database lives in tmpfs, with no volume, so every `up` starts from an empty quroerp_test. Run it again from scratch with
+#   docker compose -f docker-compose.test.yml --env-file tester/.env down
+#   docker compose -f docker-compose.test.yml --env-file tester/.env up -d --build --wait web
+# Preparation follows the installation order of docs/architecture/database.md: migration (Schema, Seed; no Demo)
+# -> --set-country -> --create-admin -> read-only role for the Tester.
+# Passwords and keys come only from environment variables: locally tester/.env through --env-file, in CI Actions secrets.
+name: quroerp-test
+
+x-db-connection: &db-connection
+  ConnectionStrings__QuroErp: Host=db;Port=5432;Database=quroerp_test;Username=quro_test;Password=${QURO_TEST_DB_PASSWORD:?QURO_TEST_DB_PASSWORD is required}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: quroerp_test
+      POSTGRES_USER: quro_test
+      POSTGRES_PASSWORD: ${QURO_TEST_DB_PASSWORD:?QURO_TEST_DB_PASSWORD is required}
+    # No volume: the data directory is in memory and is gone when the container stops
+    tmpfs:
+      - /var/lib/postgresql/data
+    ports:
+      # The Tester's read-only DB checks (QURO_TEST_DB) connect here
+      - "${QURO_TEST_DB_PORT:-55432}:5432"
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U quro_test -d quroerp_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # 1. Schema and Seed
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      <<: *db-connection
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # 2. The test company and its country (QURO_COUNTRY, default US)
+  set-country:
+    build:
+      context: .
+      target: migrate
+    environment:
+      <<: *db-connection
+    command:
+      - --set-country
+      - ${QURO_COUNTRY:-US}
+      - --company-code
+      - ${QURO_COMPANY_CODE:-QT1}
+      - --company-name
+      - Quro Test
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # 3. The test admin. The console reads the password and its confirmation from redirected standard input, so nothing asks
+  create-admin:
+    build:
+      context: .
+      target: migrate
+    environment:
+      <<: *db-connection
+      QURO_TEST_USER: ${QURO_TEST_USER:?QURO_TEST_USER is required}
+      QURO_COMPANY_CODE: ${QURO_COMPANY_CODE:-QT1}
+      QURO_TEST_INITIAL_PASSWORD: ${QURO_TEST_INITIAL_PASSWORD:?QURO_TEST_INITIAL_PASSWORD is required}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        printf '%s\n%s\n' "$$QURO_TEST_INITIAL_PASSWORD" "$$QURO_TEST_INITIAL_PASSWORD"
+        | dotnet QuroERP.Database.dll --create-admin "$$QURO_TEST_USER" --company-code "$$QURO_COMPANY_CODE"
+    depends_on:
+      set-country:
+        condition: service_completed_successfully
+
+  # 4. Read-only role of the Tester: default_transaction_read_only = on, SELECT on tables and sequences only
+  readonly-role:
+    image: postgres:16
+    environment:
+      PGHOST: db
+      PGDATABASE: quroerp_test
+      PGUSER: quro_test
+      PGPASSWORD: ${QURO_TEST_DB_PASSWORD:?QURO_TEST_DB_PASSWORD is required}
+      QURO_TEST_READONLY_PASSWORD: ${QURO_TEST_READONLY_PASSWORD:?QURO_TEST_READONLY_PASSWORD is required}
+    volumes:
+      - ./scripts/test-db/readonly-role.sql:/readonly-role.sql:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - psql -v ON_ERROR_STOP=1 -v readonly_password="$$QURO_TEST_READONLY_PASSWORD" -f /readonly-role.sql
+    depends_on:
+      create-admin:
+        condition: service_completed_successfully
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      <<: *db-connection
+      # Throwaway key of this test stack; CI makes a new one every run
+      Jwt__SigningKey: ${QURO_TEST_JWT_SIGNING_KEY:?QURO_TEST_JWT_SIGNING_KEY is required}
+      Kestrel__Endpoints__Http__Url: http://+:8080
+      # The same value as the Tester's QURO_AUTH_RATE_LIMIT
+      Auth__RateLimit__PerMinute: ${QURO_AUTH_RATE_LIMIT:-60}
+    ports:
+      - "${QURO_API_PORT:-5058}:8080"
+    healthcheck:
+      # /health checks the DB connection and that Chromium starts for PDF printing
+      test: [CMD-SHELL, "test \"$$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 http://localhost:8080/health)\" = 200"]
+      interval: 5s
+      timeout: 25s
+      start_period: 30s
+      retries: 20
+    depends_on:
+      readonly-role:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      QuroApi__BaseUrl: http://api:8080
+      # Plain HTTP inside the test stack, as on the development server
+      ASPNETCORE_ENVIRONMENT: DevelopmentHttp
+      Kestrel__Endpoints__Http__Url: http://+:80
+    sysctls:
+      # Allow the non-root Web process to bind port 80 inside its network namespace
+      net.ipv4.ip_unprivileged_port_start: "80"
+    ports:
+      - "${QURO_WEB_PORT:-5218}:80"
+    healthcheck:
+      test: [CMD-SHELL, "test \"$$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://localhost:80/bc/login)\" = 200"]
+      interval: 5s
+      timeout: 15s
+      start_period: 30s
+      retries: 20
+    depends_on:
+      api:
+        condition: service_healthy

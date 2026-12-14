@@ -119,6 +119,11 @@ public sealed class SupplierInvoiceService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        // BC-BR-553: a Debit Memo has its vendor return's original flag
+        if (row.Type == SupplierInvoiceType.DebitMemo && TaxIncludedRules.DiffersFromOriginal(row.TaxIncluded, request.TaxIncluded))
+        {
+            throw new BadRequestException(TaxIncludedRules.OriginalCode, row.InvoiceNo);
+        }
         SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var before = await ReadAsync(id, transaction, cancellationToken);
@@ -231,13 +236,29 @@ public sealed class SupplierInvoiceService(
             hasSavedLines ? stored!.CurrencyCode : null, added.Select(l => receiptLines[l.GoodsReceiptLineId]));
         var exchangeRate = request.ExchangeRate
             ?? (hasSavedLines ? stored!.ExchangeRate : await DefaultRateAsync(currencyCode, request.InvoiceDt, context.Settings, transaction, cancellationToken));
+        // BC-BR-549, BC-BR-550: the sent flag, else the saved invoice's, else its receipts' (company default when they differ), else
+        // the vendor's, else the company default. US is always false
+        if (!TaxIncludedRules.Allowed(context.CountryCode, request.TaxIncluded == true))
+        {
+            throw new BadRequestException(TaxIncludedRules.UsCompanyCode);
+        }
+        var taxIncluded = TaxIncludedRules.Resolve(
+            request.TaxIncluded, stored?.TaxIncluded,
+            () => TaxIncludedRules.Default(
+                context.CountryCode, [.. added.Select(l => receiptLines[l.GoodsReceiptLineId].TaxIncluded)], vendor.TaxIncluded,
+                context.TaxIncludedDefault));
         var header = new SupplierInvoiceHeader(
             request.VendorId, Clean(request.RefNo)?.ToUpperInvariant(), request.InvoiceDt, request.DueDt ?? request.InvoiceDt,
             Clean(request.Terms) ?? (stored is null ? vendor.Terms : null), currencyCode, exchangeRate, request.TaxInvoiceReceived,
-            Clean(request.Remarks));
+            Clean(request.Remarks), taxIncluded);
         if (stored is not null)
         {
             SupplierInvoiceRules.EnsureHeaderChange(invoiceNo, Header(stored), storedLines.Count, header);
+            // BC-BR-551: a payment or credit cleared the invoice, or its saved lines already posted price variances (MM-BR-760)
+            if (TaxIncludedRules.ChangeLocked(stored.TaxIncluded, taxIncluded, cleared: stored.ClsAmt != 0 || hasSavedLines))
+            {
+                throw new ConflictException(TaxIncludedRules.ClearedCode, invoiceNo);
+            }
         }
 
         var masters = new SupplierInvoiceMasters(
@@ -307,7 +328,8 @@ public sealed class SupplierInvoiceService(
             countryDecimals.Select(d => new CountryDecimal(d.CountryCode, d.Module, d.UnitPriceDecimals)),
             currencies.ToDictionary(c => c.CurrencyCode, c => c.CountryCode));
         var rounder = new AmountRounder(currencies.Where(c => c.UseYn).Select(c => new Currency(c.CurrencyCode, c.Decimals)));
-        return new AmountContext(settings, rounder, decimals);
+        return new AmountContext(
+            settings, rounder, decimals, company?.CountryCode ?? CountryProfiles.Us, company?.TaxIncludedDefault ?? false);
     }
 
     // The side effects of a save in the invoice's transaction: price variances (MM-BR-758~760, MM-BR-601) and the receipt lines'
@@ -365,11 +387,12 @@ public sealed class SupplierInvoiceService(
             [.. lines.Select(l => new SupplierInvoiceLineDto(
                 l.Id, l.Seq, l.GoodsReceiptLineId, l.GrNo, l.GrSeq, l.ItemId, l.ItemCd, l.ItemName, l.Unit, l.GrQty, l.GrPrc, l.Qty, l.Prc,
                 l.TaxCodeId, l.TaxCode, l.SupplyAmt, l.TaxAmt, l.Deductible, l.PvAmt))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
     }
 
     private static SupplierInvoiceHeader Header(SupplierInvoiceRow row) =>
-        new(row.VendorId, row.RefNo, row.InvoiceDt, row.DueDt, row.Terms, row.CurrencyCode, row.ExchangeRate, row.TaxInvoiceReceived, row.Remarks);
+        new(row.VendorId, row.RefNo, row.InvoiceDt, row.DueDt, row.Terms, row.CurrencyCode, row.ExchangeRate, row.TaxInvoiceReceived, row.Remarks,
+            row.TaxIncluded);
 
     // Only what the reference price needs from an open receipt line (MM-BR-754)
     private static InvoiceReceiptLine Receipt(OpenReceiptLineRow r) => new(
@@ -381,7 +404,8 @@ public sealed class SupplierInvoiceService(
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private sealed record AmountContext(SupplierInvoiceSettings Settings, IAmountRounder Rounder, IDecimalPolicy Decimals);
+    private sealed record AmountContext(
+        SupplierInvoiceSettings Settings, IAmountRounder Rounder, IDecimalPolicy Decimals, string CountryCode, bool TaxIncludedDefault);
 
     /// <summary>A checked save: what to write, the new and deleted lines and the locked receipt lines.</summary>
     private sealed record PreparedSave(

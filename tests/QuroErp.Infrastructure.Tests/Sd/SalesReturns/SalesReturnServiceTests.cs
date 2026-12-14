@@ -149,6 +149,44 @@ public partial class SalesReturnServiceTests(AuthSchemaFixture db)
         invoice.Should().BePositive();
     }
 
+    [DatabaseFact, Trait("Id", "BC-UT-553"), Trait("Rule", "BC-BR-553"), Trait("Rule", "BC-BR-544")]
+    public async Task TheCreditMemoOfAVatIncludedInvoice_IsVatIncluded_AndTakesTheVatOutOfItsAmounts()
+    {
+        await ModeAsync("DENY");
+        var m = await MastersAsync(ShipAndBill);
+        await ReceiveAsync(m.Item, 20m);
+        var sh = await Shipments.CreateAsync(Request(m, Direct(m.Item, 4m, 110m, m.Vat10)), "kim", None);
+        await ExecuteAsync("UPDATE sd_sales_invoice SET tax_included = true WHERE customer_id = @Id", m.Customer);
+
+        var created = await Service.CreateAsync(Request(sh, ReturnDt, (sh.Lines[0].Id, 3m)), "kim", None);
+        var memo = await Memos.GetAsync(created.CreditMemoId!.Value, None);
+
+        memo.TaxIncluded.Should().BeTrue();
+        memo.Lines.Select(l => (l.DnPrc, l.SupplyAmt, l.TaxAmt)).Should().Equal((110m, 300m, 30m));
+        (await Service.GetAsync(created.SalesReturnId, None)).CreditMemo!.TotAmt.Should().Be(330m);
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-556"), Trait("Rule", "BC-BR-556")]
+    public async Task AReturnOfInvoicesWithAndWithoutVat_Is400BcE556_AndSavesNothing()
+    {
+        await ModeAsync("DENY");
+        var m = await MastersAsync(ShipThenBill);
+        await ReceiveAsync(m.Item, 20m);
+        var sh = await Shipments.CreateAsync(Request(m, Direct(m.Item, 4m, 100m, m.NoTax)), "kim", None);
+        await BillAsync(m, sh.Lines[0].Id, 2m, 100m);
+        var included = await BillAsync(m, sh.Lines[0].Id, 2m, 100m);
+        await ExecuteAsync("UPDATE sd_sales_invoice SET tax_included = true WHERE id = @Id", included);
+        var stock = await StockAsync(m.Item);
+
+        var create = () => Service.CreateAsync(Request(sh, ReturnDt, (sh.Lines[0].Id, 4m)), "kim", None);
+
+        (await create.Should().ThrowAsync<BadRequestException>()).Which.Code.Should().Be("BC-E-556");
+        (await CountAsync("SELECT count(*) FROM sd_sales_return WHERE shipment_id = @Id", sh.Id)).Should().Be(0);
+        (await CountAsync("SELECT count(*) FROM sd_sales_invoice WHERE customer_id = @Id AND type = 'CM'", m.Customer)).Should().Be(0);
+        (await StockAsync(m.Item)).Should().Be(stock);
+        (await ShipmentLineAsync(sh.Lines[0].Id)).Should().Be((0m, 0m));
+    }
+
     [DatabaseFact, Trait("Id", "SD-UC-052-T03"), Trait("Id", "SD-UT-559")]
     public async Task AReturnWhoseCreditMemoIsApplied_CannotBeVoided()
     {

@@ -11,6 +11,7 @@ using QuroErp.Application.Mm.SupplierInvoices;
 using QuroErp.Contracts.Mm.SupplierInvoices;
 using QuroErp.Contracts.Mm.VendorReturns;
 using QuroErp.Domain.Bc.Localization;
+using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.GoodsReceipts;
 using QuroErp.Domain.Mm.Inventory;
@@ -77,6 +78,7 @@ public sealed class VendorReturnService(
     /// MM-E-781, 783, 784; the inventory checks of an issue: MM-E-002 closed month, MM-E-001 / 009 / 010 negative stock
     /// (MM-BR-001, 009, 010), MM-E-355 / 356 lot, MM-E-714 Location; Common-E-005; BC-E-412, BC-E-423.
     /// </exception>
+    /// <exception cref="BadRequestException">400 BC-E-556 when the original invoices mix VAT included and excluded (BC-BR-556).</exception>
     public async Task<VendorReturnCreatedDto> CreateAsync(SaveVendorReturnRequest request, string user, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
@@ -224,6 +226,11 @@ public sealed class VendorReturnService(
             picks.AddRange(VendorReturnRules.AllocateDebit(line.Seq, mine, alreadyDebited, line.DebitQty).Select(p => (line.Seq, p)));
         }
 
+        if (TaxIncludedRules.Mixed(picks.Select(p => p.Pick.Source.TaxIncluded)))
+        {
+            throw new BadRequestException(TaxIncludedRules.MixedOriginalsCode);
+        }
+
         // Rate of each tax code on the date of the newest invoice that uses it (MM-BR-787: the source line's rate)
         var taxCodeDates = picks.GroupBy(p => p.Pick.Source.TaxCodeId).ToDictionary(g => g.Key, g => g.Max(p => p.Pick.Source.InvoiceDt));
         var codes = await taxes.FindTaxCodesAsync([.. taxCodeDates.Keys], companyId, transaction, cancellationToken);
@@ -290,7 +297,7 @@ public sealed class VendorReturnService(
             [.. lines.Select(l => new SupplierInvoiceLineDto(
                 l.Id, l.Seq, l.GoodsReceiptLineId, l.GrNo, l.GrSeq, l.ItemId, l.ItemCd, l.ItemName, l.Unit, l.GrQty, l.GrPrc, l.Qty, l.Prc,
                 l.TaxCodeId, l.TaxCode, l.SupplyAmt, l.TaxAmt, l.Deductible, l.PvAmt))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
     }
 
     // posting-events.md: a vendor return is a stock issue at cost (doc_type VR); its Debit Memo writes its own invoice events

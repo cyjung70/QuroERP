@@ -47,7 +47,8 @@ public sealed record ShipmentSummaryDto(
 /// One shipment. Status is OP, PB, BL or VO (SD-BR-166). BillingFlow is fixed by the first save (SD-BR-174). SalesInvoiceId and
 /// SalesInvoiceNo are the invoice a SHIP_AND_BILL shipment made (SD-BR-167). Currency and rate come from the order or invoice
 /// (SD-BR-170). CreatedAt, CreatedBy and UpdatedBy are the audit line of the screen. InvoiceHasPayments says a SHIP_AND_BILL invoice
-/// has a receipt or credit applied, so the shipment no longer changes (SD-BR-104, SD-BR-167).
+/// has a receipt or credit applied, so the shipment no longer changes (SD-BR-104, SD-BR-167). TaxIncluded is the VAT included flag
+/// of its invoice, else of its order (BC-BR-550); a shipment has none of its own.
 /// </summary>
 public sealed record ShipmentDto(
     long Id,
@@ -79,7 +80,8 @@ public sealed record ShipmentDto(
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
     string? UpdatedBy = null,
-    bool InvoiceHasPayments = false);
+    bool InvoiceHasPayments = false,
+    bool TaxIncluded = false);
 
 /// <summary>
 /// One line. ShipPrc, DcCd, DcRate and TaxCodeId come from the order or invoice line (SD-BR-167, SD-BR-175), or as entered for a

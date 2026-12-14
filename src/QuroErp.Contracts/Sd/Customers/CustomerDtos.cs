@@ -84,6 +84,9 @@ public sealed record CustomerDto(
     string UpdatedBy) : AuditInfo(CreatedAt, CreatedBy, UpdatedAt, UpdatedBy)
 {
     public IReadOnlyList<ApiWarning> Warnings { get; init; } = [];
+
+    /// <summary>VAT included default for the customer's new documents; null uses the company default (BC-BR-550, KR only).</summary>
+    public bool? TaxIncluded { get; init; }
 }
 
 /// <summary>A page of customers in name order.</summary>
@@ -155,6 +158,12 @@ public abstract record CustomerFieldsRequest
     public string? CeoName { get; init; }
     public string? BusinessType { get; init; }
     public string? BusinessItem { get; init; }
+
+    /// <summary>
+    /// VAT included default for new documents; null uses the company default (BC-BR-550). KR only: true in a US company is 400
+    /// BC-E-549 (BC-BR-549).
+    /// </summary>
+    public bool? TaxIncluded { get; init; }
 }
 
 /// <summary>

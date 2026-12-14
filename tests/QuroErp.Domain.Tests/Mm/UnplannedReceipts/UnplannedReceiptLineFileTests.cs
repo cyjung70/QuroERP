@@ -27,22 +27,22 @@ public class UnplannedReceiptLineFileTests
 
         rows.Should().BeEmpty();
         errors.Should().Equal(
-            new UnplannedReceiptFileError(1, "BOLT,2", "FORMAT"), new UnplannedReceiptFileError(2, "BOLT,1,1,1", "FORMAT"),
-            new UnplannedReceiptFileError(3, ",1,1", "FORMAT"));
+            new UnplannedReceiptFileError(1, null, "BOLT,2", "FORMAT"), new UnplannedReceiptFileError(2, null, "BOLT,1,1,1", "FORMAT"),
+            new UnplannedReceiptFileError(3, "itemCd", "", "FORMAT"));
     }
 
     [Theory, Trait("Id", "MM-UT-201"), Trait("Id", "MM-UC-024-T02")]
-    [InlineData("BOLT,x,1")]
-    [InlineData("BOLT,0,1")]
-    [InlineData("BOLT,-1,1")]
-    [InlineData("BOLT,,1")]
-    [InlineData("BOLT,1e3,1")]
-    public void Parse_QtyNotAboveZero_IsAQtyRow(string row)
+    [InlineData("BOLT,x,1", "x")]
+    [InlineData("BOLT,0,1", "0")]
+    [InlineData("BOLT,-1,1", "-1")]
+    [InlineData("BOLT,,1", "")]
+    [InlineData("BOLT, 1e3 ,1", "1e3")]
+    public void Parse_QtyNotAboveZero_IsAQtyRow_OnTheQtyColumn(string row, string value)
     {
         var (rows, errors) = UnplannedReceiptLineFile.Parse(row, row.Length);
 
         rows.Should().BeEmpty();
-        errors.Should().Equal(new UnplannedReceiptFileError(1, row, "QTY"));
+        errors.Should().Equal(new UnplannedReceiptFileError(1, "urQty", value, "QTY"));
     }
 
     [Theory, Trait("Id", "MM-UT-203"), Trait("Id", "MM-UC-024-T02")]
@@ -55,7 +55,9 @@ public class UnplannedReceiptLineFileTests
         var (rows, errors) = UnplannedReceiptLineFile.Parse(row, row.Length);
 
         rows.Should().BeEmpty();
-        errors.Should().ContainSingle().Which.Reason.Should().Be(row.Count(c => c == ',') == 2 ? "AMOUNT" : "FORMAT");
+        errors.Should().Equal(row.Count(c => c == ',') == 2
+            ? new UnplannedReceiptFileError(1, "urAmt", row.Split(',')[2], "AMOUNT")
+            : new UnplannedReceiptFileError(1, null, row, "FORMAT"));
     }
 
     [Fact, Trait("Id", "MM-UT-203")]

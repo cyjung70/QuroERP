@@ -1,0 +1,42 @@
+# MM-UC-008 inventory month closing (TASK-MM-016), screen type SM on the entry frame. The header is the target month and the cost
+# adjustment document (MM-BR-401, MM-BR-406, MM-BR-416); the lines are its cost adjustment lines, one per item (MM-BR-417). Only the
+# adjustment amount and its reason are edited, when the inventory setting allows it and the item ends the month above zero (MM-BR-420,
+# MM-BR-421). Lines come from Calculate only: no row is added or deleted.
+screen:
+  id: mm.inventory-closing.entry
+  module: MM
+  title: Mm.InventoryClosing.Title
+  version: 1
+  api: /api/mm/inventory-closing
+  key: costAdjustmentId
+  layout: form-grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[3]: query,new,save
+# The page draws the header (every field read-only); these are the fields the frame binds by id
+form:
+  cols: 4
+  fields[6]{id,label,type,mode,max,case,default,source,span,on}:
+    costAdjustmentId,"",hidden,ro,"","","","",0,""
+    lastClosedMonth,Mm.InventoryClosing.LastClosedMonth,text,ro,"","","","",1,""
+    targetMonth,Mm.InventoryClosing.TargetMonth,text,ro,"","","","",2,""
+    adjustNo,Mm.CostAdjustment.AdjustNo,text,ro,"","","","",1,""
+    statusText,Mm.CostAdjustment.Status,text,ro,"","","","",1,""
+    calculatedAtText,Mm.CostAdjustment.CalculatedAt,text,ro,"","","","",2,""
+grids[1]:
+  - id: lines
+    bind: lines
+    rowKey: lineId
+    deletedRows: strike
+    columns[10]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemCode,Mm.CostAdjustment.ItemCode,text,130,false,false,"","",false,false
+      itemName,Mm.CostAdjustment.ItemName,text,200,false,false,"","",false,false
+      issueQty,Mm.CostAdjustment.IssueQty,number,100,false,false,N2,"",false,false
+      movingAvgAmt,Mm.CostAdjustment.MovingAvgAmt,number,130,false,false,N2,"",true,false
+      periodAvgPrc,Mm.CostAdjustment.PeriodAvgPrc,number,120,false,false,N2,"",false,false
+      periodAvgAmt,Mm.CostAdjustment.PeriodAvgAmt,number,130,false,false,N2,"",true,false
+      calcAdjustAmt,Mm.CostAdjustment.CalcAdjustAmt,number,130,false,false,N2,"",false,false
+      adjustAmt,Mm.CostAdjustment.AdjustAmt,number,130,true,false,N2,"",true,false
+      editReason,Mm.CostAdjustment.EditReason,text,220,true,false,"","",false,false
+      endingQty,Mm.CostAdjustment.EndingQty,number,100,false,false,N2,"",false,false

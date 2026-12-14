@@ -38,7 +38,7 @@ public class SalesOrderClosingScreenTests : BunitContext
         Services.AddHttpClient<SalesOrderClosingApiClient>(http => http.BaseAddress = new Uri("http://api.test"))
             .ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "SD-UT-013")]

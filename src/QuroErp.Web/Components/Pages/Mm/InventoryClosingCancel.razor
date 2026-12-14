@@ -1,0 +1,68 @@
+@page "/mm/inventory-closing-cancel"
+@rendermode InteractiveServer
+@using QuroErp.Contracts.Mm.Inventory
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Inventory
+@inject InventoryClosingApiClient Api
+@inject IQuroConfirm Confirm
+@inject IStringLocalizer<SharedResource> L
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-030 inventory closing cancel, screen type S. The form opens with the last closed month (MM-BR-406); cancel asks first and
+   reopens that month (MM-BR-403, MM-BR-404). It has its own menu so roles get closing and cancel apart: the cancel API needs Full
+   Access on this screen (MM-BR-415). The API checks every rule (MM-BR-403, MM-BR-405, MM-BR-413); there is nothing to save here. *@
+
+<PageTitle>@L["Mm.InventoryClosingCancel.Title"]</PageTitle>
+
+@if (_ready)
+{
+    <QuroSingleForm @ref="_form" TModel="InventoryClosingCancelModel" Title="@L["Mm.InventoryClosingCancel.Title"]" TestId="inventory-closing-cancel"
+                    ReadOnly="!_canEdit" Path="@L["Menu.G2MM"]" CanCreate="false" CanSave="false" LoadOnStart="true"
+                    Load="LoadAsync" Create="() => new InventoryClosingCancelModel()" Save="(closing, _) => Task.FromResult(closing)">
+        <Fields>
+            <QuroText Label="@L["Mm.InventoryClosingCancel.LastClosedMonth"]" Field="LastClosedMonth" LockMode="LockMode.Always"
+                      TestId="inventory-closing-cancel-header-last-closed-month" />
+        </Fields>
+        <ExtraCommands Context="closing">
+            @* Only the last closed month is cancelled, one at a time (MM-BR-403); with no closed month there is nothing to cancel *@
+            <button type="button" disabled="@(!_canEdit || closing.ClosedMonth is null)" data-testid="inventory-closing-cancel-toolbar-cancel"
+                    @onclick="() => CancelAsync(closing.ClosedMonth)">@L["Mm.InventoryClosingCancel.Cancel"]</button>
+        </ExtraCommands>
+    </QuroSingleForm>
+}
+
+@code {
+    private const string ScreenPath = "/mm/inventory-closing-cancel";
+
+    private QuroSingleForm<InventoryClosingCancelModel>? _form;
+    private bool _canEdit;
+    private bool _ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen, not of the month closing screen (MM-BR-415, BC-BR-214)
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        _ready = true;
+    }
+
+    // The form is always the last closed month: there is no search key (MM-BR-406)
+    private async Task<InventoryClosingCancelModel?> LoadAsync() => await ReadAsync();
+
+    private async Task<InventoryClosingCancelModel> ReadAsync() =>
+        InventoryClosingCancelModel.From(await Api.GetAsync(CancellationToken.None), L["Mm.InventoryClosing.None"]);
+
+    private async Task CancelAsync(string? month)
+    {
+        if (month is null || !await Confirm.ConfirmAsync(L["Mm.InventoryClosingCancel.Confirm", month]))
+        {
+            return;
+        }
+        // The month sent is the one shown: when another user closed or cancelled since, the API answers 409 Common-E-004 (MM-BR-403)
+        await _form!.RunActionAsync(async _ =>
+        {
+            await Api.CancelAsync(new CancelClosingRequest(month), CancellationToken.None);
+            return await ReadAsync();
+        }, L["Mm.InventoryClosingCancel.Cancelled", month]);
+    }
+}

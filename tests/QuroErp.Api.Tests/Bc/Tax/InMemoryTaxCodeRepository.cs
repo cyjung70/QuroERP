@@ -20,9 +20,9 @@ public sealed class InMemoryTaxCodeRepository : ITaxCodeRepository
     private readonly Lock _gate = new();
     private readonly Dictionary<long, TaxCodeRecord> _rows = new()
     {
-        [NoneId] = new(NoneId, "NONE", TaxKind.None, 0, null, null, false, true, Created),
-        [Vat10Id] = new(Vat10Id, "VAT10", TaxKind.VatStandard, 10, null, null, false, true, Created),
-        [Vat0Id] = new(Vat0Id, "VAT0", TaxKind.VatZero, 0, null, null, false, true, Created),
+        [NoneId] = new(NoneId, "NONE", TaxKind.None, 0, null, null, true, Created),
+        [Vat10Id] = new(Vat10Id, "VAT10", TaxKind.VatStandard, 10, null, null, true, Created),
+        [Vat0Id] = new(Vat0Id, "VAT0", TaxKind.VatZero, 0, null, null, true, Created),
     };
     private readonly Dictionary<long, Dictionary<string, string>> _names = new()
     {
@@ -66,7 +66,7 @@ public sealed class InMemoryTaxCodeRepository : ITaxCodeRepository
         lock (_gate)
         {
             var id = _nextId++;
-            _rows[id] = new(id, taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, null, fields.PriceIncluded, fields.UseYn, Created.AddDays(1));
+            _rows[id] = new(id, taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, null, fields.UseYn, Created.AddDays(1));
             return Task.FromResult(id);
         }
     }
@@ -81,7 +81,7 @@ public sealed class InMemoryTaxCodeRepository : ITaxCodeRepository
             {
                 return Task.FromResult(false);
             }
-            _rows[id] = new(id, taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, null, fields.PriceIncluded, fields.UseYn, expectedUpdatedAt.AddSeconds(1));
+            _rows[id] = new(id, taxCode, fields.TaxKind, fields.Rate, fields.TaxAreaId, null, fields.UseYn, expectedUpdatedAt.AddSeconds(1));
             return Task.FromResult(true);
         }
     }

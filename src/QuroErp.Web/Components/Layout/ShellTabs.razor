@@ -1,10 +1,12 @@
 @using QuroErp.Contracts.Common.Auth
+@using QuroErp.Contracts.Common.Home
 @using QuroErp.Web.Components.Pages
 @implements IDisposable
 @inject NavigationManager Navigation
 @inject IQuroConfirm Confirm
 @inject IJSRuntime JS
 @inject IStringLocalizer<SharedResource> L
+@inject IServiceProvider ScopeServices
 
 @* Screen tabs (app-shell.md 3.3). The layout is static and redraws on every page change; this host is interactive and keyed, so it
    stays and only takes the new path. Each screen is drawn once in its own pane; hidden panes keep their component and state. The
@@ -71,7 +73,8 @@
 <div class="shell-tab-panes">
     <div class="shell-tab-pane" role="tabpanel" hidden="@(_active != HomeKey)" data-testid="shell-pane-home">
         <QuroFreeForm TestId="home">
-            <HomeBoard UserName="@HomeUserName" LastLogin="@HomeLastLogin" Menus="@Menus" />
+            <HomeBoard UserName="@HomeUserName" LastLogin="@HomeLastLogin" Menus="@Menus" Summary="@_summary"
+                       AmountDecimals="@BaseAmountDecimals" />
         </QuroFreeForm>
     </div>
     @foreach (var tab in _tabs.Where(t => t.Rendered))
@@ -113,12 +116,37 @@
     [Parameter]
     public string? HomeLastLogin { get; set; }
 
+    /// <summary>
+    /// The company date format from the localization API (BC-BR-438): the screens in the tabs enter and show dates in it. A later
+    /// change on the localization setting screen sets it there; the layout sends the new value from the next full page load.
+    /// </summary>
+    [Parameter]
+    public string? DateFormat { get; set; }
+
+    private string? _lastDateFormat;
+
+    /// <summary>Amount decimals of the base currency for the home's amounts (the localization API, BC-BR-421).</summary>
+    [Parameter]
+    public int? BaseAmountDecimals { get; set; }
+
+    // The home summary (app-shell.md 7.1): read when the host starts and each time the home tab is shown again, never cached
+    private HomeSummaryDto? _summary;
+    private bool _loadSummary = true;
+
     private IEnumerable<ShellTab> AllTabs => _tabs.Prepend(_home);
 
     private string ActivePath => AllTabs.FirstOrDefault(t => t.Key == _active)?.Path ?? HomeKey;
 
     protected override async Task OnParametersSetAsync()
     {
+        if (DateFormat is not null && DateFormat != _lastDateFormat)
+        {
+            _lastDateFormat = DateFormat;
+            if (ScopeServices.GetService<QuroErp.Web.Common.CompanyDateFormat>() is { } companyDateFormat)
+            {
+                companyDateFormat.Format = DateFormat;
+            }
+        }
         if (CurrentPath == _lastPath)
         {
             return;
@@ -133,6 +161,11 @@
         {
             _restored = true;
             await RestoreAsync();
+        }
+        if (_loadSummary)
+        {
+            _loadSummary = false;
+            await LoadSummaryAsync();
         }
         if (_save)
         {
@@ -197,12 +230,31 @@
         if (_active != tab.Key)
         {
             _message = null;
+            _loadSummary |= tab.IsHome;
         }
         _active = tab.Key;
         tab.Rendered = true;
         _listOpen = false;
         _menuFor = null;
         _save = true;
+    }
+
+    // Without the client (a test host) or when the API fails, the home shows no cards and no counts
+    private async Task LoadSummaryAsync()
+    {
+        if (ScopeServices.GetService<QuroErp.Web.Common.HomeSummaryApiClient>() is not { } client)
+        {
+            return;
+        }
+        try
+        {
+            _summary = await client.GetAsync(CancellationToken.None);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or QuroErp.Web.Common.ApiProblemException or System.Text.Json.JsonException)
+        {
+            _summary = null;
+        }
+        StateHasChanged();
     }
 
     private void Go(ShellTab tab)

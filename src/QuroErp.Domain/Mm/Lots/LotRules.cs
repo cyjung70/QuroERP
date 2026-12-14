@@ -18,7 +18,10 @@ public static partial class LotRules
     /// <summary>Lot number missing the rules ('*' is the system lot and cannot be typed). Args: item code, lot number.</summary>
     public const string InvalidNumberCode = "MM-E-352";
 
-    /// <summary>A line that decreases a lot-managed item's stock has no lot of that item. Arg: item code.</summary>
+    /// <summary>
+    /// A line that decreases stock has no lot (a lot-managed item), or names a lot the item does not have. Arg: line number,
+    /// counted from 1 — not the item code (MM-BR-355).
+    /// </summary>
     public const string RequiredCode = "MM-E-355";
 
     /// <summary>
@@ -82,6 +85,22 @@ public static partial class LotRules
     /// <param name="lastSeq">The largest number already used with this prefix for the item, 0 when none.</param>
     public static string AutoNumber(DateOnly documentDt, int lastSeq) =>
         AutoNumberPrefix(documentDt) + (lastSeq + 1).ToString("D3", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// MM-BR-355: a line that decreases a lot-managed item's stock names one lot — a lot id or a lot number ('*' chosen from the
+    /// Lot lookup counts). An empty Lot is '*' only for an item without lot management (MM-BR-363) and for an increase
+    /// (MM-BR-365). A reversal takes its original's lot and a Kit or assembly component gets its lot by FIFO allocation
+    /// (MM-BR-361, MM-BR-716), so neither comes here without a lot.
+    /// </summary>
+    /// <param name="lineNo">The document line, counted from 1.</param>
+    /// <exception cref="DomainException">MM-E-355 with the line number.</exception>
+    public static void EnsureDecreaseLot(int lineNo, bool lotManaged, decimal qty, bool lotGiven)
+    {
+        if (lotManaged && qty < 0 && !lotGiven)
+        {
+            throw new DomainException(RequiredCode, lineNo);
+        }
+    }
 
     /// <summary>
     /// A movement of a lot other than '*' may not be dated before the day lot management started (MM-BR-356).

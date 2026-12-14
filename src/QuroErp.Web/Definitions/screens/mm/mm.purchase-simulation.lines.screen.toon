@@ -1,0 +1,48 @@
+# MM-UC-002 purchase simulation (TASK-MM-004), screen type MM in pick mode. The source list is the recommended order quantity
+# of each item for the search conditions (MM-BR-501~506); checked rows are sent to the target grid, where the order quantity
+# is edited (MM-BR-507). The target rows are saved as a simulation (MM-BR-510, MM-BR-512) or become one draft purchase order for
+# the chosen vendor (MM-BR-508, MM-BR-513). The API calculates and checks everything.
+screen:
+  id: mm.purchase-simulation.lines
+  module: MM
+  title: Mm.PurchaseSimulation.Title
+  version: 1
+  api: /api/mm/purchase-simulations
+  key: id
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[7]: query,new,save,addRow,deleteRow,undoRow,exportXlsx
+# A grid screen still names its key as a form field; the MM frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+grids[2]:
+  - id: sources
+    bind: sources
+    rowKey: itemId
+    columns[13]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemCd,Mm.PurchaseSimulation.ItemCd,text,140,false,false,"","",false,false
+      itemName,Mm.PurchaseSimulation.ItemName,text,200,false,false,"","",false,false
+      m2Qty,Mm.PurchaseSimulation.M2Qty,number,90,false,false,N2,"",false,false
+      m1Qty,Mm.PurchaseSimulation.M1Qty,number,90,false,false,N2,"",false,false
+      m0Qty,Mm.PurchaseSimulation.M0Qty,number,90,false,false,N2,"",false,false
+      salesTotalQty,Mm.PurchaseSimulation.SalesTotalQty,number,100,false,false,N2,"",false,false
+      openSoQty,Mm.PurchaseSimulation.OpenSoQty,number,90,false,false,N2,"",false,false
+      openPoQty,Mm.PurchaseSimulation.OpenPoQty,number,90,false,false,N2,"",false,false
+      ropQty,Mm.PurchaseSimulation.RopQty,number,90,false,false,N2,"",false,false
+      offsetRopQty,Mm.PurchaseSimulation.OffsetRopQty,number,100,false,false,N2,"",false,false
+      onhandQty,Mm.PurchaseSimulation.OnhandQty,number,90,false,false,N2,"",false,false
+      diffQty,Mm.PurchaseSimulation.DiffQty,number,90,false,false,N2,"",false,false
+      estimatedPoQty,Mm.PurchaseSimulation.EstimatedPoQty,number,110,false,false,N2,"",false,false
+  - id: lines
+    bind: lines
+    rowKey: itemId
+    deletedRows: strike
+    columns[4]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      lineItemCd,Mm.PurchaseSimulation.ItemCd,text,140,false,false,"","",false,false
+      lineItemName,Mm.PurchaseSimulation.ItemName,text,240,false,false,"","",false,false
+      recommendedQty,Mm.PurchaseSimulation.EstimatedPoQty,number,110,false,false,N2,"",false,false
+      orderQty,Mm.PurchaseSimulation.OrderQty,number,110,true,true,N2,"",false,false

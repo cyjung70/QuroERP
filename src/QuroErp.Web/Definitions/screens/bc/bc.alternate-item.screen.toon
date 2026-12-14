@@ -1,0 +1,28 @@
+# BC-UC-012 alternate items (TASK-BC-024). Item codes fill the name from the bcAlternateItem lookup; a group's items are its rows.
+screen:
+  id: bc.alternate-item
+  module: BC
+  title: Bc.AlternateItem.Title
+  version: 1
+  api: /api/bc/alternate-items
+  key: id
+  layout: grid
+  perm:
+    read: BC.Read
+    write: BC.Write
+toolbar[7]: query,new,save,addRow,deleteRow,undoRow,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: items
+    bind: items
+    rowKey: id
+    deletedRows: strike
+    columns[2]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemCd,Bc.AlternateItem.ItemCd,text,140,true,true,"",bcAlternateItem,false,false
+      itemName,Bc.AlternateItem.ItemName,text,320,false,false,"","",false,false
+    rules[1]{on,action,target,expr}:
+      itemCd.change,lookup,itemName,"bcAlternateItem.all()"

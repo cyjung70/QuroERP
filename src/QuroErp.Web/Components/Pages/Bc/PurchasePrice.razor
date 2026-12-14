@@ -1,0 +1,163 @@
+@page "/bc/purchase-price"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Common
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.PurchasePrices
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@inject PurchasePriceApiClient Api
+@inject ItemApiClient Items
+@inject LocalizationApiClient LocalizationApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* BC-UC-015 purchase prices, screen type M. Search a vendor price group, then add, change or delete its item prices and save
+   them together (MM-BR-901, MM-BR-904). Each row shows the item's standard purchase price read only (MM-BR-905). The item lookup
+   offers only Inventory items in use; the API checks every rule again (MM-BR-901~903, BC-BR-423). *@
+
+<PageTitle>@L["Bc.PurchasePrice.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="purchase-price-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="PurchasePriceRow" Title="@L["Bc.PurchasePrice.Title"]" TestId="purchase-price" Path="@L["Menu.G1BA"]"
+                   Definition="bc.purchase-price" Adjust="WithPriceFormat" Lookup="LookupItemsAsync" UpperCaseFields="UpperCaseFields"
+                   Load="LoadAsync" Save="SaveAsync" CreateRow="() => new PurchasePriceRow()" CanWrite="_canEdit" OnReset="ResetSearch"
+                   CanAddRow="() => _loadedGroup is not null">
+        <SearchContent>
+            <QuroText Label="@L["Bc.PurchasePrice.VendorPrice"]" @bind-Value="_vendorPrice" Required TextCase="TextCase.Upper"
+                      MaxLength="GroupMaxLength" TestId="purchase-price-search-vendor-price" />
+        </SearchContent>
+    </QuroMultiGrid>
+}
+
+@code {
+    private const string ScreenPath = "/bc/purchase-price";
+
+    private const string MmModule = "MM";
+    private const string InventoryType = "INVENTORY";
+    private const string NotInUse = "N";
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+    private const string KeyCode = "MM-E-901";
+    // Same as the vendor price group length (MM-BR-854); the API checks it again (MM-BR-901)
+    private const int GroupMaxLength = 100;
+    private static readonly string[] UpperCaseFields = ["itemCd"];
+    private static readonly string[] PriceColumns = ["purchasePrc", "stdPrc"];
+
+    private QuroMultiGrid<PurchasePriceRow>? _grid;
+    private string? _vendorPrice;
+    private string? _loadedGroup;
+    private string? _priceFormat;
+    private bool _canEdit;
+    private bool _ready;
+    private string? _loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한")
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _priceFormat = localization.UnitPrice(MmModule) is { } decimals ? $"N{decimals.ToString(CultureInfo.InvariantCulture)}" : null;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The prices show the MM unit price decimals, which the API checks on save (BC-BR-423)
+    private GridDef WithPriceFormat(GridDef grid) => _priceFormat is null ? grid : grid with
+    {
+        Columns = [.. grid.Columns.Select(c => PriceColumns.Contains(c.Id) ? c with { Fmt = _priceFormat } : c)],
+    };
+
+    // New clears the group; Add Row waits for the next search
+    private void ResetSearch() => _vendorPrice = _loadedGroup = null;
+
+    // MM-BR-901: the group comes first; its rows are shown in item code order. The group is the vendor's price group
+    // (MM-BR-854), so it is matched in upper case
+    private async Task<IReadOnlyList<PurchasePriceRow>> LoadAsync()
+    {
+        _loadedGroup = null;
+        var group = _vendorPrice?.Trim().ToUpperInvariant();
+        if (string.IsNullOrEmpty(group))
+        {
+            throw new ApiProblemException(new ApiProblem(400, RequiredCode, [L["Bc.PurchasePrice.VendorPrice"]]));
+        }
+        var rows = await Api.SearchAsync(group, CancellationToken.None);
+        _loadedGroup = group;
+        _vendorPrice = group;
+        return [.. rows.Select(PurchasePriceRow.From)];
+    }
+
+    // Saves for the group the rows were read for, even if the search box changed since. A rejected row is selected (MM-BR-904)
+    private async Task SaveAsync(BatchChanges<PurchasePriceRow> changes)
+    {
+        try
+        {
+            await Api.SaveAsync(_loadedGroup!, PurchasePriceRow.ToRequest(changes), CancellationToken.None);
+        }
+        catch (ApiProblemException e) when (e.Problem.Args.Count > 0)
+        {
+            // MM-E-901 names the group first and the item second; the other codes name the item first
+            SelectRow(e.Problem is { Code: KeyCode, Args: [_, var item, ..] } ? item : e.Problem.Args[0]);
+            throw;
+        }
+    }
+
+    private void SelectRow(string itemCd)
+    {
+        var data = _grid!.Data;
+        foreach (var key in data.RowKeys)
+        {
+            if (string.Equals(data.GetItem(key).ItemCd?.Trim(), itemCd, StringComparison.OrdinalIgnoreCase))
+            {
+                data.MoveTo(key);
+                return;
+            }
+        }
+    }
+
+    // MM-BR-902: price rows are Inventory items in use. Typed or pasted codes are read exactly; a code that is not one is marked
+    // as not found
+    private async Task<IReadOnlyList<LookupRow>> LookupItemsAsync(LookupQuery query)
+    {
+        IEnumerable<ItemDto> items;
+        if (query.Codes is { } codes)
+        {
+            var found = new List<ItemDto>();
+            foreach (var code in codes)
+            {
+                if (await Items.FindByCodeAsync(code.Trim(), CancellationToken.None) is { } item)
+                {
+                    found.Add(item);
+                }
+            }
+            items = found;
+        }
+        else
+        {
+            items = await Items.LookupAsync(query.Keyword?.Trim(), CancellationToken.None);
+        }
+        return [.. items.Where(IsPriced).Select(i => LookupRow.Of(("itemCd", i.ItemCd), ("itemName", i.ItemName), ("stdPrc", i.UsdPrc)))];
+    }
+
+    private static bool IsPriced(ItemDto item) => item.ItemType == InventoryType && item.ValidFlag != NotInUse;
+}

@@ -9,6 +9,7 @@
 @using Quro.Grid.Definition
 @using QuroErp.Web.Common
 @inject IStringLocalizer<SharedResource> L
+@inject IServiceProvider ScopeServices
 
 @* The package rows take no test id or row index yet: the id is on this element and rows are found by data-row (TODO(QuroGrid-R3)) *@
 @* Cell colors of an editable grid; the required columns get their color from this grid's style (TODO(QuroGrid-R5)) *@
@@ -17,12 +18,18 @@
     {
         <style>@requiredStyle</style>
     }
-    <QuroGrid @ref="_grid" TItem="TLine" DataSet="Data" Definition="GridDefinition" Localizer="L" Culture="DisplayCulture.Current"
+    <QuroGrid @ref="_grid" TItem="TLine" DataSet="Data" Definition="GridDefinition" Localizer="L" Culture="CompanyDateFormat.CultureOf(ScopeServices)"
                         ConfirmLeave="false" AddRowsOnPaste="@(CanEdit && CanAddRows)" LookupFor="LookupFor" OptionsFor="OptionsFor"
                         AddRowOnLastEnter="@(AddRowOnLastEnter && CanEdit && CanAddRows)" OnRowAdding="OnRowAdding"
                         OnCellValueChanging="OnCellValueChanging" OnCellValueChanged="OnCellValueChanged" OnRowAdded="OnRowAdded"
                         OnRowDeleting="OnRowDeleting" OnRowDeleted="OnRowDeleted" OnPasting="OnPasting" OnPasted="OnPasted"
                         OnPopupRequested="OnPopupRequested" OnCellButtonClick="OnCellButtonClick" RowReadOnly="IsRowReadOnly">
+        @* Link columns the definition cannot name yet, moved to their definition column's place once drawn (GridLinks) *@
+        @foreach (var (link, column) in GridLinks.Shown(_shown, Links))
+        {
+            <Quro.Grid.QuroColumn @key="link.Field" Field="@column.Id" HeaderKey="@column.Label" Type="CellType.Link" Href="@link.Href"
+                                  Width="column.Width" Filterable="column.Filter" Sortable="column.Sort" Groupable="column.Group" />
+        }
         @ChildContent
     </QuroGrid>
 </div>
@@ -45,8 +52,10 @@
     private QuroGrid<TLine>? _grid;
     private readonly string _hostId = GridColors.NewHostId();
     private GridDef? _prepared;
+    private GridDef? _shown;
     private GridDef? _applied;
     private GridDef? _locked;
+    private GridDef? _placed;
     private int _policyVersion = -1;
     private List<(RuleDef Rule, RuleExpression Expression)> _calcs = [];
     private List<RuleDef> _lookups = [];
@@ -127,6 +136,10 @@
     [Parameter]
     public EventCallback<CellButtonClickArgs<TLine>> OnCellButtonClick { get; set; }
 
+    /// <summary>Definition columns drawn as links to another screen, e.g. the invoice number opening its invoice.</summary>
+    [Parameter]
+    public IReadOnlyList<GridLink>? Links { get; set; }
+
     /// <summary>The frame's own package columns after the definition's (row state, row commands).</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
@@ -177,11 +190,27 @@
             return;
         }
         _policyVersion = version;
-        _applied = Policies?.Apply(Definition) ?? Definition;
+        _shown = Policies?.Apply(Definition) ?? Definition;
+        _applied = GridLinks.Hide(_shown, Links);
         _locked = _applied with
         {
             Columns = [.. _applied.Columns.Select(c => c with { Edit = ColumnEdit.ReadOnly, Req = false })],
         };
+    }
+
+    // The package puts declared columns after the definition's: each link column is moved to its definition column's place once
+    // the grid has its columns, and again when the shown columns change
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_grid is null || _shown is null || ReferenceEquals(_placed, _shown) || Links is not { Count: > 0 })
+        {
+            return;
+        }
+        _placed = _shown;
+        if (GridLinks.Place(_grid.GetLayout(), _shown, Links) is { } layout)
+        {
+            _grid.ApplyLayout(layout);
+        }
     }
 
     private void OnPolicyChanged() => _ = InvokeAsync(() =>

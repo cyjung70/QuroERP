@@ -32,5 +32,5 @@
     "단위 테스트: 값 3개, 바꿔도 기존 출하 `billing_flow`가 그대로"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

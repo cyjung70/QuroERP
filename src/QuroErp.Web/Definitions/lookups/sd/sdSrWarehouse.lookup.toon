@@ -1,0 +1,15 @@
+# Receiving warehouses of a sales return line (TASK-SD-066): general warehouses in use, no consignment warehouse (MM-BR-703,
+# MM-BR-710). The sales return screen answers it from the warehouse options API.
+lookup:
+  id: sdSrWarehouse
+  title: Sd.SalesReturn.FindWarehouse
+  version: 1
+  api: /api/mm/warehouses/options
+  key: warehouseCode
+  text: warehouseName
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[2]{id,label,type,width,fmt}:
+  warehouseCode,Sd.SalesReturn.LineWarehouseId,text,110,""
+  warehouseName,Sd.SalesReturn.WarehouseName,text,200,""

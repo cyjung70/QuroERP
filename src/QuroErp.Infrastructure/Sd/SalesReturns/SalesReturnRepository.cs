@@ -116,7 +116,8 @@ internal sealed class SalesReturnRepository : ISalesReturnRepository
         SELECT sl.id AS shipment_line_id, d.id AS sales_invoice_id, d.dn_no, coalesce(d.dn_dt, d.created_at::date) AS dn_dt, d.currency_code,
                d.exchange_rate,
                CASE WHEN il.id = sl.sales_invoice_line_id THEN least(coalesce(il.dn_qty, 0), sl.ship_qty) ELSE coalesce(il.dn_qty, 0) END AS qty,
-               coalesce(il.dn_prc, 0) AS prc, coalesce(il.dc_rate, 0) AS dc_rate, il.tax_code_id, d.warehouse_id, d.rep
+               coalesce(il.dn_prc, 0) AS prc, coalesce(il.dc_rate, 0) AS dc_rate, il.tax_code_id, d.warehouse_id, d.rep,
+               d.tax_included
         FROM sd_shipment_line sl
         JOIN sd_sales_invoice_line il ON il.company_id = sl.company_id AND (il.shipment_line_id = sl.id OR il.id = sl.sales_invoice_line_id)
         JOIN sd_sales_invoice d ON d.id = il.sales_invoice_id
@@ -169,10 +170,10 @@ internal sealed class SalesReturnRepository : ISalesReturnRepository
         INSERT INTO sd_sales_invoice (company_id, dn_no, customer_id, dn_dt, ship_dt, due_dt, tot_dn_amt, bal_amt, remarks, type, status, rep,
                                       currency_code, exchange_rate, supply_amt, tax_amt, tot_base_amt, warehouse_id, business_place_id, cm_reason01,
                                       cm_reason02, cm_reason03, cm_reason04, cm_reason05, cm_reason06, cm_reason07, cm_reason08, sales_return_id,
-                                      created_by, updated_by)
+                                      tax_included, created_by, updated_by)
         VALUES (@CompanyId, @DnNo, @CustomerId, @DnDt, @DnDt, @DnDt, @TotDnAmt, @TotDnAmt, @Remarks, 'CM', 'OP', @Rep, @CurrencyCode,
                 @ExchangeRate, @SupplyAmt, @TaxAmt, @TotBaseAmt, @WarehouseId, @BusinessPlaceId, @R1, @R2, @R3, @R4, @R5, @R6, @R7, @R8,
-                @SalesReturnId, @User, @User)
+                @SalesReturnId, @TaxIncluded, @User, @User)
         RETURNING id
         """;
 
@@ -387,6 +388,7 @@ internal sealed class SalesReturnRepository : ISalesReturnRepository
                 R7 = r[6],
                 R8 = r[7],
                 SalesReturnId = salesReturnId,
+                h.TaxIncluded,
                 User = user,
             },
             transaction,

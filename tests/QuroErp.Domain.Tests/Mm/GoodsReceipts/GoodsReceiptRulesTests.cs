@@ -44,9 +44,9 @@ public class GoodsReceiptRulesTests
         new HashSet<long> { Warehouse },
         new Dictionary<long, ReceiptTaxCode>
         {
-            [Vat10] = new(new(Vat10, 10m, false), TaxKind.VatStandard),
-            [NoTax] = new(new(NoTax, 0m, false), TaxKind.None),
-            [SalesTax8] = new(new(SalesTax8, 8m, false), TaxKind.SalesTax),
+            [Vat10] = new(new(Vat10, 10m), TaxKind.VatStandard),
+            [NoTax] = new(new(NoTax, 0m), TaxKind.None),
+            [SalesTax8] = new(new(SalesTax8, 8m), TaxKind.SalesTax),
         },
         new Dictionary<long, ReceiptPoLine> { [PoLineId] = PoLine(poStatus, poVendor, received) },
         new HashSet<long> { LotItem });

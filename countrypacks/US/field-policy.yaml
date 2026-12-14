@@ -18,3 +18,13 @@ Mm.Vendor.BusinessRegNo: HIDDEN
 Mm.Vendor.CeoName: HIDDEN
 Mm.Vendor.BusinessType: HIDDEN
 Mm.Vendor.BusinessItem: HIDDEN
+# VAT included flag: KR only (BC-BR-549)
+Sd.Customer.TaxIncluded: HIDDEN
+Sd.Quotation.TaxIncluded: HIDDEN
+Sd.SalesOrder.TaxIncluded: HIDDEN
+Sd.SalesInvoice.TaxIncluded: HIDDEN
+Sd.CreditMemo.TaxIncluded: HIDDEN
+Mm.PurchaseOrder.TaxIncluded: HIDDEN
+Mm.GoodsReceipt.TaxIncluded: HIDDEN
+Mm.SupplierInvoice.TaxIncluded: HIDDEN
+Mm.Vendor.TaxIncluded: HIDDEN

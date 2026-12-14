@@ -263,6 +263,53 @@ public partial class QuotationServiceTests(AuthSchemaFixture db)
         await lost.Should().ThrowAsync<ConcurrencyException>();
     }
 
+    [DatabaseFact, Trait("Id", "BC-UT-549"), Trait("Rule", "BC-BR-549")]
+    public async Task UsCompany_CannotSaveAVatIncludedQuotation()
+    {
+        var m = await MastersAsync();
+
+        var create = () => Service.CreateAsync(Request(m, Line(m.Item)) with { TaxIncluded = true }, "kim", None);
+
+        (await create.Should().ThrowAsync<BadRequestException>()).Which.Code.Should().Be("BC-E-549");
+        (await Service.SearchAsync(new(null, m.Customer, null, null, null), None)).Should().BeEmpty();
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-550"), Trait("Id", "BC-UT-552"), Trait("Rule", "BC-BR-550"), Trait("Rule", "BC-BR-552"), Trait("Rule", "BC-BR-544")]
+    public async Task KrCompany_VatIncludedQuotation_AddsVatToDefaultPrices_AndItsOrderTakesTheFlag()
+    {
+        var m = await MastersAsync();
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            SELECT 'MAIN', 'Quro', 'US', 'USD', 'en', 'UTC', 't', 't' WHERE NOT EXISTS (SELECT 1 FROM bc_company);
+            UPDATE bc_company SET country_code = 'KR';
+            UPDATE bc_customer SET tax_included = true WHERE id = @Customer;
+            """, new { m.Customer });
+        try
+        {
+            // Default price 95 + 10% VAT = 104.5; the typed price 110 already includes it
+            var qt = await Service.CreateAsync(Request(m, Line(m.Item, price: null), Line(m.Item, qty: 1m, price: 110m)), "kim", None);
+            await connection.ExecuteAsync("UPDATE bc_customer SET tax_included = false WHERE id = @Customer", new { m.Customer });
+            var so = await Orders.CreateAsync(Order(m, Take(qt.Lines[0], 10m)), "kim", None);
+            var excluded = await Service.UpdateAsync(qt.Id, Saved(await Service.GetAsync(qt.Id, None), [.. qt.Lines.Select(l => KeepLine(l))]) with { TaxIncluded = false }, "kim", None);
+
+            qt.TaxIncluded.Should().BeTrue();
+            qt.Lines.Select(l => l.Prc).Should().Equal(104.5m, 110m);
+            // 940.50 and 99.00 after the 10% discount hold their VAT
+            (qt.SupplyAmt, qt.TaxAmt, qt.TotAmt).Should().Be((945m, 94.5m, 1039.5m));
+            // The order follows its quotation, not the customer, and does not add VAT to the quoted price again
+            (so.TaxIncluded, so.Lines.Single().SoPrc, so.SupplyAmt, so.TaxAmt).Should().Be((true, 104.5m, 855m, 85.5m));
+            // Changing the flag keeps the prices and recalculates (BC-BR-551)
+            excluded.Lines.Select(l => l.Prc).Should().Equal(104.5m, 110m);
+            (excluded.TaxIncluded, excluded.SupplyAmt, excluded.TaxAmt).Should().Be((false, 1039.5m, 103.95m));
+        }
+        finally
+        {
+            await connection.ExecuteAsync("UPDATE bc_company SET country_code = 'US'");
+        }
+    }
+
     private static SaveQuotationRequest Request(Masters m, params SaveQuotationLineRequest[] lines) =>
         new(m.Customer, QtDt, null, null, null, null, null, null, null, null, null, null, null, null, lines, null);
 

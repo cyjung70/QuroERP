@@ -55,5 +55,5 @@
     "bUnit: 버튼 활성 조건, 가져온 줄 값·남은 수량"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

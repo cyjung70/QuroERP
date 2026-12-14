@@ -360,6 +360,15 @@ window.quroShellTabs = (() => {
     };
 })();
 
+// Cart (SD-BR-601): the cart number picked last is the default of the next add in this browser session.
+window.quroCart = (() => {
+    const key = "quro.cart.no";
+    return {
+        load: () => { try { return window.sessionStorage.getItem(key); } catch { return null; } },
+        save: (cartNo) => { try { window.sessionStorage.setItem(key, cartNo); } catch { } },
+    };
+})();
+
 // Entry frame shortcuts (entry-frame.md 2): F3 search, Ctrl+S save, Ctrl+Insert add row, Ctrl+Delete mark delete.
 // Tabs keep hidden frames mounted (app-shell.md 3.3), so every frame listens and only a visible one acts.
 // A frame registers while mounted and disposes the returned reference when it goes.
@@ -403,6 +412,33 @@ window.quroListRowDoubleClick = (host, list) => {
     host.addEventListener("dblclick", onDoubleClick);
     // A plain object: the caller asks for an IJSObjectReference, so Blazor makes the reference itself
     return { dispose: () => host.removeEventListener("dblclick", onDoubleClick) };
+};
+
+// M list (screen-templates.md 2 "열기"): a row double-click or Enter in the grid opens the row. Enter is caught before the grid
+// moves the cursor; in a header filter panel or another input it is left alone. Without a row under the focus the selected row opens.
+window.quroGridRowOpen = (host, grid) => {
+    const rowOf = (target) => target.closest?.(".quro-body [role=row][data-row]");
+    const open = (row) => grid.invokeMethodAsync("OnRowOpen", row && host.contains(row) ? Number(row.dataset.row) : null).catch(() => { });
+    const onDoubleClick = (e) => {
+        const row = rowOf(e.target);
+        if (row && host.contains(row)) open(row);
+    };
+    const onKeyDown = (e) => {
+        if (e.key !== "Enter" || e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || e.isComposing) return;
+        if (e.target.closest?.("input, select, textarea, button, [role=dialog]")) return;
+        e.preventDefault();
+        e.stopPropagation();
+        open(rowOf(e.target));
+    };
+    host.addEventListener("dblclick", onDoubleClick);
+    host.addEventListener("keydown", onKeyDown, true);
+    // A plain object: the caller asks for an IJSObjectReference, so Blazor makes the reference itself
+    return {
+        dispose: () => {
+            host.removeEventListener("dblclick", onDoubleClick);
+            host.removeEventListener("keydown", onKeyDown, true);
+        },
+    };
 };
 
 // PDA screens (screens.md "PDA 화면"): the scan input keeps the focus, and a rejected scan beeps and vibrates (MM-BR-923).

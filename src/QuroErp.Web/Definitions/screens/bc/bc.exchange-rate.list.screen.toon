@@ -1,0 +1,29 @@
+# BC-UC-024 exchange rates (TASK-BC-048), screen type M: the rates of a period and currency, saved together (SD-BR-908). One row
+# per date and currency (SD-BR-906); the rate is the base currency amount per 1 unit of the currency (SD-BR-907). The legacy
+# RP and WON columns are rows of the IDR and KRW currencies (SD-BR-909).
+screen:
+  id: bc.exchange-rate.list
+  module: BC
+  title: Bc.ExchangeRate.Title
+  version: 1
+  api: /api/bc/exchange-rates
+  key: id
+  layout: grid
+  perm:
+    read: BC.Read
+    write: BC.Write
+toolbar[7]: query,new,save,addRow,deleteRow,undoRow,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rates
+    bind: rates
+    rowKey: id
+    deletedRows: strike
+    columns[3]{id,label,type,width,edit,req,fmt,source,hidden}:
+      rateDt,Bc.ExchangeRate.RateDt,date,120,true,true,"","",false
+      currencyCode,Bc.ExchangeRate.CurrencyCode,text,100,true,true,"","",false
+      rate,Bc.ExchangeRate.Rate,number,180,true,true,"","",false

@@ -22,7 +22,10 @@ public sealed record SavedMovement(GoodsMovement Movement, bool Reversed);
 /// </summary>
 public interface IInventoryRepository
 {
-    /// <summary>bc_company.close_year_month: the first month not closed yet (YYYYMM), or null.</summary>
+    /// <summary>
+    /// bc_company.close_year_month: the first month not closed yet (YYYYMM), or null. Read FOR SHARE, so the save waits for a closing
+    /// or its cancel (MM-BR-413).
+    /// </summary>
     Task<string?> GetCloseYearMonthAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Reads and locks (FOR UPDATE, in id order) the stock columns of the items.</summary>

@@ -10,27 +10,31 @@ public class TaxCalculatorTests
 {
     private const long Vat10 = 1;
     private const long Exempt = 2;
-    private const long Vat10Included = 3;
+    private const long ZeroRated = 3;
 
     private static readonly TaxCalculator Calculator = new(new AmountRounder([new Currency("USD", 2), new Currency("KRW", 0)]));
 
     private static readonly Dictionary<long, TaxCodeRate> Rates = new()
     {
-        [Vat10] = new(Vat10, 10m, false),
-        [Exempt] = new(Exempt, 0m, false),
-        [Vat10Included] = new(Vat10Included, 10m, true),
+        [Vat10] = new(Vat10, 10m),
+        [Exempt] = new(Exempt, 0m),
+        [ZeroRated] = new(ZeroRated, 0m),
     };
 
     private static decimal D(string value) => decimal.Parse(value, CultureInfo.InvariantCulture);
 
     private static TaxResult Calc(string mode, string currency, RoundingMode rounding, long taxCodeId, params string[] amounts) =>
-        Calculator.Calculate([.. amounts.Select(a => new TaxLineInput(taxCodeId, D(a)))], Rates, mode, currency, rounding);
+        Calc(mode, currency, rounding, taxCodeId, false, amounts);
+
+    private static TaxResult Calc(
+        string mode, string currency, RoundingMode rounding, long taxCodeId, bool taxIncluded, params string[] amounts) =>
+        Calculator.Calculate([.. amounts.Select(a => new TaxLineInput(taxCodeId, D(a)))], Rates, mode, currency, rounding, taxIncluded);
 
     [Fact, Trait("Id", "BC-UT-541")]
     public void Header_IsTheSumOfTheLines_AndTotalIsSupplyPlusTax()
     {
         var result = Calculator.Calculate(
-            [new(Vat10, 100m), new(Exempt, 50m), new(Vat10, D("33.33"))], Rates, TaxCalcMode.Document, "USD", RoundingMode.HalfUp);
+            [new(Vat10, 100m), new(Exempt, 50m), new(Vat10, D("33.33"))], Rates, TaxCalcMode.Document, "USD", RoundingMode.HalfUp, false);
 
         result.Lines.Should().Equal(
             new TaxLineResult(Vat10, 100m, 10m), new TaxLineResult(Exempt, 50m, 0m), new TaxLineResult(Vat10, D("33.33"), D("3.33")));
@@ -78,25 +82,55 @@ public class TaxCalculatorTests
     }
 
     [Theory, Trait("Id", "BC-UT-544")]
-    [InlineData("11000", RoundingMode.HalfUp, "10000", "1000")]
-    [InlineData("10500", RoundingMode.HalfUp, "9545", "955")]
-    [InlineData("10500", RoundingMode.Down, "9546", "954")]
-    public void PriceIncluded_LineAmountHoldsTheTax_SupplyIsWhatIsLeft(string amount, RoundingMode rounding, string supply, string tax)
+    [InlineData(TaxCalcMode.Line, "11000", RoundingMode.HalfUp, "10000", "1000")]
+    [InlineData(TaxCalcMode.Document, "11000", RoundingMode.HalfUp, "10000", "1000")]
+    [InlineData(TaxCalcMode.Line, "10001", RoundingMode.Down, "9092", "909")]
+    [InlineData(TaxCalcMode.Document, "10001", RoundingMode.Down, "9092", "909")]
+    [InlineData(TaxCalcMode.Line, "10001", RoundingMode.HalfUp, "9092", "909")]
+    [InlineData(TaxCalcMode.Line, "10500", RoundingMode.HalfUp, "9545", "955")]
+    [InlineData(TaxCalcMode.Line, "10500", RoundingMode.Down, "9546", "954")]
+    public void TaxIncluded_LineAmountHoldsTheTax_SupplyIsWhatIsLeft(
+        string mode, string amount, RoundingMode rounding, string supply, string tax)
     {
-        var line = Calc(TaxCalcMode.Line, "KRW", rounding, Vat10Included, amount).Lines.Single();
+        var line = Calc(mode, "KRW", rounding, Vat10, taxIncluded: true, amount).Lines.Single();
 
         line.SupplyAmt.Should().Be(D(supply));
         line.TaxAmt.Should().Be(D(tax));
+        (line.SupplyAmt + line.TaxAmt).Should().Be(D(amount));
     }
 
     [Fact, Trait("Id", "BC-UT-544")]
-    public void PriceIncluded_Document_SplitsTheTaxOfTheSum()
+    public void TaxIncluded_Document_SplitsTheTaxOfTheSum()
     {
         // 21000 × 10/110 = 1909.09 → 1909; shares 954.5 → 955 each, so the first line gives back 1
-        var result = Calc(TaxCalcMode.Document, "KRW", RoundingMode.HalfUp, Vat10Included, "10500", "10500");
+        var result = Calc(TaxCalcMode.Document, "KRW", RoundingMode.HalfUp, Vat10, taxIncluded: true, "10500", "10500");
 
         result.Lines.Select(l => (l.SupplyAmt, l.TaxAmt)).Should().Equal((9546m, 954m), (9545m, 955m));
         result.TotalAmt.Should().Be(21000m);
+    }
+
+    [Theory, Trait("Id", "BC-UT-544")]
+    [InlineData(TaxCalcMode.Document, Exempt)]
+    [InlineData(TaxCalcMode.Line, Exempt)]
+    [InlineData(TaxCalcMode.Document, ZeroRated)]
+    [InlineData(TaxCalcMode.Line, ZeroRated)]
+    public void TaxIncluded_ZeroRatedAndExempt_KeepTheWholeAmountAsSupply(string mode, long taxCodeId)
+    {
+        var line = Calc(mode, "KRW", RoundingMode.HalfUp, taxCodeId, taxIncluded: true, "11000").Lines.Single();
+
+        line.SupplyAmt.Should().Be(11000m);
+        line.TaxAmt.Should().Be(0m);
+    }
+
+    [Fact, Trait("Id", "BC-UT-544")]
+    public void TaxIncluded_FollowsTheDocument_NotTheTaxCode()
+    {
+        // The same tax code gives 10% on top of a VAT excluded document and 10/110 inside a VAT included one
+        var excluded = Calc(TaxCalcMode.Line, "KRW", RoundingMode.HalfUp, Vat10, taxIncluded: false, "11000").Lines.Single();
+        var included = Calc(TaxCalcMode.Line, "KRW", RoundingMode.HalfUp, Vat10, taxIncluded: true, "11000").Lines.Single();
+
+        (excluded.SupplyAmt, excluded.TaxAmt).Should().Be((11000m, 1100m));
+        (included.SupplyAmt, included.TaxAmt).Should().Be((10000m, 1000m));
     }
 
     [Theory, Trait("Id", "BC-UT-545")]

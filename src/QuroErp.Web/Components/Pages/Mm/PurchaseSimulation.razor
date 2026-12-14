@@ -1,0 +1,272 @@
+@page "/mm/purchase-simulation"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Bc.Items
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Mm.PurchaseSimulations
+@using QuroErp.Contracts.Mm.Vendors
+@using QuroErp.Web.Bc.Items
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.PurchaseOrders
+@using QuroErp.Web.Mm.PurchaseSimulations
+@using QuroErp.Web.Mm.Vendors
+@inject PurchaseSimulationApiClient Api
+@inject ItemApiClient ItemApi
+@inject VendorApiClient VendorApi
+@inject LocalizationApiClient LocalizationApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-002 purchase simulation, screen type MM in pick mode (screen-templates.md 4). The source list is the recommended order
+   quantity of each item for the conditions (MM-BR-501~506). Checked rows are sent to the target grid, where the order quantity
+   is edited (MM-BR-507). The target rows are saved as a simulation (MM-BR-510), or become one draft purchase order for the
+   chosen vendor (MM-BR-508). Find opens a saved simulation with its stored values: its order quantities and lines can be changed
+   and deleted and saved again (MM-BR-511, MM-BR-512), or ordered (MM-BR-513). Excel is the server's file of the rows with a
+   recommended quantity (MM-BR-509). The API calculates and checks every rule. *@
+
+<PageTitle>@L["Mm.PurchaseSimulation.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="purchase-simulation-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMasterMultiDetail @ref="_frame" TSource="PurchaseSimulationSourceRow" TTarget="PurchaseSimulationTargetRow"
+                           Title="@L["Mm.PurchaseSimulation.Title"]" TestId="purchase-simulation" Path="@L["Menu.G2MM"]"
+                           Definition="mm.purchase-simulation.lines" Adjust="AdjustGrid" CanWrite="_canEdit"
+                           LoadSources="LoadSourcesAsync" LoadTargets="_ => Task.FromResult<IReadOnlyList<PurchaseSimulationTargetRow>>([])"
+                           CreateTarget="_ => new PurchaseSimulationTargetRow()" SaveTargets="(_, _) => Task.CompletedTask"
+                           PickTarget="s => PurchaseSimulationTargetRow.From(s)" TargetKey="r => r.ItemId" SaveAll="SaveAsync"
+                           CanPick="_opened is null" CanAddTargetRow="false" HasOtherChanges="RemarksChanged"
+                           ExportFile="ExportAsync" OnReset="Reset">
+        <SearchContent>
+            <QuroCodeSelect Major="ITEM_CLASS" Label="@L["Mm.PurchaseSimulation.ItemClass"]" @bind-Value="_itemClass"
+                            TestId="purchase-simulation-search-item-class" />
+            <div class="quro-lookup-field">
+                <QuroText Label="@L["Mm.PurchaseSimulation.ItemCd"]" @bind-Value="_itemCd" TextCase="TextCase.Upper"
+                          TestId="purchase-simulation-search-item-cd" />
+                <button type="button" aria-label="@L["Mm.PurchaseSimulation.FindItem"]" data-testid="purchase-simulation-search-item-lookup"
+                        @onclick="() => _itemLookupOpen = true">…</button>
+            </div>
+            <QuroCodeSelect Major="DISPLAY_OPTIONS" Label="@L["Mm.PurchaseSimulation.ValidFlag"]" @bind-Value="_validFlag" Radio
+                            TestId="purchase-simulation-search-valid-flag" />
+            <QuroCodeSelect Major="OFFSET" Label="@L["Mm.PurchaseSimulation.Offset"]" @bind-Value="_offset"
+                            TestId="purchase-simulation-search-offset" />
+        </SearchContent>
+        <TargetHeader>
+            @* The opened simulation (number, date), the vendor of a purchase order and the remarks saved with the simulation *@
+            <div class="quro-panel quro-search" data-testid="purchase-simulation-target-header">
+                <QuroText Label="@L["Mm.PurchaseSimulation.PsNo"]" Value="@_opened?.PsNo" LockMode="LockMode.Always"
+                          TestId="purchase-simulation-target-ps-no" />
+                <QuroText Label="@L["Mm.PurchaseSimulation.PsDt"]" Value="@_opened?.PsDt.ToString("d", CultureInfo.CurrentCulture)"
+                          LockMode="LockMode.Always" TestId="purchase-simulation-target-ps-dt" />
+                <div class="quro-lookup-field">
+                    <QuroText Label="@L["Mm.PurchaseSimulation.VendorId"]" Value="@_vendorName" LockMode="LockMode.Always"
+                              TestId="purchase-simulation-target-vendor" />
+                    <button type="button" aria-label="@L["Mm.PurchaseSimulation.FindVendor"]" disabled="@(!_canEdit)"
+                            data-testid="purchase-simulation-target-vendor-lookup" @onclick="() => _vendorLookupOpen = true">…</button>
+                    <button type="button" aria-label="@L["Mm.PurchaseSimulation.ClearVendor"]" disabled="@(!_canEdit || _vendorId is null)"
+                            data-testid="purchase-simulation-target-vendor-clear" @onclick="ClearVendor">×</button>
+                </div>
+                <QuroText Label="@L["Mm.PurchaseSimulation.Remarks"]" Value="@_remarks" ValueChanged="v => _remarks = v"
+                          LockMode="@(_canEdit ? LockMode.None : LockMode.Always)" TestId="purchase-simulation-target-remarks" />
+            </div>
+        </TargetHeader>
+        <ExtraCommands>
+            <button type="button" data-testid="purchase-simulation-toolbar-find" @onclick="() => _findOpen = true">@L["Mm.PurchaseSimulation.Find"]</button>
+            <button type="button" class="quro-primary" disabled="@(!CanCreatePurchaseOrder)" data-testid="purchase-simulation-toolbar-create-po"
+                    @onclick="CreatePurchaseOrderAsync">@L["Mm.PurchaseSimulation.CreatePurchaseOrder"]</button>
+        </ExtraCommands>
+    </QuroMasterMultiDetail>
+
+    <QuroLookupDialog TItem="ItemDto" Title="@L["Mm.PurchaseSimulation.FindItem"]" TestId="purchase-simulation-search-item-dialog"
+                      @bind-Visible="_itemLookupOpen" Search="k => ItemApi.LookupAsync(k, CancellationToken.None)" OnSelected="PickItem">
+        <Columns>
+            <QuroColumn TRow="ItemDto" Title="@L["Mm.PurchaseSimulation.ItemCd"]" Value="i => i.ItemCd" />
+            <QuroColumn TRow="ItemDto" Title="@L["Mm.PurchaseSimulation.ItemName"]" Value="i => i.ItemName" />
+        </Columns>
+    </QuroLookupDialog>
+
+    <QuroLookupDialog TItem="VendorDto" Title="@L["Mm.PurchaseSimulation.FindVendor"]" TestId="purchase-simulation-vendor-dialog"
+                      @bind-Visible="_vendorLookupOpen" Search="k => VendorApi.LookupAsync(k, CancellationToken.None)" OnSelected="PickVendor">
+        <Columns>
+            <QuroColumn TRow="VendorDto" Title="@L["Mm.PurchaseSimulation.VendorId"]" Value="v => v.VName" />
+            <QuroColumn TRow="VendorDto" Title="@L["Mm.PurchaseSimulation.CurrencyCode"]" Value="v => v.CurrencyCode" />
+        </Columns>
+    </QuroLookupDialog>
+
+    @* MM-BR-511: the keyword is the start of the simulation number *@
+    <QuroLookupDialog TItem="PurchaseSimulationSummaryDto" Title="@L["Mm.PurchaseSimulation.Find"]" TestId="purchase-simulation-find"
+                      KeywordLabel="@L["Mm.PurchaseSimulation.PsNo"]" @bind-Visible="_findOpen" Search="FindAsync" OnSelected="OpenAsync">
+        <Columns>
+            <QuroColumn TRow="PurchaseSimulationSummaryDto" Title="@L["Mm.PurchaseSimulation.PsNo"]" Value="s => s.PsNo" />
+            <QuroColumn TRow="PurchaseSimulationSummaryDto" Title="@L["Mm.PurchaseSimulation.PsDt"]" Value="s => s.PsDt" />
+            <QuroColumn TRow="PurchaseSimulationSummaryDto" Title="@L["Mm.PurchaseSimulation.Remarks"]" Value="s => s.Remarks" />
+            <QuroColumn TRow="PurchaseSimulationSummaryDto" Title="@L["Mm.PurchaseSimulation.LineCount"]" Value="s => s.LineCount" />
+        </Columns>
+    </QuroLookupDialog>
+}
+
+@code {
+    private const string ScreenPath = "/mm/purchase-simulation";
+    private const string DefaultValidFlag = "Y";
+    private const string MmModule = "MM";
+
+    private QuroMasterMultiDetail<PurchaseSimulationSourceRow, PurchaseSimulationTargetRow>? _frame;
+    private bool _canEdit;
+    private bool _ready;
+    private string? _loadError;
+    private int _qtyDecimals = 2;
+
+    // Search conditions (MM-BR-501, MM-BR-505)
+    private string? _itemClass;
+    private string? _itemCd;
+    private string? _validFlag = DefaultValidFlag;
+    private string? _offset;
+
+    // The conditions of the rows on the source list: Excel sends them and a new simulation is saved with their offset
+    private PurchaseSimulationSourceQuery? _searched;
+
+    // The saved simulation on the target grid (MM-BR-511); null for rows sent from the source list
+    private PurchaseSimulationDto? _opened;
+    private string? _remarks;
+    private long? _vendorId;
+    private string? _vendorName;
+
+    private bool _itemLookupOpen;
+    private bool _vendorLookupOpen;
+    private bool _findOpen;
+
+    private bool RemarksChanged => (_remarks ?? "") != (_opened?.Remarks ?? "");
+
+    // MM-BR-508: a vendor and at least one target row; the API checks again
+    private bool CanCreatePurchaseOrder => _canEdit && _vendorId is not null && _frame?.KeptTargets.Count > 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한", BC-BR-214)
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _qtyDecimals = localization.Qty(MmModule) ?? _qtyDecimals;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get("BC-E-003");
+        }
+        _ready = true;
+    }
+
+    // Quantities show the MM qty decimals (BC-BR-421)
+    private GridDef AdjustGrid(GridDef grid) => PurchaseSimulationGrid.Adjust(grid, _qtyDecimals);
+
+    // MM-BR-501~506: the API calculates the rows; the conditions are kept for Excel and the save
+    private async Task<IReadOnlyList<PurchaseSimulationSourceRow>> LoadSourcesAsync()
+    {
+        var query = Query();
+        var rows = await Api.SourcesAsync(query, CancellationToken.None);
+        _searched = query;
+        return [.. rows.Select(PurchaseSimulationSourceRow.From)];
+    }
+
+    private PurchaseSimulationSourceQuery Query() => new(
+        string.IsNullOrWhiteSpace(_itemClass) ? null : _itemClass,
+        string.IsNullOrWhiteSpace(_itemCd) ? null : _itemCd.Trim().ToUpperInvariant(),
+        string.IsNullOrWhiteSpace(_validFlag) ? null : _validFlag,
+        decimal.TryParse(_offset, NumberStyles.Number, CultureInfo.InvariantCulture, out var offset) ? offset : null);
+
+    // MM-BR-509: the server's file of the searched conditions (the ones on the panel before a search)
+    private Task<DownloadedFile> ExportAsync() => Api.SourcesFileAsync(_searched ?? Query(), CancellationToken.None);
+
+    // MM-BR-510: a new simulation is saved with the offset of the source list; MM-BR-512: an opened one changes its remarks and
+    // order quantities, and the lines left out are deleted. The saved values are shown again as the server returns them
+    private async Task<IReadOnlyList<PurchaseSimulationTargetRow>> SaveAsync(
+        IReadOnlyList<PurchaseSimulationTargetRow> rows, BatchChanges<PurchaseSimulationTargetRow> changes)
+    {
+        var remarks = string.IsNullOrWhiteSpace(_remarks) ? null : _remarks.Trim();
+        var saved = _opened is null
+            ? await Api.CreateAsync(
+                new SavePurchaseSimulationRequest(
+                    (_searched ?? Query()).Offset, remarks, [.. rows.Select(r => new SavePurchaseSimulationLineRequest(r.ItemId, r.OrderQty))]),
+                CancellationToken.None)
+            : await Api.UpdateAsync(
+                _opened.Id,
+                new UpdatePurchaseSimulationRequest(
+                    remarks, [.. rows.Where(r => r.LineId is not null).Select(r => new UpdatePurchaseSimulationLineRequest(r.LineId!.Value, r.OrderQty ?? 0m))],
+                    _opened.UpdatedAt),
+                CancellationToken.None);
+        return Show(saved);
+    }
+
+    private IReadOnlyList<PurchaseSimulationTargetRow> Show(PurchaseSimulationDto simulation)
+    {
+        _opened = simulation;
+        _remarks = simulation.Remarks;
+        return [.. simulation.Lines.Select(PurchaseSimulationTargetRow.From)];
+    }
+
+    private Task<IReadOnlyList<PurchaseSimulationSummaryDto>> FindAsync(string? keyword) =>
+        Api.SearchAsync(new PurchaseSimulationSearchQuery(keyword, null, null, null), CancellationToken.None);
+
+    // MM-BR-511: the stored values, never calculated again
+    private async Task OpenAsync(PurchaseSimulationSummaryDto summary)
+    {
+        if (_frame is not null)
+        {
+            await _frame.OpenTargetsAsync(async () => Show(await Api.GetAsync(summary.Id, CancellationToken.None)));
+        }
+    }
+
+    // MM-BR-508, MM-BR-513: one draft purchase order of the target rows; the opened simulation does not change
+    private async Task CreatePurchaseOrderAsync()
+    {
+        if (_frame is null || !CanCreatePurchaseOrder)
+        {
+            return;
+        }
+        var lines = _frame.KeptTargets.Select(r => new SimulationOrderLineRequest(r.ItemId, r.OrderQty ?? 0m)).ToList();
+        await _frame.RunCommandAsync(async () =>
+        {
+            var order = await Api.CreatePurchaseOrderAsync(new CreateSimulationPurchaseOrderRequest(_vendorId, lines), CancellationToken.None);
+            return L["Mm.PurchaseSimulation.PurchaseOrderCreated", order.PoNo];
+        });
+    }
+
+    private void PickItem(ItemDto item) => _itemCd = item.ItemCd;
+
+    private void PickVendor(VendorDto vendor)
+    {
+        _vendorId = vendor.Id;
+        _vendorName = vendor.VName;
+    }
+
+    private void ClearVendor()
+    {
+        _vendorId = null;
+        _vendorName = null;
+    }
+
+    // New: the conditions go back to their defaults and the screen shows no simulation
+    private void Reset()
+    {
+        _itemClass = null;
+        _itemCd = null;
+        _validFlag = DefaultValidFlag;
+        _offset = null;
+        _searched = null;
+        _opened = null;
+        _remarks = null;
+        ClearVendor();
+    }
+}

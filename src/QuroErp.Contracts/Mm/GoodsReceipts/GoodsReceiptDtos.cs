@@ -32,6 +32,7 @@ public sealed record GoodsReceiptSummaryDto(
 /// </summary>
 /// <param name="Status">OP, PA, CL or VO (MM-BR-105).</param>
 /// <param name="WarehouseId">Default warehouse of new lines (MM-BR-703).</param>
+/// <param name="TaxIncluded">True when line amounts include VAT (KR only, BC-BR-549).</param>
 public sealed record GoodsReceiptDto(
     long Id,
     string GrNo,
@@ -52,7 +53,8 @@ public sealed record GoodsReceiptDto(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
-    string? UpdatedBy = null);
+    string? UpdatedBy = null,
+    bool TaxIncluded = false);
 
 /// <summary>
 /// One receipt line. GrAmt = round(GrQty × GrPrc); SupplyAmt and TaxAmt are the estimate the supplier invoice starts from
@@ -108,6 +110,8 @@ public sealed record GoodsReceiptLineDto(
 /// (MM-BR-364).</param>
 /// <param name="UpdatedAt">Required on PUT: the value from the last GET (409 when it differs).</param>
 /// <param name="ConfirmOverReceipt">The answer to MM-W-102 in WARN mode: true saves the over-receipt (MM-BR-102).</param>
+/// <param name="TaxIncluded">VAT included (KR only; true from a US company is 400 BC-E-549). Null keeps the saved value, else the
+/// orders', vendor's or company default (BC-BR-550). It cannot change once a line is saved (409 BC-E-551).</param>
 public sealed record SaveGoodsReceiptRequest(
     long VendorId,
     DateOnly GrDt,
@@ -118,7 +122,8 @@ public sealed record SaveGoodsReceiptRequest(
     decimal? ExchangeRate,
     IReadOnlyList<SaveGoodsReceiptLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
-    bool? ConfirmOverReceipt = null);
+    bool? ConfirmOverReceipt = null,
+    bool? TaxIncluded = null);
 
 /// <param name="WarehouseId">Null takes the header warehouse (MM-BR-703).</param>
 /// <param name="TaxCodeId">Null takes the vendor's tax code (BC-BR-542).</param>

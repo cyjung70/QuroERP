@@ -57,6 +57,7 @@
                       LineOptionsFor="LineOptions" AddRowOnLastEnter="true" FillAddedLine="FillLine" OnLinesPasted="OnLinesPastedAsync"
                       OnLinesChanged="NumberLines"
                       ColumnFormats="_decimals.ColumnFormats" IsLineLocked="l => l.IsShippedOrInvoiced()"
+                      IsCellLocked="(l, field) => l.IsFromQuotation() && QuotationFields.Contains(field)"
                       CanSave="SalesOrderStatus.CanSave" CanDelete="so => _canEdit && SalesOrderStatus.CanDelete(so)"
                       Delete="DeleteAsync" DeleteText="@L["Sd.SalesOrder.Delete"]" OnPdf="SalesOrderPdfAsync"
                       LinesHint="LinesHint">
@@ -77,6 +78,12 @@
             <QuroStatusChip Code="@(so.Status ?? "")" Kind="SalesOrderStatus.ChipOf(so.Status)" Text="@StatusText(so.Status)" />
         </StatusChip>
         <RowCommands Context="so">
+            @* SD-BR-657, SD-BR-658: open quotation lines of the customer and currency, split up to the qty left; a customer comes first *@
+            <button type="button" disabled="@(!CanImportQuotation(so))" data-testid="sales-order-line-import-quotation"
+                    @onclick="OpenQuotationImportAsync">@L["Sd.SalesOrder.ImportQuotation"]</button>
+            @* Basic flow 4, SD-BR-601: my cart lines become new lines; the save deletes them from the cart (SD-BR-011). A customer comes first *@
+            <button type="button" disabled="@(!CanReadFile(so))" data-testid="sales-order-line-import-cart"
+                    @onclick="() => _cartImportOpen = true">@L["Sd.SalesOrder.ImportCart"]</button>
             @* SD-BR-017~022: the lines of a file are added to the grid, not saved; a customer comes first *@
             <label class="quro-file-command" aria-disabled="@(!CanReadFile(so) ? "true" : "false")">
                 @L["Sd.SalesOrder.LineFile"]
@@ -114,6 +121,9 @@
                         LockMode="@(so.BillingFlowLocked ? LockMode.Always : LockMode.None)" TestId="sales-order-header-billing-flow" />
             @* 3: default tax code and discount status (not saved, a new line takes them), sales rep, terms *@
             <QuroSelect Label="@L["Sd.SalesOrder.TaxCode"]" Field="TaxCode" Options="_taxCodeOptions" TestId="sales-order-header-tax-code" />
+            @* VAT included, saved with the order; KR only by the field policy (No 13, BC-BR-549~552) *@
+            <QuroCheckbox Label="@L["Sd.SalesOrder.TaxIncluded"]" Policy="Sd.SalesOrder.TaxIncluded" Field="TaxIncluded"
+                          TestId="sales-order-header-tax-included" />
             <QuroCodeSelect Major="SALES_REP" Label="@L["Sd.SalesOrder.Rep"]" Field="Rep" Required TestId="sales-order-header-rep" />
             <QuroCodeSelect Major="TERMS" Label="@L["Sd.SalesOrder.Terms"]" Field="Terms" TestId="sales-order-header-terms" />
             <QuroCodeSelect Major="DISCOUNT_STATUS" Label="@L["Sd.SalesOrder.DcStatus"]" Field="DcStatus" TestId="sales-order-header-dc-status" />
@@ -158,6 +168,11 @@
             <QuroColumn TRow="CustomerDto" Title="@L["Sd.SalesOrder.CurrencyCode"]" Value="c => c.CurrencyCode" />
         </Columns>
     </QuroLookupDialog>
+
+    <SalesOrderQuotationImportDialog @bind-Visible="_quotationImportOpen" Rows="_quotationRows" QtyDecimals="_decimals.Qty"
+                                     PriceDecimals="_decimals.Price" OnConfirm="ImportQuotationLines" TestId="sales-order-quotation-import" />
+
+    <SalesOrderCartImportDialog @bind-Visible="_cartImportOpen" OnConfirm="ImportCartLinesAsync" TestId="sales-order-cart-import" />
 }
 
 @code {
@@ -175,6 +190,11 @@
     private const string DiscountOptions = "lookup:sdSoDiscount";
     private const string TaxCodeOptions = "lookup:sdSoTaxCode";
     private static readonly string[] UpperCase = ["itemCd"];
+
+    // SD-BR-657: a line taken from a quotation keeps the quotation line's item, price, discount and tax code
+    private static readonly HashSet<string> QuotationFields =
+        new([nameof(SalesOrderLine.ItemCd), nameof(SalesOrderLine.SoPrc), nameof(SalesOrderLine.DcCd), nameof(SalesOrderLine.TaxCode)],
+            StringComparer.OrdinalIgnoreCase);
 
     // The cell a save error names: the problem's first argument is the line's place among the lines sent
     private static readonly Dictionary<string, string> ProblemCells = new(StringComparer.Ordinal)
@@ -217,6 +237,9 @@
     private bool _canEdit;
     private bool _ready;
     private bool _customerLookupOpen;
+    private bool _quotationImportOpen;
+    private bool _cartImportOpen;
+    private IReadOnlyList<QuotationImportRow> _quotationRows = [];
     private bool _applying;
     private string? _loadError;
 
@@ -495,12 +518,95 @@
     // SD-BR-021: a file can be read once the customer is picked, into an order that can still change
     private bool CanReadFile(SalesOrderHeader so) => _canEdit && so.CustomerId is not null && SalesOrderStatus.CanSave(so);
 
+    // SD-BR-657: quotation lines are taken once the customer and currency are set, into an order that can still change
+    private bool CanImportQuotation(SalesOrderHeader so) => CanReadFile(so) && so.CurrencyCode is { Length: > 0 };
+
+    private Task OpenQuotationImportAsync() => _frame!.RunCommandAsync(async () =>
+    {
+        var so = Header();
+        if (so.CustomerId is not { } customerId || so.CurrencyCode is not { Length: > 0 } currency)
+        {
+            return;
+        }
+        var open = await Api.OpenQuotationLinesAsync(new SalesOrderOpenQuotationLinesQuery(customerId, currency), CancellationToken.None);
+        _quotationRows = QuotationImportRow.Rows(open, ActiveLines());
+        _quotationImportOpen = true;
+    });
+
+    // The picked quotation lines go after the lines there with the quotation's price, discount and tax code (SD-BR-657). Nothing is
+    // saved; the API checks the qty left again on save (SD-E-657)
+    private void ImportQuotationLines(IReadOnlyList<QuotationImportRow> picked)
+    {
+        _quotationImportOpen = false;
+        var taxCodes = TaxCodesById();
+        var seq = NextSeq();
+        var added = picked.Select(r => WithAmounts(r.ToOrderLine(taxCodes))).ToList();
+        foreach (var line in added)
+        {
+            line.Seq = seq++;
+            if (line.ItemCd is { } code && line.ItemId is { } id)
+            {
+                _itemIds[code] = id;
+            }
+        }
+        _frame!.AppendLines(added);
+        _frame.ShowMessage(string.Format(CultureInfo.CurrentCulture, L["Sd.SalesOrder.QuotationLinesAdded"], added.Count), isError: false);
+    }
+
+    // Basic flow 4: my cart lines of the cart number (every cart number when null) go after the lines there with the customer's
+    // price, discount and tax code and the cart quantity. A cart line already on the grid is not added twice. Nothing is saved; the
+    // save deletes the imported cart lines in the same transaction (SD-BR-011). Skipped lines (item gone or not in use) stay in the cart
+    private Task ImportCartLinesAsync(int? cartNo) => _frame!.RunCommandAsync(async () =>
+    {
+        _cartImportOpen = false;
+        var so = Header();
+        if (so.CustomerId is not { } customerId)
+        {
+            return;
+        }
+        var result = await Api.CartLinesAsync(
+            new SalesOrderCartLinesQuery(customerId, cartNo, so.ShipState, so.SoDt, TaxIncludedPreview), CancellationToken.None);
+        var taxCodes = TaxCodesById();
+        var seq = NextSeq();
+        var added = SalesOrderLine.NotYetImported(result.Lines, ActiveLines()).Select(c => WithAmounts(SalesOrderLine.From(c, taxCodes))).ToList();
+        foreach (var line in added)
+        {
+            line.Seq = seq++;
+            if (line.ItemCd is { } code && line.ItemId is { } id)
+            {
+                _itemIds[code] = id;
+            }
+        }
+        if (added.Count > 0)
+        {
+            _frame.AppendLines(added);
+        }
+        var message = added.Count > 0
+            ? string.Format(CultureInfo.CurrentCulture, L["Sd.SalesOrder.CartLinesAdded"], added.Count)
+            : L["Sd.SalesOrder.NoCartLines"].Value;
+        if (result.Skipped.Count > 0)
+        {
+            var rows = result.Skipped.Select(r => string.Format(
+                CultureInfo.CurrentCulture, L["Sd.SalesOrder.CartSkippedRow"], r.CartNo, r.Seq, r.ItemCd ?? "", L["Sd.SalesOrder.FileError." + r.Reason]));
+            message += " " + string.Format(CultureInfo.CurrentCulture, L["Sd.SalesOrder.CartLinesSkipped"], result.Skipped.Count) + " " + string.Join(" · ", rows);
+        }
+        _frame.ShowMessage(message, isError: result.Skipped.Count > 0);
+    });
+
     // A typed customer name is matched exactly; the terms and order date give the due date (SD-BR-008); the currency and order
     // date give the rate (BC-BR-412); a new ship-to state may change the line tax codes (SD-BR-033)
     private void HeaderChanged(string field)
     {
         if (_applying)
         {
+            return;
+        }
+        if (Is(field, nameof(SalesOrderHeader.TaxIncluded)))
+        {
+            if (!_revertingTaxIncluded)
+            {
+                _ = InvokeAsync(TaxIncludedChangedAsync);
+            }
             return;
         }
         if (Is(field, nameof(SalesOrderHeader.CustomerName)))
@@ -556,6 +662,11 @@
         {
             _frame!.SetHeaderValue(nameof(SalesOrderHeader.CustomerName), customer.CName);
             _frame.SetHeaderValue(nameof(SalesOrderHeader.CustomerId), customer.Id);
+            // A new document starts with the customer's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+            if (Header().Id == 0)
+            {
+                Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (customer.TaxIncluded ?? company.TaxIncludedDefault);
+            }
             _frame.SetHeaderValue(nameof(SalesOrderHeader.ShipName), customer.ShipName);
             _frame.SetHeaderValue(nameof(SalesOrderHeader.ShipAddr1), customer.ShipAddr1);
             _frame.SetHeaderValue(nameof(SalesOrderHeader.ShipAddr2), customer.ShipAddr2);
@@ -639,7 +750,7 @@
             foreach (var key in keys)
             {
                 var defaults = await Api.LineDefaultsAsync(
-                    new SalesOrderLineDefaultsQuery(customerId, lines.GetItem(key).ItemCd!, so.ShipState, so.SoDt), CancellationToken.None);
+                    new SalesOrderLineDefaultsQuery(customerId, lines.GetItem(key).ItemCd!, so.ShipState, so.SoDt, TaxIncludedPreview), CancellationToken.None);
                 lines.SetValue(key, nameof(SalesOrderLine.TaxCode), TaxCodeOf(defaults.TaxCodeId));
             }
         });
@@ -667,7 +778,7 @@
             }
             buffer.Position = 0;
             var result = await Api.LineFileAsync(
-                new SalesOrderLineFileQuery(customerId, kind, so.ShipState, so.SoDt), buffer, e.File.Name, CancellationToken.None);
+                new SalesOrderLineFileQuery(customerId, kind, so.ShipState, so.SoDt, TaxIncludedPreview), buffer, e.File.Name, CancellationToken.None);
             if (result.Errors.Count > 0)
             {
                 var rows = result.Errors.Select(r => string.Format(
@@ -823,7 +934,7 @@
         SalesOrderLineDefaultsDto defaults;
         try
         {
-            defaults = await Api.LineDefaultsAsync(new SalesOrderLineDefaultsQuery(customerId, itemCd, so.ShipState, so.SoDt), CancellationToken.None);
+            defaults = await Api.LineDefaultsAsync(new SalesOrderLineDefaultsQuery(customerId, itemCd, so.ShipState, so.SoDt, TaxIncludedPreview), CancellationToken.None);
         }
         catch (ApiProblemException e)
         {
@@ -894,14 +1005,42 @@
         var tax = TaxOf(line.TaxCodeId);
         return (amount, tax is null
             ? 0m
-            : SalesOrderCalculator.Tax(amount, tax.Rate, tax.PriceIncluded, _decimals.Amount, _decimals.RoundingMode));
+            : SalesOrderCalculator.Tax(amount, tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode));
+    }
+
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
+
+    private bool _revertingTaxIncluded;
+
+    // BC-BR-551: with lines the user confirms first; no sets the flag back. Unit prices stay; supply, tax and total are calculated again
+    private async Task TaxIncludedChangedAsync()
+    {
+        if (await TaxIncludedSwitch.ConfirmAsync(Confirm, L, HasLines))
+        {
+            Header().TaxIncludedChosen = true;
+            TaxIncludedSwitch.Recalculate(_frame!.Lines, nameof(SalesOrderLine.TaxAmt), l => LineAmounts(l).Tax, (l, v) => l.TaxAmt = v);
+        }
+        else
+        {
+            _revertingTaxIncluded = true;
+            try
+            {
+                _frame!.SetHeaderValue(nameof(SalesOrderHeader.TaxIncluded), !Header().TaxIncluded);
+            }
+            finally
+            {
+                _revertingTaxIncluded = false;
+            }
+        }
+        StateHasChanged();
     }
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private SoDisplayTotals TotalsOf(IEnumerable<SalesOrderLine> lines) => SalesOrderCalculator.Totals(
         lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-            ? new SoLineInput(l.SoQty ?? 0, l.SoPrc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, tax.PriceIncluded)
+            ? new SoLineInput(l.SoQty ?? 0, l.SoPrc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, TaxIncludedPreview)
             : new SoLineInput(l.SoQty ?? 0, l.SoPrc ?? 0, l.DcRate ?? 0, l.TaxCodeId ?? 0, 0m)),
         _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
 

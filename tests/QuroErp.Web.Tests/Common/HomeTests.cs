@@ -61,14 +61,14 @@ public class HomeTests : BunitContext
     }
 
     [Fact, Trait("Id", "CORE-038-UT-03")]
-    public void Steps_FollowTheSpecTable_WithItemAndCompanyBuilt()
+    public void Steps_FollowTheSpecTable_WithEveryScreenBuilt()
     {
         HomeSteps.PurchaseFlow.Select(s => s.Path).Should().Equal("/mm/purchase-order", "/mm/goods-receipt", "/mm/supplier-invoice", "/mm/ap-payment");
         HomeSteps.SalesFlow.Select(s => s.Path).Should().Equal("/sd/sales-order", "/sd/shipment", "/sd/sales-invoice", "/sd/ar-receipt");
         HomeSteps.MasterLinks.Select(s => s.Path).Should().Equal("/bc/item", "/sd/customer", "/mm/vendor", "/mm/report-item-list");
         HomeSteps.SettingsLinks.Select(s => s.Path).Should().Equal("/bc/company");
         HomeSteps.PurchaseFlow.Concat(HomeSteps.SalesFlow).Concat(HomeSteps.MasterLinks).Concat(HomeSteps.SettingsLinks)
-            .Where(s => s.ScreenReady).Select(s => s.Id).Should().BeEquivalentTo("item", "company");
+            .Should().OnlyContain(s => s.ScreenReady, "every step and shortcut screen exists (TASK-CORE-039)");
     }
 
     [Fact, Trait("Id", "CORE-038-WT-01")]
@@ -115,15 +115,14 @@ public class HomeTests : BunitContext
     }
 
     [Fact, Trait("Id", "CORE-038-WT-04")]
-    public void Board_StepNotBuilt_ShowsThePhase2Badge_AndNoLink()
+    public void Board_BuiltSteps_ShowNoPhase2Badge_AndOnlyTheStepsWithAMenuAreLinks()
     {
         var home = RenderBoard(AdminMenus);
 
         var order = home.Find("[data-testid=home-step-purchase-order]");
         order.TagName.Should().NotBe("A");
-        order.GetAttribute("data-state").Should().Be("not-ready");
-        order.GetAttribute("aria-disabled").Should().Be("true");
-        order.QuerySelector(".home-step-badge")!.TextContent.Should().Be("2단계");
+        order.GetAttribute("data-state").Should().Be("no-permission");
+        home.FindAll("[data-state=not-ready], .home-step-badge").Should().BeEmpty();
         home.FindAll("a.home-step").Select(a => a.GetAttribute("data-testid")).Should().Equal("home-link-item", "home-link-company");
     }
 
@@ -136,11 +135,11 @@ public class HomeTests : BunitContext
 
         home.Find("[data-testid=home-welcome] h1").TextContent.Should().Be("Welcome, Kim.");
         home.Find("[data-testid=home-step-sales-invoice] .home-step-name").TextContent.Should().Be("Sales Invoice");
-        home.Find("[data-testid=home-step-sales-invoice] .home-step-badge").TextContent.Should().Be("Phase 2");
         home.Find("[data-testid=home-links-settings] h2").TextContent.Should().Be("Settings");
         home.FindAll("[data-testid=home-last-login]").Should().BeEmpty("there is no previous sign-in");
-        // Phase 1 shows no counts or amounts: a step holds only its icon, name and badge
+        // Without a summary there are no counts or amounts: a step holds only its icon, name and badge, and no KPI card shows
         home.FindAll(".home-step > *").Select(e => e.ClassName).Distinct()
             .Should().BeSubsetOf(["home-step-icon", "home-step-name", "home-step-badge"]);
+        home.FindAll("[data-testid=home-kpis]").Should().BeEmpty();
     }
 }

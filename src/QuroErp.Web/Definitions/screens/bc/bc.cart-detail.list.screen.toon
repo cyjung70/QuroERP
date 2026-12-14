@@ -1,0 +1,29 @@
+# BC-UC-020 cart contents (TASK-BC-040), screen type M. Read only: my cart lines by cart number, item and sequence, with the line
+# number on the screen (SD-BR-601, SD-BR-605). The page sets the quantity decimals.
+screen:
+  id: bc.cart-detail.list
+  module: BC
+  title: Bc.CartDetail.Title
+  version: 1
+  api: /api/bc/carts
+  key: key
+  layout: grid
+  perm:
+    read: BC.Read
+    write: BC.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[5]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      rowNo,Bc.CartDetail.RowNo,number,70,false,false,N0,"",false,false
+      cartNo,Bc.CartDetail.CartNo,number,100,false,false,N0,"",false,false
+      itemCd,Bc.CartDetail.ItemCd,text,160,false,false,"","",false,false
+      itemName,Bc.CartDetail.ItemName,text,300,false,false,"","",false,false
+      qty,Bc.CartDetail.Qty,number,110,false,false,N2,"",false,false

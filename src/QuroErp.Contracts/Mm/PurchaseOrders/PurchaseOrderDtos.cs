@@ -15,6 +15,9 @@ public static class PurchaseOrderRoutes
     public const string PrintPdf = "print/purchase-order.pdf";
     public const string PrintXlsx = "print/purchase-order.xlsx";
 
+    /// <summary>GET {Base}/open-request-lines?vendorId: purchase request lines the order can take ("요청 가져오기", MM-BR-554).</summary>
+    public const string OpenRequestLines = "open-request-lines";
+
     /// <summary>Most rows the list returns, newest first.</summary>
     public const int MaxListSize = 200;
 }
@@ -29,7 +32,8 @@ public sealed record PurchaseOrderSummaryDto(
 /// One purchase order. Amounts are computed by the server (MM-BR-015, MM-BR-032): GrossAmt and DcAmt for the totals panel,
 /// SupplyAmt + TaxAmt = TotPoAmt, TotBaseAmt in base currency. RevisionNo counts saves after approval (MM-BR-021).
 /// ReceivedQty is the quantity received on all lines; anything above 0 blocks edit, delete and cancel (MM-BR-013, 023).
-/// CreatedAt, CreatedBy and UpdatedBy are the audit line of the screen; migrated rows may lack them.
+/// CreatedAt, CreatedBy and UpdatedBy are the audit line of the screen; migrated rows may lack them. TaxIncluded: prices and line
+/// amounts include VAT, so the supply amount is computed back (BC-BR-544, BC-BR-549); always false in a US company.
 /// </summary>
 public sealed record PurchaseOrderDto(
     long Id,
@@ -64,9 +68,13 @@ public sealed record PurchaseOrderDto(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
-    string? UpdatedBy = null);
+    string? UpdatedBy = null,
+    bool TaxIncluded = false);
 
-/// <summary>One line. PoAmt = GrossAmt − DcAmt is the supply amount; TaxAmt is an estimate (BC-BR-547). Unit is the item's.</summary>
+/// <summary>
+/// One line. PoAmt = GrossAmt − DcAmt is the supply amount; TaxAmt is an estimate (BC-BR-547). Unit is the item's.
+/// PurchaseRequestLineId is the purchase request line it was imported from (MM-BR-554), null otherwise.
+/// </summary>
 public sealed record PurchaseOrderLineDto(
     long Id,
     int Seq,
@@ -85,14 +93,18 @@ public sealed record PurchaseOrderLineDto(
     DateOnly? DueDt,
     long? WarehouseId,
     decimal ReceivedQty,
-    string? Unit = null);
+    string? Unit = null,
+    long? PurchaseRequestLineId = null);
 
 /// <summary>
 /// New or changed purchase order. Lines are the whole list in screen order: lines left out are deleted, lines without Id are added.
 /// CurrencyCode defaults to the vendor's trade currency, then the base currency (MM-BR-031); ExchangeRate defaults to 1.
 /// UpdatedAt is required on PUT. UpdateVendorPrice answers the vendor price question (MM-BR-016): null asks with 422
 /// MM-W-016 (confirmField updateVendorPrice) when a price differs from both the standard and the vendor's group price, true
-/// also saves those prices to the vendor's price group, false saves the order only.
+/// also saves those prices to the vendor's price group, false saves the order only. TaxIncluded (VAT included, BC-BR-549~551): null
+/// keeps the saved value, and a new order takes the vendor's, then the company default (BC-BR-550); a change recalculates supply
+/// and tax with the prices as they are. A VAT included order is not compared with the vendor's group prices, which exclude VAT
+/// (BC-BR-552). True in a US company is 400 BC-E-549.
 /// </summary>
 public sealed record SavePurchaseOrderRequest(
     long VendorId,
@@ -107,14 +119,17 @@ public sealed record SavePurchaseOrderRequest(
     string? Remarks,
     IReadOnlyList<SavePurchaseOrderLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
-    bool? UpdateVendorPrice = null);
+    bool? UpdateVendorPrice = null,
+    bool? TaxIncluded = null);
 
 /// <summary>
 /// One line. DueDt and WarehouseId default to the header's, TaxCodeId to the vendor's default tax code (MM-BR-026, BC-BR-542).
-/// DcRate is a percentage from 0 to 100 (MM-BR-025).
+/// DcRate is a percentage from 0 to 100 (MM-BR-025). PurchaseRequestLineId links a new line to the purchase request line it was
+/// imported from (MM-BR-554); a saved line keeps the link it was added with, so the value is read for new lines only.
 /// </summary>
 public sealed record SavePurchaseOrderLineRequest(
-    long? Id, long ItemId, string? ItemName, decimal PoQty, decimal PoPrc, decimal DcRate, DateOnly? DueDt, long? WarehouseId, long? TaxCodeId);
+    long? Id, long ItemId, string? ItemName, decimal PoQty, decimal PoPrc, decimal DcRate, DateOnly? DueDt, long? WarehouseId, long? TaxCodeId,
+    long? PurchaseRequestLineId = null);
 
 /// <summary>Approve, close or cancel. UpdatedAt must equal the stored value: no unsaved changes (MM-BR-020).</summary>
 public sealed record PurchaseOrderActionRequest(DateTimeOffset UpdatedAt);

@@ -1,0 +1,32 @@
+@inject IStringLocalizer<SharedResource> L
+
+@* The large item image (BC-UC-022 step 3): the same image in a window, up to 350 px. The caller shows it while it is open. *@
+
+<div class="quro-dialog-backdrop">
+    <div class="quro-dialog item-image-window" role="dialog" aria-modal="true" aria-label="@L["Bc.ItemImage.Title"]" data-testid="@TestId">
+        <h2>@L["Bc.ItemImage.Title"]</h2>
+        <p data-testid="@($"{TestId}-item")">@ItemCd @ItemName</p>
+        <ItemImagePicture ItemCd="@ItemCd" HasImage="HasImage" TestId="@($"{TestId}-none")" />
+        <div class="quro-dialog-actions">
+            <button type="button" data-testid="@($"{TestId}-close")" @onclick="OnClosed">@L["Common.Close"]</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>An item code or an item group code (MM-BR-820).</summary>
+    [Parameter, EditorRequired]
+    public string ItemCd { get; set; } = "";
+
+    [Parameter]
+    public string? ItemName { get; set; }
+
+    [Parameter]
+    public bool HasImage { get; set; } = true;
+
+    [Parameter]
+    public EventCallback OnClosed { get; set; }
+
+    [Parameter]
+    public string TestId { get; set; } = "item-image-window";
+}

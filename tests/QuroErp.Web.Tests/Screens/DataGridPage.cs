@@ -24,6 +24,10 @@ public sealed class DataGridPage<TRow>(
 
     public IReadOnlyList<string> Column(string field) => [.. Rows.Select(r => r.QuerySelector($"[data-field={field}]")!.TextContent.Trim())];
 
+    /// <summary>The address of a link cell (QuroGrid Link column), or null when the cell shows its text without a link.</summary>
+    public string? Href(int index, string field) =>
+        Rows[index].QuerySelector($"[data-field={field}] a.quro-link")?.GetAttribute("href");
+
     /// <summary>The shown column headers in order, as field and title.</summary>
     public IReadOnlyList<(string Field, string Title)> Headers =>
         [.. findAll($"[data-testid={testId}] .quro-head [role=columnheader][data-field]")

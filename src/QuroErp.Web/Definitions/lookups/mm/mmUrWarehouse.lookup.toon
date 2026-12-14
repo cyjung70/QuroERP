@@ -1,0 +1,15 @@
+# Receiving warehouses of an unplanned receipt line (TASK-MM-010): general warehouses in use, no consignment warehouse (MM-BR-703,
+# MM-BR-710). The unplanned receipt screen answers it from the warehouse options API.
+lookup:
+  id: mmUrWarehouse
+  title: Mm.UnplannedReceipt.FindWarehouse
+  version: 1
+  api: /api/mm/warehouses/options
+  key: warehouseCode
+  text: warehouseName
+  minChars: 0
+queries[1]{id,params}:
+  all,""
+columns[2]{id,label,type,width,fmt}:
+  warehouseCode,Mm.UnplannedReceipt.LineWarehouseId,text,110,""
+  warehouseName,Mm.UnplannedReceipt.WarehouseName,text,200,""

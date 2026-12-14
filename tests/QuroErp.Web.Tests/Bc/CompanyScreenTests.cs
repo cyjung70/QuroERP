@@ -51,7 +51,7 @@ public class CompanyScreenTests : BunitContext
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "BC-UT-301")]
@@ -62,7 +62,10 @@ public class CompanyScreenTests : BunitContext
         Value(page, "company-header-name").Should().Be("Quro");
         Selected(page, "company-header-country-code").Should().BeEquivalentTo("US");
         Selected(page, "company-header-base-currency-code").Should().BeEquivalentTo("USD");
-        page.Find("[data-testid=company-header-billing-mode-with_shipment]").HasAttribute("checked").Should().BeTrue();
+        // BC-BR-316: three default billing flows, labelled with Common.BillingFlow.*
+        page.Find("[data-testid=company-header-default-billing-flow-ship_and_bill]").HasAttribute("checked").Should().BeTrue();
+        page.FindAll("[data-testid=company-header-default-billing-flow] label").Select(l => l.TextContent.Trim())
+            .Should().Equal("출하와 같이 청구", "출하 뒤 따로 청구", "청구 뒤 출하");
         page.FindAll("[role=toolbar] button").Select(b => b.GetAttribute("data-testid"))
             .Should().Equal("company-toolbar-search", "company-toolbar-save");
     }
@@ -82,7 +85,7 @@ public class CompanyScreenTests : BunitContext
         var page = RenderAs("admin");
         page.Field("company-header-name").Change("Quro Inc");
         page.Field("company-header-represent").Change("김");
-        page.Field("company-header-billing-mode-separate").Change("SEPARATE");
+        page.Field("company-header-default-billing-flow-bill_then_ship").Change("BILL_THEN_SHIP");
 
         page.Find("[data-testid=company-toolbar-save]").Click();
 
@@ -92,7 +95,7 @@ public class CompanyScreenTests : BunitContext
         {
             Name = "Quro Inc",
             Represent = "김",
-            BillingMode = "SEPARATE",
+            DefaultBillingFlow = "BILL_THEN_SHIP",
             CountryCode = "US",
             UpdatedAt = AuditTimes.Updated,
         });
@@ -100,22 +103,22 @@ public class CompanyScreenTests : BunitContext
         page.Field("company-header-name").IsReadOnly.Should().BeFalse();
     }
 
-    [Fact, Trait("Id", "CORE-024-WT-02"), Trait("Rule", "BC-BR-318")]
-    public void TimeZone_IsADropdownOfIanaNames_AndIsSaved()
+    [Fact, Trait("Id", "BC-UT-439"), Trait("Rule", "BC-BR-439")]
+    public void DefaultLanguageAndTimeZone_AreReadOnly_WithALinkToTheLocalizationSetting_AndAreNotSaved()
     {
         var page = RenderAs("admin");
         Selected(page, "company-header-time-zone").Should().BeEquivalentTo("America/New_York");
-        // Combo codes come back in lower case (FormFieldPage)
-        var options = page.Field("company-header-time-zone").Options.Select(o => o.Code).ToList();
-        options.Should().Contain(["america/new_york", "asia/seoul"]).And.NotContain("korea standard time");
+        Selected(page, "company-header-default-lang-code").Should().BeEquivalentTo("en");
+        page.Field("company-header-time-zone").IsReadOnly.Should().BeTrue();
+        page.Field("company-header-default-lang-code").IsReadOnly.Should().BeTrue();
+        page.Find("[data-testid=company-localization-setting-link]").GetAttribute("href").Should().Be("/bc/localization-setting");
 
-        page.Field("company-header-time-zone").Change("Asia/Seoul");
         page.Find("[data-testid=company-toolbar-save]").Click();
 
         page.WaitForAssertion(() => page.Find("[data-testid=company-message]").TextContent.Should().Be("저장했습니다."));
-        _api.CompanyUpdates.Should().ContainSingle().Which.TimeZone.Should().Be("Asia/Seoul");
+        var request = _api.CompanyUpdates.Should().ContainSingle().Subject;
+        (request.TimeZone, request.DefaultLangCode).Should().Be(((string?)null, (string?)null));
     }
-
     [Fact, Trait("Id", "BC-UC-007-T02")]
     public void SaveWithoutName_ShowsRequiredMessage_AndDoesNotPut()
     {
@@ -631,7 +634,7 @@ public class CompanyScreenTests : BunitContext
                 case "/" + CompanyRoutes.Base when request.Method == HttpMethod.Put:
                     var update = (await request.Content!.ReadFromJsonAsync<UpdateCompanyRequest>(Web, cancellationToken))!;
                     CompanyUpdates.Add(update);
-                    return Json(Company(update.Name!) with { BillingMode = update.BillingMode!, UpdatedAt = DateTimeOffset.UnixEpoch.AddDays(1) });
+                    return Json(Company(update.Name!) with { DefaultBillingFlow = update.DefaultBillingFlow!, UpdatedAt = DateTimeOffset.UnixEpoch.AddDays(1) });
                 case "/" + CompanyRoutes.Base:
                     return Json(Company("Quro"));
                 case "/" + CompanyRoutes.Logo when request.Method == HttpMethod.Delete:
@@ -672,7 +675,7 @@ public class CompanyScreenTests : BunitContext
         }
 
         private CompanyDto Company(string name) =>
-            new(name, null, null, null, null, null, null, null, CountryCode, "USD", "en", "America/New_York", "WITH_SHIPMENT", HasLogo,
+            new(name, null, null, null, null, null, null, null, CountryCode, "USD", "en", "America/New_York", "SHIP_AND_BILL", HasLogo,
                 AuditTimes.Created, "setup", AuditTimes.Updated, "kim");
 
         private static readonly BusinessPlaceDto Place = new(

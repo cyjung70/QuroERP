@@ -80,7 +80,7 @@ public class SalesInvoiceScreenTests : BunitContext
         Services.AddScoped<FieldPolicyCache>();
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "SD-UC-003-T01"), Trait("Rule", "MM-BR-703")]
@@ -519,6 +519,18 @@ public class SalesInvoiceScreenTests : BunitContext
         Button(page, "apply-credit").HasAttribute("disabled").Should().Be(disabled, "a blocked command is disabled, not hidden");
     }
 
+    [Theory, Trait("Id", "SD-UC-003-T08"), Trait("Rule", "BC-BR-551")]
+    [InlineData("OP", false)]
+    [InlineData("PA", true)]
+    public void VatIncluded_IsLockedOnceAReceiptOrCreditClearedTheInvoice(string status, bool locked)
+    {
+        _api.Invoice = Invoice(status);
+
+        var page = Open();
+
+        page.Find("[data-testid=sales-invoice-header-tax-included]").HasAttribute("disabled").Should().Be(locked);
+    }
+
     [Fact, Trait("Id", "SD-UC-030-T01")]
     public void ApplyCredit_IsDisabledForANewInvoice()
     {
@@ -861,8 +873,8 @@ public class SalesInvoiceScreenTests : BunitContext
                 case "/" + TaxCodeRoutes.Base:
                     return Json(new List<TaxCodeDto>
                     {
-                        new(1, "ST10", "Sales tax 10%", new Dictionary<string, string>(), "SALES_TAX", 10m, null, null, false, true, true, AuditTimes.Updated),
-                        new(2, "NONE", "Exempt", new Dictionary<string, string>(), "NONE", 0m, null, null, false, true, false, AuditTimes.Updated),
+                        new(1, "ST10", "Sales tax 10%", new Dictionary<string, string>(), "SALES_TAX", 10m, null, null, true, true, AuditTimes.Updated),
+                        new(2, "NONE", "Exempt", new Dictionary<string, string>(), "NONE", 0m, null, null, true, false, AuditTimes.Updated),
                     });
                 case "/" + WarehouseRoutes.Options:
                     return Json(new List<WarehouseOptionDto> { new(1, "MAIN", "Main Store", "NORMAL", true), new(2, "CONSIGN", "Consignment", "CONSIGNMENT", true) });

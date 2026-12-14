@@ -189,10 +189,11 @@ public class CustomerTests
         CodeOf(() => Create(KrValid with { BusinessRegNo = "123-45-67890" }, Kr)).Should().Be(BusinessRegistrationNo.InvalidCode);
 
     [Theory, Trait("Id", "SD-UT-335")]
-    [InlineData(null, "WITH_SHIPMENT", "SHIP_AND_BILL")]
-    [InlineData(null, "SEPARATE", "SHIP_THEN_BILL")]
+    [InlineData(null, "SHIP_AND_BILL", "SHIP_AND_BILL")]
+    [InlineData(null, "SHIP_THEN_BILL", "SHIP_THEN_BILL")]
+    [InlineData(null, "BILL_THEN_SHIP", "BILL_THEN_SHIP")]
     [InlineData(null, null, "SHIP_AND_BILL")]
-    [InlineData("bill_then_ship", "WITH_SHIPMENT", "BILL_THEN_SHIP")]
+    [InlineData("bill_then_ship", "SHIP_AND_BILL", "BILL_THEN_SHIP")]
     public void BillingFlow_DefaultsToTheCompanySetting_AndCanBeChosen(string? given, string? companyBilling, string expected) =>
         Customer.Create("ACME", Valid with { BillingFlow = given }, Us, Today, Customer.BillingFlowOf(companyBilling))
             .Fields.BillingFlow.Should().Be(expected);

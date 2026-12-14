@@ -34,7 +34,7 @@ public class PdaScreenTests : BunitContext
         Services.AddScoped<AccessTokenProvider>();
         Services.AddHttpClient<AuthApiClient>(Configure);
         Services.AddHttpClient<LabelScanApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
         _auth = AddAuthorization();
         SignIn("admin");
     }

@@ -41,7 +41,7 @@ public class DailyReportScreenTests : BunitContext
         Services.AddHttpClient<AuthApiClient>(Configure);
         Services.AddHttpClient<DailyReportApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
         _auth = AddAuthorization();
     }
 

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Authorization;
+using QuroErp.Contracts.Common.Auth;
 using QuroErp.Web.Auth;
 
 namespace QuroErp.Web.Common;
@@ -19,20 +20,47 @@ public interface IScreenAccess
     Task<bool> IsSystemAdminAsync();
 }
 
-/// <summary>
-/// For now the admin role can write on every screen. The target rule is BC-BR-214 (Full Access on a menu of the screen path),
-/// which replaces only this class (TASK-CORE-077). The API already checks BC-BR-214, so this decides only the buttons.
-/// </summary>
-public sealed class ScreenAccess(AuthenticationStateProvider authentication) : IScreenAccess
+/// <summary>Screen access API client (GET api/auth/screen-access).</summary>
+public sealed class ScreenAccessApiClient(HttpClient http, AccessTokenProvider tokens)
 {
-    private const string AdminRole = "admin";
+    /// <exception cref="ApiProblemException">The API failed, or the session has no token (401).</exception>
+    public async Task<ScreenAccessResponse> GetAsync(string screenPath, CancellationToken cancellationToken)
+    {
+        using var response = await http.SendAuthorizedAsync(
+            tokens, new HttpRequestMessage(HttpMethod.Get, AuthRoutes.ScreenAccessOf(screenPath)), cancellationToken);
+        return await response.Content.ReadFromJsonAsync<ScreenAccessResponse>(cancellationToken)
+            ?? throw new InvalidOperationException("Screen access API returned an empty body.");
+    }
+}
+
+/// <summary>
+/// BC-BR-214, the same rule as the API: a screen is writable when a menu of its path assigned to the user's role has Full Access.
+/// The admin role has no exception. The API answers once per screen path; the answer is kept for this circuit (the session), so a
+/// changed assignment shows on the screens after the next sign-in, while the API applies it from the next request (BC-BR-215).
+/// When the API cannot answer, the buttons stay disabled and the answer is asked again next time.
+/// </summary>
+public sealed class ScreenAccess(ScreenAccessApiClient api, AuthenticationStateProvider authentication) : IScreenAccess
+{
+    private readonly Dictionary<string, Task<ScreenAccessResponse>> _paths = new(StringComparer.OrdinalIgnoreCase);
 
     public async Task<bool> CanWriteAsync(string screenPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(screenPath);
-        // The role claim of each identity, as ClaimsPrincipal's role check reads it
-        var user = (await authentication.GetAuthenticationStateAsync()).User;
-        return user.Identities.Any(identity => identity.HasClaim(identity.RoleClaimType, AdminRole));
+        var path = screenPath.Trim();
+        if (!_paths.TryGetValue(path, out var read))
+        {
+            read = api.GetAsync(path, CancellationToken.None);
+            _paths[path] = read;
+        }
+        try
+        {
+            return (await read).CanWrite;
+        }
+        catch (Exception e) when (e is ApiProblemException or HttpRequestException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            _paths.Remove(path);
+            return false;
+        }
     }
 
     public async Task<bool> IsSystemAdminAsync() =>

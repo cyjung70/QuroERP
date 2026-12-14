@@ -63,10 +63,10 @@ internal sealed class QuotationRepository : IQuotationRepository
     private const string InsertHeader = """
         INSERT INTO sd_quotation (company_id, quotation_no, customer_id, business_place_id, quotation_dt, valid_to, status, currency_code,
                                   exchange_rate, supply_amt, tax_amt, tot_amt, tot_base_amt, ship_name, ship_addr1, ship_addr2, ship_city,
-                                  ship_state, ship_zip_code, ship_country, ship_phone, remarks, created_by, updated_by)
+                                  ship_state, ship_zip_code, ship_country, ship_phone, remarks, tax_included, created_by, updated_by)
         VALUES (@CompanyId, @QuotationNo, @CustomerId, @BusinessPlaceId, @QuotationDt, @ValidTo, 'OP', @CurrencyCode, @ExchangeRate,
                 @SupplyAmt, @TaxAmt, @TotAmt, @TotBaseAmt, @ShipName, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipZipCode,
-                @ShipCountry, @ShipPhone, @Remarks, @User, @User)
+                @ShipCountry, @ShipPhone, @Remarks, @TaxIncluded, @User, @User)
         RETURNING id
         """;
 
@@ -75,8 +75,8 @@ internal sealed class QuotationRepository : IQuotationRepository
         SET customer_id = @CustomerId, quotation_dt = @QuotationDt, valid_to = @ValidTo, currency_code = @CurrencyCode,
             exchange_rate = @ExchangeRate, supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_amt = @TotAmt, tot_base_amt = @TotBaseAmt,
             ship_name = @ShipName, ship_addr1 = @ShipAddr1, ship_addr2 = @ShipAddr2, ship_city = @ShipCity, ship_state = @ShipState,
-            ship_zip_code = @ShipZipCode, ship_country = @ShipCountry, ship_phone = @ShipPhone, remarks = @Remarks, updated_at = now(),
-            updated_by = @User
+            ship_zip_code = @ShipZipCode, ship_country = @ShipCountry, ship_phone = @ShipPhone, remarks = @Remarks, tax_included = @TaxIncluded,
+            updated_at = now(), updated_by = @User
         WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt
         """;
 
@@ -118,7 +118,7 @@ internal sealed class QuotationRepository : IQuotationRepository
 
     private const string SelectSourceLines = """
         SELECT l.id, l.quotation_id, q.quotation_no, q.customer_id, q.currency_code, q.status, q.valid_to, l.seq, l.item_id, l.qty, l.prc,
-               l.dc_cd, l.dc_rate, l.tax_code_id, l.converted_qty
+               l.dc_cd, l.dc_rate, l.tax_code_id, l.converted_qty, q.tax_included
         FROM sd_quotation_line l JOIN sd_quotation q ON q.id = l.quotation_id
         WHERE l.company_id = @CompanyId AND l.id = ANY(@Ids)
         ORDER BY l.id
@@ -282,6 +282,7 @@ internal sealed class QuotationRepository : IQuotationRepository
             q.ValidTo,
             q.CurrencyCode,
             q.ExchangeRate,
+            q.TaxIncluded,
             t.SupplyAmt,
             t.TaxAmt,
             TotAmt = t.TotSoAmt,

@@ -10,7 +10,7 @@ namespace QuroErp.Application.Mm.GoodsReceipts;
 public sealed record GoodsReceiptRow(
     long Id, string GrNo, long VendorId, string? VendorName, DateOnly GrDt, long WarehouseId, string? RefNo, string? Remarks,
     string CurrencyCode, decimal ExchangeRate, decimal SupplyAmt, decimal TaxAmt, decimal TotGrAmt, decimal TotBaseAmt,
-    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy);
+    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
 
 /// <summary>
 /// mm_goods_receipt_line row with the codes it names, the PO line it came from, its Location and the attributes of its Lot
@@ -42,7 +42,7 @@ public sealed record GoodsReceiptSummaryRow(
 /// <summary>A PO scanned on the PDA (MM-BR-920): its vendor and status, and the code of the scanned item (null when unknown).</summary>
 public sealed record PdaPoRow(long? VendorId, string? Status, string? ItemCd);
 
-public sealed record GoodsReceiptVendorRow(long Id, string? VName, string? CurrencyCode, long? TaxCodeId);
+public sealed record GoodsReceiptVendorRow(long Id, string? VName, string? CurrencyCode, long? TaxCodeId, bool? TaxIncluded = null);
 
 /// <summary>Header values to write; Lines are the new lines with their computed amounts.</summary>
 public sealed record GoodsReceiptWrite(GoodsReceiptHeader Header, GoodsReceiptTotals Totals, IReadOnlyList<GoodsReceiptLine> Lines);

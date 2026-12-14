@@ -1,0 +1,202 @@
+@page "/bc/localization-setting"
+@rendermode InteractiveServer
+@using QuroErp.Contracts.Bc.Localization
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@inject LocalizationApiClient LocalizationApi
+@inject CompanyTime CompanyTime
+@inject IServiceProvider ScopeServices
+@inject IStringLocalizer<SharedResource> L
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* BC-UC-027 localization setting, screen type S. One record per company: it loads when the screen opens and is never created or
+   deleted here. Country and base currency are read only (BC-BR-439); the default language, time zone and date format move here from
+   the company screen (BC-BR-314, 318, 438). The VAT included default is for KR companies only (BC-BR-549, 550). Languages and
+   country unit price decimals are shared by every company; module decimals and the tax calculation unit are the company's.
+   The API checks every rule (BC-BR-401~403, 422~425); without Full Access the screen is read only (BC-BR-427). *@
+
+<PageTitle>@L["Bc.LocalizationSetting.Title"]</PageTitle>
+
+@if (_ready)
+{
+    <QuroSingleForm TModel="LocalizationSettingModel" Title="@L["Bc.LocalizationSetting.Title"]" TestId="localization-setting"
+                    ReadOnly="!_canEdit" LoadOnStart CanCreate="false" Path="@L["Menu.G5AD"]" RecordCode="setting => setting.CountryCode"
+                    Load="LoadAsync" Create="() => new LocalizationSettingModel()" Save="SaveAsync">
+        <Fields Context="setting">
+            <QuroFieldSection Title="@L["Bc.LocalizationSetting.Defaults"]" KeepOpen TestId="localization-setting-defaults">
+                <QuroText Label="@L["Bc.LocalizationSetting.CountryCode"]" Field="CountryCode" LockMode="LockMode.Always"
+                          TestId="localization-setting-header-country-code" />
+                <QuroText Label="@L["Bc.LocalizationSetting.BaseCurrencyCode"]" Field="BaseCurrencyCode" LockMode="LockMode.Always"
+                          TestId="localization-setting-header-base-currency-code" />
+                @* BC-BR-314: only a language in use can be the default *@
+                <QuroSelect Label="@L["Bc.LocalizationSetting.DefaultLangCode"]" Field="DefaultLangCode" Options="Languages(setting)" Required
+                            TestId="localization-setting-header-default-lang-code" />
+                @* BC-BR-318: the business date and every shown time follow it; stored dates do not change *@
+                <QuroSelect Label="@L["Bc.LocalizationSetting.TimeZone"]" Field="TimeZone" Options="TimeZones(setting.TimeZone)" Required
+                            TestId="localization-setting-header-time-zone" />
+                @* BC-BR-438: every screen enters and shows dates in it; the API stays ISO 8601 *@
+                <QuroSelect Label="@L["Bc.LocalizationSetting.DateFormat"]" Field="DateFormat" Options="DateFormats" Required
+                            TestId="localization-setting-header-date-format" />
+                <p class="quro-hint quro-span-4">@L["Bc.LocalizationSetting.DateFormatHint"]</p>
+            </QuroFieldSection>
+
+            <QuroFieldSection Title="@L["Bc.LocalizationSetting.Tax"]" KeepOpen TestId="localization-setting-tax">
+                @* BC-BR-543 *@
+                <QuroSelect Label="@L["Bc.LocalizationSetting.TaxCalcMode"]" Field="TaxCalcMode" Options="_taxCalcModes" Radio Required
+                            TestId="localization-setting-header-tax-calc-mode" />
+                @* BC-BR-549, 550: a US company has no VAT included documents, so it has no field *@
+                @if (setting.CountryCode == KrCountry)
+                {
+                    <QuroCheckbox Label="@L["Bc.LocalizationSetting.TaxIncludedDefault"]" Field="TaxIncludedDefault"
+                                  TestId="localization-setting-header-tax-included-default" />
+                }
+            </QuroFieldSection>
+
+            <section class="quro-span-4" aria-labelledby="localization-setting-languages-title">
+                <h3 id="localization-setting-languages-title">@L["Bc.LocalizationSetting.Languages"]</h3>
+                <table class="quro-table" data-testid="localization-setting-languages">
+                    <thead>
+                        <tr>
+                            <th>@L["Bc.LocalizationSetting.LangCode"]</th>
+                            <th>@L["Bc.LocalizationSetting.UseYn"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var language in setting.Languages)
+                        {
+                            <tr data-testid="@($"localization-setting-language-{language.LangCode}")">
+                                <td>@language.LangCode @LanguageName(language.LangCode)</td>
+                                <td>
+                                    @* BC-BR-401: en is always in use *@
+                                    <QuroCheckbox Label="@L["Bc.LocalizationSetting.UseYn"]" HideLabel @bind-Value="language.UseYn"
+                                                  LockMode="@(language.LangCode == EnLanguage ? LockMode.Always : LockMode.None)"
+                                                  TestId="@($"localization-setting-language-{language.LangCode}-use-yn")" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="quro-span-4" aria-labelledby="localization-setting-country-decimals-title">
+                <h3 id="localization-setting-country-decimals-title">@L["Bc.LocalizationSetting.CountryDecimals"]</h3>
+                <table class="quro-table" data-testid="localization-setting-country-decimals">
+                    <thead>
+                        <tr>
+                            <th>@L["Bc.LocalizationSetting.CountryCode"]</th>
+                            <th>@L["Bc.LocalizationSetting.Module"]</th>
+                            <th class="num">@L["Bc.LocalizationSetting.UnitPriceDecimals"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in setting.CountryDecimals)
+                        {
+                            var id = $"localization-setting-country-decimal-{row.CountryCode.ToLowerInvariant()}-{row.Module.ToLowerInvariant()}";
+                            <tr data-testid="@id">
+                                <td>@row.CountryCode</td>
+                                <td>@row.Module</td>
+                                <td>
+                                    @* BC-BR-422: 0~6 *@
+                                    <QuroNumber Label="@L["Bc.LocalizationSetting.UnitPriceDecimals"]" HideLabel @bind-Value="row.UnitPriceDecimals"
+                                                Decimals="0" Required TestId="@($"{id}-unit-price-decimals")" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+
+            <section class="quro-span-4" aria-labelledby="localization-setting-module-decimals-title">
+                <h3 id="localization-setting-module-decimals-title">@L["Bc.LocalizationSetting.ModuleDecimals"]</h3>
+                <table class="quro-table" data-testid="localization-setting-module-decimals">
+                    <thead>
+                        <tr>
+                            <th>@L["Bc.LocalizationSetting.Module"]</th>
+                            <th class="num">@L["Bc.LocalizationSetting.QtyDecimals"]</th>
+                            <th>@L["Bc.LocalizationSetting.RoundingMode"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in setting.DecimalSettings)
+                        {
+                            var id = $"localization-setting-module-decimal-{row.Module.ToLowerInvariant()}";
+                            <tr data-testid="@id">
+                                <td>@row.Module</td>
+                                <td>
+                                    @* BC-BR-422: 0~4 *@
+                                    <QuroNumber Label="@L["Bc.LocalizationSetting.QtyDecimals"]" HideLabel @bind-Value="row.QtyDecimals" Decimals="0"
+                                                Required TestId="@($"{id}-qty-decimals")" />
+                                </td>
+                                <td>
+                                    @* BC-BR-424 *@
+                                    <QuroSelect Label="@L["Bc.LocalizationSetting.RoundingMode"]" HideLabel @bind-Value="row.RoundingMode"
+                                                Options="_roundingModes" Required TestId="@($"{id}-rounding-mode")" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        </Fields>
+    </QuroSingleForm>
+}
+
+@code {
+    private const string ScreenPath = "/bc/localization-setting";
+    private const string KrCountry = "KR";
+    private const string EnLanguage = "en";
+
+    private static readonly string[] TaxCalcModes = ["DOCUMENT", "LINE"];
+    private static readonly string[] RoundingModes = ["HALF_UP", "DOWN"];
+
+    // BC-BR-438: the format is its own label, so every language reads it the same way
+    private static readonly IReadOnlyList<CodeItemDto> DateFormats = [.. DisplayCulture.DateFormats.Select(f => new CodeItemDto(f, f))];
+
+    private IReadOnlyList<CodeItemDto> _taxCalcModes = [];
+    private IReadOnlyList<CodeItemDto> _roundingModes = [];
+    private bool _canEdit;
+    private bool _ready;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of this screen (security.md "화면 쓰기 권한", BC-BR-427)
+        _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        _taxCalcModes = TaxCalcModes.Select(m => new CodeItemDto(m, L[$"Bc.LocalizationSetting.TaxCalcMode.{m}"])).ToList();
+        _roundingModes = RoundingModes.Select(m => new CodeItemDto(m, L[$"Bc.LocalizationSetting.RoundingMode.{m}"])).ToList();
+        _ready = true;
+    }
+
+    private async Task<LocalizationSettingModel?> LoadAsync() =>
+        LocalizationSettingModel.From(await LocalizationApi.GetSettingAsync(CancellationToken.None));
+
+    private async Task<LocalizationSettingModel> SaveAsync(LocalizationSettingModel setting, bool isNew)
+    {
+        var saved = await LocalizationApi.UpdateSettingAsync(setting.ToRequest(), CancellationToken.None);
+        // The screens of this circuit use the new date format and time zone at once; other sessions from their next page load
+        if (ScopeServices.GetService<CompanyDateFormat>() is { } dateFormat)
+        {
+            dateFormat.Format = saved.DateFormat;
+        }
+        await CompanyTime.ResetAsync();
+        return LocalizationSettingModel.From(saved);
+    }
+
+    // Languages in use as they are on the form, so a language just switched on can be the default; the stored one always shows
+    private IReadOnlyList<CodeItemDto> Languages(LocalizationSettingModel setting) =>
+    [
+        .. setting.Languages
+            .Where(l => l.UseYn || l.LangCode == setting.DefaultLangCode)
+            .Select(l => new CodeItemDto(l.LangCode, LanguageName(l.LangCode))),
+    ];
+
+    // A stored name the system list lacks stays selectable
+    private static IReadOnlyList<CodeItemDto> TimeZones(string? current) =>
+        current is null || CompanyTime.TimeZoneOptions.Any(z => z.Code == current)
+            ? CompanyTime.TimeZoneOptions
+            : [new CodeItemDto(current, current), .. CompanyTime.TimeZoneOptions];
+
+    private string LanguageName(string langCode) =>
+        L[$"Common.Language.{langCode}"] is { ResourceNotFound: false } name ? name.Value : langCode;
+}

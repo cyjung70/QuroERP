@@ -57,6 +57,8 @@ public sealed partial class WebFactory : WebApplicationFactory<Program>
             services.AddHttpClient<ItemApiClient>().ConfigurePrimaryHttpMessageHandler(() => new FakeBusinessApiHandler(this));
             services.AddHttpClient<WarehouseApiClient>().ConfigurePrimaryHttpMessageHandler(() => new FakeBusinessApiHandler(this));
             services.AddHttpClient<UserProfileApiClient>().ConfigurePrimaryHttpMessageHandler(() => new FakeBusinessApiHandler(this));
+            // GET api/auth/screen-access is answered like a business API, so each test decides the screen's write access
+            services.AddHttpClient<ScreenAccessApiClient>().ConfigurePrimaryHttpMessageHandler(() => new FakeBusinessApiHandler(this));
         });
     }
 

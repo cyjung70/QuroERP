@@ -1,5 +1,6 @@
 using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Mm.Vendors;
+using QuroErp.Web.Components.Screens;
 
 namespace QuroErp.Web.Components.Pages.Mm.Models;
 
@@ -59,6 +60,12 @@ public sealed class VendorModel
     public string? CeoName { get; set; }
     public string? BusinessType { get; set; }
     public string? BusinessItem { get; set; }
+
+    /// <summary>
+    /// VAT included default of the new documents as a <see cref="TaxIncludedChoice"/> code; empty uses the company default
+    /// (BC-BR-550, KR only).
+    /// </summary>
+    public string? TaxIncluded { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 
     /// <summary>Who created and last changed the record, for the audit area only.</summary>
@@ -99,6 +106,7 @@ public sealed class VendorModel
         CeoName = dto.CeoName,
         BusinessType = dto.BusinessType,
         BusinessItem = dto.BusinessItem,
+        TaxIncluded = TaxIncludedChoice.Code(dto.TaxIncluded),
         UpdatedAt = dto.UpdatedAt,
         Audit = dto,
     };
@@ -142,5 +150,6 @@ public sealed class VendorModel
         CeoName = CeoName,
         BusinessType = BusinessType,
         BusinessItem = BusinessItem,
+        TaxIncluded = TaxIncludedChoice.Value(TaxIncluded),
     });
 }

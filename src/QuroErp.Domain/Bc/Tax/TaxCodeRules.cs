@@ -10,7 +10,7 @@ namespace QuroErp.Domain.Bc.Tax;
 /// from TaxAreaId (BC-BR-503). Names are the sent changes by language code; null removes a name (BC-BR-405).
 /// </summary>
 public sealed record TaxCodeFields(
-    string TaxKind, decimal Rate, long? TaxAreaId, bool PriceIncluded, bool UseYn, IReadOnlyDictionary<string, string?> Names);
+    string TaxKind, decimal Rate, long? TaxAreaId, bool UseYn, IReadOnlyDictionary<string, string?> Names);
 
 /// <summary>A stored tax code as the rules see it.</summary>
 public sealed record StoredTaxCode(string TaxCode, string TaxKind, decimal Rate, long? TaxAreaId);
@@ -30,7 +30,10 @@ public static partial class TaxCodeRules
     /// <summary>The rate is not 0 or more and under 100 with up to 4 decimals, or SALES_TAX has no known tax area (BC-BR-503). Arg: tax code.</summary>
     public const string RateCode = "BC-E-503";
 
-    /// <summary>Price included on a kind other than VAT_STANDARD (BC-BR-504). Arg: tax code.</summary>
+    /// <summary>
+    /// A save sends priceIncluded: tax codes have no price-included flag, documents choose VAT included in the header
+    /// (BC-BR-504, BC-BR-549). 400. Arg: tax code.
+    /// </summary>
     public const string PriceIncludedCode = "BC-E-504";
 
     /// <summary>NONE is deleted, set not in use, renamed or given another kind (BC-BR-505). Arg: tax code.</summary>
@@ -75,13 +78,13 @@ public static partial class TaxCodeRules
     }
 
     /// <summary>
-    /// BC-BR-502~504 and 404 for one row. The kind must be one of the country's; VAT_STANDARD keeps its rate (10 when empty),
+    /// BC-BR-502, 503 and 404 for one row. The kind must be one of the country's; VAT_STANDARD keeps its rate (10 when empty),
     /// SALES_TAX needs a known tax area, and every other kind has rate 0 and no area. A missing in-use flag means in use.
     /// </summary>
     /// <param name="countryKinds">Tax kinds of the company country (ICountryProfile.TaxKinds).</param>
     /// <param name="knownTaxAreas">Tax area ids that exist.</param>
     public static TaxCodeFields Normalize(
-        string taxCode, string? taxKind, decimal? rate, long? taxAreaId, bool? priceIncluded, bool? useYn,
+        string taxCode, string? taxKind, decimal? rate, long? taxAreaId, bool? useYn,
         IReadOnlyDictionary<string, string?>? names, IReadOnlyCollection<string> countryKinds, IReadOnlySet<long> knownTaxAreas)
     {
         var kind = taxKind?.Trim().ToUpperInvariant() ?? "";
@@ -103,12 +106,8 @@ public static partial class TaxCodeRules
         {
             area = taxAreaId is { } id && knownTaxAreas.Contains(id) ? id : throw new DomainException(RateCode, taxCode);
         }
-        if (priceIncluded == true && kind != TaxKind.VatStandard)
-        {
-            throw new DomainException(PriceIncludedCode, taxCode);
-        }
         var kept = CodeNames.Normalize(names, NameRequiredCode, taxCode);
-        return new TaxCodeFields(kind, storedRate, area, priceIncluded ?? false, useYn ?? true, kept);
+        return new TaxCodeFields(kind, storedRate, area, useYn ?? true, kept);
     }
 
     /// <summary>BC-BR-501: codes are unique among the tax codes the save leaves.</summary>

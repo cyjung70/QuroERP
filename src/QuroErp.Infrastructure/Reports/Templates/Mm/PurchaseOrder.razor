@@ -74,8 +74,16 @@
 
     <table class="totals">
         <tbody>
-            <tr><th>@T("Print.PurchaseOrder.Subtotal")</th><td class="num">@N(Print.Order.GrossAmt, Print.AmountDecimals)</td></tr>
-            @if (Print.Order.DcAmt != 0)
+            @* A VAT included order's gross includes the VAT, so it prints the supply amount instead (BC-BR-554) *@
+            @if (Print.Order.TaxIncluded)
+            {
+                <tr><th>@T("Print.TaxInvoice.SupplyAmt")</th><td class="num">@N(Print.Order.SupplyAmt, Print.AmountDecimals)</td></tr>
+            }
+            else
+            {
+                <tr><th>@T("Print.PurchaseOrder.Subtotal")</th><td class="num">@N(Print.Order.GrossAmt, Print.AmountDecimals)</td></tr>
+            }
+            @if (Print.Order.DcAmt != 0 && !Print.Order.TaxIncluded)
             {
                 <tr><th>@T("Print.PurchaseOrder.Discount")</th><td class="num">-@N(Print.Order.DcAmt, Print.AmountDecimals)</td></tr>
             }
@@ -83,6 +91,12 @@
             <tr class="total"><th>@T("Print.PurchaseOrder.Total") (@Print.Order.CurrencyCode)</th><td class="num">@N(Print.Order.TotPoAmt, Print.AmountDecimals)</td></tr>
         </tbody>
     </table>
+
+    @* VAT included documents: prices and amounts include the VAT; the totals show supply and tax (BC-BR-554) *@
+    @if (Print.Order.TaxIncluded)
+    {
+        <div class="vat-included" data-testid="print-vat-included">@T("Print.VatIncluded")</div>
+    }
 
     @if (!string.IsNullOrWhiteSpace(Print.Order.Remarks))
     {
@@ -103,6 +117,7 @@
         table.totals tr.total th, table.totals tr.total td { font-weight: 700; border-top: 2px solid #333; }
         .remarks { margin-top: 16px; }
         .remarks .text { white-space: pre-wrap; }
+        .vat-included { width: 45%; margin: 4px 0 0 auto; text-align: right; font-weight: 700; }
     </style>
 </PrintLayout>
 

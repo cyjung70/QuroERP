@@ -1,0 +1,29 @@
+# MM-UC-028 vendor upload (TASK-MM-041), screen type M. Read only: the wrong rows of the checked vendor file, each with its row
+# number, column, value as read and reason (MM-BR-862). The file and the row count are above the grid; register saves the file
+# only when the check found no wrong row. No other screen opens from here.
+screen:
+  id: mm.vendor-upload.list
+  module: MM
+  title: Mm.VendorUpload.Title
+  version: 1
+  api: /api/mm/vendors/uploads
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: errors
+    bind: errors
+    rowKey: key
+    columns[4]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      row,Mm.VendorUpload.Row,number,80,false,false,N0,"",false,false
+      column,Mm.VendorUpload.Column,text,140,false,false,"","",false,false
+      value,Mm.VendorUpload.Value,text,200,false,false,"","",false,false
+      reason,Mm.VendorUpload.Reason,text,420,false,false,"","",false,false

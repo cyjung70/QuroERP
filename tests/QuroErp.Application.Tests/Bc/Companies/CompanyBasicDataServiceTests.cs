@@ -48,7 +48,7 @@ public class CompanyBasicDataServiceTests
         var created = await Service.CreateAsync(new NewCompany(" krco ", " Quro Korea ", "kr", null, " Admin "), "root", None);
 
         created.Should().BeEquivalentTo(new { CompanyId = 2L, CompanyCode = "KRCO", AdminId = 20L, AdminUserId = "admin" });
-        _companies.Inserted.Should().Equal(new NewCompanyRow("KRCO", "Quro Korea", "KR", "KRW", "ko", "Asia/Seoul"));
+        _companies.Inserted.Should().Equal(new NewCompanyRow("KRCO", "Quro Korea", "KR", "KRW", "ko", "Asia/Seoul", "yyyy-MM-dd"));
         _companies.BasicData.Should().Equal((2L, "KR", "MM:2,SD:0"));
         _companies.Admins.Should().Equal((2L, "admin", "hash:" + created.TemporaryPassword));
         _companies.Locks.Should().Be(1);
@@ -99,7 +99,7 @@ public class CompanyBasicDataServiceTests
     {
         await Service.CreateAsync(new NewCompany("KRCO", "Quro Korea", "KR", null, "admin", " usd ", " en "), "root", None);
 
-        _companies.Inserted.Should().Equal(new NewCompanyRow("KRCO", "Quro Korea", "KR", "USD", "en", "Asia/Seoul"));
+        _companies.Inserted.Should().Equal(new NewCompanyRow("KRCO", "Quro Korea", "KR", "USD", "en", "Asia/Seoul", "yyyy-MM-dd"));
     }
 
     [Theory, Trait("Id", "CORE-101-UT-02"), Trait("Rule", "BC-BR-313"), Trait("Rule", "BC-BR-314")]

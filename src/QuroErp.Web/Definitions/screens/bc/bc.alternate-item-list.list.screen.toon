@@ -1,0 +1,31 @@
+# BC-UC-021 alternate item list (TASK-BC-042), screen type M. Read only: the other item groups of a catalog card's alternate item
+# group, with the standard sales price and stock of the plating R and G items (SD-BR-608). The page sets the decimals and adds an
+# Add to Cart button (SD-BR-602).
+screen:
+  id: bc.alternate-item-list.list
+  module: BC
+  title: Bc.AlternateItemList.Title
+  version: 1
+  api: /api/bc/alternate-item-groups
+  key: key
+  layout: grid
+  perm:
+    read: BC.Read
+    write: BC.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[6]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Bc.AlternateItemList.ItemClass,text,130,false,false,"","",false,false
+      itemGroupCd,Bc.AlternateItemList.ItemGroupCd,text,160,false,false,"","",false,false
+      rSoUsdPrc,Bc.AlternateItemList.RSoUsdPrc,number,120,false,false,N2,"",false,false
+      rOnhandQty,Bc.AlternateItemList.ROnhandQty,number,110,false,false,N2,"",false,false
+      gSoUsdPrc,Bc.AlternateItemList.GSoUsdPrc,number,120,false,false,N2,"",false,false
+      gOnhandQty,Bc.AlternateItemList.GOnhandQty,number,110,false,false,N2,"",false,false

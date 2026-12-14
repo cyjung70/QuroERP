@@ -3,6 +3,7 @@ using Bunit;
 using Bunit.Rendering;
 using FluentAssertions;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using QuroErp.Web.Components.Pages.Samples;
 
 namespace QuroErp.Web.Tests.Screens;
@@ -54,6 +55,23 @@ public class TestIdTests : ScreenContext
         cut.FindAll(".quro-body [role=row]").Should().NotBeEmpty();
     }
 
+    [Fact, Trait("Id", "CORE-042-WT-08")]
+    public void ListSample_EveryInputButtonAndGrid_HasTestIdByRule()
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/samples/multi?kind=list");
+        var cut = Render<SampleMulti>();
+        cut.WaitForAssertion(() => cut.FindAll("[data-testid=multi-list-grid] .quro-body [role=row]").Should().NotBeEmpty());
+
+        var elements = cut.FindAll("input, select, textarea, button:not([hidden]), .quro-grid");
+        elements.Should().NotBeEmpty();
+        foreach (var element in elements)
+        {
+            var id = DataGridPageExtensions.TestIdOf(element);
+            id.Should().NotBeNull($"{element.OuterHtml} needs a data-testid");
+            id.Should().MatchRegex(Rule("multi-list"));
+        }
+    }
+
     [Fact]
     public void Message_ErrorAndNotice_ShareOneTestId()
     {
@@ -84,7 +102,7 @@ public class TestIdTests : ScreenContext
         if (screen == "header-detail")
         {
             cut.Find("[data-testid=header-detail-toolbar-search]").Click();
-            cut.Find("[data-testid=header-detail-find-keyword]").Change("SO261000001");
+            cut.Find("[data-testid=header-detail-find-keyword]").Change("SO2610000001");
             cut.Find("[data-testid=header-detail-find] form").Submit();
             cut.WaitForAssertion(() => cut.LookupRows("header-detail-find").Should().ContainSingle());
             cut.PickLookupRow<SampleOrder, ContainerFragment>("header-detail-find", 0);

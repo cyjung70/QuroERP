@@ -22,7 +22,7 @@ public class PoEntryRulesTests
     private static readonly PurchaseOrderMasters Masters = new(
         new Dictionary<long, string> { [Inventory] = "INVENTORY", [Service] = "SERVICE", [SetItem] = "SET" },
         new HashSet<long> { Warehouse },
-        new Dictionary<long, TaxCodeRate> { [Vat10] = new(Vat10, 10m, false), [NoTax] = new(NoTax, 0m, false) });
+        new Dictionary<long, TaxCodeRate> { [Vat10] = new(Vat10, 10m), [NoTax] = new(NoTax, 0m) });
 
     private static PurchaseOrderHeader Header(string currency = "USD", decimal rate = 1m, string? incoterms = null, DateOnly? dueDt = null) =>
         new(9, PoDt, currency, rate, incoterms, dueDt, Warehouse, null, null, null);

@@ -40,7 +40,8 @@ public sealed record SalesInvoiceSummaryDto(
 /// lines change on the shipment, SD-BR-136), SHIP_THEN_BILL (shipment lines, SD-BR-115) or BILL_THEN_SHIP (order lines billed
 /// before shipping, SD-BR-141). PaymentApplied and CreditApplied are what receipts and Credit Memos took off the total; AvailableCredit
 /// is the customer's unapplied Credit Memo balance (SD-BR-118). Cancellations are the Credit Memos of unshipped cancellations
-/// (SD-BR-145). TaxExemptionCertNo is the US exemption certificate the invoice was exempted by (SD-BR-133).
+/// (SD-BR-145). TaxExemptionCertNo is the US exemption certificate the invoice was exempted by (SD-BR-133). TaxIncluded: prices
+/// and line amounts include VAT, so the supply amount is computed back (BC-BR-544, BC-BR-549); always false in a US company.
 /// </summary>
 public sealed record SalesInvoiceDto(
     long Id,
@@ -86,7 +87,8 @@ public sealed record SalesInvoiceDto(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
-    string? UpdatedBy = null);
+    string? UpdatedBy = null,
+    bool TaxIncluded = false);
 
 /// <summary>
 /// One line. ShipNo/ShipSeq name the shipment line it bills, SoNo/SoSeq the order line. ShippedQty, CancelledQty and UnshippedQty
@@ -143,6 +145,9 @@ public sealed record SalesInvoiceCancellationDto(long CreditMemoId, string CmNo,
 /// default of BILL_THEN_SHIP and direct lines (MM-BR-703). The customer (SD-BR-119) and DnDt do not change after the first save.
 /// UpdatedAt is required on PUT. UpdateCustomerShipTo and ConfirmCreditLimit answer SD-W-009 and SD-W-309 (SD-BR-117, SD-BR-309):
 /// null asks with 422 and confirmField. TaxExemptionCertNo is the certificate the user entered; null keeps the customer's (SD-BR-133).
+/// TaxIncluded (VAT included, BC-BR-549~551): null keeps the saved value, and a new invoice takes its orders' (company default when
+/// they differ), then the customer's, then the company default (BC-BR-550). A change recalculates supply and tax with the prices as
+/// they are; once a receipt or Credit Memo cleared the invoice it is 409 BC-E-551. True in a US company is 400 BC-E-549.
 /// </summary>
 public sealed record SaveSalesInvoiceRequest(
     long CustomerId,
@@ -169,7 +174,8 @@ public sealed record SaveSalesInvoiceRequest(
     DateTimeOffset? UpdatedAt,
     bool? UpdateCustomerShipTo = null,
     bool? ConfirmCreditLimit = null,
-    string? TaxExemptionCertNo = null);
+    string? TaxExemptionCertNo = null,
+    bool? TaxIncluded = null);
 
 /// <summary>
 /// One line. ShipmentLineId bills a SHIP_THEN_BILL shipment line (SD-BR-115), SalesOrderLineId a BILL_THEN_SHIP order line

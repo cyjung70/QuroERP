@@ -25,6 +25,22 @@ internal sealed class SetItemRepository : ISetItemRepository
         ORDER BY b.seq
         """;
 
+    // Set item download (SD-BR-510); the component's own unit
+    private const string ComponentListFrom = """
+        FROM sd_bom b
+        JOIN bc_item s ON s.id = b.parent_item_id AND s.company_id = @CompanyId
+        JOIN bc_item i ON i.id = b.child_item_id AND i.company_id = @CompanyId
+        WHERE b.company_id = @CompanyId
+          AND s.type = ANY(@SetTypes)
+          AND (@Pattern IS NULL OR s.item_cd ILIKE @Pattern ESCAPE '\')
+        """;
+
+    private const string SelectComponentList =
+        "SELECT s.item_cd AS set_item_cd, b.seq, i.item_cd, i.item_name, i.unit, b.child_qty AS qty " + ComponentListFrom
+        + " ORDER BY s.item_cd, b.seq LIMIT @Limit OFFSET @Offset";
+
+    private const string CountComponentList = "SELECT count(*) " + ComponentListFrom;
+
     private const string Insert = """
         INSERT INTO sd_bom (company_id, parent_item_id, seq, child_item_id, child_qty, created_by, updated_by)
         VALUES (@CompanyId, @SetItemId, @Seq, @ComponentItemId, @Qty, @By, @By)
@@ -37,6 +53,24 @@ internal sealed class SetItemRepository : ISetItemRepository
         """;
 
     private const string Delete = "DELETE FROM sd_bom WHERE company_id = @CompanyId AND id = @Id AND updated_at = @ExpectedUpdatedAt";
+
+    public async Task<(IReadOnlyList<SetComponentListRow> Rows, int Total)> SearchComponentsAsync(
+        SetComponentSearch search, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        // LIMIT NULL is LIMIT ALL in PostgreSQL: the XLSX export reads every row
+        var parameters = new
+        {
+            Pattern = search.SetItemCdPrefix is null ? null : EscapeLike(search.SetItemCdPrefix) + "%",
+            SetTypes = search.SetTypes.ToArray(),
+            search.Offset,
+            search.Limit,
+        };
+        var rows = (await transaction.Connection!.QueryAsync<SetComponentListRow>(
+            CompanySql.Command(SelectComponentList, companyId, parameters, transaction, cancellationToken))).ToList();
+        var total = await transaction.Connection!.ExecuteScalarAsync<int>(
+            CompanySql.Command(CountComponentList, companyId, parameters, transaction, cancellationToken));
+        return (rows, total);
+    }
 
     public Task<SetItemCandidate?> FindItemAsync(string itemCd, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.QuerySingleOrDefaultAsync<SetItemCandidate?>(CompanySql.Command(
@@ -78,6 +112,8 @@ internal sealed class SetItemRepository : ISetItemRepository
     public async Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         await transaction.Connection!.ExecuteAsync(CompanySql.Command(
             Delete, companyId, new { Id = id, ExpectedUpdatedAt = updatedAt.UtcDateTime }, transaction, cancellationToken)) == 1;
+
+    private static string EscapeLike(string value) => value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 
     private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 }

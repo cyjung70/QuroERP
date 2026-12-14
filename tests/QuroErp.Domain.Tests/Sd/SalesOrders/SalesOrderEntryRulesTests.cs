@@ -14,7 +14,6 @@ public class SalesOrderEntryRulesTests
     private const long Set = 3;
     private const long Vat10 = 10;
     private const long NoTax = 11;
-    private const long Included10 = 12;
 
     private static readonly DateOnly SoDt = new(2026, 11, 5);
     private static readonly IAmountRounder Rounder = new AmountRounder([new Currency("USD", 2), new Currency("KRW", 0)]);
@@ -32,9 +31,8 @@ public class SalesOrderEntryRulesTests
         new Dictionary<string, decimal> { ["A"] = -10m, ["B"] = -33m, ["C"] = -5m },
         new Dictionary<long, TaxCodeRate>
         {
-            [Vat10] = new(Vat10, 10m, false),
-            [NoTax] = new(NoTax, 0m, false),
-            [Included10] = new(Included10, 10m, true),
+            [Vat10] = new(Vat10, 10m),
+            [NoTax] = new(NoTax, 0m),
         });
 
     [Theory, Trait("Id", "SD-UT-001")]
@@ -135,10 +133,13 @@ public class SalesOrderEntryRulesTests
         Calculate(Line(qty: 1m, price: value)).Lines.Single().SoPrc.Should().Be(value);
     }
 
-    [Fact, Trait("Id", "SD-UT-032"), Trait("Rule", "BC-BR-544")]
-    public void PriceIncludedTaxCode_SplitsTheLineAmountIntoSupplyAndTax()
+    [Fact, Trait("Id", "SD-UT-032"), Trait("Rule", "BC-BR-544"), Trait("Rule", "BC-BR-549")]
+    public void TaxIncludedHeader_SplitsTheLineAmountIntoSupplyAndTax()
     {
-        var (lines, totals) = Calculate(Line(qty: 1m, price: 110m, tax: Included10));
+        var header = Header() with { TaxIncluded = true };
+
+        var (lines, totals) = SalesOrderEntryRules.Calculate(
+            header, [Line(qty: 1m, price: 110m, tax: Vat10)], null, Masters, Settings, Rounder, Decimals);
 
         (lines[0].SoAmt, lines[0].SupplyAmt, lines[0].TaxAmt, totals.TotSoAmt).Should().Be((110m, 100m, 10m, 110m));
     }

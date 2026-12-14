@@ -5,6 +5,9 @@ namespace QuroErp.Application.Bc.Localization;
 /// <summary>Requested use_yn of a language.</summary>
 public sealed record LanguageUseRow(string LangCode, bool UseYn);
 
+/// <summary>bc_company default_lang_code, time_zone, date_format and tax_included_default.</summary>
+public sealed record CompanyDefaultsRow(string DefaultLangCode, string TimeZone, string DateFormat, bool TaxIncludedDefault);
+
 /// <summary>
 /// Writes of the localization setting screen (BC-UC-027): sys_language, bc_country_decimal, sys_decimal_setting and
 /// bc_company.tax_calc_mode. Updates skip rows whose values do not change, so their updated_at stays.
@@ -39,6 +42,13 @@ public interface ILocalizationSettingRepository
     /// <summary>Sets tax_calc_mode of the company (TASK-CORE-094).</summary>
     Task UpdateTaxCalcModeAsync(
         string taxCalcMode, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets the company default language, time zone, date format and VAT included default (BC-BR-314, 318, 438, 550), which only the
+    /// localization setting changes (BC-BR-439).
+    /// </summary>
+    Task UpdateCompanyDefaultsAsync(
+        CompanyDefaultsRow defaults, string updatedBy, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// Moves users whose language is one of fromLangCodes to their own company's default language (BC-BR-403). Languages are

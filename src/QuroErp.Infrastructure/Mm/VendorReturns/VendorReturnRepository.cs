@@ -107,7 +107,7 @@ internal sealed class VendorReturnRepository : IVendorReturnRepository
 
     private const string SelectDebitSources = """
         SELECT l.goods_receipt_line_id, s.id AS supplier_invoice_id, s.invoice_no, s.invoice_dt, s.currency_code, s.exchange_rate, l.qty,
-               l.prc, l.tax_code_id, l.deductible
+               l.prc, l.tax_code_id, l.deductible, s.tax_included
         FROM mm_supplier_invoice_line l
         JOIN mm_supplier_invoice s ON s.id = l.supplier_invoice_id
         WHERE l.company_id = @CompanyId AND l.goods_receipt_line_id = ANY(@Ids) AND s.type = 'INV' AND l.qty > 0
@@ -138,9 +138,9 @@ internal sealed class VendorReturnRepository : IVendorReturnRepository
     private const string InsertMemoHeader = """
         INSERT INTO mm_supplier_invoice (company_id, invoice_no, type, vendor_id, business_place_id, ref_no, invoice_dt, due_dt, terms,
                                          currency_code, exchange_rate, supply_amt, tax_amt, tot_amt, tot_base_amt, bal_amt, status,
-                                         tax_invoice_received, vendor_return_id, remarks, created_by, updated_by)
+                                         tax_invoice_received, vendor_return_id, remarks, tax_included, created_by, updated_by)
         VALUES (@CompanyId, @InvoiceNo, 'DM', @VendorId, @BusinessPlaceId, @RefNo, @InvoiceDt, @DueDt, @Terms, @CurrencyCode, @ExchangeRate,
-                @SupplyAmt, @TaxAmt, @TotAmt, @TotBaseAmt, @TotAmt, @Status, false, @VendorReturnId, @Remarks, @User, @User)
+                @SupplyAmt, @TaxAmt, @TotAmt, @TotBaseAmt, @TotAmt, @Status, false, @VendorReturnId, @Remarks, @TaxIncluded, @User, @User)
         RETURNING id
         """;
 
@@ -308,6 +308,7 @@ internal sealed class VendorReturnRepository : IVendorReturnRepository
                 Status = SupplierInvoiceRules.StatusOf(false, t.TotAmt, t.TotAmt),
                 VendorReturnId = vendorReturnId,
                 h.Remarks,
+                h.TaxIncluded,
                 User = user,
             },
             transaction,

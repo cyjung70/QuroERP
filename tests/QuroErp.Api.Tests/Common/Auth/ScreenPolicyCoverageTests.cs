@@ -70,6 +70,8 @@ public class ScreenPolicyCoverageTests
             "UserController.Search", "UserController.Get", "UserController.Previous", "UserController.Next",
             "RoleController.GetMenus", "RoleController.GetUnassignedMenus",
             "PurchaseOrderController.Search", "PurchaseOrderController.Get",
+            // TASK-MM-045: request import of the purchase order screen (MM-BR-554); requests are read on their own screen
+            "PurchaseOrderController.OpenRequestLines", "PurchaseRequestController.Search", "PurchaseRequestController.Get",
             "GoodsReceiptController.Search", "GoodsReceiptController.Get", "GoodsReceiptController.OpenPoLines",
             "GoodsReceiptController.PalletLabels",
             "SupplierInvoiceController.Search", "SupplierInvoiceController.Get", "SupplierInvoiceController.OpenReceiptLines",
@@ -86,6 +88,8 @@ public class ScreenPolicyCoverageTests
             "SalesOrderController.PrintSalesOrder", "SalesOrderController.PrintPickingList", "SalesOrderController.PrintSetComponentList",
             // TASK-SD-067: quotation import of the sales order screen (SD-BR-657)
             "SalesOrderController.OpenQuotationLines",
+            // TASK-SD-069: cart import of the sales order screen (SD-BR-601)
+            "SalesOrderController.CartLines",
             "ShipmentController.Search", "ShipmentController.Get", "ShipmentController.OpenOrderLines", "ShipmentController.UnbilledLines",
             "ShipmentController.UnshippedInvoiceLines", "ShipmentController.Pallets", "ShipmentController.Print",
             "SalesInvoiceController.Search", "SalesInvoiceController.Get", "SalesInvoiceController.OpenOrderLines",
@@ -147,6 +151,8 @@ public class ScreenPolicyCoverageTests
             "CustomerBalanceController.DetailPdf",
             // TASK-SD-033: the item catalog is for the users the catalog menu is assigned to (SD-UC-028)
             "ItemCatalogController.Get",
+            // TASK-CORE-105: the alternate item list opens only from a catalog card, so it uses the catalog menu (BC-BR-214)
+            "AlternateItemListController.Get",
             // TASK-SD-067: quotations are for the users the quotation menu is assigned to (SD-UC-053)
             "QuotationController.Search", "QuotationController.Get", "QuotationController.Print",
             // TASK-SD-028: the monthly average sales detail is a view of the monthly average sales screen
@@ -162,7 +168,32 @@ public class ScreenPolicyCoverageTests
             "PeriodSalesController.GetByRep", "PeriodSalesController.ByRepPdf",
             // TASK-SD-015: the Credit Memo reason report guards its reads with its menu
             "CreditMemoReasonController.GetSummary", "CreditMemoReasonController.SummaryPdf", "CreditMemoReasonController.SummaryXlsx",
+            // TASK-MM-029: the stock reconciliation reads guard with its screen menu
+            "StockReconciliationController.Search", "StockReconciliationController.Pdf",
             // TASK-CORE-101: the company list belongs to the company management area (BC-BR-301)
-            "CompanyController.List");
+            "CompanyController.List",
+            // TASK-BC-031: the customer name change preview is for the users the name change menu is assigned to (SD-BR-313)
+            "CustomerNameChangeController.Preview",
+            // TASK-BC-033: users the cart menu is assigned to read their cart (BC-UC-017)
+            "CartController.Summary",
+            // TASK-MM-024: the vendor balance detail is a view of the vendor balance screen
+            "VendorBalanceController.GetSummary", "VendorBalanceController.SummaryPdf", "VendorBalanceController.GetDetail",
+            "VendorBalanceController.DetailPdf",
+            // TASK-MM-032: the AP aging report guards its reads with its menu
+            "ApAgingController.GetSummary", "ApAgingController.SummaryPdf",
+            // TASK-MM-003: the source list, its export and the saved simulations are the purchase simulation screen's (MM-UC-002)
+            "PurchaseSimulationController.Sources", "PurchaseSimulationController.SourcesXlsx", "PurchaseSimulationController.Search",
+            "PurchaseSimulationController.Get",
+            // TASK-MM-013: the back order list guards its read with its menu
+            "BackOrderListController.List",
+            // TASK-MM-020: the inventory aging detail is a view of the inventory aging screen
+            "InventoryAgingController.GetSummary", "InventoryAgingController.SummaryPdf", "InventoryAgingController.GetDetail",
+            "InventoryAgingController.DetailPdf",
+            // TASK-MM-017: the item stock list guards its reads with its menu (BC-BR-214)
+            "ItemListController.Get", "ItemListController.Pdf", "ItemListController.Xlsx",
+            // TASK-BC-039: the cart lines are read with the cart contents menu (BC-UC-020)
+            "CartController.GetItems",
+            // TASK-BC-036: the set item download guards its reads with its menu (BC-UC-018)
+            "SetItemDownloadController.Search", "SetItemDownloadController.Xlsx");
     }
 }

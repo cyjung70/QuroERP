@@ -12,7 +12,7 @@ internal sealed class CompanyRepository : ICompanyRepository
     // The signed-in company (TASK-CORE-094): one row of bc_company, its code read only
     private const string Select = """
         SELECT company_code, name, billto, shipto, contact, tel_no, fax_no, represent, email,
-               country_code, base_currency_code, default_lang_code, time_zone, billing_mode, logo_image IS NOT NULL AS has_logo,
+               country_code, base_currency_code, default_lang_code, time_zone, default_billing_flow, logo_image IS NOT NULL AS has_logo,
                created_at, created_by, updated_at, updated_by
         FROM bc_company
         WHERE id = @CompanyId
@@ -25,7 +25,7 @@ internal sealed class CompanyRepository : ICompanyRepository
         SET name = @Name, billto = @Billto, shipto = @Shipto, contact = @Contact, tel_no = @TelNo, fax_no = @FaxNo,
             represent = @Represent, email = @Email,
             country_code = @CountryCode, base_currency_code = @BaseCurrencyCode, default_lang_code = @DefaultLangCode,
-            time_zone = @TimeZone, billing_mode = @BillingMode, updated_at = now(), updated_by = @UpdatedBy
+            time_zone = @TimeZone, default_billing_flow = @DefaultBillingFlow, updated_at = now(), updated_by = @UpdatedBy
         WHERE id = @CompanyId AND updated_at = @ExpectedUpdatedAt
         """;
 
@@ -41,14 +41,6 @@ internal sealed class CompanyRepository : ICompanyRepository
             OR EXISTS (SELECT 1 FROM bc_exchange_rate WHERE company_id = @CompanyId)
         """;
 
-    private const string SelectHasUnbilledShipments = """
-        SELECT EXISTS (
-            SELECT 1
-            FROM sd_shipment_line l
-            JOIN sd_shipment s ON s.id = l.shipment_id AND s.company_id = @CompanyId
-            WHERE l.company_id = @CompanyId AND s.status <> @VoidStatus AND l.ship_qty > l.billed_qty + l.returned_unbilled_qty)
-        """;
-
     private const string SelectLogo = """
         SELECT logo_image, logo_content_type
         FROM bc_company
@@ -61,8 +53,6 @@ internal sealed class CompanyRepository : ICompanyRepository
         SET logo_image = @Image, logo_content_type = @ContentType, updated_at = now(), updated_by = @UpdatedBy
         WHERE id = @CompanyId
         """;
-
-    private const string VoidShipmentStatus = "VO";
 
     public async Task<CompanyDto?> FindAsync(bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
@@ -90,7 +80,7 @@ internal sealed class CompanyRepository : ICompanyRepository
                 fields.BaseCurrencyCode,
                 fields.DefaultLangCode,
                 fields.TimeZone,
-                fields.BillingMode,
+                fields.DefaultBillingFlow,
                 UpdatedBy = updatedBy,
                 ExpectedUpdatedAt = expectedUpdatedAt.UtcDateTime,
             },
@@ -100,10 +90,6 @@ internal sealed class CompanyRepository : ICompanyRepository
     public Task<bool> HasTransactionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<bool>(
             CompanySql.Command(SelectHasTransactions, companyId, null, transaction, cancellationToken));
-
-    public Task<bool> HasUnbilledShipmentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteScalarAsync<bool>(CompanySql.Command(
-            SelectHasUnbilledShipments, companyId, new { VoidStatus = VoidShipmentStatus }, transaction, cancellationToken));
 
     public Task<CompanyLogoRow?> FindLogoAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.QuerySingleOrDefaultAsync<CompanyLogoRow>(
@@ -128,11 +114,11 @@ internal sealed class CompanyRepository : ICompanyRepository
     private sealed record CompanyRow(
         string CompanyCode, string Name, string? Billto, string? Shipto, string? Contact, string? TelNo, string? FaxNo, string? Represent, string? Email,
         string CountryCode, string BaseCurrencyCode, string DefaultLangCode,
-        string TimeZone, string BillingMode, bool HasLogo, DateTime CreatedAt, string CreatedBy, DateTime UpdatedAt, string UpdatedBy)
+        string TimeZone, string DefaultBillingFlow, bool HasLogo, DateTime CreatedAt, string CreatedBy, DateTime UpdatedAt, string UpdatedBy)
     {
         public CompanyDto ToDto() => new(
             Name, Billto, Shipto, Contact, TelNo, FaxNo, Represent, Email, CountryCode, BaseCurrencyCode,
-            DefaultLangCode, TimeZone, BillingMode, HasLogo, Utc(CreatedAt), CreatedBy, Utc(UpdatedAt), UpdatedBy)
+            DefaultLangCode, TimeZone, DefaultBillingFlow, HasLogo, Utc(CreatedAt), CreatedBy, Utc(UpdatedAt), UpdatedBy)
         {
             CompanyCode = CompanyCode,
         };

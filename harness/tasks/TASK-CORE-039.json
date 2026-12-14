@@ -41,5 +41,5 @@
     "단위·API 테스트: 권한별 `null`, 기간 경계(월초·회사 시간대), 상태별 건수, KRW 0자리·USD 2자리. bUnit: `null` 카드 숨김, 카드 링크"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

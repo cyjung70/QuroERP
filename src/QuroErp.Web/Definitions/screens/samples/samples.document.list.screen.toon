@@ -1,0 +1,28 @@
+# Screen type M list sample (TASK-CORE-042): documents read only, status chips, double-click opens the document. Development only.
+screen:
+  id: samples.document.list
+  module: SAMPLES
+  title: Samples.MultiList.Title
+  version: 1
+  api: /api/samples/documents
+  key: id
+  layout: grid
+  perm:
+    read: SAMPLES.Read
+    write: SAMPLES.Write
+toolbar[3]: query,new,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    id,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: documents
+    bind: documents
+    rowKey: id
+    columns[5]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      docNo,Samples.DocNo,text,130,false,false,"","",false,false
+      docDt,Samples.DocDt,date,110,false,false,"","",false,false
+      customer,Samples.Customer,text,200,false,false,"","",false,false
+      amount,Samples.Amount,number,120,false,false,N2,"",false,false
+      statusName,Samples.Status,text,100,false,false,"","",false,false

@@ -114,7 +114,5 @@ public class CompanyLogoServiceTests
             throw new NotSupportedException();
 
         public Task<bool> HasTransactionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<bool> HasUnbilledShipmentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

@@ -15,7 +15,7 @@ public sealed record SalesInvoiceRow(
     DateOnly DnDt, DateOnly? DueDt, long WarehouseId, long? BusinessPlaceId, string CurrencyCode, decimal ExchangeRate, string? Rep,
     string? Terms, string? ShipVia, SalesOrderShipTo ShipTo, string? Remarks, string? TaxExemptionCertNo, decimal SupplyAmt, decimal TaxAmt,
     decimal TotDnAmt, decimal TotBaseAmt, decimal BalAmt, long? ShipmentId, string? ShipNo, DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt,
-    string? CreatedBy, string? UpdatedBy);
+    string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
 
 /// <summary>
 /// sd_sales_invoice_line row with item, warehouse, Location, lot and the source order or shipment line; the item's type and
@@ -35,7 +35,8 @@ public sealed record SalesInvoiceLineRow(
 /// <summary>Header fields a save writes. SalesOrderId is the first order the lines come from.</summary>
 public sealed record SalesInvoiceHeader(
     long CustomerId, long? SalesOrderId, DateOnly DnDt, DateOnly DueDt, string CurrencyCode, decimal ExchangeRate, long WarehouseId,
-    string BillingFlow, string? Rep, string? Terms, string? ShipVia, SalesOrderShipTo ShipTo, string? Remarks, string? TaxExemptionCertNo);
+    string BillingFlow, string? Rep, string? Terms, string? ShipVia, SalesOrderShipTo ShipTo, string? Remarks, string? TaxExemptionCertNo,
+    bool TaxIncluded = false);
 
 /// <summary>A new invoice line with its amounts.</summary>
 public sealed record SalesInvoiceLineWrite(SalesInvoiceLine Line, decimal DnAmt, decimal SupplyAmt, decimal TaxAmt);
@@ -52,7 +53,8 @@ public sealed record CancellationLineRow(int Seq, long CancelledInvoiceLineId, d
 /// <summary>Header of the Credit Memo an unshipped cancellation makes (SD-BR-145, SD-BR-231).</summary>
 public sealed record CreditMemoHeader(
     long CustomerId, DateOnly CmDt, string CurrencyCode, decimal ExchangeRate, long WarehouseId, long? BusinessPlaceId,
-    IReadOnlyList<bool> Reasons, decimal SupplyAmt, decimal TaxAmt, decimal TotDnAmt, decimal TotBaseAmt, string? Remarks);
+    IReadOnlyList<bool> Reasons, decimal SupplyAmt, decimal TaxAmt, decimal TotDnAmt, decimal TotBaseAmt, string? Remarks,
+    bool TaxIncluded = false);
 
 /// <summary>A Credit Memo line: negative qty and amounts, the invoice line it cancels.</summary>
 public sealed record CreditMemoLineWrite(

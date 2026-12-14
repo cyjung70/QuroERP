@@ -3,9 +3,9 @@
 @using System.Globalization
 @using QuroErp.Contracts.Bc.Localization
 @using QuroErp.Contracts.Sd.Catalog
-@using QuroErp.Web.Bc.Items
 @using QuroErp.Web.Bc.Localization
 @using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc
 @using QuroErp.Web.Sd.Catalog
 @inject ItemCatalogApiClient Api
 @inject CodeApiClient Codes
@@ -17,8 +17,9 @@
    class, item group and item code order; a card shows the image, item class, every item of the group with its standard sales
    price and stock of all warehouses, and items not in use in red (SD-BR-606). The pages are named by their first and last item
    group code. The card image is the item image API with the item group code (SD-BR-607); without one the card shows an empty
-   image place, and hovering an image enlarges it. Add to cart (SD-BR-602) and the alternate item list (SD-BR-608) open other
-   screens that are not built yet, so their buttons are disabled. *@
+   image place. Hovering an image enlarges it and clicking it opens the large image window (BC-UC-022). Add to cart (SD-BR-602)
+   opens the cart window for the card's item group, and is disabled when the group has no item to add. Alternates, on a card with
+   an alternate item group, opens the alternate item list (SD-BR-608) of that group without the card's item group. *@
 
 <PageTitle>@L["Sd.ItemCatalog.Title"]</PageTitle>
 
@@ -43,7 +44,7 @@
                         <div class="item-catalog-image" data-testid="item-catalog-card-image">
                             @if (card.HasImage)
                             {
-                                <img src="@ItemImageEndpoint.Of(card.ItemGroupCd, 0)" alt="@card.ItemGroupCd" loading="lazy" />
+                                <ItemImage @key="card.ItemGroupCd" ItemCd="@card.ItemGroupCd" TestId="item-catalog-card-picture" />
                             }
                             else
                             {
@@ -75,11 +76,12 @@
                             </tbody>
                         </table>
                         <div class="item-catalog-card-actions">
-                            @* The cart and alternate item list screens come with their own tasks; until then the buttons stay disabled *@
-                            <button type="button" disabled data-testid="item-catalog-card-add-to-cart">@L["Sd.ItemCatalog.AddToCart"]</button>
+                            <button type="button" disabled="@(card.CartItemCd is null)" data-testid="item-catalog-card-add-to-cart"
+                                    @onclick="() => _cartCard = card">@L["Sd.ItemCatalog.AddToCart"]</button>
                             @if (card.AlternateItemGroupId is not null)
                             {
-                                <button type="button" disabled data-testid="item-catalog-card-alternates">@L["Sd.ItemCatalog.Alternates"]</button>
+                                <button type="button" data-testid="item-catalog-card-alternates"
+                                        @onclick="() => _alternatesCard = card">@L["Sd.ItemCatalog.Alternates"]</button>
                             }
                         </div>
                     </article>
@@ -103,6 +105,11 @@
     </ChildContent>
 </QuroScreenFrame>
 
+<CartWindow ItemGroupCd="@_cartCard?.ItemGroupCd" ItemName="@CartItemName(_cartCard)" OnClosed="() => _cartCard = null" />
+
+<AlternateItemListWindow AlternateItemGroupId="@_alternatesCard?.AlternateItemGroupId" ExcludeItemGroup="@_alternatesCard?.ItemGroupCd"
+                         OnClosed="() => _alternatesCard = null" />
+
 @code {
     private const string SdModule = "SD";
     private const string MmModule = "MM";
@@ -117,6 +124,8 @@
     private Dictionary<string, string> _classNames = [];
     private ItemCatalogPageDto? _page;
     private ItemCatalogQuery? _searched;
+    private ItemCatalogCardDto? _cartCard;
+    private ItemCatalogCardDto? _alternatesCard;
     private bool _busy;
     private string? _error;
     private string? _notice;
@@ -202,6 +211,10 @@
 
     private string? ClassName(string? itemClass) =>
         itemClass is null ? null : _classNames.GetValueOrDefault(itemClass, itemClass);
+
+    // The name of the item an add to cart takes (SD-BR-602)
+    private static string? CartItemName(ItemCatalogCardDto? card) =>
+        card?.Items.FirstOrDefault(i => i.ItemCd == card.CartItemCd)?.ItemName;
 
     private string ItemTitle(ItemCatalogItemDto item) =>
         item.NotInUse ? $"{item.ItemName} ({L["Sd.ItemCatalog.NotInUse"]})" : item.ItemName ?? item.ItemCd;

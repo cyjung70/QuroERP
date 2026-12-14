@@ -1,0 +1,32 @@
+# BC-UC-018 set item download (TASK-BC-036), screen type M. Read only: the components of the Kits and Sets whose code starts with
+# the condition, in set, sequence order, read a page at a time (SD-BR-510). The order is the rule's and the API has no column
+# filters, so the headers neither sort nor filter. The qty format comes from the SD quantity decimals of the localization settings.
+screen:
+  id: bc.set-item-download
+  module: BC
+  title: Bc.SetItemDownload.Title
+  version: 1
+  api: /api/bc/set-items/components
+  key: key
+  layout: grid
+  perm:
+    read: BC.Read
+    write: BC.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: components
+    bind: components
+    rowKey: key
+    pageSize: 100
+    columns[6]{id,label,type,width,edit,req,fmt,lookup,sum,hidden,filter,sort}:
+      setItemCd,Bc.SetItemDownload.SetItemCd,text,140,false,false,"","",false,false,false,false
+      seq,Bc.SetItemDownload.Seq,number,70,false,false,N0,"",false,false,false,false
+      itemCd,Bc.SetItemDownload.ItemCd,text,140,false,false,"","",false,false,false,false
+      itemName,Bc.SetItemDownload.ItemName,text,320,false,false,"","",false,false,false,false
+      unit,Bc.SetItemDownload.Unit,text,90,false,false,"","",false,false,false,false
+      qty,Bc.SetItemDownload.Qty,number,120,false,false,N0,"",false,false,false,false

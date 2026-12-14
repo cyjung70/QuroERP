@@ -41,7 +41,7 @@ public class LabelFormatScreenTests : BunitContext
         Services.AddScoped<AccessTokenProvider>();
         Services.AddHttpClient<AuthApiClient>(Configure);
         Services.AddHttpClient<LabelFormatApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
         _auth = AddAuthorization();
     }
 

@@ -563,18 +563,79 @@ public class InventoryServiceTests
         _inventory.LotNumbers(20).Should().Equal("*");
     }
 
-    [Fact, Trait("Id", "MM-UT-365"), Trait("Rule", "MM-BR-365")]
-    public async Task PostAsync_ReceiptsOtherThanPurchase_AndDecreasesWithoutALot_UseLotStar()
+    [Fact, Trait("Id", "MM-UT-365"), Trait("Rule", "MM-BR-365"), Trait("Rule", "MM-BR-362")]
+    public async Task PostAsync_ReceiptsOtherThanPurchaseWithoutALot_UseLotStar_AndADecreaseCanChooseStar()
     {
         AddLotItem(onStar: 10);
 
         var posted = await Post(
             new StockMovementRequest("UR", Day, 20, Main, 4, Price: 2),
-            new StockMovementRequest("DN", Day, 20, Main, -3));
+            new StockMovementRequest("DN", Day, 20, Main, -3, LotId: _inventory.StarLot(20)));
 
         posted.Select(m => _inventory.LotNo(m.LotId)).Should().Equal("*", "*");
         _inventory.LotNumbers(20).Should().Equal("*");
         _inventory.KeyQty(20, Main, "*", "*").Should().Be(11);
+    }
+
+    [Fact, Trait("Id", "MM-UT-355"), Trait("Rule", "MM-BR-355")]
+    public async Task PostAsync_ALotManagedShipmentLineWithoutALot_IsMmE355WithTheLineNumber_AndSavesNothing()
+    {
+        AddLotItem(onStar: 10);
+
+        var first = () => Post(new StockMovementRequest("DN", Day, 20, Main, -1, RefKey: "DN-1", RefSeq: 1));
+        var second = () => Post(
+            new StockMovementRequest("DN", Day, 20, Main, -1, RefKey: "DN-2", RefSeq: 1, LotId: _inventory.StarLot(20)),
+            new StockMovementRequest("DN", Day, 20, Main, -1, RefKey: "DN-2", RefSeq: 2, LotNo: " "));
+
+        var error = (await first.Should().ThrowAsync<DomainException>()).Which;
+        (error.Code, error.Args.Single()).Should().Be(("MM-E-355", (object)1));
+        (await second.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal(2);
+        _inventory.Movements.Should().BeEmpty();
+        _inventory.KeyQty(20, Main, "*", "*").Should().Be(10);
+    }
+
+    [Theory, Trait("Id", "MM-UT-355"), Trait("Rule", "MM-BR-355"), Trait("Rule", "MM-BR-362")]
+    [InlineData("TR")]
+    [InlineData("CT")]
+    [InlineData("LT")]
+    [InlineData("GI")]
+    [InlineData("VR")]
+    public async Task PostAsync_EveryLotManagedDecreaseWithoutALot_IsMmE355_StarChosenIsSaved(string movType)
+    {
+        AddLotItem(onStar: 10);
+
+        var none = () => Post(new StockMovementRequest(movType, Day, 20, Main, -1, Price: 2, RefSeq: 4));
+        var star = await Post(new StockMovementRequest(movType, Day, 20, Main, -1, Price: 2, RefSeq: 4, LotNo: "*"));
+
+        (await none.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal(4);
+        _inventory.LotNo(star.Single().LotId).Should().Be("*");
+        _inventory.KeyQty(20, Main, "*", "*").Should().Be(9);
+    }
+
+    [Fact, Trait("Id", "MM-UT-355"), Trait("Rule", "MM-BR-363")]
+    public async Task PostAsync_AnItemWithoutLotManagement_DecreasesWithoutALotFromStar()
+    {
+        _inventory.AddItem(10, "A", onHand: (Main, 5m), cost: 2);
+
+        var posted = await Post(new StockMovementRequest("DN", Day, 10, Main, -1, RefSeq: 1));
+
+        _inventory.LotNo(posted.Single().LotId).Should().Be("*");
+        _inventory.KeyQty(10, Main, "*", "*").Should().Be(4);
+    }
+
+    [Fact, Trait("Id", "MM-UT-355"), Trait("Rule", "MM-BR-355"), Trait("Rule", "MM-BR-601"), Trait("Rule", "MM-BR-361")]
+    public async Task PostAsync_ReversalsAndKitComponents_OfALotManagedItem_AreNotBlocked()
+    {
+        AddKitWithLotComponent();
+        var receipt = (await Post(new StockMovementRequest("GR", Day, 20, Main, 3, Price: 2, LotNo: "C1"))).Single();
+        var issue = (await Post(new StockMovementRequest("DN", Day, 20, Main, -1, LotNo: "C1"))).Single();
+
+        // A Void takes the original's lot, whichever way it moves; a Kit's component gets its lots by FIFO
+        var voided = await Service.ReverseAsync([issue.Id, receipt.Id], Day, "kim", null!, CancellationToken.None);
+        var kit = await Post(new StockMovementRequest("DN", Day, 90, Main, -1, RefSeq: 1));
+
+        voided.Select(m => (_inventory.LotNo(m.LotId), m.Qty)).Should().Equal(("C1", 1m), ("C1", -3m));
+        kit.Where(m => m.ItemId == 20).Select(m => (_inventory.LotNo(m.LotId), m.Qty)).Should().Equal(("*", -1m), ("B1", -1m));
     }
 
     [Fact, Trait("Id", "MM-UT-365"), Trait("Rule", "MM-BR-365")]
@@ -602,7 +663,7 @@ public class InventoryServiceTests
 
         var error = (await act.Should().ThrowAsync<DomainException>()).Which;
         error.Code.Should().Be("MM-E-355");
-        error.Args.Should().Equal("L");
+        error.Args.Should().Equal(1);
         _inventory.Movements.Should().BeEmpty();
     }
 
@@ -653,7 +714,7 @@ public class InventoryServiceTests
     {
         AddLotItem(onStar: 10);
 
-        var star = await Post(new StockMovementRequest("DN", LotStart.AddDays(-5), 20, Main, -4));
+        var star = await Post(new StockMovementRequest("DN", LotStart.AddDays(-5), 20, Main, -4, LotId: _inventory.StarLot(20)));
         var before = () => Post(new StockMovementRequest("GR", LotStart.AddDays(-1), 20, Main, 1, Price: 2, LotNo: "B"));
 
         _inventory.KeyQty(20, Main, "*", "*").Should().Be(6);
@@ -686,7 +747,7 @@ public class InventoryServiceTests
         var location = _inventory.StarLocation(Main).Id;
 
         await Post(
-            new StockMovementRequest("DN", Day, 20, Main, -1),
+            new StockMovementRequest("DN", Day, 20, Main, -1, LotId: star20),
             new StockMovementRequest("DN", Day, 10, Main, -1));
 
         _inventory.LockLog.Should().Equal(
@@ -746,7 +807,7 @@ public class InventoryServiceTests
         AddLotItem();
         await Post(new StockMovementRequest("GR", Day, 20, Main, 10, Price: 2, LotNo: "B"));
 
-        var act = () => Post(new StockMovementRequest("DN", Day, 20, Main, -1));
+        var act = () => Post(new StockMovementRequest("DN", Day, 20, Main, -1, LotId: _inventory.StarLot(20)));
 
         if (blocked)
         {

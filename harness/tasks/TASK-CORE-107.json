@@ -1,0 +1,39 @@
+{
+  "id": "TASK-CORE-107",
+  "project": "core",
+  "release": "1.1",
+  "title": "예외 입고 줄 파일 검사 응답을 API 업로드 형태로: rowCount, 오류 row·column, 오류 때 code MM-E-210",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Application",
+    "Blazor"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/MM/unplanned-receipt-line-upload.md",
+    "docs/architecture/api.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-blazor",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-MM-035",
+    "TASK-MM-036"
+  ],
+  "acceptance": [
+    "`POST /api/mm/unplanned-receipts/line-uploads`의 200 응답을 api.md 파일 올리기 \"검사만\" 행 형태로 바꾼다: 정상 `{ rowCount, lines, errors: [] }`, 오류 줄이 있으면 `{ rowCount, lines: [], errors[{ row, column, value, reason }], code: \"MM-E-210\" }` (MM-BR-210). `rowCount`는 빈 줄을 뺀 데이터 줄 수다",
+    "오류 `row`는 1부터 센 파일 줄 번호다(머리글 없음, MM-BR-209). `column`은 틀린 값의 열 키 `itemCd`·`urQty`·`urAmt`이고, 열 수가 틀린 줄처럼 열을 정할 수 없으면 null이다. `value`는 그 열에서 읽은 값(열이 없으면 줄 원문)이다. `reason`은 지금 사유 값을 그대로 둔다",
+    "줄 후보(`lines`)의 필드와 400 MM-E-209(파일 오류)는 바꾸지 않는다. 여전히 저장하지 않는다 (MM-BR-211)",
+    "예외 입고 화면의 줄 파일 대화상자(TASK-MM-036)를 새 응답에 맞춘다: 오류 목록에 줄 번호·열·값·사유를 보이고, `code`의 메시지 MM-E-210을 보인다. bUnit으로 확인한다",
+    "API·Application 테스트를 새 형태로 고친다: 정상 파일, 없는 품목·숫자 아닌 수량·재고 관리 아닌 품목이 섞인 파일(줄 후보 없음, 오류 3개의 row·column·value, code MM-E-210), 열 수가 틀린 줄(column null)",
+    "Tester MM-TS-014 단계 2(TASK-TESTER-013)의 skip은 Tester 태스크가 이 태스크 뒤에 지운다. Tester 코드는 이 태스크의 완료 조건이 아니다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

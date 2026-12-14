@@ -80,6 +80,9 @@
             <QuroText Policy="Mm.Vendor.CeoName" Field="CeoName" TestId="vendor-header-ceo-name" />
             <QuroText Policy="Mm.Vendor.BusinessType" Field="BusinessType" TestId="vendor-header-business-type" />
             <QuroText Policy="Mm.Vendor.BusinessItem" Field="BusinessItem" TestId="vendor-header-business-item" />
+            @* VAT included default of new documents; empty uses the company default. KR only by the field policy (BC-BR-550) *@
+            <QuroSelect Label="@L["Mm.Vendor.TaxIncluded"]" Policy="Mm.Vendor.TaxIncluded" Field="TaxIncluded" Options="_taxIncludedOptions"
+                        TestId="vendor-header-tax-included" />
             <QuroText Policy="Mm.Vendor.Remarks" Field="Remarks" Rows="3" TestId="vendor-header-remarks" />
         </Fields>
     </QuroSingleForm>
@@ -114,6 +117,7 @@
     private IReadOnlyList<CodeItemDto> _currencies = [];
     private IReadOnlyList<CodeItemDto> _taxCodes = [];
     private IReadOnlyList<CodeItemDto> _taxPartyTypes = [];
+    private IReadOnlyList<CodeItemDto> _taxIncludedOptions = [];
     private int? _amountDecimals;
     private bool _canEdit;
     private bool _ready;
@@ -127,6 +131,7 @@
     {
         // Write access of this screen (security.md "화면 쓰기 권한")
         _canEdit = await ScreenAccess.CanWriteAsync(ScreenPath);
+        _taxIncludedOptions = TaxIncludedChoice.Options(L);
         _taxPartyTypes =
         [
             new(VendorModel.Business, L[$"Mm.Vendor.TaxPartyType.{VendorModel.Business}"]),

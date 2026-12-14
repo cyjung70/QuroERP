@@ -1,0 +1,223 @@
+@page "/mm/vendor-upload"
+@rendermode InteractiveServer
+@using System.Globalization
+@using System.Net
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Mm.Vendors
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@using QuroErp.Web.Mm.Vendors
+@inject VendorUploadApiClient Api
+@inject IQuroConfirm Confirm
+@inject IJSRuntime JS
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+@inject QuroErp.Web.Common.IScreenAccess ScreenAccess
+
+@* MM-UC-028 vendor upload, screen type M, read only grid. Download the empty CSV file (MM-BR-860), pick the filled file and check
+   it: the API checks every row as a new vendor on the vendor screen (MM-BR-861 with MM-BR-851 to MM-BR-856, MM-BR-859, MM-BR-872)
+   and gives the number of rows and the wrong rows, which the grid lists (MM-BR-862). Register is enabled only after a check without
+   a wrong row; the API checks the file again and saves all rows in one transaction or none. Checking and registering need Full
+   Access on the vendor master screen (MM-BR-863). This screen only checks that a file of at most 2 MB is picked. *@
+
+<PageTitle>@L["Mm.VendorUpload.Title"]</PageTitle>
+
+@if (_ready)
+{
+    <QuroMultiGrid @ref="_grid" TRow="VendorUploadErrorRow" Title="@L["Mm.VendorUpload.Title"]" TestId="vendor-upload"
+                   Path="@L["Menu.G2MM"]" Definition="mm.vendor-upload.list" Load="LoadAsync" CanWrite="false" OnReset="Reset">
+        <SearchContent>
+            <div class="quro-field">
+                <label for="vendor-upload-file">@L["Mm.VendorUpload.File"]</label>
+                @* A new InputFile after a save or new, so the same file can be picked again *@
+                <InputFile @key="_fileVersion" id="vendor-upload-file" accept=".csv,text/csv,text/plain" OnChange="PickFileAsync"
+                           disabled="@(!_canEdit)" data-testid="vendor-upload-search-file" />
+                <small>@L["Mm.VendorUpload.Hint", MaxBytes, MaxRows]</small>
+            </div>
+            <QuroNumber Label="@L["Mm.VendorUpload.RowCount"]" Value="_checked?.RowCount" Decimals="0" LockMode="LockMode.Always"
+                        TestId="vendor-upload-search-row-count" />
+        </SearchContent>
+        <ExtraCommands>
+            <button type="button" data-testid="vendor-upload-toolbar-template" @onclick="DownloadTemplateAsync">
+                @L["Mm.VendorUpload.Template"]
+            </button>
+            <button type="button" disabled="@(!_canEdit || _fileName is null)" data-testid="vendor-upload-toolbar-check"
+                    @onclick="CheckAsync">@L["Mm.VendorUpload.Check"]</button>
+            @* MM-BR-862: only a checked file without a wrong row can be registered *@
+            <button type="button" disabled="@(!CanRegister)" data-testid="vendor-upload-toolbar-register"
+                    @onclick="RegisterAsync">@L["Mm.VendorUpload.Register"]</button>
+        </ExtraCommands>
+    </QuroMultiGrid>
+
+    @if (_templateError is not null)
+    {
+        <p class="page-error" role="alert" data-testid="vendor-upload-message-template">@_templateError</p>
+    }
+}
+
+@code {
+    /// <summary>The vendor master screen: its Full Access allows checking and registering a file (MM-BR-863, BC-BR-214).</summary>
+    private const string VendorScreenPath = "/mm/vendor";
+
+    private const string UnavailableCode = "BC-E-003";
+    private const string RequiredCode = "Common-E-005";
+
+    /// <summary>The file cannot be read (MM-BR-860). Args: the problem (TooLarge, MissingColumn, ...) and a column, limit or line.</summary>
+    private const string FileCode = "MM-E-860";
+
+    private const string SizeProblem = "TooLarge";
+
+    /// <summary>2 MB and 5,000 rows (MM-BR-860); the API checks both again.</summary>
+    private const int MaxBytes = VendorUploadRoutes.MaxBytes;
+    private const int MaxRows = VendorUploadRoutes.MaxRows;
+
+    private QuroMultiGrid<VendorUploadErrorRow>? _grid;
+    private string? _fileName;
+    private byte[]? _content;
+    private bool _tooLarge;
+    private int _fileVersion;
+    private VendorUploadCheckDto? _checked;
+    private IReadOnlyList<VendorUploadErrorRow> _rows = [];
+    private bool _canEdit;
+    private bool _ready;
+    private string? _templateError;
+
+    private bool CanRegister => _canEdit && _content is not null && _checked is { RowCount: > 0, Errors.Count: 0 };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Write access of the vendor master screen (security.md "화면 쓰기 권한", MM-BR-863)
+        _canEdit = await ScreenAccess.CanWriteAsync(VendorScreenPath);
+        _ready = true;
+    }
+
+    // The grid shows the wrong rows of the last check; checking is its own command, so a search reads nothing
+    private Task<IReadOnlyList<VendorUploadErrorRow>> LoadAsync() => Task.FromResult(_rows);
+
+    // A new file replaces the last check: it has to be checked before it can be registered
+    private async Task PickFileAsync(InputFileChangeEventArgs e)
+    {
+        ClearCheck();
+        _fileName = e.File.Name;
+        _content = null;
+        _tooLarge = e.File.Size > MaxBytes;
+        if (_tooLarge)
+        {
+            return;
+        }
+        using var buffer = new MemoryStream();
+        await using (var stream = e.File.OpenReadStream(MaxBytes))
+        {
+            await stream.CopyToAsync(buffer);
+        }
+        _content = buffer.ToArray();
+    }
+
+    // MM-BR-861, MM-BR-862: the API checks every row and saves nothing
+    private Task CheckAsync() => _grid!.RunActionAsync(async () =>
+    {
+        ClearCheck();
+        var content = FileContent();
+        try
+        {
+            _checked = await Api.ValidateAsync(content, _fileName!, CancellationToken.None);
+        }
+        catch (ApiProblemException e)
+        {
+            throw new ApiProblemException(Localized(e.Problem));
+        }
+        _rows = [.. _checked.Errors.Select((error, index) => VendorUploadErrorRow.From(error, index, Reason))];
+        var wrongRows = _checked.Errors.Select(r => r.Row).Distinct().Count();
+        return wrongRows == 0
+            ? L["Mm.VendorUpload.CheckedOk", _checked.RowCount]
+            : L["Mm.VendorUpload.CheckedWithErrors", _checked.RowCount, wrongRows];
+    });
+
+    // MM-BR-862: the API checks the file again and saves all rows in one transaction, or none (400 MM-E-862)
+    private async Task RegisterAsync()
+    {
+        if (!CanRegister || !await Confirm.ConfirmAsync(L["Mm.VendorUpload.ConfirmRegister", _checked!.RowCount]))
+        {
+            return;
+        }
+        await _grid!.RunActionAsync(async () =>
+        {
+            VendorUploadResultDto result;
+            try
+            {
+                result = await Api.SaveAsync(_content!, _fileName!, CancellationToken.None);
+            }
+            catch (ApiProblemException e)
+            {
+                throw new ApiProblemException(Localized(e.Problem));
+            }
+            ClearFile();
+            return L["Mm.VendorUpload.Created", result.CreatedCount];
+        });
+    }
+
+    private async Task DownloadTemplateAsync()
+    {
+        _templateError = null;
+        try
+        {
+            await QuroExcel.DownloadAsync(JS, "vendor-upload.csv", await Api.TemplateAsync(CancellationToken.None));
+        }
+        catch (ApiProblemException e)
+        {
+            _templateError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _templateError = Messages.Get(UnavailableCode);
+        }
+    }
+
+    // No file, or larger than 2 MB, is told before anything is sent
+    private byte[] FileContent()
+    {
+        if (_fileName is null)
+        {
+            throw new ApiProblemException(new ApiProblem((int)HttpStatusCode.BadRequest, RequiredCode, [L["Mm.VendorUpload.File"].Value]));
+        }
+        if (_tooLarge || _content is null)
+        {
+            throw new ApiProblemException(Localized(new ApiProblem((int)HttpStatusCode.BadRequest, FileCode, [SizeProblem, Text(MaxBytes)])));
+        }
+        return _content;
+    }
+
+    // New empties the grid: the file and its check go too
+    private void Reset() => ClearFile();
+
+    private void ClearFile()
+    {
+        ClearCheck();
+        _fileName = null;
+        _content = null;
+        _tooLarge = false;
+        _fileVersion++;
+    }
+
+    private void ClearCheck()
+    {
+        _checked = null;
+        _rows = [];
+    }
+
+    private string Reason(VendorUploadErrorDto error) => Messages.Get(Localized(new ApiProblem((int)HttpStatusCode.UnprocessableEntity, error.Reason, error.Args)));
+
+    // MM-E-860 names its problem by a code (TooLarge, MissingColumn, ...); the message gets the problem in the user's language
+    private ApiProblem Localized(ApiProblem problem)
+    {
+        if (problem.Code != FileCode || problem.Args.Count == 0)
+        {
+            return problem;
+        }
+        var kind = problem.Args[0];
+        var text = L[$"Mm.VendorUpload.Problem.{kind}", [.. problem.Args.Skip(1)]];
+        return problem with { Args = [text.ResourceNotFound ? string.Join(' ', problem.Args) : text.Value] };
+    }
+
+    private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
+}

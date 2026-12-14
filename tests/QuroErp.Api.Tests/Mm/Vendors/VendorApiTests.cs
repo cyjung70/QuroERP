@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using QuroErp.Api.Tests.Bc.Tax;
 using QuroErp.Application.Bc.Localization;
+using QuroErp.Contracts.Bc.FieldPolicies;
 using QuroErp.Contracts.Mm.Vendors;
 using static QuroErp.Api.Tests.Mm.Vendors.InMemoryVendorRepository;
 
@@ -61,7 +62,7 @@ public class VendorApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var vendor = (await response.Content.ReadFromJsonAsync<VendorDto>())!;
         vendor.VName.Should().Be("NEW SUPPLY");
         (vendor.Terms, vendor.ValidFlag, vendor.Country).Should().Be(("NET_30", "Y", "USA"));
-        (vendor.ShipAddr1, vendor.ShipState, vendor.ShipZipCode).Should().Be(("1 Main St", "CA", "06236"));
+        (vendor.ShipAddr1, vendor.ShipState, vendor.ShipZipCode).Should().Be(("1 Main St", (string?)null, "06236"), "State is HIDDEN in KR (BC-BR-434)");
         vendor.VendorPrice.Should().Be("NEW SUPPLY");
         (vendor.TaxCodeId, vendor.TaxCode).Should().Be((InMemoryTaxCodeRepository.Vat10Id, "VAT10"));
         vendor.CurrencyCode.Should().BeNull("an empty currency is the base currency");
@@ -76,7 +77,7 @@ public class VendorApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         own.Localization.Company = new CompanyLocalizationRow("US", "USD", "en", "DOCUMENT", "America/New_York");
         var client = await own.AdminAsync();
 
-        using var response = await client.PostAsJsonAsync(VendorRoutes.Base, New with { TaxPartyType = null, CurrencyCode = "usd" });
+        using var response = await client.PostAsJsonAsync(VendorRoutes.Base, New with { TaxPartyType = null, CurrencyCode = "usd", State = "NY" });
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         var vendor = (await response.Content.ReadFromJsonAsync<VendorDto>())!;
@@ -188,6 +189,55 @@ public class VendorApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.ReadProblemAsync()).GetProperty("code").GetString().Should().Be("Common-E-004");
+    }
+
+    [Fact, Trait("Id", "BC-UT-432"), Trait("Id", "BC-UT-434"), Trait("Rule", "BC-BR-432"), Trait("Rule", "BC-BR-434")]
+    public async Task Create_InAUsCompany_NeedsTheState_AndIgnoresTheHiddenBusinessNumber()
+    {
+        await using var own = new ApiFactory();
+        own.Localization.Company = new CompanyLocalizationRow("US", "USD", "en", "DOCUMENT", "America/New_York");
+        var client = await own.AdminAsync();
+
+        using var missing = await client.PostAsJsonAsync(VendorRoutes.Base, New with { TaxPartyType = null });
+        using var created = await client.PostAsJsonAsync(
+            VendorRoutes.Base, New with { TaxPartyType = null, State = "NY", BusinessRegNo = "220-81-62517", CeoName = "Kim" });
+
+        missing.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        var problem = await missing.ReadProblemAsync();
+        problem.GetProperty("code").GetString().Should().Be("BC-E-432");
+        problem.GetProperty("args")[0].GetString().Should().Be("Mm.Vendor.State");
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var vendor = (await created.Content.ReadFromJsonAsync<VendorDto>())!;
+        (vendor.State, vendor.BusinessRegNo, vendor.CeoName).Should().Be(("NY", (string?)null, (string?)null));
+    }
+
+    [Fact, Trait("Id", "BC-UT-432"), Trait("Id", "BC-UT-434"), Trait("Rule", "BC-BR-432"), Trait("Rule", "BC-BR-434")]
+    public async Task Save_InAKrCompany_IgnoresTheHiddenState_AndChecksACompanyRequiredField()
+    {
+        await using var own = new ApiFactory();
+        own.FieldPolicies.Rows.Add(new FieldPolicyOverrideDto(1, "Mm.Vendor.Email", "REQUIRED", null, null, Created, "admin"));
+        var client = await own.AdminAsync();
+
+        using var noEmail = await client.PostAsJsonAsync(VendorRoutes.Base, New);
+        using var updated = await client.PutAsJsonAsync(
+            $"{VendorRoutes.Base}/{AcmeId}",
+            new UpdateVendorRequest
+            {
+                Phone1 = "555",
+                ZipCode = "06236",
+                State = "CA",
+                Email = "a@example.com",
+                TaxPartyType = "INDIVIDUAL",
+                UpdatedAt = Created,
+            });
+
+        noEmail.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        var problem = await noEmail.ReadProblemAsync();
+        problem.GetProperty("code").GetString().Should().Be("BC-E-432");
+        problem.GetProperty("args")[0].GetString().Should().Be("Mm.Vendor.Email");
+        updated.StatusCode.Should().Be(HttpStatusCode.OK);
+        var vendor = (await updated.Content.ReadFromJsonAsync<VendorDto>())!;
+        (vendor.State, vendor.Email).Should().Be(((string?)null, "a@example.com"));
     }
 
     [Fact, Trait("Id", "MM-UT-857"), Trait("Rule", "MM-BR-857")]

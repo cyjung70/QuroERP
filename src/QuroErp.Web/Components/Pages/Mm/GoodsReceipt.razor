@@ -56,7 +56,7 @@
                       TestId="goods-receipt" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
                       DocumentNo="gr => gr.GrNo" Audit="gr => gr.ToAudit()"
                       Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine" Save="SaveAsync"
-                      Definition="mm.goods-receipt.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
+                      PolicyScreen="Mm.GoodsReceipt" Definition="mm.goods-receipt.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
                       ColumnFormats="GoodsReceiptFormats.Of(_decimals)" IsCellLocked="CellLocked" IsLineRemovable="_ => !_matched"
                       CanAddLine="!_matched" CanSave="GoodsReceiptStatus.CanSaveLotAttributes"
                       CanDelete="gr => _canEdit && GoodsReceiptStatus.CanDelete(gr)"
@@ -97,8 +97,11 @@
                       TestId="goods-receipt-header-currency-code" />
             <QuroNumber Label="@L["Mm.GoodsReceipt.ExchangeRate"]" Field="ExchangeRate" LockMode="LockMode.Always"
                         TestId="goods-receipt-header-exchange-rate" />
-            <QuroText Label="@L["Mm.GoodsReceipt.RefNo"]" Field="RefNo" MaxLength="50" TextCase="TextCase.Upper" Span="2"
+            <QuroText Label="@L["Mm.GoodsReceipt.RefNo"]" Field="RefNo" MaxLength="50" TextCase="TextCase.Upper"
                       LockMode="@(gr.IsMatched ? LockMode.Always : LockMode.None)" TestId="goods-receipt-header-ref-no" />
+            @* VAT included, KR only by the field policy; saved lines posted their stock cost, so it is locked then (BC-BR-549, BC-BR-551) *@
+            <QuroCheckbox Label="@L["Mm.GoodsReceipt.TaxIncluded"]" Policy="Mm.GoodsReceipt.TaxIncluded" Field="TaxIncluded"
+                          LockMode="@(gr.HasSavedLines ? LockMode.Always : LockMode.None)" TestId="goods-receipt-header-tax-included" />
             @* 3: remarks *@
             <QuroText Label="@L["Mm.GoodsReceipt.Remarks"]" Field="Remarks" Rows="3" Span="4"
                       LockMode="@(gr.IsMatched ? LockMode.Always : LockMode.None)" TestId="goods-receipt-header-remarks" />
@@ -406,7 +409,14 @@
         {
             return;
         }
-        if (string.Equals(field, nameof(GoodsReceiptHeader.VendorName), StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(field, nameof(GoodsReceiptHeader.TaxIncluded), StringComparison.OrdinalIgnoreCase))
+        {
+            if (!_revertingTaxIncluded)
+            {
+                _ = InvokeAsync(TaxIncludedChangedAsync);
+            }
+        }
+        else if (string.Equals(field, nameof(GoodsReceiptHeader.VendorName), StringComparison.OrdinalIgnoreCase))
         {
             var name = Header().VendorName;
             _ = InvokeAsync(() => _frame!.RunCommandAsync(() => FindVendorAsync(name)));
@@ -443,6 +453,11 @@
     {
         SetHeader(nameof(GoodsReceiptHeader.VendorName), vendor.VName);
         SetHeader(nameof(GoodsReceiptHeader.VendorId), vendor.Id);
+        // A new document starts with the vendor's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+        if (Header().Id == 0)
+        {
+            Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (vendor.TaxIncluded ?? company.TaxIncludedDefault);
+        }
         Header().VendorTaxCode = vendor.TaxCode;
         // The currency stays once there are lines (MM-BR-161)
         if (!HasLines)
@@ -555,7 +570,7 @@
                 var receivable = items.Where(i => ReceivableTypes.Contains(i.ItemType)).ToList();
                 receivable.ForEach(i => _items[i.ItemCd] = i);
                 return [.. receivable.Select(i => LookupRow.Of(
-                    ("itemCd", i.ItemCd), ("itemName", i.ItemName), ("unit", i.Unit), ("grPrc", i.UsdPrc)))];
+                    ("itemCd", i.ItemCd), ("itemName", i.ItemName), ("unit", i.Unit), ("grPrc", DefaultPrice(i.UsdPrc))))];
             case "mmPoWarehouse":
                 return [.. _warehouses.Where(w => Matches(query, w.WarehouseCode, w.WarehouseName)).Select(w => LookupRow.Of(
                     ("warehouseCode", w.WarehouseCode), ("warehouseName", w.WarehouseName)))];
@@ -654,14 +669,46 @@
         PurchaseOrderCalculator.Line(line.GrQty ?? 0, line.GrPrc ?? 0, 0m, _decimals.Amount, _decimals.RoundingMode).Amount;
 
     private decimal LineTax(GoodsReceiptLine line, decimal amount) => TaxOf(line.TaxCodeId) is { } tax
-        ? PurchaseOrderCalculator.Tax(amount, tax.Rate, tax.PriceIncluded, _decimals.Amount, _decimals.RoundingMode)
+        ? PurchaseOrderCalculator.Tax(amount, tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode)
         : 0m;
+
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
+
+    private bool _revertingTaxIncluded;
+
+    // BC-BR-551: with lines the user confirms first; no sets the flag back. Unit prices stay, the line tax is calculated again
+    private async Task TaxIncludedChangedAsync()
+    {
+        if (await TaxIncludedSwitch.ConfirmAsync(Confirm, L, HasLines))
+        {
+            Header().TaxIncludedChosen = true;
+            TaxIncludedSwitch.Recalculate(_frame!.Lines, nameof(GoodsReceiptLine.TaxAmt), l => LineTax(l, LineAmount(l)), (l, v) => l.TaxAmt = v);
+        }
+        else
+        {
+            _revertingTaxIncluded = true;
+            try
+            {
+                _frame!.SetHeaderValue(nameof(GoodsReceiptHeader.TaxIncluded), !Header().TaxIncluded);
+            }
+            finally
+            {
+                _revertingTaxIncluded = false;
+            }
+        }
+        StateHasChanged();
+    }
+
+    // A new line takes the vendor's tax code, so its default price gets that code's VAT (BC-BR-552)
+    private decimal? DefaultPrice(decimal? price) => PurchaseOrderCalculator.DefaultPrice(
+        price, _taxCodes.FirstOrDefault(t => t.TaxCode == Header().VendorTaxCode)?.Rate ?? 0m, TaxIncludedPreview, _decimals.Price);
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private PoDisplayTotals TotalsOf(IEnumerable<GoodsReceiptLine> lines) => PurchaseOrderCalculator.Totals(
         lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-            ? new PoLineInput(l.GrQty ?? 0, l.GrPrc ?? 0, 0m, tax.Id, tax.Rate, tax.PriceIncluded)
+            ? new PoLineInput(l.GrQty ?? 0, l.GrPrc ?? 0, 0m, tax.Id, tax.Rate, TaxIncludedPreview)
             : new PoLineInput(l.GrQty ?? 0, l.GrPrc ?? 0, 0m, l.TaxCodeId ?? 0, 0m)),
         _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
 

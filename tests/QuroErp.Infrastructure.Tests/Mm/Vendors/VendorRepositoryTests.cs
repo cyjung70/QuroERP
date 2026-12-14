@@ -46,6 +46,9 @@ public class VendorRepositoryTests(AuthSchemaFixture db)
         found.Fields.Remarks.Should().Be("Memo");
         found.BalAmt.Should().Be(0);
         (await repository.NameExistsAsync("ZZQV_A", db.Company.CompanyId, uow.Transaction, None)).Should().BeTrue();
+        (await repository.FindExistingNamesAsync(["ZZQV_A", "ZZQV_B", "ZZQV_C"], db.Company.CompanyId, uow.Transaction, None))
+            .Should().BeEquivalentTo(["ZZQV_A"], "MM-BR-861; ZZQV_B is deleted above");
+        (await repository.FindExistingNamesAsync([], db.Company.CompanyId, uow.Transaction, None)).Should().BeEmpty();
         search.Items.Select(v => v.VName).Should().Equal("ZZQV_A", "ZZQV_B");
         search.Total.Should().Be(2);
         next!.Id.Should().Be(b);

@@ -55,7 +55,7 @@ public class UnplannedReceiptLineUploadScreenTests : BunitContext
         Services.AddHttpClient<LocalizationApiClient>(Configure).ConfigurePrimaryHttpMessageHandler(() => _api);
         _auth = AddAuthorization();
         // Screens ask IScreenAccess, which reads the role from this test authorization (security.md "화면 쓰기 권한")
-        Services.AddScoped<IScreenAccess, ScreenAccess>();
+        Services.AddScoped<IScreenAccess, RoleScreenAccess>();
     }
 
     [Fact, Trait("Id", "MM-UC-024-T06"), Trait("Rule", "MM-BR-211")]
@@ -103,7 +103,7 @@ public class UnplannedReceiptLineUploadScreenTests : BunitContext
     [Fact, Trait("Id", "MM-UC-024-T02"), Trait("Id", "MM-UT-210"), Trait("Rule", "MM-BR-210"), Trait("Rule", "MM-BR-201"), Trait("Rule", "MM-BR-203")]
     public void Save_FileWithErrorRows_ShowsMmE210AndEveryRow_AndAddsNoLine()
     {
-        _api.Errors = [new(1, "A100,3", "FORMAT"), new(2, "x", "QTY"), new(3, "-1", "AMOUNT"), new(4, "SVC1", "NOT_STOCK")];
+        _api.Errors = [new(1, null, "A100,3", "FORMAT"), new(2, "urQty", "x", "QTY"), new(3, "urAmt", "-1", "AMOUNT"), new(4, "itemCd", "SVC1", "NOT_STOCK")];
         IReadOnlyList<UnplannedReceiptUploadLineDto>? handed = null;
         var page = RenderAs("admin", p => p.Add(x => x.LinesRead, lines => handed = lines));
         Pick(page, "A100,3\nA100,x,1\nA100,1,-1\nSVC1,1,1\n", "bad.csv");
@@ -111,8 +111,10 @@ public class UnplannedReceiptLineUploadScreenTests : BunitContext
         Save(page);
 
         page.WaitForAssertion(() => Message(page).Should().Be("줄 파일에 쓸 수 없는 줄이 4개 있어 아무 줄도 넣지 않았습니다."));
-        page.FindAll($"[data-testid={Screen}-errors] tbody tr").Select(r => r.Children[2].TextContent).Should().Equal(
-            "열이 품목 코드,수량,금액 3개가 아닙니다", "수량이 0보다 큰 숫자가 아닙니다", "금액이 0 이상의 숫자가 아닙니다", "재고 관리 품목이 아닙니다");
+        page.FindAll($"[data-testid={Screen}-errors] thead th").Select(c => c.TextContent).Should().Equal("줄 번호", "열", "값", "사유");
+        page.FindAll($"[data-testid={Screen}-errors] tbody tr").Select(r => string.Join('|', r.Children.Select(c => c.TextContent))).Should().Equal(
+            "1||A100,3|열이 품목 코드,수량,금액 3개가 아닙니다", "2|수량|x|수량이 0보다 큰 숫자가 아닙니다",
+            "3|금액|-1|금액이 0 이상의 숫자가 아닙니다", "4|품목 코드|SVC1|재고 관리 품목이 아닙니다");
         page.FindAll($"[data-testid={Screen}-lines]").Should().BeEmpty();
         handed.Should().BeNull();
     }
@@ -224,9 +226,10 @@ public class UnplannedReceiptLineUploadScreenTests : BunitContext
                         };
                     }
                     return Json(Errors.Count > 0
-                        ? new UnplannedReceiptLineUploadResult([], Errors)
+                        ? new UnplannedReceiptLineUploadResult(Errors.Count, [], Errors, "MM-E-210")
                         : new UnplannedReceiptLineUploadResult(
-                            [new(1, 11, "A100", "APPLE", "INVENTORY", "EA", 3m, 1500m, 1), new(2, 12, "KIT1", "GIFT KIT", "KIT", "EA", 1m, 0m, 1)], []));
+                            2, [new(1, 11, "A100", "APPLE", "INVENTORY", "EA", 3m, 1500m, 1), new(2, 12, "KIT1", "GIFT KIT", "KIT", "EA", 1m, 0m, 1)], [],
+                            null));
                 default:
                     return new HttpResponseMessage(HttpStatusCode.NotFound);
             }

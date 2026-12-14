@@ -1,0 +1,99 @@
+@page "/bc/set-item-download"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Quro.Grid
+@using Quro.Grid.Definition
+@using QuroErp.Contracts.Bc.SetItems
+@using QuroErp.Web.Bc.Localization
+@using QuroErp.Web.Bc.SetItems
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Bc.Models
+@using QuroErp.Web.Mm.PurchaseOrders
+@inject SetItemApiClient Api
+@inject LocalizationApiClient LocalizationApi
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* BC-UC-018 set item download, screen type M, read only. The set code (prefix) gives the components of the Kits and Sets, also the
+   ones not in use, in set, sequence order, a page at a time as the grid scrolls. Excel is the server's file of every row of the
+   same condition (SD-BR-510). *@
+
+<PageTitle>@L["Bc.SetItemDownload.Title"]</PageTitle>
+
+@if (_loadError is not null)
+{
+    <p class="page-error" role="alert" data-testid="set-item-download-load-message">@_loadError</p>
+}
+
+@if (_ready)
+{
+    <QuroMultiGrid TRow="SetItemDownloadRow" Title="@L["Bc.SetItemDownload.Title"]" TestId="set-item-download" Path="@L["Menu.G1BA"]"
+                   Definition="bc.set-item-download" Adjust="WithQtyFormat" ReadOnly="true" LoadPage="LoadPageAsync"
+                   OnSearching="KeepCondition" ExportFile="ExportAsync" OnResetSearch="() => _itemCd = null">
+        <SearchContent>
+            <QuroText Label="@L["Bc.SetItemDownload.ItemCdCondition"]" @bind-Value="_itemCd" TextCase="TextCase.Upper"
+                      TestId="set-item-download-search-item-cd" />
+        </SearchContent>
+    </QuroMultiGrid>
+}
+
+@code {
+    private const string SdModule = "SD";
+    private const string UnavailableCode = "BC-E-003";
+
+    private string? _itemCd;
+    private string? _qtyFormat;
+    private bool _ready;
+    private string? _loadError;
+
+    // The search of the rows on the screen: 0 before the first one. Its condition is used for the next pages and for Excel
+    private int _searchNo;
+    private string? _searchedItemCd;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var localization = await LocalizationApi.GetAsync(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, CancellationToken.None);
+            _qtyFormat = localization.Qty(SdModule) is { } decimals ? $"N{decimals.ToString(CultureInfo.InvariantCulture)}" : null;
+        }
+        catch (ApiProblemException e)
+        {
+            _loadError = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _loadError = Messages.Get(UnavailableCode);
+        }
+        _ready = true;
+    }
+
+    // The quantity shows the SD quantity decimals (SD-BR-503, BC-BR-423)
+    private GridDef WithQtyFormat(GridDef grid) => _qtyFormat is null ? grid : grid with
+    {
+        Columns = [.. grid.Columns.Select(c => c.Id == "qty" ? c with { Fmt = _qtyFormat } : c)],
+    };
+
+    private void KeepCondition()
+    {
+        _searchNo++;
+        _searchedItemCd = _itemCd;
+    }
+
+    // The grid asks for its first page when it opens; rows come only after a search
+    private async Task<GridItemsResult<SetItemDownloadRow>> LoadPageAsync(GridItemsRequest request)
+    {
+        if (_searchNo == 0)
+        {
+            return new([], 0);
+        }
+        var searchNo = _searchNo;
+        var page = await Api.SearchComponentsAsync(
+            new SetComponentSearchQuery { ItemCd = _searchedItemCd, Page = (request.StartIndex / request.Count) + 1, Size = request.Count },
+            request.CancellationToken);
+        return new([.. page.Rows.Select(r => SetItemDownloadRow.From(r, searchNo))], page.Total);
+    }
+
+    private Task<DownloadedFile> ExportAsync() =>
+        Api.ComponentsXlsxAsync(_searchNo == 0 ? _itemCd : _searchedItemCd, CancellationToken.None);
+}

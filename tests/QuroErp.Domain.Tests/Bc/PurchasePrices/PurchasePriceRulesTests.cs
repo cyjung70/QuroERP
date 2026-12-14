@@ -16,16 +16,25 @@ public class PurchasePriceRulesTests
     [Theory, Trait("Id", "MM-UT-901")]
     [InlineData(" abc ", "ABC")]
     [InlineData("VP001", "VP001")]
-    public void Group_IsTrimmedUpperCaseUpTo5(string input, string expected)
+    [InlineData("Maple Leaf Supply", "MAPLE LEAF SUPPLY")]
+    public void Group_IsTrimmedUpperCase(string input, string expected)
     {
         PurchasePriceRules.NormalizeGroup(input).Should().Be(expected);
     }
 
     [Fact, Trait("Id", "MM-UT-901")]
-    public void Group_EmptyIsRequired_LongerThan5IsMmE901()
+    public void Group_UpTo100Characters_IsAccepted()
+    {
+        PurchasePriceRules.NormalizeGroup("ABCDEF").Should().Be("ABCDEF");
+        PurchasePriceRules.NormalizeGroup(new string('g', 100)).Should().Be(new string('G', 100));
+    }
+
+    [Fact, Trait("Id", "MM-UT-901")]
+    public void Group_EmptyIsRequired_LongerThan100IsMmE901()
     {
         ErrorOf(() => PurchasePriceRules.NormalizeGroup("  ")).Code.Should().Be(PurchasePriceRules.RequiredCode);
-        ErrorOf(() => PurchasePriceRules.NormalizeGroup("ABCDEF")).Code.Should().Be(PurchasePriceRules.KeyCode);
+        ErrorOf(() => PurchasePriceRules.NormalizeGroup(null)).Code.Should().Be(PurchasePriceRules.RequiredCode);
+        ErrorOf(() => PurchasePriceRules.NormalizeGroup(new string('G', 101))).Code.Should().Be(PurchasePriceRules.KeyCode);
     }
 
     [Fact, Trait("Id", "MM-UT-901")]

@@ -1,0 +1,36 @@
+# MM-UC-012 inventory aging with the MM-UC-013 detail (TASK-MM-020, MM-021 merged), screen type M. Read only: one row per item
+# class, or with "Show detail" one row per item of one item class, with the qty at the report date in the term of the last
+# delivery (MM-BR-655, MM-BR-656). The page titles the term columns for the term days N, sets the qty format from the
+# localization settings, shows the item code and name only in the detail, and opens the detail from a class row. Print gives the
+# same rows as PDF.
+screen:
+  id: mm.report-inventory-aging.list
+  module: MM
+  title: Mm.InventoryAgingReport.Title
+  version: 1
+  api: /api/mm/reports/inventory-aging
+  key: key
+  layout: grid
+  perm:
+    read: MM.Read
+    write: MM.Write
+toolbar[2]: query,exportXlsx
+# A grid screen still names its key as a form field; the M frame draws no form
+form:
+  cols: 1
+  fields[1]{id,label,type,mode,max,case,default,source,span,on}:
+    key,"",hidden,ro,"","","","",0,""
+grids[1]:
+  - id: rows
+    bind: rows
+    rowKey: key
+    columns[9]{id,label,type,width,edit,req,fmt,lookup,sum,hidden}:
+      itemClass,Mm.InventoryAgingReport.ItemClass,text,110,false,false,"","",false,false
+      itemCd,Mm.InventoryAgingReport.ItemCd,text,130,false,false,"","",false,false
+      itemName,Mm.InventoryAgingReport.ItemName,text,200,false,false,"","",false,false
+      term1Qty,Mm.InventoryAgingReport.Term1Qty,number,110,false,false,N2,"",true,false
+      term2Qty,Mm.InventoryAgingReport.Term2Qty,number,110,false,false,N2,"",true,false
+      term3Qty,Mm.InventoryAgingReport.Term3Qty,number,110,false,false,N2,"",true,false
+      term4Qty,Mm.InventoryAgingReport.Term4Qty,number,110,false,false,N2,"",true,false
+      term5Qty,Mm.InventoryAgingReport.Term5Qty,number,110,false,false,N2,"",true,false
+      term6Qty,Mm.InventoryAgingReport.Term6Qty,number,110,false,false,N2,"",true,false

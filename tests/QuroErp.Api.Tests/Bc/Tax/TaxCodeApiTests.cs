@@ -44,20 +44,36 @@ public class TaxCodeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Theory, Trait("Id", "BC-UC-028-T01"), Trait("Id", "BC-UC-028-T02")]
-    [InlineData("SALES_TAX", "1", false, "BC-E-502")]
-    [InlineData("VAT_STANDARD", "100", false, "BC-E-503")]
-    [InlineData("VAT_ZERO", "0", true, "BC-E-504")]
-    public async Task Save_ABadKindRateOrPriceIncluded_Returns422_WithTheCode(string kind, string rate, bool priceIncluded, string error)
+    [InlineData("SALES_TAX", "1", "BC-E-502")]
+    [InlineData("VAT_STANDARD", "100", "BC-E-503")]
+    public async Task Save_ABadKindOrRate_Returns422_WithTheCode(string kind, string rate, string error)
     {
         await using var own = new ApiFactory();
         var client = await own.AdminAsync();
 
         using var response = await client.PostAsJsonAsync(TaxCodeRoutes.Batch, Batch(
-            added: [new TaxCodeSaveRow(null, "T1", kind, decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture), null, priceIncluded, null, En("X"), null)]));
+            added: [new TaxCodeSaveRow(null, "T1", kind, decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture), null, null, null, En("X"), null)]));
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         var problem = await response.ReadProblemAsync();
         problem.GetProperty("code").GetString().Should().Be(error);
+        problem.GetProperty("args")[0].GetString().Should().Be("T1");
+    }
+
+    [Theory, Trait("Id", "BC-UT-504"), Trait("Rule", "BC-BR-504")]
+    [InlineData("VAT_STANDARD", true)]
+    [InlineData("VAT_ZERO", false)]
+    public async Task Save_ARowThatSendsPriceIncluded_Returns400BcE504(string kind, bool priceIncluded)
+    {
+        await using var own = new ApiFactory();
+        var client = await own.AdminAsync();
+
+        using var response = await client.PostAsJsonAsync(TaxCodeRoutes.Batch, Batch(
+            added: [new TaxCodeSaveRow(null, "T1", kind, null, null, priceIncluded, null, En("X"), null)]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.ReadProblemAsync();
+        problem.GetProperty("code").GetString().Should().Be("BC-E-504");
         problem.GetProperty("args")[0].GetString().Should().Be("T1");
     }
 

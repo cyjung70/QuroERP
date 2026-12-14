@@ -44,5 +44,5 @@
     "남은 것이 없으면 테스트 통과만 확인하고 `status: done`으로 끝낸다"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

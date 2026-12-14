@@ -42,6 +42,13 @@
     {
         <form class="quro-panel quro-search" role="search" aria-label="@L["Common.SearchConditions"]" data-testid="@Id("search")" @onsubmit="OnSearch" @onsubmit:preventDefault>
             @SearchContent
+            @if (OnResetSearch.HasDelegate)
+            {
+                @* Back to the screen's default conditions (screen-templates.md 2 "조회 조건") *@
+                <div class="quro-search-actions">
+                    <button type="button" data-testid="@Id("search-reset")" @onclick="OnResetSearch">@L["Common.ResetSearch"]</button>
+                </div>
+            }
             @* Enter in a search field submits the form *@
             <button type="submit" hidden></button>
         </form>
@@ -81,6 +88,10 @@
 
     [Parameter]
     public RenderFragment? SearchContent { get; set; }
+
+    /// <summary>With it the search panel shows a reset button that puts the conditions back to their defaults.</summary>
+    [Parameter]
+    public EventCallback OnResetSearch { get; set; }
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }

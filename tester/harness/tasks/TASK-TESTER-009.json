@@ -53,5 +53,5 @@
     "uv run pytest -k \"stock_count or purchase_simulation\" 통과 (QURO_COUNTRY=US, KR 각각), uv run ruff check 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

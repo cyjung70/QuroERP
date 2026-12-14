@@ -151,6 +151,49 @@ public class LocalizationSettingRepositoryTests(AuthSchemaFixture db)
         (await repository.GetVersionAsync(forUpdate: false, db.Company.CompanyId, uow.Transaction, None)).Should().BeAfter(DateTimeOffset.UnixEpoch);
     }
 
+    [DatabaseFact, Trait("Id", "BC-UC-027-IT-05"), Trait("Rule", "BC-BR-439")]
+    public async Task UpdateCompanyDefaults_SavesTheFourValues_AndSkipsAnUnchangedRow()
+    {
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        await uow.Transaction.Connection!.ExecuteAsync(TestDatabase.RemoveCompaniesSql, transaction: uow.Transaction);
+        var repository = db.Get<ILocalizationSettingRepository>();
+        var localization = db.Get<ILocalizationRepository>();
+        var connection = uow.Transaction.Connection!;
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO bc_company (id, company_code, name, country_code, base_currency_code, default_lang_code, time_zone, date_format,
+                                    created_by, updated_by)
+            VALUES (@Company, 'MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 'yyyy-MM-dd', 's', 'old');
+            """,
+            new { Company = db.Company.CompanyId },
+            uow.Transaction);
+        var stored = (await localization.FindCompanyAsync(db.Company.CompanyId, uow.Transaction, None))!;
+
+        await repository.UpdateCompanyDefaultsAsync(
+            new CompanyDefaultsRow("ko", "Asia/Seoul", "yyyy-MM-dd", false), "same", db.Company.CompanyId, uow.Transaction, None);
+        var unchangedBy = await connection.ExecuteScalarAsync<string>(
+            "SELECT updated_by FROM bc_company WHERE id = @Company", new { Company = db.Company.CompanyId }, uow.Transaction);
+        await repository.UpdateCompanyDefaultsAsync(
+            new CompanyDefaultsRow("en", "America/New_York", "dd/MM/yyyy", true), "admin", db.Company.CompanyId, uow.Transaction, None);
+        var saved = (await localization.FindCompanyAsync(db.Company.CompanyId, uow.Transaction, None))!;
+
+        (stored.DateFormat, stored.TaxIncludedDefault).Should().Be(("yyyy-MM-dd", false));
+        unchangedBy.Should().Be("old");
+        (saved.DefaultLangCode, saved.TimeZone, saved.DateFormat, saved.TaxIncludedDefault)
+            .Should().Be(("en", "America/New_York", "dd/MM/yyyy", true));
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-438"), Trait("Rule", "BC-BR-438")]
+    public async Task DateFormat_OutsideTheThreeFormats_IsRefusedByTheTable()
+    {
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+
+        var act = () => uow.Transaction.Connection!.ExecuteAsync(
+            "UPDATE bc_company SET date_format = 'yyyy/MM/dd' WHERE id = @Company", new { Company = db.Company.CompanyId }, uow.Transaction);
+
+        await act.Should().ThrowAsync<Npgsql.PostgresException>().Where(e => e.ConstraintName == "ck_bc_company_date_format");
+    }
+
     [DatabaseFact, Trait("Id", "BC-UC-027-IT-04")]
     public async Task MoveUserLanguages_MovesOnlyUsersOfThoseLanguages()
     {

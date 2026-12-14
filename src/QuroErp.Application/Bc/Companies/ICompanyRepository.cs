@@ -23,9 +23,6 @@ public interface ICompanyRepository
     /// <summary>Whether the company has any document, stock movement, payment or exchange rate (BC-BR-312, BC-BR-313).</summary>
     Task<bool> HasTransactionsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    /// <summary>Whether a shipment line of the company that is not void has ship_qty &gt; billed_qty (BC-BR-316).</summary>
-    Task<bool> HasUnbilledShipmentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
-
     /// <returns>null when there is no company or it has no logo.</returns>
     Task<CompanyLogoRow?> FindLogoAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 

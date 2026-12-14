@@ -7,7 +7,8 @@ namespace QuroErp.Application.Bc.Companies;
 
 /// <summary>A new company row (bc_company) with its country values (BC-BR-301, BC-BR-313).</summary>
 public sealed record NewCompanyRow(
-    string CompanyCode, string Name, string CountryCode, string BaseCurrencyCode, string DefaultLangCode, string TimeZone);
+    string CompanyCode, string Name, string CountryCode, string BaseCurrencyCode, string DefaultLangCode, string TimeZone,
+    string DateFormat = "MM/dd/yyyy");
 
 /// <summary>
 /// Makes a company with its basic data (TASK-CORE-090). The basic data comes from the database functions the install command uses

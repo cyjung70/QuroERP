@@ -8,10 +8,11 @@ namespace QuroErp.Contracts.Bc.Companies;
 /// item are the business place's (BC-BR-315).
 /// </summary>
 /// <param name="TimeZone">IANA name of the company time zone (BC-BR-318).</param>
+/// <param name="DefaultBillingFlow">New customers' default billing flow: SHIP_AND_BILL, SHIP_THEN_BILL or BILL_THEN_SHIP (BC-BR-316).</param>
 public sealed record CompanyDto(
     string Name, string? Billto, string? Shipto, string? Contact, string? TelNo, string? FaxNo, string? Represent, string? Email,
     string CountryCode, string BaseCurrencyCode, string DefaultLangCode,
-    string TimeZone, string BillingMode, bool HasLogo, DateTimeOffset CreatedAt, string CreatedBy, DateTimeOffset UpdatedAt, string UpdatedBy)
+    string TimeZone, string DefaultBillingFlow, bool HasLogo, DateTimeOffset CreatedAt, string CreatedBy, DateTimeOffset UpdatedAt, string UpdatedBy)
     : AuditInfo(CreatedAt, CreatedBy, UpdatedAt, UpdatedBy)
 {
     /// <summary>The signed-in company's code (BC-BR-301), read only: a save does not change it (TASK-CORE-094).</summary>
@@ -26,7 +27,7 @@ public sealed record CompanyDto(
 public sealed record UpdateCompanyRequest(
     string? Name, string? Billto, string? Shipto, string? Contact, string? TelNo, string? FaxNo, string? Represent, string? Email,
     string? CountryCode, string? BaseCurrencyCode, string? DefaultLangCode,
-    string? TimeZone, string? BillingMode, DateTimeOffset UpdatedAt);
+    string? TimeZone, string? DefaultBillingFlow, DateTimeOffset UpdatedAt);
 
 /// <summary>A row of the company list on the company management area (BC-BR-301, TASK-CORE-101).</summary>
 /// <param name="Active">The company is in use; the list shows companies not in use too (BC-BR-323).</param>

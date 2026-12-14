@@ -14,6 +14,8 @@
   "specs": [
     "docs/architecture/tax.md",
     "docs/business-rules/BC/tax.md",
+    "docs/business-rules/SD/sales-return.md",
+    "docs/business-rules/MM/vendor-return.md",
     "docs/architecture/database-tables.md"
   ],
   "rules": [],
@@ -26,15 +28,21 @@
   "dependsOn": [
     "TASK-CORE-015",
     "TASK-SD-005",
-    "TASK-MM-047"
+    "TASK-MM-047",
+    "TASK-BC-054",
+    "TASK-SD-065",
+    "TASK-SD-068",
+    "TASK-MM-049"
   ],
   "acceptance": [
-    "마이그레이션: 견적·수주·매출 송장·발주·입고·공급자 송장 헤더에 `tax_included` boolean NOT NULL 기본 false, `bc_customer`·`bc_vendor`에 `tax_included` boolean NULL. `bc_tax_code.price_included`를 지운다 — 그 코드를 쓴 문서는 먼저 `tax_included = true`로 옮긴다 (BC-BR-504·555)",
+    "마이그레이션: 수주·매출 송장·발주·입고·공급자 송장 헤더에 `tax_included` boolean NOT NULL 기본 false (견적에는 이미 있다), `bc_customer`·`bc_vendor`에 `tax_included` boolean NULL. `bc_company.tax_included_default`는 TASK-BC-054가 만들므로 넣지 않는다. 반품 테이블은 바꾸지 않는다. `bc_tax_code.price_included`를 지우기 전에 견적을 포함한 모든 문서를 BC-BR-555대로 옮긴다: 과세 줄이 모두 가격 포함이면 true, 섞인 문서가 있으면 문서 번호를 알리고 멈춘다. 통합 테스트: 모두 포함·모두 별도·포함 + 면세·섞임 (BC-BR-504·555)",
     "`ITaxCalculator`가 세금 코드 대신 문서의 `tax_included`로 역산한다. DOCUMENT·LINE, 영세율·면세, 반올림 HALF_UP·DOWN 단위 테스트 (예: 11,000 → 10,000 + 1,000, 10,001·DOWN → 9,092 + 909) (BC-BR-544)",
-    "끝난 문서 API(수주·매출 송장·발주·입고·공급자 송장·Debit Memo)가 `taxIncluded`를 받고 돌려준다. 견적·Credit Memo·반품은 아직 없으므로 그 태스크가 같은 BR로 만든다. US 회사 true면 400 BC-E-549. 기본값 앞 문서 → 거래처 → 회사 (BC-BR-549·550). 고객·공급자 API에 `taxIncluded`(null 허용)",
-    "바꾸면 단가 그대로 다시 계산, 반제가 있는 송장은 409 BC-E-551. Credit Memo·Debit Memo·반품은 원 문서 값, 다르면 400 BC-E-553. 단가표 단가는 과세 줄에 × (1 + 세율)로 넣는다 (BC-BR-551~553)",
+    "끝난 문서 API(견적·수주·매출 송장·Credit Memo·발주·입고·공급자 송장·Debit Memo)가 `taxIncluded`를 받고 돌려준다. US 회사 true면 400 BC-E-549. 기본값 앞 문서 → 거래처 → 회사 (BC-BR-549·550). 고객·공급자 API에 `taxIncluded`(null 허용)",
+    "바꾸면 단가 그대로 다시 계산, 반제가 있는 송장은 409 BC-E-551. Credit Memo·Debit Memo는 원 문서 값, 다르면 400 BC-E-553. 단가표 단가는 과세 줄에 × (1 + 세율)로 넣는다 (BC-BR-551~553)",
+    "매출 반품·공급자 반품 API: 자동 Credit Memo·Debit Memo가 원 송장의 `tax_included`를 갖고 그 값으로 세금을 계산한다. 원 송장들의 값이 섞이면 400 BC-E-556, 아무것도 저장하지 않는다 (BC-BR-553·556)",
+    "화면 코드(견적 화면 포함)는 세금 코드의 `PriceIncluded` 대신 문서의 `taxIncluded`로 합계를 미리 계산해 빌드가 통과한다. 'VAT 포함' 체크박스는 TASK-CORE-080이 만든다",
     "세금 코드 API에서 `priceIncluded`를 없앤다(보내면 400 BC-E-504). 메시지 en·ko. 기존 테스트가 통과한다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

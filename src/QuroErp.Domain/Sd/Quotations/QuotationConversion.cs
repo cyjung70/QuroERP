@@ -5,11 +5,12 @@ namespace QuroErp.Domain.Sd.Quotations;
 
 /// <summary>
 /// A quotation line a sales order line takes or already took, with its quotation: customer, currency, stored status and valid_to,
-/// and the line's item, quantity, price, discount, tax code and converted quantity (all sales orders).
+/// and the line's item, quantity, price, discount, tax code and converted quantity (all sales orders). TaxIncluded is the
+/// quotation's VAT included flag (BC-BR-550).
 /// </summary>
 public sealed record QuotationSourceLine(
     long Id, long QuotationId, string QuotationNo, long CustomerId, string CurrencyCode, string Status, DateOnly ValidTo, int Seq, long ItemId,
-    decimal Qty, decimal Prc, string? DcCd, decimal DcRate, long TaxCodeId, decimal ConvertedQty);
+    decimal Qty, decimal Prc, string? DcCd, decimal DcRate, long TaxCodeId, decimal ConvertedQty, bool TaxIncluded = false);
 
 /// <summary>
 /// What one sales order takes from a quotation line before and after the save: the summed quantities of its lines linked to the

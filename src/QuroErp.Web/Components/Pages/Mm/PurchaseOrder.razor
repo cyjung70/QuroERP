@@ -56,7 +56,7 @@
                       TestId="purchase-order" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
                       DocumentNo="po => po.PoNo" Revision="po => po.RevisionNo" Audit="po => po.ToAudit()"
                       Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine" Save="SaveAsync"
-                      Definition="mm.purchase-order.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
+                      PolicyScreen="Mm.PurchaseOrder" Definition="mm.purchase-order.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
                       ColumnFormats="_decimals.ColumnFormats" IsLineLocked="l => l.IsReceived()"
                       CanSave="PurchaseOrderStatus.CanSave" CanDelete="po => _canEdit && PurchaseOrderStatus.CanDelete(po)"
                       Delete="DeleteAsync" DeleteText="@L["Mm.PurchaseOrder.Delete"]" OnPdf="PdfAsync" OnExport="ExcelAsync"
@@ -96,6 +96,9 @@
             <QuroSelect Label="@L["Mm.PurchaseOrder.WarehouseCode"]" Field="WarehouseCode" Options="_warehouseOptions"
                         TestId="purchase-order-header-warehouse-code" />
             <QuroSelect Label="@L["Mm.PurchaseOrder.TaxCode"]" Field="TaxCode" Options="_taxCodeOptions" TestId="purchase-order-header-tax-code" />
+            @* VAT included, saved with the order; KR only by the field policy (BC-BR-549~552) *@
+            <QuroCheckbox Label="@L["Mm.PurchaseOrder.TaxIncluded"]" Policy="Mm.PurchaseOrder.TaxIncluded" Field="TaxIncluded"
+                          TestId="purchase-order-header-tax-included" />
             @* 3: Incoterms, payment terms, buyer, base currency total *@
             <QuroSelect Label="@L["Mm.PurchaseOrder.Incoterms"]" Field="Incoterms" Options="IncotermsOptions" TestId="purchase-order-header-incoterms" />
             <QuroText Label="@L["Mm.PurchaseOrder.PaymentTerms"]" Field="PaymentTerms" MaxLength="50" TestId="purchase-order-header-payment-terms" />
@@ -110,8 +113,10 @@
         </HeaderFields>
         <Totals Context="lines">
             @{ var totals = TotalsOf(lines); }
-            <QuroTotals Subtotal="totals.Subtotal" Discount="totals.Discount" Tax="totals.Tax" CurrencyCode="@_decimals.CurrencyCode"
-                        Decimals="_decimals.Amount" TestId="purchase-order-totals" />
+            @* A VAT included order's gross includes the VAT, so the panel shows supply, tax and total (BC-BR-550) *@
+            <QuroTotals Subtotal="@(TaxIncludedPreview ? totals.Supply : totals.Subtotal)" Discount="@(TaxIncludedPreview ? 0m : totals.Discount)"
+                        Tax="totals.Tax" SubtotalLabel="@(TaxIncludedPreview ? L["Common.Totals.SupplyAmt"].Value : null)"
+                        CurrencyCode="@_decimals.CurrencyCode" Decimals="_decimals.Amount" TestId="purchase-order-totals" />
         </Totals>
     </QuroHeaderDetail>
 
@@ -353,7 +358,14 @@
         {
             return;
         }
-        if (string.Equals(field, nameof(PurchaseOrderHeader.VendorName), StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(field, nameof(PurchaseOrderHeader.TaxIncluded), StringComparison.OrdinalIgnoreCase))
+        {
+            if (!_revertingTaxIncluded)
+            {
+                _ = InvokeAsync(TaxIncludedChangedAsync);
+            }
+        }
+        else if (string.Equals(field, nameof(PurchaseOrderHeader.VendorName), StringComparison.OrdinalIgnoreCase))
         {
             var name = Header().VendorName;
             _ = InvokeAsync(() => _frame!.RunCommandAsync(() => FindVendorAsync(name)));
@@ -395,6 +407,11 @@
         {
             _frame!.SetHeaderValue(nameof(PurchaseOrderHeader.VendorName), vendor.VName);
             SetVendorId(vendor.Id);
+            // A new document starts with the vendor's VAT included flag, then the company's, as the save does; only KR documents include VAT (BC-BR-549, BC-BR-550)
+            if (Header().Id == 0)
+            {
+                Header().TaxIncluded = _localization is { CountryCode: "KR" } company && (vendor.TaxIncluded ?? company.TaxIncludedDefault);
+            }
             // The currency stays once there are lines (MM-BR-031)
             if (!HasLines)
             {
@@ -472,7 +489,7 @@
                 purchasable.ForEach(i => _itemIds[i.ItemCd] = i.Id);
                 return [.. purchasable.Select(i => LookupRow.Of(
                     ("itemCd", i.ItemCd), ("itemName", i.ItemName), ("unit", i.Unit),
-                    ("poPrc", _groupPrices.TryGetValue(i.Id, out var price) ? price : i.UsdPrc)))];
+                    ("poPrc", DefaultPrice(_groupPrices.TryGetValue(i.Id, out var price) ? price : i.UsdPrc))))];
             case "mmPoWarehouse":
                 return [.. _warehouses.Where(w => Matches(query, w.WarehouseCode, w.WarehouseName)).Select(w => LookupRow.Of(
                     ("warehouseCode", w.WarehouseCode), ("warehouseName", w.WarehouseName)))];
@@ -528,14 +545,52 @@
         lines.SetValue(e.RowKey, nameof(PurchaseOrderLine.PoAmt), amounts.Amount);
         lines.SetValue(e.RowKey, nameof(PurchaseOrderLine.TaxAmt), tax is null
             ? 0m
-            : PurchaseOrderCalculator.Tax(amounts.Amount, tax.Rate, tax.PriceIncluded, _decimals.Amount, _decimals.RoundingMode));
+            : PurchaseOrderCalculator.Tax(amounts.Amount, tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode));
     }
+
+    // Totals follow the document's VAT included flag (BC-BR-544, BC-BR-549)
+    private bool TaxIncludedPreview => _frame?.Header.TaxIncluded ?? false;
+
+    private bool _revertingTaxIncluded;
+
+    // BC-BR-551: with lines the user confirms first; no sets the flag back. Unit prices stay, the line tax is calculated again
+    private async Task TaxIncludedChangedAsync()
+    {
+        if (await TaxIncludedSwitch.ConfirmAsync(Confirm, L, HasLines))
+        {
+            Header().TaxIncludedChosen = true;
+            TaxIncludedSwitch.Recalculate(_frame!.Lines, nameof(PurchaseOrderLine.TaxAmt), LineTax, (l, v) => l.TaxAmt = v);
+        }
+        else
+        {
+            _revertingTaxIncluded = true;
+            try
+            {
+                _frame!.SetHeaderValue(nameof(PurchaseOrderHeader.TaxIncluded), !Header().TaxIncluded);
+            }
+            finally
+            {
+                _revertingTaxIncluded = false;
+            }
+        }
+        StateHasChanged();
+    }
+
+    private decimal LineTax(PurchaseOrderLine line) => TaxOf(line.TaxCodeId) is { } tax
+        ? PurchaseOrderCalculator.Tax(
+            PurchaseOrderCalculator.Line(line.PoQty ?? 0, line.PoPrc ?? 0, line.DcRate ?? 0, _decimals.Amount, _decimals.RoundingMode).Amount,
+            tax.Rate, TaxIncludedPreview, _decimals.Amount, _decimals.RoundingMode)
+        : 0m;
+
+    // A new line takes the header tax code, so its default price gets that code's VAT (BC-BR-552)
+    private decimal? DefaultPrice(decimal? price) => PurchaseOrderCalculator.DefaultPrice(
+        price, _taxCodes.FirstOrDefault(t => t.TaxCode == Header().TaxCode)?.Rate ?? 0m, TaxIncludedPreview, _decimals.Price);
 
     private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     private PoDisplayTotals TotalsOf(IEnumerable<PurchaseOrderLine> lines) => PurchaseOrderCalculator.Totals(
         lines.Select(l => TaxOf(l.TaxCodeId) is { } tax
-            ? new PoLineInput(l.PoQty ?? 0, l.PoPrc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, tax.PriceIncluded)
+            ? new PoLineInput(l.PoQty ?? 0, l.PoPrc ?? 0, l.DcRate ?? 0, tax.Id, tax.Rate, TaxIncludedPreview)
             : new PoLineInput(l.PoQty ?? 0, l.PoPrc ?? 0, l.DcRate ?? 0, l.TaxCodeId ?? 0, 0m)),
         _decimals.Amount, _decimals.TaxCalcMode, _decimals.RoundingMode);
 

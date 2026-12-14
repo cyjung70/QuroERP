@@ -31,6 +31,48 @@ public class DocumentNumberFormatTests
         error.Args.Should().Equal("SO2610");
     }
 
+    [Fact, Trait("Id", "CORE-032-UT-01"), Trait("Rule", "SD-BR-006")]
+    public void Next_LastSixDigitSequence999999_IsIssued_AndOnlyTheNumberAfterItIsBlocked()
+    {
+        DocumentNumberFormat.SalesOrder.Next(Day, "SO2610999998").Should().Be("SO2610999999");
+
+        var act = () => DocumentNumberFormat.PurchaseOrder.Next(Day, "PO2610999999");
+
+        act.Should().Throw<DomainException>().Which.Code.Should().Be("SD-E-006");
+    }
+
+    // SD-BR-006: documents that restart every period use 6 digits; ID/TR keep 10 (MM-BR-607, MM-BR-708), continuous numbers keep theirs
+    [Fact, Trait("Id", "CORE-032-UT-02"), Trait("Rule", "SD-BR-006")]
+    public void Formats_PeriodDocumentsUseSixDigits_ExceptStockMovementsAndTransfers()
+    {
+        var monthly = new[]
+        {
+            DocumentNumberFormat.SalesOrder, DocumentNumberFormat.CreditMemo, DocumentNumberFormat.PurchaseOrder,
+            DocumentNumberFormat.GoodsReceipt, DocumentNumberFormat.SupplierInvoice, DocumentNumberFormat.ApPayment,
+            DocumentNumberFormat.ArReceipt, DocumentNumberFormat.UnplannedReceipt, DocumentNumberFormat.StockCount,
+            DocumentNumberFormat.Pallet, DocumentNumberFormat.Assembly,
+        };
+
+        monthly.Should().OnlyContain(f => f.RestartsMonthly && f.Digits == 6);
+        monthly.Select(f => f.Next(Day, null)).Should().OnlyContain(no => no.Length == 12 && no.EndsWith("2610000001", StringComparison.Ordinal));
+        new[] { DocumentNumberFormat.GoodsMovement, DocumentNumberFormat.StockTransfer }
+            .Should().OnlyContain(f => f.RestartsMonthly && f.Digits == 10);
+        new[] { DocumentNumberFormat.SalesInvoice, DocumentNumberFormat.Shipment }
+            .Should().OnlyContain(f => !f.RestartsMonthly && f.Digits == 7);
+    }
+
+    [Theory, Trait("Id", "CORE-032-UT-03"), Trait("Rule", "SD-BR-006")]
+    [InlineData("PO261099998", "PO2610099999")]
+    [InlineData("PO261099999", "PO2610100000")]
+    [InlineData("PO2610100000", "PO2610100001")]
+    public void Next_AfterMigratedFiveDigitNumbers_CountsOnWithoutReusingThem(string last, string expected)
+    {
+        var next = DocumentNumberFormat.PurchaseOrder.Next(Day, last);
+
+        next.Should().Be(expected);
+        next.Should().HaveLength(12, "new numbers have 6 digits, so they never equal an 11-character legacy number");
+    }
+
     [Theory, Trait("Id", "SD-UT-106"), Trait("Rule", "SD-BR-106")]
     [InlineData(null, "DN0000001")]
     [InlineData("DN0000041", "DN0000042")]

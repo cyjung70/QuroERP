@@ -33,5 +33,5 @@
     "bUnit·통합 테스트: Full Access 역할 사용자(관리자 아님)는 저장 가능, 조회 전용 배정은 버튼 비활성, `admin`도 배정이 없으면 쓰기 불가"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

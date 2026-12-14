@@ -76,6 +76,27 @@ public sealed class InMemoryVendorRepository : IVendorRepository
         }
     }
 
+    public Task<IReadOnlySet<string>> FindExistingNamesAsync(
+        IReadOnlyCollection<string> vNames, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult<IReadOnlySet<string>>(_rows.Values.Select(r => r.VName).Where(vNames.Contains).ToHashSet());
+        }
+    }
+
+    /// <summary>Number of vendors now held.</summary>
+    public int Count
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _rows.Count;
+            }
+        }
+    }
+
     public Task<IReadOnlyList<string>> FindNamesByBusinessRegNoAsync(
         string businessRegNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
