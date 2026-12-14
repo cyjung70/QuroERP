@@ -203,8 +203,7 @@ def test_sales_order_new_before_customer_disables_lines_with_hint(ui, settings, 
     # The status blocks nothing yet, but a new order has nothing to delete: drawn and disabled, never hidden
     order.expect_disabled(order.toolbar_button("delete"))
     # The item column takes no item without a customer (the grid rule itemCd requires customerId)
-    order.line_command("add-row").click()
-    item_cell = order.lines.cell(order.lines.rows.last, order.ITEM)
+    item_cell = order.lines.cell(order.add_row(), order.ITEM)
     item_cell.dblclick()
     editor = item_cell.locator(EDITOR)
     if editor.count() > 0:
@@ -346,7 +345,11 @@ def test_receipt_unapplied_amount_turns_danger_and_blocks_save(ui, db, sales, c2
     receipt.apply(second, "400")
     receipt.expect_total("unapplied", "-100.00")
     receipt.expect_total_danger("unapplied")
-    receipt.expect_disabled(receipt.toolbar_button("save"))
+    # Save stays enabled on a new receipt; the save is refused with SD-E-708 and the receipt stays new
+    receipt.expect_enabled(receipt.toolbar_button("save"))
+    with receipt.answering(False):
+        receipt.shortcut("Control+s")
+    expect(receipt.pane.locator(f'[data-testid="{receipt.tid("message")}"][data-level="error"]')).to_be_visible()
     with db.cursor() as cur:
         cur.execute(RECEIPTS_SQL, (c2["id"],))
         assert cur.fetchone() == (0,)
@@ -375,7 +378,7 @@ def test_kr_sales_order_ship_to_has_no_state_and_country_kr(ui):
     expect(order.element(f"{order.SHIP_TO}-toggle")).to_have_attribute("aria-expanded", "true")
 
     order.expect_absent(order.SHIP_STATE)
-    expect(order.element(order.SHIP_COUNTRY)).to_have_value("KR")
+    expect(order.field_input(order.SHIP_COUNTRY)).to_have_value("KR")
 
 
 @pytest.mark.country("KR")
