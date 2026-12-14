@@ -3073,4 +3073,24 @@
   <data name="Mm.PurchaseRequest.Line.WarehouseId" xml:space="preserve"><value>Warehouse</value></data>
   <data name="Mm.PurchaseRequest.Line.VendorId" xml:space="preserve"><value>Preferred Vendor</value></data>
   <data name="Mm.PurchaseRequest.Line.OrderedQty" xml:space="preserve"><value>Ordered Qty</value></data>
+  <data name="Mm.PurchaseRequest.Seq" xml:space="preserve"><value>Line</value></data>
+  <data name="Mm.PurchaseRequest.ItemName" xml:space="preserve"><value>Item Name</value></data>
+  <data name="Mm.PurchaseRequest.Unit" xml:space="preserve"><value>Unit</value></data>
+  <data name="Mm.PurchaseRequest.RemainingQty" xml:space="preserve"><value>Remaining Qty</value></data>
+  <data name="Mm.PurchaseRequest.WarehouseName" xml:space="preserve"><value>Warehouse Name</value></data>
+  <data name="Mm.PurchaseRequest.CurrencyCode" xml:space="preserve"><value>Currency</value></data>
+  <data name="Mm.PurchaseRequest.LineCount" xml:space="preserve"><value>Lines</value></data>
+  <data name="Mm.PurchaseRequest.FindItem" xml:space="preserve"><value>Find Item</value></data>
+  <data name="Mm.PurchaseRequest.FindWarehouse" xml:space="preserve"><value>Find Warehouse</value></data>
+  <data name="Mm.PurchaseRequest.FindVendor" xml:space="preserve"><value>Find Vendor</value></data>
+  <data name="Mm.PurchaseRequest.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Mm.PurchaseRequest.Reopen" xml:space="preserve"><value>Reopen</value></data>
+  <data name="Mm.PurchaseRequest.Delete" xml:space="preserve"><value>Delete Request</value></data>
+  <data name="Mm.PurchaseRequest.Status.OP" xml:space="preserve"><value>Open</value></data>
+  <data name="Mm.PurchaseRequest.Status.PO" xml:space="preserve"><value>Ordered</value></data>
+  <data name="Mm.PurchaseRequest.Status.CL" xml:space="preserve"><value>Closed</value></data>
+  <data name="Mm.PurchaseRequest.OrderedHint" xml:space="preserve"><value>Ordered lines can&apos;t be removed or given another item, and their qty can&apos;t go below the ordered qty.</value></data>
+  <data name="Mm.PurchaseRequest.ClosedHint" xml:space="preserve"><value>This request is closed. Reopen it to change it.</value></data>
+  <data name="Mm.PurchaseRequest.ConfirmClose" xml:space="preserve"><value>Close the request? Its remaining qty can&apos;t be taken into a purchase order after that.</value></data>
+  <data name="Mm.PurchaseRequest.ConfirmReopen" xml:space="preserve"><value>Reopen the request?</value></data>
 </root>

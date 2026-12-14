@@ -1,0 +1,15 @@
+# Wished vendor of a purchase request line (TASK-MM-046, MM-BR-554): vendors by name. An empty cell means any vendor may take the
+# line. The purchase request screen answers it from the vendor API.
+lookup:
+  id: mmPrVendor
+  title: Mm.PurchaseRequest.FindVendor
+  version: 1
+  api: /api/mm/vendors
+  key: vendorName
+  text: vendorName
+  minChars: 1
+queries[1]{id,params}:
+  all,""
+columns[2]{id,label,type,width,fmt}:
+  vendorName,Mm.PurchaseRequest.Line.VendorId,text,220,""
+  currencyCode,Mm.PurchaseRequest.CurrencyCode,text,80,""

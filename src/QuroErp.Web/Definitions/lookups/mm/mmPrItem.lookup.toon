@@ -1,0 +1,16 @@
+# Items a purchase request line can ask for (TASK-MM-046): Inventory and Service items in use (MM-BR-014, MM-BR-551). The purchase
+# request screen answers it from the item API; the API checks the item type again when the request is saved.
+lookup:
+  id: mmPrItem
+  title: Mm.PurchaseRequest.FindItem
+  version: 1
+  api: /api/bc/items
+  key: itemCd
+  text: itemName
+  minChars: 1
+queries[1]{id,params}:
+  all,""
+columns[3]{id,label,type,width,fmt}:
+  itemCd,Mm.PurchaseRequest.Line.ItemId,text,130,""
+  itemName,Mm.PurchaseRequest.ItemName,text,220,""
+  unit,Mm.PurchaseRequest.Unit,text,60,""

@@ -3073,4 +3073,24 @@
   <data name="Mm.PurchaseRequest.Line.WarehouseId" xml:space="preserve"><value>창고</value></data>
   <data name="Mm.PurchaseRequest.Line.VendorId" xml:space="preserve"><value>희망 공급자</value></data>
   <data name="Mm.PurchaseRequest.Line.OrderedQty" xml:space="preserve"><value>발주 수량</value></data>
+  <data name="Mm.PurchaseRequest.Seq" xml:space="preserve"><value>줄</value></data>
+  <data name="Mm.PurchaseRequest.ItemName" xml:space="preserve"><value>품목명</value></data>
+  <data name="Mm.PurchaseRequest.Unit" xml:space="preserve"><value>단위</value></data>
+  <data name="Mm.PurchaseRequest.RemainingQty" xml:space="preserve"><value>남은 수량</value></data>
+  <data name="Mm.PurchaseRequest.WarehouseName" xml:space="preserve"><value>창고명</value></data>
+  <data name="Mm.PurchaseRequest.CurrencyCode" xml:space="preserve"><value>통화</value></data>
+  <data name="Mm.PurchaseRequest.LineCount" xml:space="preserve"><value>줄 수</value></data>
+  <data name="Mm.PurchaseRequest.FindItem" xml:space="preserve"><value>품목 찾기</value></data>
+  <data name="Mm.PurchaseRequest.FindWarehouse" xml:space="preserve"><value>창고 찾기</value></data>
+  <data name="Mm.PurchaseRequest.FindVendor" xml:space="preserve"><value>공급자 찾기</value></data>
+  <data name="Mm.PurchaseRequest.Close" xml:space="preserve"><value>닫기</value></data>
+  <data name="Mm.PurchaseRequest.Reopen" xml:space="preserve"><value>닫기 취소</value></data>
+  <data name="Mm.PurchaseRequest.Delete" xml:space="preserve"><value>요청 삭제</value></data>
+  <data name="Mm.PurchaseRequest.Status.OP" xml:space="preserve"><value>미결</value></data>
+  <data name="Mm.PurchaseRequest.Status.PO" xml:space="preserve"><value>발주됨</value></data>
+  <data name="Mm.PurchaseRequest.Status.CL" xml:space="preserve"><value>닫힘</value></data>
+  <data name="Mm.PurchaseRequest.OrderedHint" xml:space="preserve"><value>발주된 줄은 지울 수 없고 품목을 바꿀 수 없습니다. 수량은 발주 수량보다 작게 바꿀 수 없습니다.</value></data>
+  <data name="Mm.PurchaseRequest.ClosedHint" xml:space="preserve"><value>닫힌 요청입니다. 바꾸려면 닫기를 취소하세요.</value></data>
+  <data name="Mm.PurchaseRequest.ConfirmClose" xml:space="preserve"><value>요청을 닫을까요? 닫으면 남은 수량을 발주로 가져올 수 없습니다.</value></data>
+  <data name="Mm.PurchaseRequest.ConfirmReopen" xml:space="preserve"><value>닫기를 취소할까요?</value></data>
 </root>
