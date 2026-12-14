@@ -47,5 +47,5 @@
     "uv run pytest -k bill_then_ship 통과, uv run ruff check 통과"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }
