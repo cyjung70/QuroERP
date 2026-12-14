@@ -364,10 +364,12 @@ def create_supplier_invoice(
     lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
     ref_no: str | None = None,
     confirm_price_difference: bool | None = None,
+    due_dt: dt.date | None = None,
 ) -> httpx.Response:
     """A supplier invoice matching receipt lines. Lines are (goods receipt line ID, qty, price).
 
-    ref_no is the vendor's invoice number (MM-BR-764); confirm_price_difference answers MM-W-754 (MM-BR-754).
+    ref_no is the vendor's invoice number (MM-BR-764); confirm_price_difference answers MM-W-754 (MM-BR-754);
+    due_dt is the payment due date, the invoice date when left out.
     """
     request: dict[str, Any] = {
         "vendorId": vendor_id,
@@ -379,6 +381,8 @@ def create_supplier_invoice(
         request["refNo"] = ref_no
     if confirm_price_difference is not None:
         request["confirmPriceDifference"] = confirm_price_difference
+    if due_dt is not None:
+        request["dueDt"] = due_dt.isoformat()
     return api.post(SUPPLIER_INVOICES, json=request)
 
 
