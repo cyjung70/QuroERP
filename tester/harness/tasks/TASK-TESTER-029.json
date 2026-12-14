@@ -9,7 +9,7 @@
     "quro-pytest"
   ],
   "estimateHours": 2,
-  "status": "todo",
+  "status": "done",
   "title": "SD VAT 포함·별도 테스트 (KR): 기본값, 역산, 전환, 반제 뒤 잠금, Credit Memo",
   "module": "SD",
   "scenarios": [

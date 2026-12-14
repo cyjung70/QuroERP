@@ -852,6 +852,20 @@ def put_tax_calc_mode(api: ApiClient, mode: str) -> dict[str, Any]:
     return expect(api.put(LOCALIZATION_SETTING, json=request), 200)
 
 
+def put_tax_included_default(api: ApiClient, value: bool) -> httpx.Response:
+    """PUTs the VAT included default of new documents (BC-BR-550, KR only); other setting rows go back as read."""
+    current = localization_setting(api)
+    request = {
+        "languages": current["languages"],
+        "countryDecimals": current["countryDecimals"],
+        "decimalSettings": current["decimalSettings"],
+        "taxCalcMode": current["taxCalcMode"],
+        "updatedAt": current["updatedAt"],
+        "taxIncludedDefault": value,
+    }
+    return api.put(LOCALIZATION_SETTING, json=request)
+
+
 def inventory_setting(api: ApiClient) -> dict[str, Any]:
     return expect(api.get(INVENTORY_SETTING), 200)
 
