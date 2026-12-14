@@ -12,14 +12,21 @@ public sealed record PurchaseOrderHeader(
     long VendorId, DateOnly PoDt, string CurrencyCode, decimal ExchangeRate, string? Incoterms, DateOnly? DueDt, long? WarehouseId,
     string? PaymentTerms, string? Buyer, string? Remarks, bool TaxIncluded = false);
 
-/// <summary>A line the user enters, with the header defaults already applied (MM-BR-026). DcRate is a percentage.</summary>
+/// <summary>
+/// A line the user enters, with the header defaults already applied (MM-BR-026). DcRate is a percentage. PurchaseRequestLineId is
+/// the purchase request line it takes from (MM-BR-554).
+/// </summary>
 public sealed record PurchaseOrderLineInput(
-    long? Id, long ItemId, string? ItemName, decimal PoQty, decimal PoPrc, decimal DcRate, DateOnly? DueDt, long? WarehouseId, long TaxCodeId);
+    long? Id, long ItemId, string? ItemName, decimal PoQty, decimal PoPrc, decimal DcRate, DateOnly? DueDt, long? WarehouseId, long TaxCodeId,
+    long? PurchaseRequestLineId = null);
 
-/// <summary>A line with the amounts the server computed (MM-BR-015, MM-BR-032). PoAmt is the supply amount before tax.</summary>
+/// <summary>
+/// A line with the amounts the server computed (MM-BR-015, MM-BR-032). PoAmt is the supply amount before tax.
+/// PurchaseRequestLineId is the purchase request line it takes from (MM-BR-554).
+/// </summary>
 public sealed record PurchaseOrderLine(
     long? Id, int Seq, long ItemId, string? ItemName, decimal PoQty, decimal PoPrc, decimal GrossAmt, decimal DcRate, decimal DcAmt,
-    decimal PoAmt, long TaxCodeId, decimal SupplyAmt, decimal TaxAmt, DateOnly? DueDt, long? WarehouseId);
+    decimal PoAmt, long TaxCodeId, decimal SupplyAmt, decimal TaxAmt, DateOnly? DueDt, long? WarehouseId, long? PurchaseRequestLineId = null);
 
 /// <summary>Header totals: gross and discount for the totals panel (MM-BR-025), supply, tax and total (BC-BR-541).</summary>
 public sealed record PurchaseOrderTotals(decimal GrossAmt, decimal DcAmt, decimal SupplyAmt, decimal TaxAmt, decimal TotPoAmt, decimal TotBaseAmt);
@@ -100,7 +107,7 @@ public static class PoEntryRules
             poLines.Add(poLine);
             computed.Add(new PurchaseOrderLine(
                 line.Id, seq, line.ItemId, line.ItemName, line.PoQty, line.PoPrc, amounts.Gross, line.DcRate, amounts.Discount,
-                amounts.Net, line.TaxCodeId, 0m, 0m, line.DueDt, line.WarehouseId));
+                amounts.Net, line.TaxCodeId, 0m, 0m, line.DueDt, line.WarehouseId, line.PurchaseRequestLineId));
         }
 
         // MM-BR-032: tax of the supply amounts, as an estimate (BC-BR-547)

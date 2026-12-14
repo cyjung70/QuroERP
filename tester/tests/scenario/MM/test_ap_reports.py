@@ -15,6 +15,7 @@ import pytest
 
 from quro_tester.api import ApiClient
 from quro_tester.data import (
+    code_in_use,
     create_ap_payment,
     create_goods_receipt,
     create_supplier_invoice,
@@ -66,16 +67,26 @@ VENDOR_BALANCE_AMT = Decimal(250)
 
 
 def _invoiced_receipt(
-    api: ApiClient, vendor_id: int, item_id: int, warehouse: int, d0: dt.date, offsets: tuple[int, int, int]
+    api: ApiClient,
+    vendor_id: int,
+    item_id: int,
+    warehouse: int,
+    d0: dt.date,
+    offsets: tuple[int, int, int],
+    ref_no: str,
 ) -> dict[str, Any]:
-    """A receipt of the item and a supplier invoice of all of it on the same day, at the receipt price (no PV)."""
+    """A receipt of the item and a supplier invoice of all of it on the same day, at the receipt price (no PV).
+
+    ref_no is the vendor's invoice number, required and unique per vendor (MM-BR-764).
+    """
     day, due, qty = offsets
     doc_dt = d0 + dt.timedelta(days=day)
     gr = expect(
         create_goods_receipt(api, vendor_id, doc_dt, warehouse, [receipt_line(item_id, qty, PRC, warehouse)]), 201
     )
     lines = [(gr["lines"][0]["id"], qty, PRC)]
-    return expect(create_supplier_invoice(api, vendor_id, doc_dt, lines, due_dt=d0 + dt.timedelta(days=due)), 201)
+    due_dt = d0 + dt.timedelta(days=due)
+    return expect(create_supplier_invoice(api, vendor_id, doc_dt, lines, ref_no=ref_no, due_dt=due_dt), 201)
 
 
 def _status_of_vendor(api: ApiClient, as_of: dt.date, vendor_id: int) -> list[dict[str, Any]]:
@@ -110,12 +121,13 @@ def test_ap_reports_age_by_due_date_and_keep_the_balance_inside_the_period(
 
     # 1~3. Receipts with supplier invoices S1, S2, S3
     invoices = {
-        "S1": _invoiced_receipt(api, v, item, main, d0, S1),
-        "S2": _invoiced_receipt(api, v, item, main, d0, S2),
-        "S3": _invoiced_receipt(api, v, item, main, d0, S3),
+        "S1": _invoiced_receipt(api, v, item, main, d0, S1, f"{data_key}S1"),
+        "S2": _invoiced_receipt(api, v, item, main, d0, S2, f"{data_key}S2"),
+        "S3": _invoiced_receipt(api, v, item, main, d0, S3, f"{data_key}S3"),
     }
     # 4. Payment on D0 clears 50 of S2
-    expect(create_ap_payment(api, v, d0, PAY_S2, [(invoices["S2"]["id"], PAY_S2)]), 201)
+    pay_method = code_in_use(api, "AP_PAYMENT_METHOD")
+    expect(create_ap_payment(api, v, d0, pay_method, PAY_S2, [(invoices["S2"]["id"], PAY_S2)]), 201)
     # 5. A receipt without an invoice is no payable
     day, qty = NO_INVOICE_RECEIPT
     expect(

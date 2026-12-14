@@ -39,5 +39,5 @@
     "필드 정책: 구매 요청 헤더·줄 입력 필드에 `Policy`를 단다 (국가 차이 없음, 공통 동작만). Tester BC-TS-008 구매 요청 단계(TASK-TESTER-031 단계 8·9)의 skip을 풀고 통과. TASK-CORE-049에서 넘어옴 (field-policy.md)"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

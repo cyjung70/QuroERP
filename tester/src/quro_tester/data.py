@@ -30,8 +30,11 @@ UNPLANNED_RECEIPTS = "/api/mm/unplanned-receipts"
 CODES = "/api/bc/codes"
 OPEN_PO_LINES = "/api/mm/goods-receipts/open-po-lines"
 SUPPLIER_INVOICES = "/api/mm/supplier-invoices"
+OPEN_RECEIPT_LINES = "/api/mm/supplier-invoices/open-receipt-lines"
 AP_PAYMENTS = "/api/mm/ap-payments"
-AP_PAYMENT_METHOD = "AP_PAYMENT_METHOD"
+AP_OPEN_INVOICES = "/api/mm/ap-payments/open-invoices"
+VENDOR_RETURNS = "/api/mm/vendor-returns"
+INVENTORY_STATEMENT_DETAIL = "/api/mm/reports/inventory-statement-detail"
 CUSTOMERS = "/api/sd/customers"
 SHIPMENTS = "/api/sd/shipments"
 SET_ITEMS = "/api/bc/set-items"
@@ -47,6 +50,8 @@ CURRENCIES = "/api/bc/currencies"
 EXCHANGE_RATES = "/api/bc/exchange-rates"
 TAX_AREAS = "/api/bc/tax-areas"
 BUSINESS_PLACES = "/api/bc/business-places"
+COMPANY = "/api/bc/company"
+UNBILLED_SHIPMENT_LINES = "/api/sd/shipments/unbilled-lines"
 
 DEFAULT_WAREHOUSE = "MAIN"
 NO_TAX = "NONE"
@@ -357,11 +362,14 @@ def create_supplier_invoice(
     vendor_id: int,
     invoice_dt: dt.date,
     lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
+    ref_no: str | None = None,
+    confirm_price_difference: bool | None = None,
     due_dt: dt.date | None = None,
 ) -> httpx.Response:
     """A supplier invoice matching receipt lines. Lines are (goods receipt line ID, qty, price).
 
-    due_dt is the payment due date; without it the server takes the invoice date.
+    ref_no is the vendor's invoice number (MM-BR-764); confirm_price_difference answers MM-W-754 (MM-BR-754);
+    due_dt is the payment due date, the invoice date when left out.
     """
     request: dict[str, Any] = {
         "vendorId": vendor_id,
@@ -369,30 +377,110 @@ def create_supplier_invoice(
         "taxInvoiceReceived": False,
         "lines": [{"goodsReceiptLineId": line, "qty": num(qty), "prc": num(prc)} for line, qty, prc in lines],
     }
+    if ref_no is not None:
+        request["refNo"] = ref_no
+    if confirm_price_difference is not None:
+        request["confirmPriceDifference"] = confirm_price_difference
     if due_dt is not None:
         request["dueDt"] = due_dt.isoformat()
     return api.post(SUPPLIER_INVOICES, json=request)
+
+
+def get_supplier_invoice(api: ApiClient, invoice_id: int) -> dict[str, Any]:
+    return expect(api.get(f"{SUPPLIER_INVOICES}/{invoice_id}"), 200)
+
+
+def supplier_invoice_update_request(invoice: dict[str, Any], **changes: Any) -> dict[str, Any]:
+    """The PUT body of a read supplier invoice: every saved line unchanged (MM-BR-760), then the header changes."""
+    request: dict[str, Any] = {
+        "vendorId": invoice["vendorId"],
+        "refNo": invoice["refNo"],
+        "invoiceDt": invoice["invoiceDt"],
+        "dueDt": invoice["dueDt"],
+        "terms": invoice["terms"],
+        "exchangeRate": num(invoice["exchangeRate"]),
+        "taxInvoiceReceived": invoice["taxInvoiceReceived"],
+        "remarks": invoice["remarks"],
+        "lines": [
+            {
+                "id": line["id"],
+                "goodsReceiptLineId": line["goodsReceiptLineId"],
+                "qty": num(line["qty"]),
+                "prc": num(line["prc"]),
+                "taxCodeId": line["taxCodeId"],
+                "deductible": line["deductible"],
+            }
+            for line in invoice["lines"]
+        ],
+        "updatedAt": invoice["updatedAt"],
+    }
+    request.update(changes)
+    return request
+
+
+def delete_supplier_invoice(api: ApiClient, invoice: dict[str, Any]) -> httpx.Response:
+    return api.delete(f"{SUPPLIER_INVOICES}/{invoice['id']}", params={"updatedAt": invoice["updatedAt"]})
+
+
+def open_receipt_lines(api: ApiClient, vendor_id: int, currency_code: str) -> list[dict[str, Any]]:
+    """Receipt lines the supplier invoice can match, in receipt date and number order (MM-BR-763)."""
+    params = {"vendorId": vendor_id, "currencyCode": currency_code}
+    return expect(api.get(OPEN_RECEIPT_LINES, params=params), 200)
 
 
 def create_ap_payment(
     api: ApiClient,
     vendor_id: int,
     cls_dt: dt.date,
+    pay_method: str,
     pay_amt: int | str | Decimal,
     lines: list[tuple[int, int | str | Decimal]],
 ) -> httpx.Response:
-    """POST an AP payment in the vendor's currency. Lines are (supplier invoice ID, cleared amount).
-
-    The payment method is the first AP_PAYMENT_METHOD code in use (MM-BR-751).
-    """
+    """POST an AP payment. Lines are (supplier invoice ID, amount); a Debit Memo's amount is negative (MM-BR-954)."""
     request = {
         "vendorId": vendor_id,
         "clsDt": cls_dt.isoformat(),
-        "payMethod": code_in_use(api, AP_PAYMENT_METHOD),
+        "payMethod": pay_method,
         "payAmt": num(pay_amt),
-        "lines": [{"supplierInvoiceId": invoice, "clsAmt": num(cls)} for invoice, cls in lines],
+        "lines": [{"supplierInvoiceId": invoice, "clsAmt": num(amount)} for invoice, amount in lines],
     }
     return api.post(AP_PAYMENTS, json=request)
+
+
+def get_ap_payment(api: ApiClient, payment_id: int) -> dict[str, Any]:
+    return expect(api.get(f"{AP_PAYMENTS}/{payment_id}"), 200)
+
+
+def delete_ap_payment(api: ApiClient, payment: dict[str, Any]) -> httpx.Response:
+    return api.delete(f"{AP_PAYMENTS}/{payment['id']}", params={"updatedAt": payment["updatedAt"]})
+
+
+def ap_open_invoices(api: ApiClient, vendor_id: int, currency_code: str) -> list[dict[str, Any]]:
+    """Supplier invoices and Debit Memos a payment can clear, in due date and number order (MM-BR-961)."""
+    params = {"vendorId": vendor_id, "currencyCode": currency_code}
+    return expect(api.get(AP_OPEN_INVOICES, params=params), 200)
+
+
+def create_vendor_return(
+    api: ApiClient, gr_id: int, return_dt: dt.date, lines: list[tuple[int, int | str | Decimal]]
+) -> httpx.Response:
+    """POST a vendor return of a receipt. Lines are (goods receipt line ID, return qty), from the line's warehouse."""
+    request = {
+        "goodsReceiptId": gr_id,
+        "returnDt": return_dt.isoformat(),
+        "lines": [{"goodsReceiptLineId": line, "warehouseId": None, "returnQty": num(qty)} for line, qty in lines],
+    }
+    return api.post(VENDOR_RETURNS, json=request)
+
+
+def get_vendor_return(api: ApiClient, return_id: int) -> dict[str, Any]:
+    return expect(api.get(f"{VENDOR_RETURNS}/{return_id}"), 200)
+
+
+def void_vendor_return(api: ApiClient, vendor_return: dict[str, Any]) -> httpx.Response:
+    return api.post(
+        f"{VENDOR_RETURNS}/{vendor_return['vendorReturnId']}/void", json={"updatedAt": vendor_return["updatedAt"]}
+    )
 
 
 # SD: sales order, shipment, sales invoice, AR receipt, Credit Memo ---------------------------------------------------
@@ -414,13 +502,14 @@ def create_sales_order(
     so_dt: dt.date,
     lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
     tax_id: int,
+    **fields: Any,
 ) -> httpx.Response:
     """POST a sales order. Lines are (item ID, qty, price) with the tax code.
 
     The price level question is answered no (SD-BR-010): a price that differs from the item's standard sales price
-    saves without the 422 SD-W-010 question.
+    saves without the 422 SD-W-010 question. fields adds header values, e.g. billingFlow="BILL_THEN_SHIP".
     """
-    request = {
+    request: dict[str, Any] = {
         "customerId": customer_id,
         "soDt": so_dt.isoformat(),
         "lines": [
@@ -428,6 +517,7 @@ def create_sales_order(
         ],
         "updatePriceLevel": False,
     }
+    request.update(fields)
     return api.post(SALES_ORDERS, json=request)
 
 
@@ -549,6 +639,29 @@ def shipment_update_request(shipment: dict[str, Any], **changes: Any) -> dict[st
 
 def void_shipment(api: ApiClient, shipment: dict[str, Any]) -> httpx.Response:
     return api.post(f"{SHIPMENTS}/{shipment['id']}/void", json={"updatedAt": shipment["updatedAt"]})
+
+
+def unbilled_shipment_lines(api: ApiClient, customer_id: int, currency_code: str) -> list[dict[str, Any]]:
+    """SHIP_THEN_BILL shipment lines of the customer in the currency left to bill (SD-BR-115)."""
+    params = {"customerId": customer_id, "currencyCode": currency_code}
+    return expect(api.get(UNBILLED_SHIPMENT_LINES, params=params), 200)
+
+
+def shipment_invoice_line(line: dict[str, Any], qty: int | str | Decimal) -> dict[str, Any]:
+    """A new invoice line billing qty of an unbilled shipment line as read: item and price come from the shipment."""
+    return {"itemId": line["itemId"], "dnQty": num(qty), "shipmentLineId": line["shipmentLineId"]}
+
+
+def create_shipment_invoice(
+    api: ApiClient, customer_id: int, dn_dt: dt.date, lines: list[tuple[dict[str, Any], int | str | Decimal]]
+) -> httpx.Response:
+    """POST a sales invoice of SHIP_THEN_BILL shipment lines. Lines are (unbilled line as read, qty to bill)."""
+    request = {
+        "customerId": customer_id,
+        "dnDt": dn_dt.isoformat(),
+        "lines": [shipment_invoice_line(line, qty) for line, qty in lines],
+    }
+    return api.post(SALES_INVOICES, json=request)
 
 
 def direct_invoice_line(
@@ -879,6 +992,51 @@ def put_tax_calc_mode(api: ApiClient, mode: str) -> dict[str, Any]:
         "updatedAt": current["updatedAt"],
     }
     return expect(api.put(LOCALIZATION_SETTING, json=request), 200)
+
+
+# Fields of UpdateCompanyRequest: the PUT refuses any other property with 400. defaultLangCode and timeZone are
+# left out: they change on the localization setting only, and the PUT answers 400 BC-E-439 when either is sent
+# (BC-BR-439)
+COMPANY_UPDATE_FIELDS = (
+    "name",
+    "billto",
+    "shipto",
+    "contact",
+    "telNo",
+    "faxNo",
+    "represent",
+    "email",
+    "countryCode",
+    "baseCurrencyCode",
+    "defaultBillingFlow",
+    "updatedAt",
+)
+
+
+def company(api: ApiClient) -> dict[str, Any]:
+    return expect(api.get(COMPANY), 200)
+
+
+def put_company(api: ApiClient, **changes: Any) -> httpx.Response:
+    """PUT the company as read (only the UpdateCompanyRequest fields, with its updatedAt) with the changes."""
+    current = company(api)
+    request = {name: current[name] for name in COMPANY_UPDATE_FIELDS}
+    request.update(changes)
+    return api.put(COMPANY, json=request)
+
+
+def put_tax_included_default(api: ApiClient, value: bool) -> httpx.Response:
+    """PUTs the VAT included default of new documents (BC-BR-550, KR only); other setting rows go back as read."""
+    current = localization_setting(api)
+    request = {
+        "languages": current["languages"],
+        "countryDecimals": current["countryDecimals"],
+        "decimalSettings": current["decimalSettings"],
+        "taxCalcMode": current["taxCalcMode"],
+        "updatedAt": current["updatedAt"],
+        "taxIncludedDefault": value,
+    }
+    return api.put(LOCALIZATION_SETTING, json=request)
 
 
 def inventory_setting(api: ApiClient) -> dict[str, Any]:

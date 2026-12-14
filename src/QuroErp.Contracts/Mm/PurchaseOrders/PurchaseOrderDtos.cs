@@ -15,6 +15,9 @@ public static class PurchaseOrderRoutes
     public const string PrintPdf = "print/purchase-order.pdf";
     public const string PrintXlsx = "print/purchase-order.xlsx";
 
+    /// <summary>GET {Base}/open-request-lines?vendorId: purchase request lines the order can take ("요청 가져오기", MM-BR-554).</summary>
+    public const string OpenRequestLines = "open-request-lines";
+
     /// <summary>Most rows the list returns, newest first.</summary>
     public const int MaxListSize = 200;
 }
@@ -68,7 +71,10 @@ public sealed record PurchaseOrderDto(
     string? UpdatedBy = null,
     bool TaxIncluded = false);
 
-/// <summary>One line. PoAmt = GrossAmt − DcAmt is the supply amount; TaxAmt is an estimate (BC-BR-547). Unit is the item's.</summary>
+/// <summary>
+/// One line. PoAmt = GrossAmt − DcAmt is the supply amount; TaxAmt is an estimate (BC-BR-547). Unit is the item's.
+/// PurchaseRequestLineId is the purchase request line it was imported from (MM-BR-554), null otherwise.
+/// </summary>
 public sealed record PurchaseOrderLineDto(
     long Id,
     int Seq,
@@ -87,7 +93,8 @@ public sealed record PurchaseOrderLineDto(
     DateOnly? DueDt,
     long? WarehouseId,
     decimal ReceivedQty,
-    string? Unit = null);
+    string? Unit = null,
+    long? PurchaseRequestLineId = null);
 
 /// <summary>
 /// New or changed purchase order. Lines are the whole list in screen order: lines left out are deleted, lines without Id are added.
@@ -117,10 +124,12 @@ public sealed record SavePurchaseOrderRequest(
 
 /// <summary>
 /// One line. DueDt and WarehouseId default to the header's, TaxCodeId to the vendor's default tax code (MM-BR-026, BC-BR-542).
-/// DcRate is a percentage from 0 to 100 (MM-BR-025).
+/// DcRate is a percentage from 0 to 100 (MM-BR-025). PurchaseRequestLineId links a new line to the purchase request line it was
+/// imported from (MM-BR-554); a saved line keeps the link it was added with, so the value is read for new lines only.
 /// </summary>
 public sealed record SavePurchaseOrderLineRequest(
-    long? Id, long ItemId, string? ItemName, decimal PoQty, decimal PoPrc, decimal DcRate, DateOnly? DueDt, long? WarehouseId, long? TaxCodeId);
+    long? Id, long ItemId, string? ItemName, decimal PoQty, decimal PoPrc, decimal DcRate, DateOnly? DueDt, long? WarehouseId, long? TaxCodeId,
+    long? PurchaseRequestLineId = null);
 
 /// <summary>Approve, close or cancel. UpdatedAt must equal the stored value: no unsaved changes (MM-BR-020).</summary>
 public sealed record PurchaseOrderActionRequest(DateTimeOffset UpdatedAt);
