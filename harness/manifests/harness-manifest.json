@@ -1551,6 +1551,10 @@
       "sha256": "98b4d77d94daca62a4d30b8369195af8c1124f1ad579874fd5281757d6545013"
     },
     {
+      "path": "harness/tasks/TASK-CORE-108.json",
+      "sha256": "a4afcd357c965f9108e6afa3cf311bed96501c03762758f2e229c5e1334f54ff"
+    },
+    {
       "path": "harness/tasks/TASK-MM-001.json",
       "sha256": "0d62ef2717409c7a0e368bb9c1e454fba8e84990494dae1dd7c698de4d376b4a"
     },
@@ -2480,7 +2484,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-020.json",
-      "sha256": "7b6f8fa2b7127f7b490e7d2f15e7329c5d1fc0ef23db502969f824d224606598"
+      "sha256": "86b3cac4d9f4739ddcdbbec87bdf1b231e7fda7d6ee7f5bf886b3c7149ee12d0"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-021.json",

@@ -36,6 +36,7 @@
     "TASK-CORE-069",
     "TASK-CORE-073",
     "TASK-CORE-074",
+    "TASK-CORE-108",
     "TASK-MM-007",
     "TASK-MM-009",
     "TASK-MM-027",
@@ -46,6 +47,7 @@
   ],
   "acceptance": [
     "tests/scenario/MM/test_lot.py: MM-TS-019, serial (negative_stock_mode fixture로 ALLOW_IN_MONTH)",
+    "단계 4(Lot 없는 감소 줄 422 MM-E-355, `args` 줄 번호 1)는 TASK-CORE-108이 차단을 넣은 뒤 통과한다",
     "Lot 잔고·현재고·Lot 행은 DB SELECT로 확인한다 (mm_lot, mm_onhand — 키 품목·창고·Location·Lot)",
     "자동 로트 번호는 실행일 yymmdd로 계산한다",
     "오류 단계는 error_lang으로 ko·en 두 번 실행",
