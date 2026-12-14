@@ -48,11 +48,12 @@
     "TASK-MM-009",
     "TASK-MM-030",
     "TASK-MM-035",
-    "TASK-MM-047"
+    "TASK-MM-047",
+    "TASK-CORE-107"
   ],
   "acceptance": [
     "tests/api/MM/test_item_master_integrity.py: MM-TS-013. 이미지 파일 3개(JPEG 약 20KB·2KB, 확장자만 jpg인 PNG)는 tests/data/에 두고 공개 가능한 직접 만든 이미지만 쓴다",
-    "tests/api/MM/test_line_upload_vendor.py: MM-TS-014",
+    "tests/api/MM/test_line_upload_vendor.py: MM-TS-014. 단계 2(줄 파일 오류 응답 `rowCount`·`errors[{ row, column, value, reason }]`·`code` MM-E-210)는 TASK-CORE-107이 응답을 바꾼 뒤 테스트 안의 `pytest.skip`을 지우고 통과시킨다",
     "batch 저장 오류 단계는 한 행도 저장되지 않았는지 조회로 확인한다",
     "오류 단계는 error_lang으로 ko·en 두 번 실행",
     "uv run pytest -k \"item_master_integrity or line_upload_vendor\" 통과 (QURO_COUNTRY=US, KR 각각), uv run ruff check 통과"
