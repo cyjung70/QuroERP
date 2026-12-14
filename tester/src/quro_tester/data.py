@@ -50,6 +50,8 @@ CURRENCIES = "/api/bc/currencies"
 EXCHANGE_RATES = "/api/bc/exchange-rates"
 TAX_AREAS = "/api/bc/tax-areas"
 BUSINESS_PLACES = "/api/bc/business-places"
+COMPANY = "/api/bc/company"
+UNBILLED_SHIPMENT_LINES = "/api/sd/shipments/unbilled-lines"
 
 DEFAULT_WAREHOUSE = "MAIN"
 NO_TAX = "NONE"
@@ -496,13 +498,14 @@ def create_sales_order(
     so_dt: dt.date,
     lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
     tax_id: int,
+    **fields: Any,
 ) -> httpx.Response:
     """POST a sales order. Lines are (item ID, qty, price) with the tax code.
 
     The price level question is answered no (SD-BR-010): a price that differs from the item's standard sales price
-    saves without the 422 SD-W-010 question.
+    saves without the 422 SD-W-010 question. fields adds header values, e.g. billingFlow="BILL_THEN_SHIP".
     """
-    request = {
+    request: dict[str, Any] = {
         "customerId": customer_id,
         "soDt": so_dt.isoformat(),
         "lines": [
@@ -510,6 +513,7 @@ def create_sales_order(
         ],
         "updatePriceLevel": False,
     }
+    request.update(fields)
     return api.post(SALES_ORDERS, json=request)
 
 
@@ -631,6 +635,29 @@ def shipment_update_request(shipment: dict[str, Any], **changes: Any) -> dict[st
 
 def void_shipment(api: ApiClient, shipment: dict[str, Any]) -> httpx.Response:
     return api.post(f"{SHIPMENTS}/{shipment['id']}/void", json={"updatedAt": shipment["updatedAt"]})
+
+
+def unbilled_shipment_lines(api: ApiClient, customer_id: int, currency_code: str) -> list[dict[str, Any]]:
+    """SHIP_THEN_BILL shipment lines of the customer in the currency left to bill (SD-BR-115)."""
+    params = {"customerId": customer_id, "currencyCode": currency_code}
+    return expect(api.get(UNBILLED_SHIPMENT_LINES, params=params), 200)
+
+
+def shipment_invoice_line(line: dict[str, Any], qty: int | str | Decimal) -> dict[str, Any]:
+    """A new invoice line billing qty of an unbilled shipment line as read: item and price come from the shipment."""
+    return {"itemId": line["itemId"], "dnQty": num(qty), "shipmentLineId": line["shipmentLineId"]}
+
+
+def create_shipment_invoice(
+    api: ApiClient, customer_id: int, dn_dt: dt.date, lines: list[tuple[dict[str, Any], int | str | Decimal]]
+) -> httpx.Response:
+    """POST a sales invoice of SHIP_THEN_BILL shipment lines. Lines are (unbilled line as read, qty to bill)."""
+    request = {
+        "customerId": customer_id,
+        "dnDt": dn_dt.isoformat(),
+        "lines": [shipment_invoice_line(line, qty) for line, qty in lines],
+    }
+    return api.post(SALES_INVOICES, json=request)
 
 
 def direct_invoice_line(
@@ -961,6 +988,37 @@ def put_tax_calc_mode(api: ApiClient, mode: str) -> dict[str, Any]:
         "updatedAt": current["updatedAt"],
     }
     return expect(api.put(LOCALIZATION_SETTING, json=request), 200)
+
+
+# Fields of UpdateCompanyRequest: the PUT refuses any other property with 400. defaultLangCode and timeZone are
+# left out: they change on the localization setting only, and the PUT answers 400 BC-E-439 when either is sent
+# (BC-BR-439)
+COMPANY_UPDATE_FIELDS = (
+    "name",
+    "billto",
+    "shipto",
+    "contact",
+    "telNo",
+    "faxNo",
+    "represent",
+    "email",
+    "countryCode",
+    "baseCurrencyCode",
+    "defaultBillingFlow",
+    "updatedAt",
+)
+
+
+def company(api: ApiClient) -> dict[str, Any]:
+    return expect(api.get(COMPANY), 200)
+
+
+def put_company(api: ApiClient, **changes: Any) -> httpx.Response:
+    """PUT the company as read (only the UpdateCompanyRequest fields, with its updatedAt) with the changes."""
+    current = company(api)
+    request = {name: current[name] for name in COMPANY_UPDATE_FIELDS}
+    request.update(changes)
+    return api.put(COMPANY, json=request)
 
 
 def put_tax_included_default(api: ApiClient, value: bool) -> httpx.Response:
