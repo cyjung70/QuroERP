@@ -2364,6 +2364,7 @@
   <data name="Mm.UnplannedReceiptLineUpload.File" xml:space="preserve"><value>Line File (CSV)</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Hint" xml:space="preserve"><value>One line per item: item code,qty,amount. No header, at most {0} bytes and {1} lines. Save only reads the file; it does not save the unplanned receipt.</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Lines" xml:space="preserve"><value>Lines Read</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Column" xml:space="preserve"><value>Column</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Errors" xml:space="preserve"><value>Rows That Cannot Be Used</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.LineNo" xml:space="preserve"><value>Line No.</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Value" xml:space="preserve"><value>Value</value></data>

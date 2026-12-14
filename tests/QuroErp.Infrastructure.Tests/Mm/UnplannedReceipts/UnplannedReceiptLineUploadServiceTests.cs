@@ -40,6 +40,8 @@ public class UnplannedReceiptLineUploadServiceTests(AuthSchemaFixture db)
         var result = await ReadAsync(m.Main, $"{m.Key.ToLowerInvariant()}I,2,10.5\n\nK{m.Key},1,0\n{m.ItemCd},3,30\n");
 
         result.Errors.Should().BeEmpty();
+        result.Code.Should().BeNull();
+        result.RowCount.Should().Be(3);
         result.Lines.Select(l => (l.LineNo, l.ItemId, l.UrQty, l.UrAmt, l.WarehouseId))
             .Should().Equal((1, m.Item, 2m, 10.5m, m.Main), (3, m.Kit, 1m, 0m, m.Main), (4, m.Item, 3m, 30m, m.Main));
         result.Lines[0].Should().Match<UnplannedReceiptUploadLineDto>(l => l.ItemCd == m.ItemCd && l.ItemName == "Bolt" && l.ItemType == "INVENTORY");
@@ -54,9 +56,25 @@ public class UnplannedReceiptLineUploadServiceTests(AuthSchemaFixture db)
         var result = await ReadAsync(m.Main, text);
 
         result.Lines.Should().BeEmpty();
-        result.Errors.Select(e => (e.LineNo, e.Reason)).Should().Equal(
-            (2, "FORMAT"), (3, "QTY"), (4, "AMOUNT"), (5, "NOT_FOUND"), (6, "NOT_STOCK"), (7, "NOT_IN_USE"));
-        result.Errors[4].Value.Should().Be($"S{m.Key}");
+        result.RowCount.Should().Be(7);
+        result.Code.Should().Be("MM-E-210");
+        result.Errors.Select(e => (e.Row, e.Column, e.Value, e.Reason)).Should().Equal(
+            (2, null, $"{m.ItemCd},2", "FORMAT"), (3, "urQty", "x", "QTY"), (4, "urAmt", "-1", "AMOUNT"),
+            (5, "itemCd", $"NOPE{m.Key}", "NOT_FOUND"), (6, "itemCd", $"S{m.Key}", "NOT_STOCK"), (7, "itemCd", $"N{m.Key}", "NOT_IN_USE"));
+    }
+
+    [DatabaseFact, Trait("Id", "MM-UC-024-T02"), Trait("Id", "MM-UC-024-T04"), Trait("Id", "MM-UT-210")]
+    public async Task Upload_MissingItemTextQtyAndServiceItem_ReturnsThreeErrorRows_AndMmE210()
+    {
+        var m = await MastersAsync();
+
+        var result = await ReadAsync(m.Main, $"{m.ItemCd},1,1\nNOPE{m.Key},1,1\n\n{m.ItemCd},abc,1\nS{m.Key},2,2\n");
+
+        result.Lines.Should().BeEmpty();
+        result.RowCount.Should().Be(4);
+        result.Code.Should().Be("MM-E-210");
+        result.Errors.Select(e => (e.Row, e.Column, e.Value)).Should().Equal(
+            (2, "itemCd", $"NOPE{m.Key}"), (4, "urQty", "abc"), (5, "itemCd", $"S{m.Key}"));
     }
 
     [DatabaseFact, Trait("Id", "MM-UC-024-T05"), Trait("Id", "MM-UT-211")]
