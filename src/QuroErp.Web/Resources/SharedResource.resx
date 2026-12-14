@@ -2364,6 +2364,7 @@
   <data name="Mm.UnplannedReceiptLineUpload.File" xml:space="preserve"><value>줄 파일 (CSV)</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Hint" xml:space="preserve"><value>한 줄에 품목 코드,수량,금액. 머리글 없이 {0}바이트, {1}줄 이하. 저장하면 파일을 읽기만 하고 예외 입고는 저장하지 않습니다.</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Lines" xml:space="preserve"><value>읽은 줄</value></data>
+  <data name="Mm.UnplannedReceiptLineUpload.Column" xml:space="preserve"><value>열</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Errors" xml:space="preserve"><value>쓸 수 없는 줄</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.LineNo" xml:space="preserve"><value>줄 번호</value></data>
   <data name="Mm.UnplannedReceiptLineUpload.Value" xml:space="preserve"><value>값</value></data>

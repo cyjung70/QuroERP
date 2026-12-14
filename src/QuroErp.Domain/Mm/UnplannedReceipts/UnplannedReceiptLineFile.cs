@@ -8,8 +8,12 @@ namespace QuroErp.Domain.Mm.UnplannedReceipts;
 /// <summary>One usable row of a line file: its line number, item code (upper case), quantity and amount.</summary>
 public sealed record UnplannedReceiptFileRow(int LineNo, string ItemCd, decimal Qty, decimal Amount);
 
-/// <summary>A row the file cannot use (MM-BR-210): line number, the value as read and the reason code.</summary>
-public sealed record UnplannedReceiptFileError(int LineNo, string Value, string Reason);
+/// <summary>
+/// A row the file cannot use (MM-BR-210): line number, the column key of the wrong value (null when no single column is wrong,
+/// e.g. a row without three columns), the value as read from that column (the whole row when there is no column) and the reason
+/// code.
+/// </summary>
+public sealed record UnplannedReceiptFileError(int LineNo, string? Column, string Value, string Reason);
 
 /// <summary>The item master values a file row is checked against (MM-BR-202).</summary>
 public sealed record UnplannedReceiptFileItem(string? ItemType, string? ValidFlag);
@@ -46,6 +50,15 @@ public static class UnplannedReceiptLineFile
     /// <summary>Reason: the item keeps no stock, a Service (MM-BR-202, MM-BR-008).</summary>
     public const string NotStockReason = "NOT_STOCK";
 
+    /// <summary>Column key of the item code.</summary>
+    public const string ItemCdColumn = "itemCd";
+
+    /// <summary>Column key of the quantity.</summary>
+    public const string QtyColumn = "urQty";
+
+    /// <summary>Column key of the amount.</summary>
+    public const string AmountColumn = "urAmt";
+
     public const int MaxBytes = 1024 * 1024;
     public const int MaxLines = 1000;
 
@@ -68,19 +81,24 @@ public static class UnplannedReceiptLineFile
                 continue;
             }
             var parts = raw.Split(',');
-            if (parts.Length != 3 || parts[0].Trim().Length == 0)
+            if (parts.Length != 3)
             {
-                errors.Add(new UnplannedReceiptFileError(index, raw, FormatReason));
+                errors.Add(new UnplannedReceiptFileError(index, null, raw, FormatReason));
+                continue;
+            }
+            if (parts[0].Trim().Length == 0)
+            {
+                errors.Add(new UnplannedReceiptFileError(index, ItemCdColumn, parts[0].Trim(), FormatReason));
                 continue;
             }
             if (!TryNumber(parts[1], out var qty) || qty <= 0)
             {
-                errors.Add(new UnplannedReceiptFileError(index, raw, QtyReason));
+                errors.Add(new UnplannedReceiptFileError(index, QtyColumn, parts[1].Trim(), QtyReason));
                 continue;
             }
             if (!TryNumber(parts[2], out var amount))
             {
-                errors.Add(new UnplannedReceiptFileError(index, raw, AmountReason));
+                errors.Add(new UnplannedReceiptFileError(index, AmountColumn, parts[2].Trim(), AmountReason));
                 continue;
             }
             rows.Add(new UnplannedReceiptFileRow(index, parts[0].Trim().ToUpperInvariant(), qty, amount));

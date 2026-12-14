@@ -64,6 +64,7 @@
                     <thead>
                         <tr>
                             <th class="num">@L["Mm.UnplannedReceiptLineUpload.LineNo"]</th>
+                            <th>@L["Mm.UnplannedReceiptLineUpload.Column"]</th>
                             <th>@L["Mm.UnplannedReceiptLineUpload.Value"]</th>
                             <th>@L["Mm.UnplannedReceiptLineUpload.Reason"]</th>
                         </tr>
@@ -71,8 +72,9 @@
                     <tbody>
                         @foreach (var error in _errors)
                         {
-                            <tr data-row-index="@error.LineNo">
-                                <td class="num">@error.LineNo</td>
+                            <tr data-row-index="@error.Row">
+                                <td class="num">@error.Row</td>
+                                <td>@ColumnLabel(error.Column)</td>
                                 <td>@error.Value</td>
                                 <td>@L[$"Mm.UnplannedReceiptLineUpload.Reason.{error.Reason}"]</td>
                             </tr>
@@ -127,7 +129,7 @@
     /// <summary>No file, or larger than 1 MB (MM-BR-209); the API also checks the 1,000 lines.</summary>
     private const string FileCode = "MM-E-209";
 
-    /// <summary>The file has rows that cannot be used, so no line is added (MM-BR-210).</summary>
+    /// <summary>The file has rows that cannot be used, so no line is added (MM-BR-210); used when the API gives no code.</summary>
     private const string ErrorRowsCode = "MM-E-210";
 
     private const string NormalWarehouse = "NORMAL";
@@ -228,7 +230,8 @@
         if (result.Errors.Count > 0)
         {
             upload.Lines = [];
-            throw new ApiProblemException(new ApiProblem((int)HttpStatusCode.OK, ErrorRowsCode, [Text(result.Errors.Count)]));
+            // The API names the message of the error rows (MM-E-210)
+            throw new ApiProblemException(new ApiProblem((int)HttpStatusCode.OK, result.Code ?? ErrorRowsCode, [Text(result.Errors.Count)]));
         }
         _file = null;
         var read = Empty(WarehouseOf(upload.WarehouseId)!);
@@ -238,6 +241,11 @@
     }
 
     private string? LinesReadNotice(UnplannedReceiptLineUploadModel upload) => L["Mm.UnplannedReceiptLineUpload.LinesRead", upload.Lines.Count];
+
+    // The column key of an error row (itemCd, urQty, urAmt) shown with the grid column label; empty when no single column is wrong
+    private string ColumnLabel(string? column) => column is { Length: > 0 }
+        ? L[$"Mm.UnplannedReceiptLineUpload.{char.ToUpperInvariant(column[0])}{column[1..]}"]
+        : string.Empty;
 
     private WarehouseOptionDto? WarehouseOf(long? id) => id is null ? null : _warehouses.FirstOrDefault(w => w.Id == id);
 

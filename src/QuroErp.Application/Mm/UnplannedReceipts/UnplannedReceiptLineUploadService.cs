@@ -55,15 +55,18 @@ public sealed class UnplannedReceiptLineUploadService(
             var reason = UnplannedReceiptLineFile.ItemReason(item is null ? null : new UnplannedReceiptFileItem(item.ItemType, item.ValidFlag));
             if (reason is not null)
             {
-                all.Add(new UnplannedReceiptFileError(row.LineNo, row.ItemCd, reason));
+                all.Add(new UnplannedReceiptFileError(row.LineNo, UnplannedReceiptLineFile.ItemCdColumn, row.ItemCd, reason));
                 continue;
             }
             lines.Add(new UnplannedReceiptUploadLineDto(
                 row.LineNo, item!.Id, item.ItemCd, item.ItemName, item.ItemType, item.Unit, row.Qty, row.Amount, warehouseId));
         }
-        // MM-BR-210: one wrong row and nothing is added
+        // MM-BR-210: one wrong row and nothing is added; api.md "check only" counts every data row, blank lines left out
+        var rowCount = rows.Count + errors.Count;
         return all.Count > 0
-            ? new UnplannedReceiptLineUploadResult([], [.. all.OrderBy(e => e.LineNo).Select(e => new UnplannedReceiptUploadErrorDto(e.LineNo, e.Value, e.Reason))])
-            : new UnplannedReceiptLineUploadResult(lines, []);
+            ? new UnplannedReceiptLineUploadResult(
+                rowCount, [], [.. all.OrderBy(e => e.LineNo).Select(e => new UnplannedReceiptUploadErrorDto(e.LineNo, e.Column, e.Value, e.Reason))],
+                UnplannedReceiptLineFile.ErrorRowsCode)
+            : new UnplannedReceiptLineUploadResult(rowCount, lines, [], null);
     }
 }
