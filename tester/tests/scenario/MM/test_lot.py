@@ -147,6 +147,7 @@ def _movement_lots(db: psycopg.Connection, item_id: int) -> list[str]:
 @pytest.mark.br("MM-BR-352")
 @pytest.mark.br("MM-BR-353")
 @pytest.mark.br("MM-BR-354")
+@pytest.mark.br("MM-BR-355")
 @pytest.mark.br("MM-BR-356")
 @pytest.mark.br("MM-BR-357")
 @pytest.mark.br("MM-BR-359")
@@ -193,8 +194,12 @@ def test_lot_receipt_numbering_required_lot_no_negative_lot_transfer_return_syst
         (SYSTEM, lot2, Decimal(3)),
     ]
 
-    # 4. A shipment line of L without a Lot: test_lot_required_on_a_decrease_line (held, Q-20261214-08)
+    # 4. H1 with a line of L entered without a Lot: refused with the line number, not the item code (MM-BR-355)
     moves = _movement_count(db, l_id)
+    no_lot = create_direct_shipment(error_lang, customer["id"], mm.today, main, l_id, 2, SHIP_PRICE, mm.no_tax_id)
+    problem = expect_problem(no_lot, 422, "MM-E-355")
+    assert [int(a) for a in problem["args"]] == [1], problem["args"]
+    assert (_shipment_count(db, customer["id"]), _movement_count(db, l_id)) == (0, moves)
 
     # 5. L 6 on D-001: item + warehouse has 8 and the mode allows below zero, but Lot D-001 would be -1 (MM-BR-356)
     over = create_direct_shipment(error_lang, customer["id"], mm.today, main, l_id, 6, SHIP_PRICE, mm.no_tax_id, lot1)
@@ -273,17 +278,3 @@ def test_lot_receipt_numbering_required_lot_no_negative_lot_transfer_return_syst
     assert [(c["itemId"], dec(c["qty"])) for c in saved["components"]] == [(l_id, 1)]
     bom = _scalar(db, "SELECT count(*) FROM sd_bom WHERE parent_item_id = %s AND child_item_id = %s", kit["id"], l_id)
     assert bom == 1
-
-
-@pytest.mark.scenario
-@pytest.mark.ts("MM-TS-019")
-@pytest.mark.br("MM-BR-355")
-def test_lot_required_on_a_decrease_line() -> None:
-    """MM-TS-019 step 4: a shipment line of a lot-managed item without a Lot is refused with 422 MM-E-355, the line
-    number as its argument, and nothing is saved (no shipment, no movement)."""
-    # The core does not refuse it yet: an empty Lot on a decrease line falls back to Lot '*' (InventoryService
-    # ResolveLotAsync), so the shipment is saved. The Harness decision gives the blocking task, whose ID replaces this
-    pytest.skip(
-        "MM-BR-355 is not enforced: a decrease line without a Lot on a lot-managed item is saved on Lot '*' "
-        "(Q-20261214-08)"
-    )
