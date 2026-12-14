@@ -9,7 +9,7 @@
     "quro-pytest"
   ],
   "estimateHours": 3,
-  "status": "todo",
+  "status": "done",
   "title": "회사 격리 회귀 테스트: 다른 회사 데이터 조회·수정 불가, 회사별 업무 키·채번·코드",
   "module": "BC",
   "scenarios": [

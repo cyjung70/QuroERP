@@ -22,15 +22,15 @@ from quro_tester.data import (
     cancel_closing,
     close_inventory,
     closing_state,
+    ensure_base_codes,
     expect,
     inventory_setting,
     put_inventory_setting,
 )
 from quro_tester.db import UnsafeDatabaseError, connect
-from quro_tester.users import admin_user, ok, role_assignment, roles, set_role_menus
+from quro_tester.users import admin_user, new_password, ok, role_assignment, roles, set_role_menus
 
 LOCALIZATION = "/api/bc/localization"
-CODES = "/api/bc/codes"
 ISSUE_REF = re.compile(r"#\d+")
 
 # Runs at the end of the serial group: for a minute after it, auth requests from this IP are refused (BC-TS-004)
@@ -39,9 +39,9 @@ LAST_SCENARIOS = ("BC-TS-004",)
 # Auth requests left under the rate limit for the session login and requests outside user_client
 AUTH_RESERVE = 5
 
-# Business data codes the Seed leaves without Minor codes (architecture.md "Fixture": base_codes)
-BASE_CODE_MAJORS = ("ITEM_CLASS", "SALES_REP", "GRADE", "OFFSET", "DISCOUNT_STATUS")
-BASE_CODE_VALUES = (("TST1", "테스트 1", "Test 1"), ("TST2", "테스트 2", "Test 2"))
+# The first admin of a company made by api_company (BC-TS-009 prior data 2)
+COMPANY_ADMIN_ID = "adminb"
+COMPANIES = "/api/bc/companies"
 
 _TOKEN_KEY = "quro_token"
 _RUN_ID_KEY = "quro_run_id"
@@ -271,30 +271,7 @@ def inventory_closing(request: pytest.FixtureRequest, _session_api: ApiClient) -
 @pytest.fixture(scope="session")
 def base_codes(_session_api: ApiClient) -> dict[str, list[str]]:
     """Business data codes with at least two in use (TST1, TST2 added through PUT /api/bc/codes when short)."""
-    codes: dict[str, list[str]] = {}
-    for major in BASE_CODE_MAJORS:
-        r = _session_api.get(CODES, params={"majorCode": major})
-        assert r.status_code == 200, f"GET {CODES}?majorCode={major} -> {r.status_code} {problem_code(r)}"
-        rows = r.json()
-        in_use = [c["minorCode"] for c in rows if c["useYn"]]
-        if len(in_use) < 2:
-            existing = {c["minorCode"] for c in rows}
-            # The sort order is required, 1 or more, and unique within the Major (SD-BR-913)
-            next_order = max((c["sortOrder"] for c in rows), default=0) + 1
-            missing = [v for v in BASE_CODE_VALUES if v[0] not in existing]
-            inserted = [
-                {"minorCode": code, "names": {"ko": ko, "en": en}, "sortOrder": next_order + i, "useYn": True}
-                for i, (code, ko, en) in enumerate(missing)
-            ]
-            saved = _session_api.put(
-                CODES, json={"majorCode": major, "inserted": inserted, "updated": [], "deleted": []}
-            )
-            # Another xdist worker may have added them first, so a refused save is judged by reading again
-            r = saved if saved.status_code == 200 else _session_api.get(CODES, params={"majorCode": major})
-            in_use = [c["minorCode"] for c in r.json() if c["useYn"]] if r.status_code == 200 else []
-            assert len(in_use) >= 2, f"{major}: PUT {CODES} -> {saved.status_code} {problem_code(saved)}"
-        codes[major] = in_use
-    return codes
+    return ensure_base_codes(_session_api)
 
 
 @pytest.fixture(scope="session")
@@ -314,6 +291,48 @@ def user_client(settings: Settings, lang: str, _auth_budget: AuthBudget) -> Iter
     def make(client_lang: str | None = None) -> UserClient:
         client = UserClient(settings, client_lang or lang, _auth_budget)
         clients.append(client)
+        return client
+
+    yield make
+    for client in clients:
+        client.close()
+
+
+class CompanyClient(UserClient):
+    """A client signed in as the first admin of a company the test made (api_company). It knows the company's id."""
+
+    company_id: int
+
+
+@pytest.fixture
+def api_company(
+    api: ApiClient, settings: Settings, lang: str, _auth_budget: AuthBudget
+) -> Iterator[Callable[..., CompanyClient]]:
+    """Makes a company through the company API and signs in as its first admin (architecture.md "Fixture").
+
+    `api_company(code)` creates the company `code` (10 characters at most, ^[A-Z0-9_-]+$) with the test company's
+    country and the first admin COMPANY_ADMIN_ID, signs in with the temporary password of the response and changes it
+    once (BC-BR-009). The new company has only the `system` codes, so business data codes are made with
+    ensure_base_codes. `api_company(code, "en")` uses another language. The passwords live only in memory. Every client
+    closes after the test.
+    """
+    clients: list[CompanyClient] = []
+
+    def make(code: str, client_lang: str | None = None) -> CompanyClient:
+        request = {
+            "companyCode": code,
+            "name": f"{code} COMPANY",
+            "countryCode": settings.country,
+            "adminUserId": COMPANY_ADMIN_ID,
+        }
+        created = ok(api.post(COMPANIES, json=request), 201)
+        client = CompanyClient(settings, client_lang or lang, _auth_budget, company_code=code)
+        clients.append(client)
+        client.company_id = created["id"]
+        temporary = created["adminTempPassword"]
+        signed_in = ok(client.login(COMPANY_ADMIN_ID, temporary))
+        assert signed_in.get("mustChangePassword"), "The first admin of a new company must change the password"
+        ok(client.change_password(temporary, new_password()))
         return client
 
     yield make

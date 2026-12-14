@@ -132,9 +132,11 @@ class UserClient(ApiClient):
     Each /api/auth/* request first takes a place in the shared AuthBudget. The token is kept only in the headers.
     """
 
-    def __init__(self, settings: Settings, lang: str, budget: AuthBudget) -> None:
+    def __init__(self, settings: Settings, lang: str, budget: AuthBudget, company_code: str | None = None) -> None:
         super().__init__(settings.api_url, None, lang)
-        self._company_code = settings.company_code
+        # Another company's code signs in to that company (BC-TS-009); the default is the test company
+        self.company_code = company_code or settings.company_code
+        self._settings = settings
         self._budget = budget
         self.event_hooks["request"].append(self._count_auth)
 
@@ -142,11 +144,15 @@ class UserClient(ApiClient):
         if request.url.path.startswith("/api/auth/"):
             self._budget.take()
 
+    def signed_out(self) -> UserClient:
+        """A new client of the same company, language and auth budget, not signed in. The caller closes it."""
+        return UserClient(self._settings, self.lang, self._budget, self.company_code)
+
     def login(self, login_id: str, password: str) -> httpx.Response:
-        """POST /api/auth/login to the test company. On 200 the token is used for the next requests."""
+        """POST /api/auth/login to the client's company. On 200 the token is used for the next requests."""
         r = self.post(
             LOGIN,
-            json={"companyCode": self._company_code, "loginId": login_id, "password": password, "language": self.lang},
+            json={"companyCode": self.company_code, "loginId": login_id, "password": password, "language": self.lang},
         )
         if r.status_code == 200:
             self.headers["Authorization"] = f"Bearer {r.json()['accessToken']}"
