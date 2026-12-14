@@ -1,5 +1,6 @@
 """Runs the Tester in the order of tester/docs/architecture.md "실행 환경": the parallel group, then the serial group.
 
+    uv run playwright install chromium         # once, before the first E2E run (the CI tester job does the same)
     uv run python run_tests.py                 # every layer but migration
     uv run python run_tests.py "api or scenario"
 

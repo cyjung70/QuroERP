@@ -34,5 +34,5 @@
     "uv run pytest -m e2e -k field_policy 통과 (QURO_COUNTRY=US, KR 각각), uv run ruff check 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

@@ -9,13 +9,17 @@ from __future__ import annotations
 import re
 import uuid
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import httpx
 import psycopg
 import pytest
+from playwright.sync_api import Browser, Page, Playwright, sync_playwright
+from playwright.sync_api import expect as expect_ui
 
 from quro_tester.api import ApiClient, AuthBudget, LoginError, UserClient, problem_code, sign_in
+from quro_tester.browser import TIMEOUT_MS, artifact_path, new_context, sign_in_web
 from quro_tester.config import Settings, SettingsError, load_env_file, load_settings
 from quro_tester.data import (
     calculate_closing,
@@ -48,6 +52,7 @@ _RUN_ID_KEY = "quro_run_id"
 _settings_key = pytest.StashKey[Settings]()
 _token_key = pytest.StashKey[str]()
 _run_id_key = pytest.StashKey[str]()
+_reports_key = pytest.StashKey[dict[str, pytest.TestReport]]()
 
 
 def _is_worker(config: pytest.Config) -> bool:
@@ -337,3 +342,68 @@ def role_r(request: pytest.FixtureRequest, api: ApiClient, settings: Settings) -
     yield role_id, admin_role
     ok(set_role_menus(api, role_id, saved))
     assert role_assignment(api, role_id) == saved, "role R was not put back as it was"
+
+
+@pytest.hookimpl(wrapper=True, tryfirst=True)
+def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]):
+    """Keeps each phase's report on the item, so the `page` fixture knows at teardown whether the test failed."""
+    report = yield
+    item.stash.setdefault(_reports_key, {})[report.when] = report
+    return report
+
+
+def _failed(node: pytest.Item) -> bool:
+    reports = node.stash.get(_reports_key, {})
+    return any(r.failed for r in reports.values())
+
+
+@pytest.fixture(scope="session")
+def _playwright() -> Iterator[Playwright]:
+    expect_ui.set_options(timeout=TIMEOUT_MS)
+    with sync_playwright() as playwright:
+        yield playwright
+
+
+@pytest.fixture(scope="session")
+def _browser(_playwright: Playwright) -> Iterator[Browser]:
+    browser = _playwright.chromium.launch()
+    yield browser
+    browser.close()
+
+
+@pytest.fixture(scope="session")
+def _web_state(
+    settings: Settings, _browser: Browser, _auth_budget: AuthBudget, tmp_path_factory: pytest.TempPathFactory
+) -> Path:
+    """One login screen sign-in per session (per xdist worker); the storage state file is reused by every `page`."""
+    if settings.web_url is None:
+        pytest.fail("QURO_WEB_URL is not set; E2E tests open the Blazor screens")
+    state_file = tmp_path_factory.mktemp("web-auth") / "state.json"
+    _auth_budget.take()
+    sign_in_web(_browser, settings, state_file)
+    return state_file
+
+
+@pytest.fixture
+def page(request: pytest.FixtureRequest, settings: Settings, _browser: Browser, _web_state: Path) -> Iterator[Page]:
+    """A signed-in Playwright page on QURO_WEB_URL (home screen), in a new browser context per test.
+
+    The context records a Playwright trace; when the test fails, its screenshot and trace go to reports/e2e/.
+    """
+    assert settings.web_url is not None
+    context = new_context(_browser, settings.web_url, _web_state)
+    context.tracing.start(screenshots=True, snapshots=True, sources=False)
+    browser_page = context.new_page()
+    browser_page.goto("/")
+    expect_ui(browser_page.get_by_test_id("shell-top")).to_be_visible()
+    yield browser_page
+    try:
+        if _failed(request.node):
+            try:
+                browser_page.screenshot(path=artifact_path(request.node.nodeid, ".png"), full_page=True)
+            finally:
+                context.tracing.stop(path=artifact_path(request.node.nodeid, "-trace.zip"))
+        else:
+            context.tracing.stop()
+    finally:
+        context.close()
