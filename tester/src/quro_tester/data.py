@@ -56,6 +56,37 @@ UNBILLED_SHIPMENT_LINES = "/api/sd/shipments/unbilled-lines"
 DEFAULT_WAREHOUSE = "MAIN"
 NO_TAX = "NONE"
 
+# Business data codes the Seed leaves without Minor codes (architecture.md "Fixture": base_codes)
+BASE_CODE_MAJORS = ("ITEM_CLASS", "SALES_REP", "GRADE", "OFFSET", "DISCOUNT_STATUS")
+BASE_CODE_VALUES = (("TST1", "테스트 1", "Test 1"), ("TST2", "테스트 2", "Test 2"))
+
+# The fields of an item update request (UpdateItemRequest): the update replaces them all, so they are sent as read
+ITEM_FIELDS = (
+    "itemName",
+    "itemName2",
+    "itemDesc",
+    "itemType",
+    "unit",
+    "itemClass",
+    "validFlag",
+    "usdPrc",
+    "soUsdPrc",
+    "upcCode",
+    "location",
+    "reorderPoint",
+    "memo1",
+    "memo2",
+    "memo3",
+    "memo4",
+    "memo5",
+    "itemGrade",
+    "taxable",
+    "vatKind",
+    "lotManaged",
+    "locationManaged",
+    "showComponents",
+)
+
 
 def body(response: httpx.Response) -> Any:
     """The JSON body with numbers as Decimal (no float rounding)."""
@@ -294,6 +325,45 @@ def code_in_use(api: ApiClient, major: str) -> str:
     found = [row["minorCode"] for row in rows if row["useYn"]]
     assert found, f"No {major} code in use in the test DB"
     return found[0]
+
+
+def ensure_base_codes(api: ApiClient) -> dict[str, list[str]]:
+    """Business data codes of the client's company with at least two in use (architecture.md "Fixture": base_codes).
+
+    TST1 and TST2 are added through PUT /api/bc/codes when a Major has fewer than two in use.
+    """
+    codes: dict[str, list[str]] = {}
+    for major in BASE_CODE_MAJORS:
+        r = api.get(CODES, params={"majorCode": major})
+        assert r.status_code == 200, f"GET {CODES}?majorCode={major} -> {r.status_code} {problem_code(r)}"
+        rows = r.json()
+        in_use = [c["minorCode"] for c in rows if c["useYn"]]
+        if len(in_use) < 2:
+            existing = {c["minorCode"] for c in rows}
+            # The sort order is required, 1 or more, and unique within the Major (SD-BR-913)
+            next_order = max((c["sortOrder"] for c in rows), default=0) + 1
+            missing = [v for v in BASE_CODE_VALUES if v[0] not in existing]
+            inserted = [
+                {"minorCode": code, "names": {"ko": ko, "en": en}, "sortOrder": next_order + i, "useYn": True}
+                for i, (code, ko, en) in enumerate(missing)
+            ]
+            saved = api.put(CODES, json={"majorCode": major, "inserted": inserted, "updated": [], "deleted": []})
+            # Another xdist worker may have added them first, so a refused save is judged by reading again
+            r = saved if saved.status_code == 200 else api.get(CODES, params={"majorCode": major})
+            in_use = [c["minorCode"] for c in r.json() if c["useYn"]] if r.status_code == 200 else []
+            assert len(in_use) >= 2, f"{major}: PUT {CODES} -> {saved.status_code} {problem_code(saved)}"
+        codes[major] = in_use
+    return codes
+
+
+def item_update_request(item: dict[str, Any], **changes: Any) -> dict[str, Any]:
+    """The PUT body of a read item: every field as read (the update replaces them all), then the given changes."""
+    request = {field: item.get(field) for field in ITEM_FIELDS}
+    # Prices and the reorder point come back as Decimal from expect(), which JSON cannot carry
+    request = {field: num(value) if isinstance(value, Decimal) else value for field, value in request.items()}
+    request["updatedAt"] = item["updatedAt"]
+    request.update(changes)
+    return request
 
 
 def create_unplanned_receipt(
