@@ -93,11 +93,6 @@ def _upload_lines(client: ApiClient, warehouse: int, rows: list[str]) -> Any:
     )
 
 
-def _row_no(error: dict[str, Any]) -> int:
-    """The line number of an error row: `row` in the file upload rule (api.md), `lineNo` in the line file contract."""
-    return error["row"] if "row" in error else error["lineNo"]
-
-
 def _payment_update(payment: dict[str, Any], **changes: Any) -> dict[str, Any]:
     """The PUT body of a read payment, every saved line unchanged with its id."""
     request = {
@@ -216,11 +211,6 @@ def test_line_upload_payment_line_and_vendor(api, db, error_lang, run_id, data):
 @pytest.mark.ts("MM-TS-014")
 @pytest.mark.br("MM-BR-210")
 def test_line_upload_wrong_lines_answer_mm_e_210(api, db, error_lang, run_id, data):
-    # The step's API answer does not exist yet: the Harness decision gives the blocking task, whose ID replaces this
-    pytest.skip(
-        "MM-TS-014 step 2 expects the api.md upload result {rowCount, lines, errors[{row, column, value, reason}], "
-        "code}; the line upload answers {lines, errors[{lineNo, value, reason}]} without code (Q-20261214-05)"
-    )
     main, item, service = (data[k] for k in ("main", "item", "service"))
     code = item["itemCd"]
     before = (
@@ -231,10 +221,15 @@ def test_line_upload_wrong_lines_answer_mm_e_210(api, db, error_lang, run_id, da
     # 2. Three wrong lines out of four: no line candidate; 1+1 is not worked out as 2
     rows = [f"{code},2,20", f"NOITEM{run_id},1,10", f"{code},1+1,10", f"{service['itemCd']},1,10"]
     result = expect(_upload_lines(error_lang, main, rows), 200)
-    assert result.get("code") == "MM-E-210"
+    assert result["code"] == "MM-E-210"
+    assert result["rowCount"] == 4
     assert result["lines"] == []
-    errors = sorted(result["errors"], key=_row_no)
-    assert [(_row_no(e), e["reason"]) for e in errors] == [(2, "NOT_FOUND"), (3, "QTY"), (4, "NOT_STOCK")]
+    errors = sorted(result["errors"], key=lambda e: e["row"])
+    assert [(e["row"], e["column"], e["value"], e["reason"]) for e in errors] == [
+        (2, "itemCd", f"NOITEM{run_id}", "NOT_FOUND"),
+        (3, "urQty", "1+1", "QTY"),
+        (4, "itemCd", service["itemCd"], "NOT_STOCK"),
+    ]
     assert (
         _count(db, "SELECT count(*) FROM mm_unplanned_receipt_line WHERE item_id = %s", item["id"]),
         _count(db, "SELECT count(*) FROM mm_goods_movement WHERE item_id = %s", item["id"]),
