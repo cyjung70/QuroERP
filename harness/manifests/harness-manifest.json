@@ -2659,6 +2659,10 @@
       "sha256": "10578679e23f580908e681a926d07f1a248ba52aeb4d7f7669a37af6f8fbb3c8"
     },
     {
+      "path": "tester/harness/tasks/TASK-TESTER-034.json",
+      "sha256": "22497c8fe55fe186d12bc7a4751b4b2fc7ea1bbe50868d5bc3c061d1885d1dea"
+    },
+    {
       "path": "tester/src/.gitkeep",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
