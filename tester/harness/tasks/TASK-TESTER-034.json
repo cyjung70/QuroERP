@@ -1,0 +1,29 @@
+{
+  "id": "TASK-TESTER-034",
+  "project": "tester",
+  "release": "1.1",
+  "title": "PR CI tester (US) 실패 고치기: 공급자·고객 만들기 422 BC-E-432",
+  "module": "BC",
+  "layer": [
+    "Tester"
+  ],
+  "scenarios": [],
+  "rules": [
+    "BC-BR-432"
+  ],
+  "skills": [
+    "quro-pytest"
+  ],
+  "dependsOn": [
+    "TASK-TESTER-001"
+  ],
+  "acceptance": [
+    "원인부터 확인한다: PR CI `tester (US)`에서 `POST /api/mm/vendors`·`POST /api/sd/customers`가 422 `BC-E-432`(필드 정책 `REQUIRED` 필드가 빔)를 돌려 그 데이터를 쓰는 API 테스트가 준비 단계에서 ERROR가 난다 (PR #550·#552 등). 어떤 회사·화면·필드의 정책이 `REQUIRED`인지, 그 정책 행이 어디서 들어오는지(시드·국가팩 기본값·테스트 회사 만들기)를 실패 응답과 DB로 확인해 PR 설명에 적는다",
+    "원인이 테스트 데이터면 `tester/src/quro_tester/data.py`의 공급자·고객 도우미가 그 필드를 채운다. 원인이 테스트 회사 정책 시드면 Tester fixture에서 고친다",
+    "원인이 서버(필드 정책 검사 BC-BR-432가 국가팩 기본값을 잘못 적용 등)이면 Tester로 덮지 않고 멈춰서 본체 수정이 필요하다고 보고한다 (본체 태스크는 Harness에서 따로 만든다)",
+    "같은 실행의 다른 실패(예: 품목 업로드 검사에서 오류가 1건이 아니라 2건 — `MM-E-801`과 `MM-E-825`가 함께 나옴)도 이번 원인 때문인지 분류하고, 다른 원인이면 PR 설명에 따로 적는다",
+    "`dev` 대상 PR에서 `tester (US)`가 통과한다. 로컬에서 uv run pytest -m api 통과, uv run ruff check 통과"
+  ],
+  "estimateHours": 2,
+  "status": "todo"
+}
