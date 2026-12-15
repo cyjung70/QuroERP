@@ -17,7 +17,9 @@
 .quro-field-required input:not([type=checkbox], [type=radio]), .quro-field-required select, .quro-field-required textarea {
     box-shadow: inset 3px 0 0 var(--q-field-required);
 }
-.quro-required { color: var(--q-field-required); margin-left: 2px; }
+/* The "*" after a label. QuroGrid 0.6 also puts a bare .quro-required on empty required cells and paints it, so the marker is
+   scoped to labels and keeps no background */
+:is(label, legend) .quro-required { color: var(--q-field-required); margin-left: 2px; background: none; }
 /* A field the policy hides, shown read-only by the admin "show all fields" toggle (field-policy.md 3, BC-BR-435) */
 .quro-field-policy-hidden { outline: 1px dashed var(--q-line); outline-offset: 2px; }
 .quro-policy-hidden-mark { margin-left: 6px; padding: 0 4px; border-radius: var(--q-radius-input); background: var(--q-surface-2); color: var(--q-ink-muted); font-size: 11px; }
@@ -53,12 +55,14 @@
     --quro-border: var(--q-line); --quro-active: var(--q-brand); --quro-selected: var(--q-brand-tint); --quro-shadow: var(--q-shadow-dialog);
     --quro-error: var(--q-danger-tint); --quro-error-line: var(--q-danger); --quro-warning: var(--q-warn-tint); --quro-warning-line: var(--q-warn);
     --quro-tone-danger: var(--q-danger); --quro-tone-success: var(--q-ok); --quro-tone-muted: var(--q-ink-muted); --quro-tone-highlight: var(--q-warn-tint);
+    --quro-required-bg: var(--q-field-required-bg);
 }
 /* A server-paged grid scrolls inside itself, so that it reads only the pages in view (without a height it would read them all) */
 .quro-grid-host .quro-paged { max-height: 65vh; }
 /* Editable grids (entry-frame.md 5): editable cells white, read-only and computed cells gray. Required columns get the light
-   yellow from the grid's own style (GridColors). Error, warning and highlight marks keep their colors */
-.quro-grid-entry .quro-body-cell:not(.quro-mark-error, .quro-mark-warning, .quro-tone-highlight) { background: var(--q-field-input); }
+   yellow from the grid's own style (GridColors); the package's empty required cell (.quro-required) keeps the same yellow.
+   Error, warning and highlight marks keep their colors */
+.quro-grid-entry .quro-body-cell:not(.quro-mark-error, .quro-mark-warning, .quro-tone-highlight, .quro-required) { background: var(--q-field-input); }
 .quro-grid-entry .quro-body-cell[aria-readonly=true]:not(.quro-mark-error, .quro-mark-warning, .quro-tone-highlight) { background: var(--q-surface-2); }
 .quro-span-2 { grid-column: span 2; }
 .quro-span-4 { grid-column: span 4; }
