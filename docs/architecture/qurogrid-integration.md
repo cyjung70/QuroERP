@@ -135,6 +135,8 @@ csproj에는 패키지 이름이나 버전을 쓰지 않고 다음 한 줄만 �
 - 문서 링크 열 (0.5.0-alpha.11부터 `CellType.Link`·`QuroColumn.Href`): 화면 정의(.toon, TOON v0.2)에는 link 열 유형과 `href` 키가 없다 (QuroGrid는 TOON 키를 v0.3으로 미룬다). 그래서 화면은 앱 화면 틀(`QuroMultiGrid`·`QuroLineGrid`·`QuroHeaderDetail`)에 `GridLink(Field, Href)` 목록을 넘겨 링크를 선언한다 — 정의의 그 열은 숨기고 같은 자리에 패키지 Link 열을 그린다. 주소 템플릿은 대상 화면 경로의 문서 번호를 쓴다 (예: `/sd/sales-order/{soNo}`, `/mm/supplier-invoice/{invoiceNo}`, `/sd/sales-invoice/{dnNo}`). QuroGrid 정의에 `link` 유형과 `href` 키가 생기면 후속 태스크가 링크를 .toon으로 옮긴다
 - 목록 크기: 품목처럼 큰 목록은 서버 페이징(`ItemsProvider`, `request.Filters` 반영), 코드·통화 같은 작은 목록은 메모리 모드.
 - 테마: 앱 디자인 토큰을 `--quro-*` 토큰에 연결한다. 입력 칸 바탕은 `--quro-bg` = `field-input`(흰색), `--quro-required-bg` = `field-required-bg`(연노란색), `--quro-readonly-bg` = `surface-2`(회색)다 ([엔트리 프레임](entry-frame.md) 3장). MudBlazor는 쓰지 않는다.
+- 필수 칸 클래스: QuroGrid 0.6부터 그리드가 빈 필수 칸에 클래스 `quro-required`를 붙여 `--quro-required-bg`로 칠한다. 라벨 뒤 `*`도 같은 클래스 이름이므로 앱 CSS는 `:is(label, legend) .quro-required`로 라벨에만 색을 주고 바탕을 두지 않는다. 클래스만 쓴 `.quro-required { … }` 규칙은 그리드 칸까지 바꾸므로 쓰지 않는다. 편집 칸을 흰색으로 칠하는 규칙은 `.quro-required` 칸을 빼서 노란색을 유지한다.
+- 검증 메시지 키: `Validate()`의 `MaxLength`·`Scale` 검사 메시지는 리소스 키 `quro.validation.maxLength`·`quro.validation.scale`(`en`·`ko`)로 보여준다. 그리드 검증 메시지는 모두 두 언어 리소스 키가 있어야 한다.
 - CI: `.toon`이 있으면 `dotnet tool restore` 뒤 `dotnet quro-deflint src/QuroErp.Web/Definitions`를 실행한다 (종료 코드 0이 아니면 실패).
 
 ## 11. QuroGrid 요청 (확정·검증)
