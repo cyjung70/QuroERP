@@ -230,6 +230,8 @@
   <data name="quro.validation.minExclusive" xml:space="preserve"><value>Enter a value greater than the minimum.</value></data>
   <data name="quro.validation.maxExclusive" xml:space="preserve"><value>Enter a value less than the maximum.</value></data>
   <data name="quro.validation.notEqual" xml:space="preserve"><value>This value is not allowed.</value></data>
+  <data name="quro.validation.maxLength" xml:space="preserve"><value>The value is too long. Enter a shorter value.</value></data>
+  <data name="quro.validation.scale" xml:space="preserve"><value>Too many decimal places.</value></data>
   <data name="quro.paste.readonly" xml:space="preserve"><value>Read-only cell</value></data>
   <data name="quro.paste.invalid" xml:space="preserve"><value>Value in the wrong format</value></data>
   <data name="quro.paste.cancelled" xml:space="preserve"><value>Value not accepted</value></data>

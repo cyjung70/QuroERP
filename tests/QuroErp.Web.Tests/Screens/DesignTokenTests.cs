@@ -120,6 +120,19 @@ public partial class DesignTokenTests
         Rule(css, ".quro-field .quro-ui-date {").Should().Contain("align-self: flex-start").And.Contain("gap: 0");
     }
 
+    // QuroGrid 0.6.0-alpha.1 paints empty required cells with a bare .quro-required: the grid takes the app's required yellow,
+    // white editable cells leave it alone, and the label "*" (same class name) is scoped to labels with no background
+    [Fact, Trait("Id", "CORE-126-WT-03")]
+    public void PackageRequiredCells_TakeTheRequiredYellow_AndTheLabelMarkerStaysUnpainted()
+    {
+        var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "QuroErp.Web", "wwwroot", "css", "quro-entry.css"));
+
+        Rule(css, ".quro-grid-host {").Should().Contain("--quro-required-bg: var(--q-field-required-bg)");
+        Rule(css, ".quro-grid-entry .quro-body-cell:not(").Should().Contain(".quro-required)");
+        Rule(css, ":is(label, legend) .quro-required {").Should().Contain("color: var(--q-field-required)").And.Contain("background: none");
+        css.Should().NotMatchRegex(@"(^|\n)\.quro-required\s*\{", "a bare .quro-required rule would also style the package's grid cells");
+    }
+
     private static string Rule(string css, string selector)
     {
         var start = css.IndexOf(selector, StringComparison.Ordinal);

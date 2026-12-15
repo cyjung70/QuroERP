@@ -230,6 +230,8 @@
   <data name="quro.validation.minExclusive" xml:space="preserve"><value>최솟값보다 큰 값을 입력하세요.</value></data>
   <data name="quro.validation.maxExclusive" xml:space="preserve"><value>최댓값보다 작은 값을 입력하세요.</value></data>
   <data name="quro.validation.notEqual" xml:space="preserve"><value>입력할 수 없는 값입니다.</value></data>
+  <data name="quro.validation.maxLength" xml:space="preserve"><value>최대 길이를 넘었습니다. 더 짧게 입력하세요.</value></data>
+  <data name="quro.validation.scale" xml:space="preserve"><value>허용된 소수 자릿수를 넘었습니다.</value></data>
   <data name="quro.paste.readonly" xml:space="preserve"><value>읽기 전용 셀</value></data>
   <data name="quro.paste.invalid" xml:space="preserve"><value>형식이 맞지 않는 값</value></data>
   <data name="quro.paste.cancelled" xml:space="preserve"><value>받아들이지 않은 값</value></data>
