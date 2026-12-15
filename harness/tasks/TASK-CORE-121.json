@@ -2,7 +2,7 @@
   "id": "TASK-CORE-121",
   "project": "core",
   "release": "1.1",
-  "title": "QuroGrid 0.6.0-alpha.1로 올리기: 우회 코드 걷어내고 새 기능(G1·G3~G10) 적용 — 12칸 폼·편집 표시·입력 줄·엑셀식 키·고정 합계 행",
+  "title": "QuroGrid 0.6.0-alpha.1 새 기능(G1·G3~G10) 적용: 우회 코드 걷어내기 — 12칸 폼·편집 표시·입력 줄·엑셀식 키·고정 합계 행",
   "module": "CORE",
   "layer": [
     "Infrastructure",
@@ -23,12 +23,12 @@
     "quro-code-review"
   ],
   "dependsOn": [
+    "TASK-CORE-126",
     "TASK-CORE-119",
     "TASK-CORE-122"
   ],
   "acceptance": [
-    "`build/QuroGrid.props`의 `QuroGridVersion`과 `dotnet-tools.json`의 `quro.grid.deflint`를 `0.6.0-alpha.1`로 올린다 (qurogrid-integration.md 6장). ASP.NET Core 패키지를 10.0.16 이상으로 맞춘다",
-    "CHANGELOG 소비자 조치: `Validate()`가 `MaxLength`·`Scale`을 검사하므로 그 값을 넘는 기존 데이터·테스트를 확인하고, 로컬라이저에 `quro.validation.maxLength`·`quro.validation.scale`, 체크 열을 쓰면 `quro.rowcheck.row`·`quro.rowcheck.all` 리소스 키(`en`·`ko`)를 더한다. 화면 정의 `form.cols`가 1·2·3·4·6·12가 아니면 고친다",
+    "TASK-CORE-126이 패키지를 `0.6.0-alpha.1`로 올린 뒤에 한다",
     "검토 그리드·검증: `TODO(QuroGrid-G1·G3·G4·G5·G6)` 우회를 `quro-required`, `RowBadge`·`SetRowMark`, `ShowCheckColumn`·`GetCheckedRowKeys()`, `ButtonEnabled`, `AutoMarkErrors`로 바꾼다. 체크 열의 `Selected` DTO 속성을 지운다",
     "12칸 폼(G7): 폼 렌더러가 `FieldDef.GridSpan`으로 12칸 격자에 놓는다. 예전 `cols: 4` 정의는 span×3으로 같은 모양. 발주 화면 정의를 발주 디자인 span(공급자 5·발주일 2·납기일 2·구매 담당 3 / 통화 3·환율 2·인코텀즈 2·결제 조건 5 / 입고 창고 3·기본 세금 코드 3·발주 구분 6 / 납품 주소 12 / 비고 12)으로 바꾼다 (entry-frame.md 3장)",
     "라인 그리드(G8~G10): `QuroLineGrid`에서 `ShowEditMark`(편집 열 제목 ✎)·`ColumnLines`(열 경계선)·고정 합계 행을 켜고, 입력 줄 `NewRowPlaceholderKey`·`CommitNewRow`, Enter 아래·Shift+Enter 위·Ctrl+D 위 행 복사를 쓴다. 검토 보기에서는 ✎·입력 줄을 끈다",
