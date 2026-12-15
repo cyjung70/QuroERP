@@ -1,0 +1,36 @@
+{
+  "id": "TASK-CORE-114",
+  "project": "core",
+  "release": "1.1",
+  "title": "확정 취소 API와 canUnconfirm (맨 뒤 단계부터)",
+  "module": "CORE",
+  "layer": [
+    "Domain",
+    "Application",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/document-state.md",
+    "docs/business-rules/BC/document-confirm.md",
+    "docs/architecture/inventory.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-113"
+  ],
+  "acceptance": [
+    "`POST /api/<모듈>/<문서>/{id}/unconfirm`을 네 문서에 만든다. 다음 단계 문서(document-state.md 4장 표)가 임시라도 있으면 422 BC-E-603(인자 다음 문서 유형·번호) (BC-BR-607)",
+    "한 트랜잭션에서 반대 이동·잔액 원복·전기 취소 이벤트를 쓰고 `DR`로 되돌린다. 재고가 줄어드는 취소는 마이너스 재고 검사, 재고 월 마감이면 차단, `DR`이면 409 BC-E-602 (BC-BR-608)",
+    "문서 조회 응답에 `canUnconfirm`(BC-BR-610)을 더한다",
+    "테스트(BC-UT-607·608·610): 출하가 있는 수주 → BC-E-603, 출하 취소 뒤 수주 취소, 입고 취소의 마이너스 재고 차단, 마감 월 차단, 이벤트 Posted·Reversed 짝",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

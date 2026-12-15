@@ -1,0 +1,32 @@
+{
+  "id": "TASK-CORE-109",
+  "project": "core",
+  "release": "1.1",
+  "title": "공유 검증 라이브러리 QuroErp.Validation과 데이터 사전 형식",
+  "module": "CORE",
+  "layer": [
+    "Validation"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/validation.md",
+    "docs/architecture/data-dictionary.md",
+    "docs/business-rules/BC/validation.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [],
+  "acceptance": [
+    "`src/QuroErp.Validation` 프로젝트와 `tests/QuroErp.Validation.Tests`를 만든다. 다른 QuroErp 프로젝트와 외부 패키지를 참조하지 않는다. `QuroErp.Web`과 `QuroErp.Domain`이 참조한다 (AGENTS.md 4장)",
+    "데이터 사전: `Dictionary/domains.json`·`fields.json`(포함 리소스)과 읽기 API. 도메인 `Amount`(19,2)·`UnitPrice`(19,4)·`Quantity`(19,2)·`Rate`(9,2)·`ExchangeRate`(24,10)·`Text100`·`Title200` 등 공통 도메인을 먼저 넣는다 (data-dictionary.md 1·2장)",
+    "규칙: `Required`, `MaxLength`, `Scale`(도메인 최대와 호출자가 준 적용 자릿수 중 작은 값), `CodeExists`(`ICodeExistence`, 코드 여러 개를 한 번에 확인), `Compare`(칸끼리). 결과 `ValidationResult`는 (row, field, code, args) 목록이고 첫 오류에서 멈추지 않는다 (BC-BR-681·683)",
+    "리소스 키 `Validation.Required`·`Validation.MaxLength`·`Validation.Scale`·`Validation.CodeNotFound`를 `en`·`ko`로 더한다",
+    "테스트(BC-UT-681·683): 길이 초과, 소수 초과(도메인·적용 자릿수 각각), 없는 코드 여러 개를 한 번 호출로 확인, 오류 여러 개를 모두 돌려줌",
+    "`dotnet build`(경고 0)·`dotnet test` 통과"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

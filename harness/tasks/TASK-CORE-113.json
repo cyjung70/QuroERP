@@ -1,0 +1,38 @@
+{
+  "id": "TASK-CORE-113",
+  "project": "core",
+  "release": "1.1",
+  "title": "확정·일괄 확정 API (전기 이벤트는 확정 때)",
+  "module": "CORE",
+  "layer": [
+    "Domain",
+    "Application",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/document-state.md",
+    "docs/business-rules/BC/document-confirm.md",
+    "docs/architecture/posting-events.md",
+    "docs/architecture/api.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-112"
+  ],
+  "acceptance": [
+    "`POST /api/<모듈>/<문서>/{id}/confirm`과 일괄 `POST /api/<모듈>/<문서>/confirm`(`items[{ id, version }]`, `confirmWarnings`)을 네 문서에 만든다 (document-state.md 3장)",
+    "확정은 저장과 같은 검사를 모두 하고, 한 트랜잭션에서 `DR`→`CF`·재고 이동·잔액·전기 이벤트·`confirmed_at`·`confirmed_by`를 쓴다. 이미 `CF`면 409 BC-E-601 (BC-BR-605)",
+    "일괄 확정은 문서마다 트랜잭션이고 응답은 문서별 `ok`·`code`·`args`·`errors`·`warnings`다. `confirmWarnings: false`면 확인할 경고가 있는 문서는 확정하지 않는다. 한 요청 200건 초과는 400 BC-E-605 (BC-BR-606)",
+    "권한은 그 문서 화면 메뉴 Full Access (BC-BR-609)",
+    "테스트(BC-UT-605·606·609): 단건 확정 재고·이벤트, 이미 확정 409, 일괄 2건 중 1건 실패 → 1건만 확정, 경고 문서 보류, 읽기 권한 403",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
