@@ -1,4 +1,5 @@
-# Validate dev PRs directly; dev pushes run CI once through deploy.yml.
+# Tests run once, on dev pull requests. A dev push does not run them again: deploy.yml deploys only when the merged pull
+# request passed the ci check.
 # 브랜치 보호의 필수 검사 이름 ci를 유지합니다 (TASK-CORE-052).
 name: ci
 
@@ -9,12 +10,6 @@ on:
   schedule:
     - cron: "0 17 * * *"
   workflow_dispatch:
-  # dev 배포가 같은 커밋의 검증 성공을 기다릴 수 있도록 재사용합니다.
-  workflow_call:
-    # The only secret a caller passes: the edition leak patterns (TASK-CORE-085). Without it the check warns and skips
-    secrets:
-      EDITION_LEAK_PATTERNS:
-        required: false
 
 permissions:
   contents: read
@@ -52,7 +47,7 @@ jobs:
       DOTNET_CLI_TELEMETRY_OPTOUT: "true"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The leak check reads the commit messages of the pull request
           fetch-depth: 0
@@ -74,7 +69,7 @@ jobs:
             ./scripts/check-edition-leak.ps1
           }
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -124,7 +119,7 @@ jobs:
 
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: TestResults/**/*.trx
@@ -132,7 +127,7 @@ jobs:
 
   # The Tester against docker-compose.test.yml (tester/docs/architecture.md "실행 환경", TASK-CORE-012).
   # Pull request: api and scenario on a US test DB. Nightly: every layer but migration, on a US and a KR test DB.
-  # The dev push that calls this workflow for deployment does not run it.
+  # A dev push does not run this workflow.
   tester:
     name: tester (${{ matrix.country }})
     needs: ci
@@ -179,7 +174,7 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.secrets.outputs.ready == 'true'
         with:
           persist-credentials: false
@@ -197,13 +192,33 @@ jobs:
           echo "::add-mask::$db"
           echo "QURO_TEST_DB=$db" >> "$GITHUB_ENV"
 
+      # The images are built with the layer cache of earlier runs (GitHub Actions cache), one cache scope per image
+      - uses: docker/setup-buildx-action@v4
+        if: steps.secrets.outputs.ready == 'true'
+
+      - name: Build test images
+        if: steps.secrets.outputs.ready == 'true'
+        uses: docker/bake-action@v7
+        with:
+          source: .
+          files: docker-compose.test.yml
+          targets: migrate,api,web
+          load: true
+          set: |
+            migrate.cache-from=type=gha,scope=test-migrate
+            migrate.cache-to=type=gha,mode=max,scope=test-migrate
+            api.cache-from=type=gha,scope=test-api
+            api.cache-to=type=gha,mode=max,scope=test-api
+            web.cache-from=type=gha,scope=test-web
+            web.cache-to=type=gha,mode=max,scope=test-web
+
       # No volume: every run starts from an empty quroerp_test (migration -> --set-country -> --create-admin -> read-only role)
       - name: Start test stack
         if: steps.secrets.outputs.ready == 'true'
         # Starting web starts the chain it depends on; a failed preparation step stops the up with its exit code
-        run: docker compose up -d --build --wait --wait-timeout 600 web
+        run: docker compose up -d --no-build --wait --wait-timeout 600 web
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
         if: steps.secrets.outputs.ready == 'true'
         with:
           working-directory: tester
@@ -234,7 +249,7 @@ jobs:
       # JUnit XML, HTML reports, and the screenshots and Playwright traces of failed E2E tests (all under tester/reports/)
       - name: Upload Tester reports
         if: always() && steps.secrets.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tester-reports-${{ matrix.country }}
           path: |

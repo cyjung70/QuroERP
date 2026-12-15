@@ -1,6 +1,6 @@
 # 개발 서버 자동 배포
 
-`dev` push → GitHub 호스팅 Ubuntu에서 CI → 성공 시 `quroerp-deploy` 자체 러너에서 Docker 빌드 → 외부 개발 DB 마이그레이션 → API/Web 교체 순서입니다. PR에서는 배포하지 않습니다. 기존 CI는 `workflow_call`로 재사용하며 CI의 일회용 PostgreSQL에는 실제 개발 DB 인증정보를 전달하지 않습니다.
+테스트는 `dev`로 가는 PR에서 한 번만 돕니다 (`ci.yml`). `dev` push → 머지된 PR의 `ci` 검사 성공 확인(진행 중이면 최대 30분 대기, 실패·없음이면 중지) → `quroerp-deploy` 자체 러너에서 Docker 빌드 → 외부 개발 DB 마이그레이션 → API/Web 교체 순서입니다. PR에서는 배포하지 않습니다. CI의 일회용 PostgreSQL에는 실제 개발 DB 인증정보를 전달하지 않습니다.
 
 ## 1. DB 설정: GitHub Secret 하나
 
