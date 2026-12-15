@@ -84,11 +84,11 @@
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
-      "sha256": "2f4b339debf50e025971738811e288fee06d1859f71fd06d30c749607791bba3"
+      "sha256": "c1cba46451e7e45504aef7392975d6b15fe3eb5663fb533b73d6e5fd4ad6a776"
     },
     {
       "path": "docs/architecture/database-tables/BC.md",
-      "sha256": "5c8f9d4b22be4d55647db5ba4d1f5c01fe4ccc98556b49e90db438bc8001a8a8"
+      "sha256": "a81c02ca8ca6f298f5b1d354b1688696932d6227231d543a561049475a69be32"
     },
     {
       "path": "docs/architecture/database-tables/CO.md",
@@ -100,7 +100,7 @@
     },
     {
       "path": "docs/architecture/database-tables/MM.md",
-      "sha256": "3d11ae7ae57668cc792e362ca574e68be7049ecebc3956a98177166555bf61dc"
+      "sha256": "bac5a774c3c5123dddf9ff99678e90c51770247809403e7d8d81889cbd25cce9"
     },
     {
       "path": "docs/architecture/database-tables/PP.md",
@@ -108,7 +108,7 @@
     },
     {
       "path": "docs/architecture/database-tables/SD.md",
-      "sha256": "9e30b02bedddacebbd8f79f0efa0b52f6fe2d51ffb145c1cd39f3521963ba16d"
+      "sha256": "398a38e52da738098ae875b524761f3dc2b7cf768a2afd95270911fe302681db"
     },
     {
       "path": "docs/architecture/database-tables.md",
