@@ -243,6 +243,9 @@ Minor 코드 — AS IS `B_MINOR` (Minor Code)
 | `event_type` | varchar | NOT NULL | `LOGIN_OK`, `LOGIN_FAIL`, `LOCKED`, `AUTO_LOGIN`, `LOGOUT`, `UNLOCK` |  |  |
 | `result_code` | varchar |  | AUTH-xxx |  |  |
 | `user_agent` | varchar |  | 최대 300자 |  |  |
+| `edition` | varchar | NOT NULL DEFAULT 'COMMUNITY' | `COMMUNITY`·`ENTERPRISE`. 서버가 정한다 (BC-BR-018) |  |  |
+| `license_state` | varchar | NOT NULL DEFAULT 'NONE' | `NONE`·`VALID`·`EXPIRED` (BC-BR-018) |  |  |
+| `client_type` | varchar | NOT NULL DEFAULT 'WEB' | `WEB`·`API`·`AI`·`INTERFACE`. 참고용 (BC-BR-018) |  |  |
 | `created_at` | timestamptz | NOT NULL | 감사 컬럼 |  |  |
 | `created_by` | varchar | NOT NULL | 감사 컬럼 |  |  |
 | `updated_at` | timestamptz | NOT NULL | 감사 컬럼 |  |  |

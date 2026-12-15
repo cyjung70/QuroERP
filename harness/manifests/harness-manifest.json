@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/architecture/app-shell.md",
-      "sha256": "84a83f01a6ba333c58eb0df31606a3675f9818a82062847a173983e44520a226"
+      "sha256": "8df8f61a062cf8df2728f7e01f63d5d6b90e18024dfaf28c88f7e05a75e113ba"
     },
     {
       "path": "docs/architecture/codes.md",
@@ -84,7 +84,7 @@
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
-      "sha256": "c1cba46451e7e45504aef7392975d6b15fe3eb5663fb533b73d6e5fd4ad6a776"
+      "sha256": "f958757b90a8c8843c728615bf6bd59fc3fab96d3b20d67b42b4378829d01397"
     },
     {
       "path": "docs/architecture/database-tables/BC.md",
@@ -148,7 +148,7 @@
     },
     {
       "path": "docs/architecture/login.md",
-      "sha256": "40957327602669013a4c7c896ed544b663a6e6606a0b581ea6c706aadec217f2"
+      "sha256": "db7c9ae2b4b625b6ade2675ed6fec6be41e6ef5b3d9b93636ad837771d515943"
     },
     {
       "path": "docs/architecture/notice-board.md",
@@ -188,7 +188,7 @@
     },
     {
       "path": "docs/architecture/security.md",
-      "sha256": "4ce7462a0b9952c4f7a1fc98fa4d07a7c886d8fe9364274cc8343db78df5c3e4"
+      "sha256": "67afae5dc3adba44f373ea1e0ea5ec73dfed9b3a5ee8689e28a76ce8e697b1a5"
     },
     {
       "path": "docs/architecture/subprojects.md",
@@ -208,7 +208,7 @@
     },
     {
       "path": "docs/business-rules/BC/auth.md",
-      "sha256": "43940e9cc9ec06c515ee867647e086d8e050878d1229ea5cc58de7a597564970"
+      "sha256": "c7bb1ff4b25b27677fb6f48217c779eb7c3accf5c909643649143187ef6e4ee0"
     },
     {
       "path": "docs/business-rules/BC/company.md",
@@ -1649,6 +1649,14 @@
     {
       "path": "harness/tasks/TASK-CORE-123.json",
       "sha256": "98c23b5961e2c020fe0fedf7b82099e47321c0a8a0d15f47c5060902a77f2399"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-124.json",
+      "sha256": "db7522453c44c17f34c2ce49f4c52178740aa7abac833d86db84647a1cf8f833"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-125.json",
+      "sha256": "d1723b22b3fb7ba9c3e69960b02afb3dcffebfdad5a96ca4b0617fd7b877c3a6"
     },
     {
       "path": "harness/tasks/TASK-MM-001.json",
