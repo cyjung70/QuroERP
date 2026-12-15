@@ -106,7 +106,7 @@ def test_input_values_saved_and_searched_as_data_nothing_deleted(api, db, settin
     _customer_and_stock_item(api, key, base_codes)
 
     # 1: a quote in the name is a character; the name is stored trimmed in upper case (SD-BR-302)
-    saved = expect(api.post(CUSTOMERS, json={"cName": f"o'brien {key}", "taxCodeId": tax_code_id(api)}), 201)
+    saved = create_customer(api, key, tax_code_id(api), cName=f"o'brien {key}")
     assert saved["cName"] == f"O'BRIEN {key}"
     assert _counts(db, CUSTOMER_COUNT_SQL, settings, run_id, key) == (customers_before, 2)
 
