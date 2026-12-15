@@ -56,6 +56,8 @@ app.UseRequestLocalization(o =>
 });
 
 app.UseAuthentication();
+// edition, license_state and client_type on every request log (BC-BR-019)
+app.UseMiddleware<UsageLogScopeMiddleware>();
 app.UseRateLimiter();
 app.UseAuthorization();
 

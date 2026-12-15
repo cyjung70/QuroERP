@@ -45,7 +45,8 @@ public class LoginServiceTests
     private AppUser Kim => _users.Users.Single(u => u.Id == 7);
 
     private LoginService Service =>
-        new(_users, _logs, _settings, _autoLoginTokens, _history, _passwords, new FakeAccessTokenIssuer(), _unitOfWork, _clock, new BusinessClock(_clock, () => "UTC"));
+        new(_users, _logs, _settings, _autoLoginTokens, _history, _passwords, new FakeAccessTokenIssuer(), _unitOfWork, _clock,
+            new BusinessClock(_clock, () => "UTC"), new CommunityEditionInfo(), new NoLicenseStateProvider());
 
     private Task<LoginResponse> LoginAsync(
         string loginId, string password, bool autoLogin = false, string? language = null, string companyCode = "MAIN") =>
@@ -70,7 +71,9 @@ public class LoginServiceTests
         var response = await LoginAsync("kim", "secret");
 
         response.Should().BeEquivalentTo(
-            new LoginResponse("token-7", Now.AddHours(24), "kim", "Kim", "admin", false, null, CompanyCode: "MAIN", CompanyName: "Quro Test Co."));
+            new LoginResponse(
+                "token-7", Now.AddHours(24), "kim", "Kim", "admin", false, null, CompanyCode: "MAIN", CompanyName: "Quro Test Co.",
+                Edition: Editions.Community, LicenseState: LicenseStates.None));
         Kim.FailedCount.Should().Be(0);
         Kim.LastLoginAt.Should().Be(Now);
         Kim.LastLoginIp.Should().Be(IpAddr);
@@ -558,7 +561,7 @@ public class LoginServiceTests
     [Fact, Trait("Id", "CORE-003-T16")]
     public async Task RefreshAsync_ActiveUser_ReturnsNewToken()
     {
-        var response = await Service.RefreshAsync(7, 0, 1, CancellationToken.None);
+        var response = await Service.RefreshAsync(7, 0, 1, ClientTypes.Web, CancellationToken.None);
 
         response!.AccessToken.Should().Be("token-7");
         _logs.Logs.Should().BeEmpty();
@@ -569,7 +572,7 @@ public class LoginServiceTests
     {
         _users.Users.Add(new AppUser { CompanyId = 1, Id = 10, UserId = "park", ValidFlag = "Y", UserValidDt = new DateOnly(2026, 10, 24) });
 
-        (await Service.RefreshAsync(10, 0, 1, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(10, 0, 1, ClientTypes.Web, CancellationToken.None)).Should().BeNull();
     }
 
     [Fact, Trait("Id", "BC-UC-001-T06")]
@@ -577,7 +580,7 @@ public class LoginServiceTests
     {
         await FailTimesAsync(5);
 
-        (await Service.RefreshAsync(7, 0, 1, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(7, 0, 1, ClientTypes.Web, CancellationToken.None)).Should().BeNull();
     }
 
     [Fact, Trait("Id", "BC-UT-130")]
@@ -586,14 +589,14 @@ public class LoginServiceTests
         // Password change or reset, not in use, or revoked tokens raise the version (BC-BR-125, 129, 130)
         _users.Users.Add(new AppUser { CompanyId = 1, Id = 11, UserId = "revoked", ValidFlag = "Y", TokenVersion = 3 });
 
-        (await Service.RefreshAsync(11, 2, 1, CancellationToken.None)).Should().BeNull();
-        (await Service.RefreshAsync(11, 3, 1, CancellationToken.None))!.AccessToken.Should().Be("token-11-v3");
+        (await Service.RefreshAsync(11, 2, 1, ClientTypes.Web, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(11, 3, 1, ClientTypes.Web, CancellationToken.None))!.AccessToken.Should().Be("token-11-v3");
     }
 
     [Fact, Trait("Id", "CORE-083-UT-01")]
     public async Task RefreshAsync_TokenOfAnotherCompany_ReturnsNull()
     {
-        (await Service.RefreshAsync(7, 0, 2, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(7, 0, 2, ClientTypes.Web, CancellationToken.None)).Should().BeNull();
     }
 
     [Fact, Trait("Id", "CORE-083-UT-02")]
@@ -631,7 +634,7 @@ public class LoginServiceTests
         SetKim(companyActive: false);
 
         (await FailAsync(() => AutoLoginAsync(token))).Code.Should().Be(AuthCodes.InvalidCredentials);
-        (await Service.RefreshAsync(7, 0, 1, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(7, 0, 1, ClientTypes.Web, CancellationToken.None)).Should().BeNull();
         (await FailAsync(() => Service.MeAsync(7, 1, CancellationToken.None))).Code.Should().Be(AuthCodes.SessionExpired);
         _autoLoginTokens.Tokens[AutoLoginToken.Hash(token)].RevokedAt.Should().BeNull();
 

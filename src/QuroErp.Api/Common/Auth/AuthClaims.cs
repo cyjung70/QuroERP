@@ -26,6 +26,15 @@ public static class AuthClaims
     /// <summary>sys_app_user.token_version when the token was issued. Refresh fails for an older version (BC-BR-130).</summary>
     public const string TokenVersion = "ver";
 
+    /// <summary>Edition when the token was issued: COMMUNITY or ENTERPRISE (BC-BR-019). Decided by the server; never used for permissions.</summary>
+    public const string Edition = "edition";
+
+    /// <summary>License state when the token was issued: NONE, VALID or EXPIRED (BC-BR-019).</summary>
+    public const string LicenseState = "license_state";
+
+    /// <summary>Client type of the sign-in or refresh: WEB, API, AI or INTERFACE (BC-BR-018). For reference only.</summary>
+    public const string ClientType = "client_type";
+
     /// <summary>Token version of the request. [추정] A token without the claim (issued before it existed) counts as 0.</summary>
     public static int GetTokenVersion(this ClaimsPrincipal user) =>
         int.TryParse(user.FindFirstValue(TokenVersion), NumberStyles.Integer, CultureInfo.InvariantCulture, out var version) ? version : 0;

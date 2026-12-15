@@ -6,7 +6,8 @@ namespace QuroErp.Application.Common.Auth;
 public interface IAccessTokenIssuer
 {
     /// <param name="mustChangePassword">Marks the token so other APIs return 403 until the password is changed.</param>
-    AccessToken Issue(AppUser user, bool mustChangePassword, DateTimeOffset now);
+    /// <param name="usage">Edition, license state and client type claims (BC-BR-019).</param>
+    AccessToken Issue(AppUser user, bool mustChangePassword, UsageCodes usage, DateTimeOffset now);
 }
 
 public sealed record AccessToken(string Token, DateTimeOffset ExpiresAt);

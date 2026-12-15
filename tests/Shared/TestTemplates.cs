@@ -24,6 +24,9 @@ public static class TestTemplates
 
     private const int WaitSeconds = 600;
 
+    /// <summary>Tries of a copy's drop while a backend the test role may not end is still on it.</summary>
+    private const int DropAttempts = 10;
+
     /// <summary>Templates not rebuilt for this long belong to older scripts and are removed.</summary>
     private static readonly TimeSpan KeepFor = TimeSpan.FromDays(3);
 
@@ -72,7 +75,19 @@ public static class TestTemplates
         }
 
         using var connection = OpenAdmin(baseConnectionString);
-        Execute(connection, $"DROP DATABASE IF EXISTS {database} WITH (FORCE)");
+        // An autovacuum worker on the fresh copy cannot be terminated by a non-superuser role (42501); it ends within moments
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Execute(connection, $"DROP DATABASE IF EXISTS {database} WITH (FORCE)");
+                return;
+            }
+            catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.InsufficientPrivilege && attempt < DropAttempts)
+            {
+                Thread.Sleep(TimeSpan.FromMilliseconds(500 * attempt));
+            }
+        }
     }
 
     /// <summary>The Schema and Seed scripts, as <see cref="DatabaseMigrator.Upgrade"/> applies them without Demo.</summary>

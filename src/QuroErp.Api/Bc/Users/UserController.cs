@@ -52,8 +52,9 @@ public sealed class UserController(UserService service) : ControllerBase
     [HttpPost("{id:long}/" + UserRoutes.Unlock), Authorize(Policy = Screen)]
     public async Task<IActionResult> Unlock(long id, CancellationToken cancellationToken)
     {
-        await service.UnlockAsync(id, AuthClient.Create(HttpContext.Connection.RemoteIpAddress?.ToString(), Request.Headers.UserAgent.ToString()),
-            cancellationToken);
+        var client = AuthClient.Create(
+            HttpContext.Connection.RemoteIpAddress?.ToString(), Request.Headers.UserAgent.ToString(), ClientTypeResolver.Resolve(HttpContext));
+        await service.UnlockAsync(id, client, cancellationToken);
         return NoContent();
     }
 

@@ -243,6 +243,23 @@ internal sealed class FakePasswordHashService : IPasswordHashService
 
 internal sealed class FakeAccessTokenIssuer : IAccessTokenIssuer
 {
-    public AccessToken Issue(AppUser user, bool mustChangePassword, DateTimeOffset now) =>
-        new($"token-{user.Id}{(mustChangePassword ? "-pwd" : "")}{(user.TokenVersion > 0 ? $"-v{user.TokenVersion}" : "")}", now.AddHours(24));
+    /// <summary>The usage codes of each issued token, in order.</summary>
+    public List<UsageCodes> Usages { get; } = [];
+
+    public AccessToken Issue(AppUser user, bool mustChangePassword, UsageCodes usage, DateTimeOffset now)
+    {
+        Usages.Add(usage);
+        return new($"token-{user.Id}{(mustChangePassword ? "-pwd" : "")}{(user.TokenVersion > 0 ? $"-v{user.TokenVersion}" : "")}", now.AddHours(24));
+    }
+}
+
+/// <summary>A higher-edition host's values, to check that a registered implementation is the one used.</summary>
+internal sealed class FakeEditionInfo(string edition = Editions.Enterprise) : IEditionInfo
+{
+    public string Edition => edition;
+}
+
+internal sealed class FakeLicenseStateProvider(string licenseState = LicenseStates.Valid) : ILicenseStateProvider
+{
+    public string LicenseState { get; set; } = licenseState;
 }

@@ -13,8 +13,9 @@ internal sealed class UserLoginLogRepository : IUserLoginLogRepository
 
     private const string Insert = """
         INSERT INTO sys_user_login_log (company_id, log_dt, app_user_id, login_userid, ip_addr, success, event_type, result_code,
-                                        user_agent, created_by, updated_by)
-        VALUES (@CompanyId, @LogDt, @AppUserId, @LoginUserId, @IpAddr, @Success, @EventType, @ResultCode, @UserAgent, @AuditUser, @AuditUser)
+                                        user_agent, edition, license_state, client_type, created_by, updated_by)
+        VALUES (@CompanyId, @LogDt, @AppUserId, @LoginUserId, @IpAddr, @Success, @EventType, @ResultCode, @UserAgent,
+                @Edition, @LicenseState, @ClientType, @AuditUser, @AuditUser)
         """;
 
     public Task InsertAsync(UserLoginLog log, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
@@ -31,6 +32,9 @@ internal sealed class UserLoginLogRepository : IUserLoginLogRepository
                 log.EventType,
                 log.ResultCode,
                 UserAgent = NullIfEmpty(log.UserAgent),
+                log.Edition,
+                log.LicenseState,
+                log.ClientType,
                 AuditUser,
             },
             transaction,
