@@ -1,16 +1,13 @@
-using DbUp.Engine.Output;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using QuroERP.Database;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
-using QuroErp.Tests.Common;
 
 namespace QuroErp.Infrastructure.Tests.Common.Auth;
 
 /// <summary>
-/// 임시 스키마(t_&lt;guid&gt;)에 QuroERP.Database 마이그레이션(Schema·Seed)을 적용하고 AddInfrastructure로 서비스를 구성한다.
-/// 끝나면 스키마를 지운다.
+/// 마이그레이션(Schema·Seed)이 끝난 템플릿 DB를 복사한 임시 DB(t_&lt;guid&gt;)에 AddInfrastructure로 서비스를 구성한다.
+/// 끝나면 그 DB를 지운다.
 /// </summary>
 public sealed class AuthSchemaFixture : IDisposable
 {
@@ -21,14 +18,10 @@ public sealed class AuthSchemaFixture : IDisposable
             return;
         }
 
-        Schema = $"t_{Guid.NewGuid():N}";
-        ConnectionString = new NpgsqlConnectionStringBuilder(TestDatabase.ConnectionString) { SearchPath = Schema }.ToString();
-        Execute($"CREATE SCHEMA {Schema}");
-        var result = SchemaLock.Upgrade(ConnectionString, includeDemo: false, Schema, new NoOpUpgradeLog());
-        if (!result.Successful)
-        {
-            throw new InvalidOperationException($"마이그레이션 실패: {result.ErrorScript?.Name}", result.Error);
-        }
+        // A copy of the migrated template database, not a new migration per collection
+        Database = TemplateDatabase.Clone();
+        Schema = TemplateDatabase.Schema;
+        ConnectionString = TemplateDatabase.ConnectionString(Database);
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -60,6 +53,9 @@ public sealed class AuthSchemaFixture : IDisposable
             """);
     }
 
+    /// <summary>This fixture's own database t_&lt;guid&gt;, copied from <see cref="TemplateDatabase"/>.</summary>
+    public string Database { get; } = "";
+
     public string Schema { get; } = "";
 
     public string ConnectionString { get; } = "";
@@ -74,16 +70,16 @@ public sealed class AuthSchemaFixture : IDisposable
     public void Dispose()
     {
         Services?.Dispose();
-        if (Schema.Length > 0)
+        if (Database.Length > 0)
         {
-            SchemaLock.DropSchema(TestDatabase.ConnectionString!, Schema);
+            TemplateDatabase.Drop(Database);
         }
     }
 
-    // Schema는 이 클래스가 만든 t_<guid> 값만 쓴다 (외부 입력 아님)
-    private static void Execute(string sql)
+    // Schema는 고정값 public이다 (외부 입력 아님)
+    private void Execute(string sql)
     {
-        using var connection = new NpgsqlConnection(TestDatabase.ConnectionString);
+        using var connection = new NpgsqlConnection(ConnectionString);
         connection.Open();
         using var command = new NpgsqlCommand(sql, connection);
         command.ExecuteNonQuery();
