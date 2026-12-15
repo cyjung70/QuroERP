@@ -155,4 +155,5 @@ csproj에는 패키지 이름이나 버전을 쓰지 않고 다음 한 줄만 �
 | G10 합계 줄·열 표시 | 열 `Aggregate`(Sum·Count) / 그리드 아래 고정 합계 줄을 그리고 / 편집 가능한 열 제목에 ✎ 표시(`EditMark`), 열 사이 경계선 옵션 |
 
 - 1.1에 필요한 것은 G1·G3·G4·G5·G6, 그리고 발주 디자인 반영을 위한 G7~G10이다. G2는 다음 버전이다.
-- G7~G10 지원 전에는 [엔트리 프레임](entry-frame.md)을 이렇게 우회한다: 헤더는 4열 정의 유지(G7), 입력 줄 없이 행 추가 버튼(G8), Enter는 지금 동작(G9), 합계 줄은 라인 패널 아래 별도 줄과 열 제목 문구(G10). 우회 코드에는 `// TODO(QuroGrid-G<번호>)`를 남긴다.
+- **G1·G3~G10은 QuroGrid `0.6.0-alpha.1`에 들어 있다.** 패키지 이름: G1 `quro-required`, G3 `QuroGrid.RowBadge`·`QuroDataSet.SetRowMark`, G4 `ShowCheckColumn`·`GetCheckedRowKeys()`, G5 `QuroColumn.ButtonEnabled`, G6 `Validate()`의 `MaxLength`·`Scale` 검사와 `QuroDataSet.AutoMarkErrors`, G7 `FieldDef.GridSpan`·TOON `form.cols` 6·12, G8 `NewRowPlaceholderKey`·`CommitNewRow`, G9 Shift+Enter·Ctrl+D(`FillDown`), G10 `ShowEditMark`·`ColumnLines`·고정 합계 행. 이 버전은 ASP.NET Core 10.0.16 이상이 필요하다. 올리는 일은 태스크 하나로 한다 (6장 절차).
+- 그 버전으로 올리기 전에는 [엔트리 프레임](entry-frame.md)을 이렇게 우회한다: 헤더는 4열 정의 유지(G7), 입력 줄 없이 행 추가 버튼(G8), Enter는 지금 동작(G9), 합계 줄은 라인 패널 아래 별도 줄과 열 제목 문구(G10). 우회 코드에는 `// TODO(QuroGrid-G<번호>)`를 남긴다.

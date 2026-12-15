@@ -44,7 +44,7 @@ description: QuroERP Blazor 화면을 만들 때 쓴다. 화면유형(S/M/SM/MM/
    - 고객·품목·공급자 → 코드 입력(`QuroText`) 옆 찾기 버튼 + `QuroLookupDialog<TItem>` (검색어 조회 → 행 선택, 선택한 행이 무엇을 채울지는 화면이 정한다). 코드를 직접 입력하면 `@bind-Value:after`로 이름을 채운다
    - 그리드(M·SM·MM)의 품목 등 코드 열 → QuroGrid `Popup` 셀 (Tab·Enter 확정: 1건 자동 확정, 여러 건 `QuroLookupDialog`, 0건 편집 유지, F4 항상 대화상자). 붙여 넣은 코드는 한 번에 조회 (`docs/architecture/screens.md` 공통 동작 "그리드 코드 열"·"그리드 붙여 넣기"). 거래처 먼저 고르는 문서는 "SM 화면 배치"
    - 메모 필드 → `QuroText Rows="3"` (여러 줄)
-   - SM 화면은 [공통 엔트리 프레임](../../../docs/architecture/entry-frame.md) 5단(타이틀 줄·패널 커맨드바·12칸 헤더 + 합계 패널(아래 감사 정보)·라인 패널(입력/검토 보기, 줄 요약, 입력 줄, 합계 줄, 범례))이다. 모양 기준은 발주 등록이고 부품은 [UI 컴포넌트](../../../docs/architecture/ui-components.md)다. `QuroHeaderDetail`이 그리고, 화면은 `HeaderFields`(12칸 `Span`, QuroGrid G7 전에는 4열 `Span` 1·2·4)·`Totals`·`LineColumns`·`LineSummary`·`RowCommands`·`StatusCommands`만 채운다
+   - SM 화면은 [공통 엔트리 프레임](../../../docs/architecture/entry-frame.md) 5단(타이틀 줄·패널 커맨드바·12칸 헤더 + 합계 패널(아래 감사 정보)·라인 패널(입력/검토 보기, 줄 요약, 입력 줄, 합계 줄, 범례))이다. 모양 기준은 발주 등록이고 부품은 [UI 컴포넌트](../../../docs/architecture/ui-components.md)다. `QuroHeaderDetail`이 그리고, 화면은 `HeaderFields`(12칸 `Span`, QuroGrid `0.6.0-alpha.1` 전에는 4열 `Span` 1·2·4)·`Totals`·`LineColumns`·`LineSummary`·`RowCommands`·`StatusCommands`만 채운다
    - 필수 입력 칸은 연노란색(`field-required-bg`) + 라벨 뒤 `*`, 일반 입력 칸은 흰색(`field-input`), 읽기 전용·계산 값은 회색(`surface-2`), 오류는 2px 빨간 테두리 + 필드 아래 이유 한 줄이다. 색은 공통 컴포넌트가 `Required`·`LockMode`·`Error`로 정한다 — 화면에서 색·`--q-*` 값을 직접 쓰지 않고, 공통 CSS는 `quro-tokens.css`·`quro-components.css`뿐이다
    - 상태 칩 → `QuroStatusChip Code Kind` (명세 "상태 코드 → 칩"). 상태·권한이 막는 커맨드는 숨기지 않고 비활성화한다
    - 화면의 쓰기 가능 여부는 `IScreenAccess.CanWriteAsync("<화면 경로>")` 하나로 정한다 (`docs/architecture/security.md` "화면 쓰기 권한"). 화면에서 `IsInRole`·역할 이름을 쓰지 않는다

@@ -8,7 +8,7 @@
     },
     {
       "path": ".agents/skills/quro-blazor/SKILL.md",
-      "sha256": "4ecd374674bd7c5cf435b3cdb32e832b6c16e846a84e21e893c621504739a099"
+      "sha256": "b65b118087d1921ab236cb37fe41277249c0c15ee984b64dea7fc87c9a62b2df"
     },
     {
       "path": ".agents/skills/quro-code-review/SKILL.md",
@@ -36,7 +36,7 @@
     },
     {
       "path": ".claude/skills/quro-blazor/SKILL.md",
-      "sha256": "4ecd374674bd7c5cf435b3cdb32e832b6c16e846a84e21e893c621504739a099"
+      "sha256": "b65b118087d1921ab236cb37fe41277249c0c15ee984b64dea7fc87c9a62b2df"
     },
     {
       "path": ".claude/skills/quro-code-review/SKILL.md",
@@ -64,7 +64,7 @@
     },
     {
       "path": "CLAUDE.md",
-      "sha256": "76240c6cbc8a40056cb2c29f0df86478f7183323911672e07c373e977910f6be"
+      "sha256": "c5b3ce0046f3423fbab557f9ee7883e7a06b5f8ea15ab468bb11308e565dc7aa"
     },
     {
       "path": "docs/architecture/api.md",
@@ -124,7 +124,7 @@
     },
     {
       "path": "docs/architecture/entry-frame.md",
-      "sha256": "15985d5ee67d1c405f2abd1a3b5527def4ce1a0876852284c1cc4d607bea9452"
+      "sha256": "e5a6de90ad3bb62174b8e3b9b92c1120b915ce442fe06f422974ee4471a8d5ea"
     },
     {
       "path": "docs/architecture/field-policy.md",
@@ -168,7 +168,7 @@
     },
     {
       "path": "docs/architecture/qurogrid-integration.md",
-      "sha256": "484943de7d1880377877af5938996e0005efd42e21767498914e7c7b4ff66c7d"
+      "sha256": "9d66149881a40eda49040918f8ec5cd21c7919e04a008c666d0914eafba49eb4"
     },
     {
       "path": "docs/architecture/reports.md",
@@ -1640,7 +1640,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-121.json",
-      "sha256": "bad3d4aa7d4ceeeac667d6c890c51d796fc5339ca4411c19038fd595fd6e0f64"
+      "sha256": "dfbfe52f958a32b76556c2362c4a0a8c3c03c4a136511033bc8e39e206256eb5"
     },
     {
       "path": "harness/tasks/TASK-CORE-122.json",
@@ -1648,7 +1648,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-123.json",
-      "sha256": "e139ddbe35571af23c7a466384c7b9db2905576eb5310183839b8fcf8ef6f7d9"
+      "sha256": "98c23b5961e2c020fe0fedf7b82099e47321c0a8a0d15f47c5060902a77f2399"
     },
     {
       "path": "harness/tasks/TASK-MM-001.json",

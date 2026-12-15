@@ -2,7 +2,7 @@
   "id": "TASK-CORE-121",
   "project": "core",
   "release": "1.1",
-  "title": "QuroGrid 새 버전(G1·G3~G6)으로 올리고 우회 코드 걷어내기",
+  "title": "QuroGrid 0.6.0-alpha.1로 올리기: 우회 코드 걷어내고 새 기능(G1·G3~G10) 적용 — 12칸 폼·편집 표시·입력 줄·엑셀식 키·고정 합계 행",
   "module": "CORE",
   "layer": [
     "Infrastructure",
@@ -11,7 +11,9 @@
   "screenType": "-",
   "specs": [
     "docs/architecture/qurogrid-integration.md",
-    "docs/architecture/review-grid.md"
+    "docs/architecture/review-grid.md",
+    "docs/architecture/entry-frame.md",
+    "docs/architecture/ui-components.md"
   ],
   "rules": [],
   "skills": [
@@ -21,15 +23,18 @@
     "quro-code-review"
   ],
   "dependsOn": [
-    "TASK-CORE-118",
-    "TASK-CORE-119"
+    "TASK-CORE-119",
+    "TASK-CORE-122"
   ],
   "acceptance": [
-    "QuroGrid가 G1(그리드 필수 배경), G3(행 배지·행 표시), G4(화면 상태 체크 열), G5(행별 버튼 활성), G6(저장 검증 표시)를 담은 버전을 nuget.org에 낸 뒤에 시작한다 (qurogrid-integration.md 11장). 그 전까지 `blocked`",
-    "`QuroGridVersion`과 `quro.grid.deflint`를 그 버전으로 올리고 CHANGELOG 소비자 조치를 처리한다",
-    "`TODO(QuroGrid-G1·G3·G4·G5·G6)` 우회를 패키지 기능으로 바꾼다. 체크 열의 `Selected` DTO 속성을 지운다",
-    "로컬 NuGet 캐시를 비운 상태에서 `dotnet restore`·`dotnet build -warnaserror`·`dotnet test`, `dotnet quro-deflint` 통과"
+    "`build/QuroGrid.props`의 `QuroGridVersion`과 `dotnet-tools.json`의 `quro.grid.deflint`를 `0.6.0-alpha.1`로 올린다 (qurogrid-integration.md 6장). ASP.NET Core 패키지를 10.0.16 이상으로 맞춘다",
+    "CHANGELOG 소비자 조치: `Validate()`가 `MaxLength`·`Scale`을 검사하므로 그 값을 넘는 기존 데이터·테스트를 확인하고, 로컬라이저에 `quro.validation.maxLength`·`quro.validation.scale`, 체크 열을 쓰면 `quro.rowcheck.row`·`quro.rowcheck.all` 리소스 키(`en`·`ko`)를 더한다. 화면 정의 `form.cols`가 1·2·3·4·6·12가 아니면 고친다",
+    "검토 그리드·검증: `TODO(QuroGrid-G1·G3·G4·G5·G6)` 우회를 `quro-required`, `RowBadge`·`SetRowMark`, `ShowCheckColumn`·`GetCheckedRowKeys()`, `ButtonEnabled`, `AutoMarkErrors`로 바꾼다. 체크 열의 `Selected` DTO 속성을 지운다",
+    "12칸 폼(G7): 폼 렌더러가 `FieldDef.GridSpan`으로 12칸 격자에 놓는다. 예전 `cols: 4` 정의는 span×3으로 같은 모양. 발주 화면 정의를 발주 디자인 span(공급자 5·발주일 2·납기일 2·구매 담당 3 / 통화 3·환율 2·인코텀즈 2·결제 조건 5 / 입고 창고 3·기본 세금 코드 3·발주 구분 6 / 납품 주소 12 / 비고 12)으로 바꾼다 (entry-frame.md 3장)",
+    "라인 그리드(G8~G10): `QuroLineGrid`에서 `ShowEditMark`(편집 열 제목 ✎)·`ColumnLines`(열 경계선)·고정 합계 행을 켜고, 입력 줄 `NewRowPlaceholderKey`·`CommitNewRow`, Enter 아래·Shift+Enter 위·Ctrl+D 위 행 복사를 쓴다. 검토 보기에서는 ✎·입력 줄을 끈다",
+    "`git grep -n \"TODO(QuroGrid-G\" -- src`가 G2 말고 0건. 범례 키 안내는 실제 동작하는 키만",
+    "로컬 NuGet 캐시를 비운 상태에서 `dotnet restore`·`dotnet build -warnaserror`·`dotnet test`, `dotnet quro-deflint` 통과. bUnit: 12칸 span 배치, 입력 줄이 저장·합계에 들지 않음, Ctrl+D. Tester SM Page Object 영향 확인"
   ],
   "estimateHours": 3,
-  "status": "blocked"
+  "status": "todo"
 }
