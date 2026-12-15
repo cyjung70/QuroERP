@@ -19,8 +19,9 @@ concurrency:
 
 jobs:
   verify:
-    # Tests run once, on the pull request (ci.yml). A dev push deploys only when the merged pull request passed its ci check:
-    # it waits up to 30 minutes for a check still running, and stops on a failed or missing one
+    # Tests run once, on the pull request (ci.yml). A dev push deploys only when the merged pull request passed its ci and
+    # format checks: it waits up to 30 minutes for a check still running, and stops on a failed one or a missing ci check.
+    # A pull request opened before the format check had its own job has none, and its format was checked inside ci
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -38,14 +39,23 @@ jobs:
             exit 1
           fi
           echo "Pull request head: $head"
+          check_state() {
+            gh api "repos/$REPO/commits/$head/check-runs?check_name=$1" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | "\(.status // "none") \(.conclusion // "none")"'
+          }
           for _ in $(seq 1 60); do
-            state=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=ci" \
-              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | "\(.status // "none") \(.conclusion // "none")"')
-            case "$state" in
-              "completed success") echo "The pull request CI passed."; exit 0 ;;
-              completed*) echo "::error::The pull request CI ended: $state"; exit 1 ;;
+            ci=$(check_state ci)
+            format=$(check_state format)
+            case "$ci" in
+              completed\ success) ;;
+              completed*) echo "::error::The pull request ci check ended: $ci"; exit 1 ;;
+              *) echo "Waiting for the pull request ci check: $ci"; sleep 30; continue ;;
             esac
-            echo "Waiting for the pull request CI: $state"
+            case "$format" in
+              "completed success" | "none none") echo "The pull request CI passed."; exit 0 ;;
+              completed*) echo "::error::The pull request format check ended: $format"; exit 1 ;;
+            esac
+            echo "Waiting for the pull request format check: $format"
             sleep 30
           done
           echo "::error::The pull request CI did not pass within 30 minutes."
