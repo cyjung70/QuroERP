@@ -1,0 +1,23 @@
+@* Count chip at the right of a panel title line (ui-components.md 3), e.g. "Errors 1". Nothing is drawn when the count is 0. *@
+
+@if (Count > 0)
+{
+    <span class="q-chip q-chip--@Kind.ToString().ToLowerInvariant()" data-testid="@TestId">
+        @Text <span class="q-chip__count">@Count.ToString(System.Globalization.CultureInfo.CurrentCulture)</span>
+    </span>
+}
+
+@code {
+    /// <summary>Translated name of what is counted.</summary>
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    [Parameter]
+    public int Count { get; set; }
+
+    [Parameter]
+    public CountChipKind Kind { get; set; } = CountChipKind.Neutral;
+
+    [Parameter]
+    public string? TestId { get; set; }
+}

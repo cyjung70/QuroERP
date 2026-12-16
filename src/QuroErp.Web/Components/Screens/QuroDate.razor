@@ -11,15 +11,24 @@
         @* Quro.UI date picker in the company date format (BC-BR-438), else the user language's date pattern (i18n.md "숫자·날짜"); test id on the field (TODO(QuroGrid-R3)) *@
         <div class="@FieldClass()" data-testid="@TestId">
             @FieldLabel(IsRequiredNow)
-            @Form!.Data!.DatePicker(Field!, CompanyDateFormat.CultureOf(ScopeServices), IsLocked)
+            @* The picker's calendar button is attached to its last box (quro-entry.css) *@
+            <div class="q-field__box">
+                @Form!.Data!.DatePicker(Field!, CompanyDateFormat.CultureOf(ScopeServices), IsLocked)
+            </div>
+            @HelpLine()
         </div>
     }
     else
     {
         <div class="@FieldClass()">
             @FieldLabel(IsRequiredNow)
-            <input id="@InputId" type="date" value="@Value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" readonly="@IsLocked"
-                   aria-required="@(IsRequiredNow ? "true" : null)" data-testid="@TestId" @onchange="OnChangeAsync" />
+            @* The browser date input draws its calendar button inside the box *@
+            <div class="q-field__box">
+                <input id="@InputId" class="q-field__input q-mono" type="date" value="@Value?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" readonly="@IsLocked"
+                       aria-required="@(IsRequiredNow ? "true" : null)" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy"
+                       data-testid="@TestId" @onchange="OnChangeAsync" />
+            </div>
+            @HelpLine()
         </div>
     }
 }

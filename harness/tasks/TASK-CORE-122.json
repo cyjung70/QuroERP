@@ -31,5 +31,5 @@
     "bUnit: 필드 상태 우선순위(오류 > 필수), 오류 도움말 연결, 붙은 버튼 `aria-label`. 패키지 입력 컨트롤에 `aria-*`를 달 수 없는 칸은 qurogrid-integration.md 11장 G11 우회와 `// TODO(QuroGrid-G11)`. 라이트·다크 모두 화면 확인"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

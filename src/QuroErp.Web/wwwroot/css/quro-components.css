@@ -1,0 +1,157 @@
+/* Shared parts of the design system (ui-components.md): field, attached button, buttons, chips, panel, totals, line summary,
+   progress bar, view switch, legend and key hints. q- prefixed BEM. Colors and sizes come only from the tokens in
+   quro-tokens.css; screen .razor.css files keep layout only. No external font CDN: the fonts are in quro-tokens.css. */
+
+:root {
+    /* Icons drawn with a mask in the current text color */
+    --q-icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5 14 14'/%3E%3C/svg%3E");
+    --q-icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* 1. Field: label, box, help line. State by class, set by the Quro input components only (9): error > AI > required > default.
+   The inputs inside the box keep their own border (Quro.UI controls draw one), so the box lines them up with the attached
+   buttons and the state rules color the inputs */
+.q-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.q-field__label { font: var(--text-q-label); color: var(--q-ink-muted); }
+.q-field__req { margin-left: 2px; color: var(--q-field-required); font-weight: 600; background: none; }
+.q-field__box { display: flex; align-items: stretch; min-width: 0; }
+.q-field__box > :is(input:not([type=checkbox], [type=radio]), select, textarea),
+.q-field__box > .q-field__input { flex: 1 1 auto; min-width: 0; }
+.q-field__box > :not(.q-box-btn) { flex: 1 1 auto; min-width: 0; }
+/* The Quro.UI date picker keeps its own width, so its calendar button stays attached to its last box */
+.q-field__box > .quro-ui-date { flex: 0 1 auto; }
+.q-field__input { box-sizing: border-box; min-height: var(--q-control-h); padding: 0 8px; }
+.q-field__help { margin: 0; font: var(--text-q-helper); color: var(--q-ink-muted); }
+.q-field textarea { resize: vertical; }
+.q-field input[type=date] { font-family: var(--q-font-mono); text-align: left; }
+.q-field select { appearance: none; padding-right: 28px; background-image: none; }
+.q-field__box:has(> select) { position: relative; }
+.q-field__box:has(> select)::after { content: ""; position: absolute; right: 8px; top: calc(50% - 7px); width: 14px; height: 14px; pointer-events: none;
+    background: var(--q-ink-muted); -webkit-mask: var(--q-icon-chevron) center / contain no-repeat; mask: var(--q-icon-chevron) center / contain no-repeat; }
+
+/* Default: input white */
+.q-field { --quro-bg: var(--q-field-input); }
+.q-field .q-field__box :is(input:not([type=checkbox], [type=radio]), select, textarea) { background-color: var(--q-field-input); }
+/* Required: light yellow and the "*" after the label; no left marker on the box */
+.q-field--required { --quro-bg: var(--q-field-required-bg); }
+.q-field--required .q-field__box :is(input:not([type=checkbox], [type=radio]), select, textarea) { background-color: var(--q-field-required-bg); }
+/* Read-only, calculated or locked: gray, muted text */
+.q-field--readonly { --quro-bg: var(--q-surface-2); --quro-text: var(--q-ink-muted); }
+.q-field--readonly .q-field__box :is(input:not([type=checkbox], [type=radio]), select, textarea) { background-color: var(--q-surface-2); color: var(--q-ink-muted); }
+/* Error: red tint and a 2px red border drawn as the 1px border plus a 1px inset shadow, so the box keeps its size */
+.q-field.q-field--error { --quro-bg: var(--q-field-error-bg); --quro-border: var(--q-field-error-border); }
+.q-field.q-field--error .q-field__box :is(input:not([type=checkbox], [type=radio]), select, textarea) {
+    background-color: var(--q-field-error-bg); border-color: var(--q-field-error-border); box-shadow: inset 0 0 0 1px var(--q-field-error-border);
+}
+.q-field.q-field--error .q-field__help { color: var(--q-danger); }
+/* AI value (next version): background unchanged, 2px orange border */
+.q-field.q-field--ai .q-field__box :is(input:not([type=checkbox], [type=radio]), select, textarea) {
+    border-color: var(--q-field-ai-border); box-shadow: inset 0 0 0 1px var(--q-field-ai-border);
+}
+.q-field.q-field--ai .q-field__help { color: var(--q-warn); }
+/* Focus: 2px brand outline, the same in every state */
+.q-field__box :is(input, select, textarea):focus-visible { outline: 2px solid var(--q-brand); outline-offset: 1px; }
+
+/* 1.1 Attached button: at the right end of the box with no gap, 32px wide (text buttons: text + 12px each side) */
+.q-field__box:has(> .q-box-btn) > :is(input, select):not(.q-box-btn) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.q-box-btn { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-width: var(--q-control-h); height: var(--q-control-h); margin-left: -1px; padding: 0;
+    border: 1px solid var(--q-line); border-radius: 0 var(--q-radius-input) var(--q-radius-input) 0;
+    background: transparent; color: var(--q-ink-muted); font: var(--text-q-body-strong); white-space: nowrap; cursor: pointer; }
+.q-box-btn--text { padding: 0 12px; color: var(--q-ink); }
+.q-box-btn__icon { width: 14px; height: 14px; background: currentColor; }
+.q-box-btn__icon--search { -webkit-mask: var(--q-icon-search) center / contain no-repeat; mask: var(--q-icon-search) center / contain no-repeat; }
+.q-box-btn:hover:enabled { background: var(--q-surface-2); }
+.q-box-btn:focus-visible { outline: 2px solid var(--q-brand); outline-offset: 1px; }
+.q-box-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* 1.1 Radio group: 32px pills in a row; the picked one brand border, tint and text */
+.q-radio { display: flex; flex-wrap: wrap; gap: 8px; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.q-radio > legend { flex-basis: 100%; padding: 0; margin-bottom: 4px; font: var(--text-q-label); color: var(--q-ink-muted); }
+.q-radio__option { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; height: var(--q-control-h); padding: 0 12px;
+    border: 1px solid var(--q-line); border-radius: var(--q-radius-chip); background: var(--q-surface-1); color: var(--q-ink);
+    font: var(--text-q-body); white-space: nowrap; cursor: pointer; }
+.q-radio__option input[type=radio] { margin: 0; }
+.q-radio__option--selected { border-color: var(--q-brand); background: var(--q-brand-tint); color: var(--q-brand); font-weight: 600; }
+.q-radio__option:focus-within { outline: 2px solid var(--q-brand); outline-offset: 1px; }
+.q-field--readonly .q-radio__option { cursor: not-allowed; }
+.q-field--error .q-radio__option { border-color: var(--q-field-error-border); }
+
+/* 2. Buttons: default, primary, ghost, danger */
+.q-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: var(--q-control-h); padding: 0 14px;
+    border: 1px solid var(--q-line); border-radius: var(--q-radius-button); background: var(--q-surface-1); color: var(--q-ink);
+    font: var(--text-q-body-strong); white-space: nowrap; cursor: pointer; }
+.q-btn:hover:enabled { background: var(--q-surface-2); }
+.q-btn--primary { border-color: var(--q-brand); background: var(--q-brand); color: var(--q-on-brand); }
+.q-btn--primary:hover:enabled { border-color: var(--q-brand-strong); background: var(--q-brand-strong); }
+.q-btn--ghost { border-color: transparent; background: transparent; }
+.q-btn--danger { border-color: var(--q-danger); background: var(--q-surface-1); color: var(--q-danger); }
+.q-btn--danger:hover:enabled { background: var(--q-danger-tint); }
+.q-btn:disabled { opacity: .45; cursor: not-allowed; }
+.q-btn:focus-visible { outline: 2px solid var(--q-brand); outline-offset: 2px; }
+.q-btn .q-kbd { border: 0; padding: 0; background: none; color: inherit; opacity: .8; font-weight: 400; }
+
+/* 3. Chips: 22px pill, optional 6px dot in the text color */
+.q-chip { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; height: 22px; padding: 0 10px; border-radius: var(--q-radius-chip);
+    font: 600 12px/16px var(--q-font-sans); white-space: nowrap; }
+.q-chip__dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.q-chip--neutral { background: var(--q-neutral-tint); color: var(--q-ink); }
+.q-chip--brand { background: var(--q-brand-tint); color: var(--q-brand); }
+.q-chip--ok { background: var(--q-ok-tint); color: var(--q-ok); }
+.q-chip--warn { background: var(--q-warn-tint); color: var(--q-warn); }
+.q-chip--danger { background: var(--q-danger-tint); color: var(--q-danger); }
+.q-chip--ai { background: var(--q-field-ai-tint); color: var(--q-warn); }
+.q-chip__count { font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; }
+
+/* 5. Panel: border, no shadow */
+.q-panel { box-sizing: border-box; border: 1px solid var(--q-line); border-radius: var(--q-radius-panel); background: var(--q-surface-1); }
+.q-panel__head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; box-sizing: border-box; min-height: 40px; padding: 0 16px;
+    border-bottom: 1px solid var(--q-line); border-radius: var(--q-radius-panel) var(--q-radius-panel) 0 0; background: var(--q-surface-header); }
+.q-panel__title { margin: 0; font: var(--text-q-panel-title); color: var(--q-ink); }
+.q-panel__body { padding: var(--q-panel-pad); display: flex; flex-direction: column; gap: var(--q-field-gap); }
+
+/* 6. Totals: name muted, value mono right; the final total brand 16/24 with the currency code small */
+.q-totals { display: flex; flex-direction: column; gap: 8px; }
+.q-totals__row { display: flex; justify-content: space-between; color: var(--q-ink-muted); }
+.q-totals__value { font: var(--text-q-num); font-variant-numeric: tabular-nums; color: var(--q-ink); text-align: right; }
+.q-totals__total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; border-top: 1px solid var(--q-line); }
+.q-totals__total .q-totals__value { font: var(--text-q-num-total); color: var(--q-brand); }
+.q-totals__currency { margin-left: 4px; font: var(--text-q-helper); color: var(--q-ink-muted); }
+
+/* 6. Line summary: small name over a mono value, a line between items */
+.q-stat { display: flex; align-items: stretch; margin-left: auto; }
+.q-stat__item { display: flex; flex-direction: column; justify-content: center; padding: 0 16px; border-left: 1px solid var(--q-line); }
+.q-stat__name { font: var(--text-q-helper); color: var(--q-ink-muted); }
+.q-stat__value { font: var(--text-q-num); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--q-ink); }
+.q-stat__value--danger { color: var(--q-danger); }
+.q-stat__value--ok { color: var(--q-ok); }
+
+/* 6. Progress bar: 56 x 6, with the numbers next to it (color never carries the meaning alone) */
+.q-progress { display: inline-flex; align-items: center; gap: 8px; }
+.q-progress__bar { flex: none; width: 56px; height: 6px; overflow: hidden; border-radius: var(--q-radius-chip); background: var(--q-surface-2); }
+.q-progress__fill { display: block; height: 100%; border-radius: inherit; background: var(--q-ok); }
+.q-progress__text { font: var(--text-q-num); font-variant-numeric: tabular-nums; }
+
+/* 7. View switch: buttons in one bordered group, the picked one brand */
+.q-seg { display: inline-flex; box-sizing: border-box; overflow: hidden; border: 1px solid var(--q-line); border-radius: var(--q-radius-button); background: var(--q-surface-1); }
+.q-seg__btn { box-sizing: border-box; height: 30px; padding: 0 12px; border: 0; background: transparent; color: var(--q-ink); font: var(--text-q-body-strong); cursor: pointer; }
+.q-seg__btn + .q-seg__btn { border-left: 1px solid var(--q-line); }
+.q-seg__btn[aria-pressed=true] { background: var(--q-brand); color: var(--q-on-brand); }
+.q-seg__btn:hover:not([aria-pressed=true], :disabled) { background: var(--q-surface-2); }
+.q-seg__btn:focus-visible { outline: 2px solid var(--q-brand); outline-offset: -2px; }
+.q-seg__btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* 8. Legend and key hints: one line at the bottom of the line panel */
+.q-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 16px; border-top: 1px solid var(--q-line);
+    font: var(--text-q-helper); color: var(--q-ink-muted); }
+.q-legend__item { display: inline-flex; align-items: center; gap: 6px; }
+.q-legend__swatch { flex: none; box-sizing: border-box; width: 14px; height: 14px; border: 1px solid var(--q-line); border-radius: 3px; }
+.q-legend__swatch--required { background: var(--q-field-required-bg); }
+.q-legend__swatch--input { background: var(--q-field-input); }
+.q-legend__swatch--readonly { background: var(--q-surface-2); }
+.q-legend__keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-left: auto; }
+.q-kbd { display: inline-block; box-sizing: border-box; padding: 0 4px; border: 1px solid var(--q-line); border-radius: var(--q-radius-input);
+    font: 600 11px/16px var(--q-font-mono); color: var(--q-ink-muted); white-space: nowrap; }
+
+/* Numbers, codes and dates: IBM Plex Mono with even figures */
+.q-mono { font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; }

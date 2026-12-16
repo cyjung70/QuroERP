@@ -30,8 +30,25 @@
     --q-danger-tint: #fbe5e3;
     --q-neutral-tint: #eceff4;
 
+    /* Field state aliases (entry-frame.md 7): no values of their own, so a theme only sets the meaning colors. A custom property
+       resolves where it is used, so the aliases follow the dark theme too */
+    --q-field-error-bg: var(--q-danger-tint);
+    --q-field-error-border: var(--q-danger);
+    --q-field-ai-tint: var(--q-warn-tint);
+    --q-field-ai-border: var(--q-warn);
+
     --q-font-sans: "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
     --q-font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+    /* Text tokens (entry-frame.md 7): weight size/line-height family, for the font shorthand */
+    --text-q-screen-title: 600 18px/26px var(--q-font-sans);
+    --text-q-panel-title: 600 14px/20px var(--q-font-sans);
+    --text-q-body: 400 13px/20px var(--q-font-sans);
+    --text-q-body-strong: 600 13px/20px var(--q-font-sans);
+    --text-q-label: 500 12px/16px var(--q-font-sans);
+    --text-q-helper: 400 12px/16px var(--q-font-sans);
+    --text-q-num: 400 13px/20px var(--q-font-mono);
+    --text-q-num-total: 600 16px/24px var(--q-font-mono);
 
     /* Sizes: 4px steps */
     --q-control-h: 32px;
