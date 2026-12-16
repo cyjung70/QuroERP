@@ -1,7 +1,7 @@
 @* Status chip of a document (entry-frame.md 6): one per document, color only for the meaning of the status.
    The text is the translated status name; the screen spec maps the code to a kind. *@
 
-<span class="quro-chip quro-chip-@KindClass" data-status="@Code" data-testid="@TestId">@(Text ?? Code)</span>
+<span class="quro-chip quro-chip-@KindClass q-chip q-chip--@KindClass" data-status="@Code" data-testid="@TestId"><span class="q-chip__dot" aria-hidden="true"></span>@(Text ?? Code)</span>
 
 @code {
     /// <summary>Status code, e.g. DR.</summary>

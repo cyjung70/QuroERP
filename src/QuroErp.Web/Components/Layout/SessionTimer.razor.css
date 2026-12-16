@@ -5,10 +5,11 @@
     z-index: 1000;
     max-width: 22rem;
     padding: 1rem;
-    border: 1px solid #c9a227;
+    border: 1px solid var(--q-warn);
     border-radius: 6px;
-    background: #fff8e1;
-    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+    background: var(--q-warn-tint);
+    color: var(--q-ink);
+    box-shadow: var(--q-shadow-dialog);
 }
 
 .session-warning[hidden] {

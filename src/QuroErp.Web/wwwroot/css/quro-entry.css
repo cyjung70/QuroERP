@@ -1,8 +1,8 @@
 /* Entry frame of SM screens (entry-frame.md 1-6) and the field and grid colors shared by all screen types (3, 5).
    Colors come only from the --q-* tokens (quro-tokens.css). */
 
-/* Fields: required = light yellow, other input = white, read-only/calculated/locked = gray; required also gets the amber left
-   marker and "*" (3) */
+/* Fields: the base look of the inputs. The state colors (required, read-only, error) and the attached buttons are the q-field
+   part in quro-components.css (ui-components.md 1) */
 .quro-field label, .quro-field legend { font: 500 12px/16px var(--q-font-sans); color: var(--q-ink-muted); }
 .quro-field input:not([type=checkbox], [type=radio]), .quro-field select, .quro-field textarea {
     box-sizing: border-box; min-height: var(--q-control-h); padding: 0 8px; border: 1px solid var(--q-line);
@@ -10,13 +10,6 @@
 }
 .quro-field textarea { padding: 6px 8px; }
 .quro-field input[type=number] { text-align: right; font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; }
-.quro-field-input input:not([type=checkbox], [type=radio]), .quro-field-input select, .quro-field-input textarea { background: var(--q-field-input); }
-.quro-field-input.quro-field-required input:not([type=checkbox], [type=radio]), .quro-field-input.quro-field-required select,
-.quro-field-input.quro-field-required textarea { background: var(--q-field-required-bg); }
-.quro-field-readonly input:not([type=checkbox], [type=radio]), .quro-field-readonly select, .quro-field-readonly textarea { background: var(--q-surface-2); }
-.quro-field-required input:not([type=checkbox], [type=radio]), .quro-field-required select, .quro-field-required textarea {
-    box-shadow: inset 3px 0 0 var(--q-field-required);
-}
 /* The "*" after a label. QuroGrid 0.6 also puts a bare .quro-required on empty required cells and paints it, so the marker is
    scoped to labels and keeps no background */
 :is(label, legend) .quro-required { color: var(--q-field-required); margin-left: 2px; background: none; }
@@ -24,15 +17,13 @@
 .quro-field-policy-hidden { outline: 1px dashed var(--q-line); outline-offset: 2px; }
 .quro-policy-hidden-mark { margin-left: 6px; padding: 0 4px; border-radius: var(--q-radius-input); background: var(--q-surface-2); color: var(--q-ink-muted); font-size: 11px; }
 /* Quro.UI controls in the input wrappers take the same colors through the --quro-* tokens (qurogrid-integration.md 10 "테마").
-   The wrapper knows when a field is required (state, field policy) and the control is not told, so a required wrapper sets the
-   control background to the required color itself */
+   The wrapper knows when a field is required (state, field policy) and the control is not told, so the q-field state classes
+   set the control background themselves (quro-components.css) */
 .quro-field {
     --quro-bg: var(--q-field-input); --quro-required-bg: var(--q-field-required-bg); --quro-readonly-bg: var(--q-surface-2);
     --quro-text: var(--q-ink); --quro-border: var(--q-line); --quro-active: var(--q-brand); --quro-hover-bg: var(--q-brand-tint);
     --quro-label: var(--q-ink-muted);
 }
-.quro-field-input.quro-field-required { --quro-bg: var(--q-field-required-bg); }
-.quro-field input:focus-visible, .quro-field select:focus-visible, .quro-field textarea:focus-visible { outline: 2px solid var(--q-brand); outline-offset: -1px; }
 /* A checkbox field (entry-frame.md 3): the label where other fields have theirs, the box in the middle of an area as high as a
    text box, across and up and down, so it lines up with the text boxes of the same row */
 .quro-checkbox-box { display: flex; align-items: center; justify-content: center; min-height: var(--q-control-h); }
@@ -44,11 +35,11 @@
 .quro-field .quro-ui-date .quro-ui-input:last-of-type { padding-right: 8px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .quro-field .quro-ui-date-toggle { position: static; order: 1; flex: none; box-sizing: border-box; width: var(--q-control-h); height: var(--q-control-h);
     margin-left: -1px; border: 1px solid var(--q-line); border-radius: 0 var(--q-radius-input) var(--q-radius-input) 0;
-    background: var(--q-surface-1); transform: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    background: transparent; transform: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .quro-field .quro-ui-date-toggle::before { content: ""; width: 16px; height: 16px; background: var(--q-ink-muted);
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='2' y='3' width='12' height='11' rx='1.5'/%3E%3Cpath d='M2 6.5h12M5 1.5v3M11 1.5v3'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='2' y='3' width='12' height='11' rx='1.5'/%3E%3Cpath d='M2 6.5h12M5 1.5v3M11 1.5v3'/%3E%3C/svg%3E") center / contain no-repeat; }
-.quro-field .quro-ui-date-toggle:hover { background: var(--q-brand-tint); }
+.quro-field .quro-ui-date-toggle:hover { background: var(--q-surface-2); }
 /* QuroGrid package grids take the app tokens (qurogrid-integration.md 10 "테마") */
 .quro-grid-host {
     --quro-bg: var(--q-surface-0); --quro-readonly-bg: var(--q-surface-2); --quro-head-bg: var(--q-surface-header); --quro-text: var(--q-ink); --quro-label: var(--q-ink-muted);
@@ -74,9 +65,18 @@
 .quro-field-section-body { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; margin-top: 4px; }
 .quro-field-section-body[hidden] { display: none; }
 .quro-lookup-name { flex: 1 1 0; min-width: 0; align-self: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--q-ink-muted); }
-/* Find button next to a code field: as high as the text box to its left (screens.md "팝업") */
-.quro-lookup-field > button { flex: none; box-sizing: border-box; width: var(--q-control-h); height: var(--q-control-h); padding: 0; border: 1px solid var(--q-line); border-radius: var(--q-radius-button);
-    background: var(--q-surface-1); color: var(--q-ink); font: 500 13px/20px var(--q-font-sans); cursor: pointer; }
+/* Find button of a code field: attached to the right end of the text box to its left, as high as it, with no gap (screens.md
+   "팝업", ui-components.md 1.1 "붙은 버튼"). The button text is hidden behind a 14px magnifier; its aria-label names it */
+.quro-lookup-field { gap: 0; }
+.quro-lookup-field > .quro-field { flex: 1 1 auto; min-width: 0; }
+.quro-lookup-field > .quro-field input:not([type=checkbox], [type=radio]) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.quro-lookup-field > button { flex: none; box-sizing: border-box; width: var(--q-control-h); height: var(--q-control-h); margin-left: -1px; padding: 0;
+    border: 1px solid var(--q-line); border-radius: 0 var(--q-radius-input) var(--q-radius-input) 0;
+    background: transparent; color: var(--q-ink-muted); font-size: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.quro-lookup-field > button::before { content: ""; width: 14px; height: 14px; background: currentColor;
+    -webkit-mask: var(--q-icon-search) center / contain no-repeat; mask: var(--q-icon-search) center / contain no-repeat; }
+.quro-lookup-field > button:hover:enabled { background: var(--q-surface-2); }
+.quro-lookup-field > button:focus-visible { outline: 2px solid var(--q-brand); outline-offset: 1px; }
 .quro-lookup-field > button:disabled { opacity: .45; cursor: not-allowed; }
 .quro-line-import { width: min(960px, 94vw); }
 .quro-line-import-rows { max-height: 50vh; overflow: auto; margin: 8px 0; }
