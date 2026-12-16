@@ -43,7 +43,7 @@ public class ChangePasswordTests
     private LoginService Service =>
         new(_users, new FakeUserLoginLogRepository(), _settings, _autoLoginTokens, _history, _passwords,
             new FakeAccessTokenIssuer(), _unitOfWork, _clock, new BusinessClock(_clock, () => "UTC"), new CommunityEditionInfo(),
-            new NoLicenseStateProvider());
+            new NoLicenseStateProvider(), []);
 
     private Task<LoginResponse> ChangeAsync(string? current, string? next) =>
         Service.ChangePasswordAsync(7, 1, new ChangePasswordRequest(current, next), ClientTypes.Web, CancellationToken.None);

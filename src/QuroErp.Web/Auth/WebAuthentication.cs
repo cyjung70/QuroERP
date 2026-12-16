@@ -59,6 +59,7 @@ public static class WebAuthClaims
 /// <summary>Web 호스트 인증 구성 (security.md "인증 경로": 사용자는 쿠키 세션).</summary>
 public static class WebAuthentication
 {
+    /// <summary>Community's login screen and the default of <see cref="WebLoginPath"/> (setting <c>Auth:LoginPath</c>).</summary>
     public const string LoginPath = "/bc/login";
     public const string LogoutPath = "/bc/logout";
     public const string ChangePasswordPath = "/bc/change-password";
@@ -91,6 +92,9 @@ public static class WebAuthentication
         var apiBaseUrl = configuration[ApiBaseUrlKey]
             ?? throw new InvalidOperationException($"설정 {ApiBaseUrlKey}가 없다. appsettings나 환경변수 QuroApi__BaseUrl로 설정한다.");
 
+        // Checked here so a wrong value stops the start (BC-BR-020)
+        var loginPath = new WebLoginPath(configuration[WebLoginPath.ConfigurationKey]);
+        services.AddSingleton(loginPath);
         services.AddSingleton<AccessTokenStore>();
         services.AddSingleton<AutoLoginCoordinator>();
         services.AddScoped<AccessTokenProvider>();
@@ -100,7 +104,7 @@ public static class WebAuthentication
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(o =>
             {
-                o.LoginPath = LoginPath;
+                o.LoginPath = loginPath.Value;
                 o.Cookie.Name = "QuroErp.Session";
                 o.Cookie.HttpOnly = true;
                 o.Cookie.SecurePolicy = allowDevelopmentHttp ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
@@ -125,11 +129,6 @@ public static class WebAuthentication
         return services;
     }
 
-    /// <summary>Login page showing a message code above the form, keeping a local return address.</summary>
-    public static string LoginPathWith(string reason, string? returnUrl = null) =>
-        $"{LoginPath}?{ReasonQuery}={Uri.EscapeDataString(reason)}"
-        + (string.IsNullOrEmpty(returnUrl) ? "" : "&ReturnUrl=" + Uri.EscapeDataString(returnUrl));
-
     /// <summary>
     /// 로그아웃: Api가 이 기기의 자동 로그인 토큰을 폐기하고 LOGOUT 이력을 남긴다 (login.md "로그아웃").
     /// Then the server-side token, the session cookie and the token cookie are removed even if the Api call failed.
@@ -137,7 +136,7 @@ public static class WebAuthentication
     /// </summary>
     public static IEndpointRouteBuilder MapLogout(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPost(LogoutPath, async (HttpContext context, AccessTokenStore store, AuthApiClient authApi) =>
+        endpoints.MapPost(LogoutPath, async (HttpContext context, AccessTokenStore store, AuthApiClient authApi, WebLoginPath loginPath) =>
             {
                 var sessionId = context.User.FindFirst(WebAuthClaims.SessionId)?.Value;
                 var token = AutoLoginCookie.Read(context.Request);
@@ -169,7 +168,7 @@ public static class WebAuthentication
                 }
                 AutoLoginCookie.Delete(context.Response);
                 await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-                return Results.LocalRedirect(LoginPath);
+                return Results.LocalRedirect(loginPath.Value);
             })
             .WithMetadata(new RequireAntiforgeryTokenAttribute());
         return endpoints;
@@ -215,10 +214,10 @@ public static class WebAuthentication
             })
             .WithMetadata(new RequireAntiforgeryTokenAttribute());
         // A page request: with the token cookie UseAutoLogin has signed in again by now (login.md "세션")
-        endpoints.MapGet(SessionExpiredPath, (HttpContext context, string? returnUrl) =>
+        endpoints.MapGet(SessionExpiredPath, (HttpContext context, WebLoginPath loginPath, string? returnUrl) =>
             Results.LocalRedirect(context.User.Identity?.IsAuthenticated == true
                 ? LocalUrl.OrRoot(returnUrl)
-                : LoginPathWith(IdleExpiredCode, LocalUrl.OrRoot(returnUrl))));
+                : loginPath.With(IdleExpiredCode, LocalUrl.OrRoot(returnUrl))));
         return endpoints;
     }
 
@@ -238,6 +237,7 @@ public static class WebAuthentication
             if (HttpMethods.IsGet(context.Request.Method)
                 && context.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase)
                 && !PasswordChangeAllowedPaths.Contains(context.Request.Path.Value, StringComparer.OrdinalIgnoreCase)
+                && !context.RequestServices.GetRequiredService<WebLoginPath>().Is(context.Request.Path.Value)
                 && MustChangePassword(context))
             {
                 context.Response.Redirect(ChangePasswordPath);

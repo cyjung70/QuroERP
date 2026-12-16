@@ -46,7 +46,7 @@ public class LoginServiceTests
 
     private LoginService Service =>
         new(_users, _logs, _settings, _autoLoginTokens, _history, _passwords, new FakeAccessTokenIssuer(), _unitOfWork, _clock,
-            new BusinessClock(_clock, () => "UTC"), new CommunityEditionInfo(), new NoLicenseStateProvider());
+            new BusinessClock(_clock, () => "UTC"), new CommunityEditionInfo(), new NoLicenseStateProvider(), []);
 
     private Task<LoginResponse> LoginAsync(
         string loginId, string password, bool autoLogin = false, string? language = null, string companyCode = "MAIN") =>

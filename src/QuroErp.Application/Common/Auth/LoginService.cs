@@ -22,8 +22,11 @@ public sealed class LoginService(
     TimeProvider clock,
     IBusinessClock businessClock,
     IEditionInfo edition,
-    ILicenseStateProvider license)
+    ILicenseStateProvider license,
+    IEnumerable<IMenuFilter> menuFilters)
 {
+    private readonly IReadOnlyList<IMenuFilter> _menuFilters = menuFilters.ToList();
+
     private static readonly string[] Languages = ["ko", "en"];
 
     /// <summary>
@@ -269,7 +272,10 @@ public sealed class LoginService(
         return new LoginOptionsResponse(setting.AutoLoginEnabled, setting.PasswordResetMode, setting.SessionIdleMinutes);
     }
 
-    /// <summary>User, permissions (role menus), default warehouse and company name. AUTH-006 if the user can no longer sign in.</summary>
+    /// <summary>
+    /// User, permissions (role menus), default warehouse and company name. AUTH-006 if the user can no longer sign in.
+    /// The menus filtered by role and country then go through the registered menu filters with the license state now (BC-BR-020).
+    /// </summary>
     /// <param name="companyId">The session's company (token claim).</param>
     public async Task<MeResponse> MeAsync(long appUserId, long companyId, CancellationToken cancellationToken)
     {
@@ -288,9 +294,12 @@ public sealed class LoginService(
         var warehouse = await users.FindDefaultWarehouseAsync(user.Id, companyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
+        var filtered = await MenuFilters.ApplyAsync(menus, _menuFilters,
+            new MenuFilterContext(user.Id, companyId, user.RoleCode, edition.Edition, license.LicenseState), cancellationToken);
+
         return new MeResponse(
             user.UserId, user.UserName, user.RoleCode, user.LangCode, user.RequiresPasswordChange(now, today, setting),
-            user.LastLoginAt, user.LastLoginIp, warehouse, menus, user.CompanyName);
+            user.LastLoginAt, user.LastLoginIp, warehouse, filtered, user.CompanyName);
     }
 
     /// <summary>
