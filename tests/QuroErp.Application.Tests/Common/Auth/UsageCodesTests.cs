@@ -43,7 +43,7 @@ public class UsageCodesTests
 
     private LoginService Service(IEditionInfo edition, ILicenseStateProvider license) =>
         new(_users, _logs, _settings, _autoLoginTokens, new FakePasswordHistoryRepository(), new FakePasswordHashService(),
-            _tokens, _unitOfWork, _clock, new BusinessClock(_clock, () => "UTC"), edition, license);
+            _tokens, _unitOfWork, _clock, new BusinessClock(_clock, () => "UTC"), edition, license, []);
 
     private LoginService Community => Service(new CommunityEditionInfo(), new NoLicenseStateProvider());
 

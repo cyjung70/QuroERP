@@ -97,7 +97,7 @@ public static class AutoLoginMiddleware
                 // The token is expired, revoked or auto login is off: it will never work again
                 AutoLoginCookie.Delete(context.Response);
                 var returnUrl = IsLoginPage(context) ? null : context.Request.Path + context.Request.QueryString;
-                context.Response.Redirect(WebAuthentication.LoginPathWith(WebAuthentication.AutoLoginExpiredCode, returnUrl));
+                context.Response.Redirect(services.GetRequiredService<WebLoginPath>().With(WebAuthentication.AutoLoginExpiredCode, returnUrl));
                 return;
             }
             catch (Exception e) when (e is ApiProblemException or HttpRequestException)
@@ -135,5 +135,5 @@ public static class AutoLoginMiddleware
     }
 
     private static bool IsLoginPage(HttpContext context) =>
-        string.Equals(context.Request.Path.Value, WebAuthentication.LoginPath, StringComparison.OrdinalIgnoreCase);
+        context.RequestServices.GetRequiredService<WebLoginPath>().Is(context.Request.Path.Value);
 }

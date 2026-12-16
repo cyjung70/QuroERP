@@ -10,8 +10,11 @@ namespace QuroErp.Web.Auth;
 /// </summary>
 public sealed class AccessTokenProvider(
     AuthenticationStateProvider authenticationState, AccessTokenStore store, AuthApiClient authApi, TimeProvider clock,
-    NavigationManager navigation)
+    NavigationManager navigation, WebLoginPath? loginPath = null)
 {
+    // The host registers the setting (AddWebAuthentication); without it, Community's login screen
+    private readonly WebLoginPath _loginPath = loginPath ?? new WebLoginPath(null);
+
     private readonly AccessTokenRefresher _refresher = new(store, authApi, clock);
 
     /// <summary>The token is refreshed when it expires within this time.</summary>
@@ -61,6 +64,6 @@ public sealed class AccessTokenProvider(
             // Not inside a Blazor render (no page address): the next page request goes to the login page instead
             return;
         }
-        navigation.NavigateTo($"{WebAuthentication.LoginPath}?ReturnUrl={Uri.EscapeDataString(returnUrl)}", forceLoad: true);
+        navigation.NavigateTo(_loginPath.WithReturnUrl(returnUrl), forceLoad: true);
     }
 }

@@ -73,6 +73,7 @@ public static class DependencyInjection
         // AddApplication, is the one resolved
         services.TryAddSingleton<IEditionInfo, CommunityEditionInfo>();
         services.TryAddSingleton<ILicenseStateProvider, NoLicenseStateProvider>();
+        // Menu filters (IMenuFilter): none in Community. A host adds any number; GET /api/auth/me applies them in order
         services.AddScoped<LoginService>();
         services.AddScoped<ApiKeyAuthenticator>();
         services.AddScoped<TranslationService>();
