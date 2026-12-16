@@ -10,6 +10,8 @@ using Microsoft.Extensions.Logging;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Carts;
 using QuroErp.Api.Tests.Bc.Carts;
+using QuroErp.Api.Tests.Bc.Notices;
+using QuroErp.Application.Bc.Notices;
 using QuroErp.Application.Bc.Codes;
 using QuroErp.Application.Bc.Companies;
 using QuroErp.Application.Bc.FieldPolicies;
@@ -192,6 +194,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Cart lines of every user; empty at start (BC-UC-017).</summary>
     public InMemoryCartRepository Carts { get; } = new();
 
+    /// <summary>Notices and comments; empty at start (notice-board.md).</summary>
+    public InMemoryNoticeRepository Notices { get; } = new();
+
     /// <summary>Vendors ACME (in use) and BETA (KR business number) (MM-UC-001).</summary>
     public InMemoryVendorRepository Vendors { get; } = new();
 
@@ -278,6 +283,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IAlternateItemGroupRepository>(AlternateItemGroups);
             services.AddSingleton<IAlternateItemListRepository>(AlternateItemList);
             services.AddSingleton<ICartRepository>(Carts);
+            services.AddSingleton<INoticeRepository>(Notices);
             services.AddSingleton<IVendorRepository>(Vendors);
             services.AddSingleton<ILocationRepository>(Locations);
             services.AddSingleton<ILotRepository>(new InMemoryLotRepository());

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Carts;
+using QuroErp.Application.Bc.Notices;
 using QuroErp.Application.Bc.Codes;
 using QuroErp.Application.Bc.Companies;
 using QuroErp.Application.Bc.CustomerNames;
@@ -109,6 +110,7 @@ public static class DependencyInjection
         services.AddScoped<AlternateItemGroupService>();
         services.AddScoped<AlternateItemListService>();
         services.AddScoped<CartService>();
+        services.AddScoped<NoticeService>();
         services.AddScoped<WarehouseService>();
         services.AddScoped<LocationService>();
         services.AddScoped<PalletService>();
