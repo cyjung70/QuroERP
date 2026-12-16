@@ -260,6 +260,21 @@ public sealed class Item
     }
 
     /// <summary>
+    /// MM-BR-809 on a document save: the items picked for new lines (or for a line whose item changed) must be in use. A saved
+    /// line that keeps its item is not checked, so documents of an item taken out of use can still be processed.
+    /// </summary>
+    /// <param name="picked">Code and use flag of each item picked by a new or changed line.</param>
+    /// <exception cref="DomainException">MM-E-809 with the first item not in use.</exception>
+    public static void EnsureSelectable(IEnumerable<(string ItemCd, string? ValidFlag)> picked)
+    {
+        ArgumentNullException.ThrowIfNull(picked);
+        if (picked.FirstOrDefault(p => p.ValidFlag == ValidFlagNo) is { ItemCd: { } itemCd })
+        {
+            throw new DomainException(NotInUseCode, itemCd);
+        }
+    }
+
+    /// <summary>
     /// Unit price default of a document line (MM-BR-832): the standard price is in the base currency, so a foreign currency
     /// document gets standard price × exchange rate rounded to the unit price decimals (BC-BR-422).
     /// </summary>

@@ -169,6 +169,17 @@ public class ItemTests
         Stored().Invoking(i => i.EnsureSelectable()).Should().NotThrow();
     }
 
+    [Fact, Trait("Id", "MM-UT-809"), Trait("Rule", "MM-BR-809")]
+    public void EnsureSelectable_OfPickedItems_RefusesTheFirstNotInUse_AndAcceptsItemsInUse()
+    {
+        var act = () => Item.EnsureSelectable([("A1", "Y"), ("B2", "N"), ("C3", "N")]);
+
+        var error = act.Should().Throw<DomainException>().Which;
+        (error.Code, error.Args[0]).Should().Be((Item.NotInUseCode, (object)"B2"));
+        Item.EnsureSelectable([("A1", "Y"), ("D4", null)]);
+        Item.EnsureSelectable([]);
+    }
+
     [Theory, Trait("Id", "MM-UT-825")]
     [InlineData(nameof(ItemFields.ItemName), 100)]
     [InlineData(nameof(ItemFields.Location), 15)]

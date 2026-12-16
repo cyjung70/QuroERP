@@ -431,6 +431,11 @@ public sealed class SalesOrderService(
         var context = await LineContextAsync(customer, header.ShipTo.ShipState, request.SoDt, company?.CountryCode, transaction, cancellationToken);
         var items = (await orders.FindItemsByIdAsync([.. request.Lines.Select(l => l.ItemId).Distinct()], context.PriceLevel, companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(i => i.Id);
+        // MM-BR-809: a new line, or a line whose item changed, takes only an item in use; a saved line keeps its item
+        var storedItems = storedLines.ToDictionary(l => l.Id, l => l.ItemId);
+        Item.EnsureSelectable(request.Lines
+            .Where(l => l.Id is not { } lineId || !storedItems.TryGetValue(lineId, out var kept) || kept != l.ItemId)
+            .Select(l => items.GetValueOrDefault(l.ItemId)).OfType<SalesOrderItemRow>().Select(i => (i.ItemCd, i.ValidFlag)));
         // SD-BR-657: a saved line keeps the quotation line it was saved with, a new line takes the request's; the quotation lines are
         // locked so two orders do not take the same remaining quantity
         var storedLinks = storedLines.Where(l => l.QuotationLineId is not null).ToDictionary(l => l.Id, l => l.QuotationLineId!.Value);

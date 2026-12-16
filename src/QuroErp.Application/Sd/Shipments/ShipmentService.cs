@@ -15,6 +15,7 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Domain.Bc.BusinessPlaces;
+using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
@@ -515,6 +516,13 @@ public sealed class ShipmentService(
               ?? throw new DomainException(ShipmentRules.WarehouseCode, 0);
         // MM-BR-913: a Pallet line takes its locked Pallet's warehouse, Location and Lot
         var pallets = await LockPalletsAsync(addedRequests.Select(l => l.PalletId).Concat(deleted.Select(l => l.PalletId)), transaction, cancellationToken);
+        // MM-BR-809: a new direct line takes only an item in use (order and invoice lines ship what was already picked)
+        var directItemIds = addedRequests.Where(l => l.SalesOrderLineId is null && l.SalesInvoiceLineId is null).Select(l => l.ItemId).Distinct().ToList();
+        if (directItemIds.Count > 0)
+        {
+            Item.EnsureSelectable((await orders.FindItemsByIdAsync(directItemIds, null, companyContext.CompanyId, transaction, cancellationToken))
+                .Select(i => (i.ItemCd, i.ValidFlag)));
+        }
         var directTaxCodes = await DirectLineTaxCodesAsync(
             [.. addedRequests.Where(l => l.TaxCodeId is null && l.SalesOrderLineId is null && l.SalesInvoiceLineId is null).Select(l => l.ItemId)
                 .Distinct()],
