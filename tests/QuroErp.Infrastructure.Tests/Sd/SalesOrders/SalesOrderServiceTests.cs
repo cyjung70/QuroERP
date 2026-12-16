@@ -14,6 +14,7 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.Quotations;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Contracts.Sd.SalesOrders;
+using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Infrastructure.Tests.Common.Auth;
@@ -63,6 +64,29 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
         (so.SupplyAmt, so.TaxAmt, so.TotSoAmt, so.TotBaseAmt, so.BillingFlowLocked).Should().Be((909m, 90m, 999m, 999m, false));
         (await Service.SearchAsync(new(so.SoNo[..6], m.Customer, "SO", SoDt, SoDt), None))
             .Should().ContainSingle(s => s.Id == so.Id && s.CustomerName == "Customer " + m.Key);
+    }
+
+    [DatabaseFact, Trait("Id", "MM-UT-809"), Trait("Rule", "MM-BR-809")]
+    public async Task Save_RefusesANewLineOfAnItemNotInUse_AndKeepsASavedLineOfIt()
+    {
+        var m = await MastersAsync();
+        var so = await Service.CreateAsync(Request(m, Line(m.Item)), "kim", None);
+        await using (var connection = new NpgsqlConnection(db.ConnectionString))
+        {
+            await connection.ExecuteAsync("UPDATE bc_item SET valid_flag = 'N' WHERE id = @Id", new { Id = m.Item });
+        }
+
+        // A new order of the item: refused, and no order is made
+        var create = () => Service.CreateAsync(Request(m, Line(m.Item)), "kim", None);
+        var error = (await create.Should().ThrowAsync<DomainException>()).Which;
+        (error.Code, error.Args[0]).Should().Be((Item.NotInUseCode, (object)m.ItemCd));
+        (await QueryAsync<long>("SELECT count(*) FROM sd_sales_order WHERE customer_id = @Id", new { Id = m.Customer })).Single().Should().Be(1);
+
+        // A new line of it on the saved order: refused; the saved line of it stays and the order saves
+        var addLine = () => Service.UpdateAsync(so.Id, Saved(so, [.. Keep(so), Line(m.Item)]), "kim", None);
+        (await addLine.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(Item.NotInUseCode);
+        var kept = await Service.UpdateAsync(so.Id, Saved(so, Keep(so)) with { Remarks = "kept" }, "kim", None);
+        kept.Lines.Should().ContainSingle(l => l.ItemId == m.Item);
     }
 
     [DatabaseFact, Trait("Id", "SD-UC-002-T01")]

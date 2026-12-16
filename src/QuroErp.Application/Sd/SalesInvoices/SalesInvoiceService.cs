@@ -15,6 +15,7 @@ using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Application.Sd.Shipments;
 using QuroErp.Contracts.Sd.SalesInvoices;
 using QuroErp.Domain.Bc.BusinessPlaces;
+using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
@@ -477,6 +478,9 @@ public sealed class SalesInvoiceService(
                 [.. addedRequests.Select(l => l.ItemId).Concat(addedShipments.Select(s => s.ItemId)).Concat(addedOrders.Select(o => o.ItemId)).Distinct()],
                 priceLevel, companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(i => i.Id);
+        // MM-BR-809: a new direct line takes only an item in use (shipment and order lines bill what was already picked)
+        Item.EnsureSelectable(addedRequests.Where(l => l.ShipmentLineId is null && l.SalesOrderLineId is null)
+            .Select(l => items.GetValueOrDefault(l.ItemId)).OfType<SalesOrderItemRow>().Select(i => (i.ItemCd, i.ValidFlag)));
         var exemptCodeId = await orders.FindTaxCodeIdOfKindAsync(isKr ? TaxKind.VatExempt : TaxKind.SalesTaxExempt, companyContext.CompanyId, transaction, cancellationToken);
         TaxExemptionDefault? exemption = null;
         if (!isKr && shipTo.ShipState is { } state)

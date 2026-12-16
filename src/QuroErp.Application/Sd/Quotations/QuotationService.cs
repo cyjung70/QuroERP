@@ -11,6 +11,7 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Contracts.Sd.Quotations;
 using QuroErp.Domain.Bc.BusinessPlaces;
+using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
@@ -224,6 +225,9 @@ public sealed class QuotationService(
         var items = (await salesOrders.FindItemsByIdAsync(
                 [.. request.Lines.Select(l => l.ItemId).Distinct()], context.PriceLevel, companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(i => i.Id);
+        // MM-BR-809: a new line takes only an item in use
+        Item.EnsureSelectable(request.Lines.Where(l => l.Id is null)
+            .Select(l => items.GetValueOrDefault(l.ItemId)).OfType<SalesOrderItemRow>().Select(i => (i.ItemCd, i.ValidFlag)));
         var drafts = request.Lines.Select(l =>
         {
             var item = items.GetValueOrDefault(l.ItemId);
