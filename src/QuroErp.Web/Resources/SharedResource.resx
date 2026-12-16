@@ -3096,4 +3096,8 @@
   <data name="Mm.PurchaseRequest.ClosedHint" xml:space="preserve"><value>닫힌 요청입니다. 바꾸려면 닫기를 취소하세요.</value></data>
   <data name="Mm.PurchaseRequest.ConfirmClose" xml:space="preserve"><value>요청을 닫을까요? 닫으면 남은 수량을 발주로 가져올 수 없습니다.</value></data>
   <data name="Mm.PurchaseRequest.ConfirmReopen" xml:space="preserve"><value>닫기를 취소할까요?</value></data>
+  <data name="Validation.Required" xml:space="preserve"><value>필수 입력입니다.</value></data>
+  <data name="Validation.MaxLength" xml:space="preserve"><value>{0}자까지 입력할 수 있습니다.</value></data>
+  <data name="Validation.Scale" xml:space="preserve"><value>소수 {0}자리까지 입력할 수 있습니다.</value></data>
+  <data name="Validation.CodeNotFound" xml:space="preserve"><value>없는 코드입니다.</value></data>
 </root>
