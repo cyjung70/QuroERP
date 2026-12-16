@@ -1,0 +1,40 @@
+{
+  "id": "TASK-TESTER-035",
+  "project": "tester",
+  "release": "1.1",
+  "title": "PR CI tester (US) 남은 실패 고치기: 낡은 테스트 4개, HSTS 건너뛰기, 인증 요청 예산",
+  "module": "BC",
+  "layer": [
+    "Tester"
+  ],
+  "scenarios": [
+    "tester/docs/scenarios/BC/BC-TS-001.md",
+    "tester/docs/scenarios/BC/BC-TS-005.md",
+    "tester/docs/scenarios/MM/MM-TS-004.md",
+    "tester/docs/scenarios/MM/MM-TS-009.md",
+    "tester/docs/scenarios/SD/SD-TS-010.md",
+    "tester/docs/scenarios/SD/SD-TS-011.md"
+  ],
+  "rules": [
+    "MM-BR-306",
+    "MM-BR-751",
+    "MM-BR-807"
+  ],
+  "skills": [
+    "quro-pytest"
+  ],
+  "dependsOn": [
+    "TASK-TESTER-034"
+  ],
+  "acceptance": [
+    "`tests/api/MM/test_purchase_locks.py`: fixture가 공급자 송장을 만들 때 `ref_no`를 넘긴다 (공급자 송장 번호 필수, MM-BR-751)",
+    "`tests/api/BC/test_input_as_data.py` 6단계: 재고 입고 뒤 품목을 다시 읽어(GET) 그 `updatedAt`으로 DELETE한다 (재고 수불이 품목 `updated_at`을 바꾼다). 기대 결과 422 `MM-E-807`",
+    "`tests/scenario/MM/test_stock_count.py`와 `tests/scenario/SD/test_sales_reports.py`: 시나리오가 바뀐 대로 SET 품목을 KIT 품목으로 바꾼다 (MM-TS-009 실사 거부는 Kit, SD-TS-011 품목 S는 Kit). 변수·상수 이름도 Kit로 바꾼다",
+    "`tests/api/BC/test_login_lockout.py::test_login_response_has_hsts`: API 주소가 `https://`가 아니면 건너뛴다 (BC-TS-001 8단계)",
+    "인증 요청 수 제한: CI 워크플로와 `docker-compose.test.yml`의 `QURO_AUTH_RATE_LIMIT`를 `120`으로 올리고, `AuthBudget`이 관리자·익명 클라이언트의 `/api/auth/*` 요청도 세게 한다 (`GET /api/auth/screen-access`는 빼고). 예산이 모자라면 다음 1분 창까지 기다린다 (tester/docs/architecture.md)",
+    "이 태스크에 없는 실패는 다른 태스크가 맡는다: 바뀐 시나리오 4개(BC-TS-002·003·006, SD-TS-008)의 테스트는 TASK-TESTER-034, 서버 결함 5건은 TASK-CORE-127~131. 그것들이 `dev`에 머지된 뒤 `dev` 대상 PR에서 `tester (US)`가 통과하는지 확인하고, 그때도 남는 실패는 원인별로 PR 설명에 적는다. 서버 결함은 테스트로 덮지 않는다",
+    "로컬에서 uv run pytest -m api 통과, uv run ruff check 통과, ruff format --check 통과"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

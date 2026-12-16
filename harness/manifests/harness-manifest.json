@@ -224,7 +224,7 @@
     },
     {
       "path": "docs/business-rules/BC/menu-role.md",
-      "sha256": "efd72833f47808e663040e0e704f7559267d78b3a3a38c5c8468ebe4d7824afc"
+      "sha256": "59f838d898fe25843cb8918750a8cf990740285c40d5d667fe97fd73d38fe5ab"
     },
     {
       "path": "docs/business-rules/BC/notice.md",
@@ -408,7 +408,7 @@
     },
     {
       "path": "docs/business-rules/SD/shipment.md",
-      "sha256": "77fa3321b1ff3f44351bbd655eec84fa4ecc4264d6c931978a0b313ac3f5dc07"
+      "sha256": "b6e0a525ef068660cf44f9766c557f962770efeafe133b07fe4f2e4b7a7dee45"
     },
     {
       "path": "docs/glossary.md",
@@ -2252,7 +2252,7 @@
     },
     {
       "path": "tester/docs/architecture.md",
-      "sha256": "9ff76362c07e242e0f5960ca5126e11b28fd4193cdbef35c6fbc191623756beb"
+      "sha256": "94b0423ea33c5810fb152fb1128f3852d50150fd6afa03452e69374d7d2124e9"
     },
     {
       "path": "tester/docs/INDEX.md",
@@ -2280,11 +2280,11 @@
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-001.md",
-      "sha256": "9261d1ecc08b4405d266e3b827c738895613092f2a529d35395454065af5c3b9"
+      "sha256": "cc96e4eeaf0b1e29d5ff1f3ec33f3b0368c07a0582ba6e775f315bf18b6a944f"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-002.md",
-      "sha256": "a5ffd5b02f18468b53e1043ae4a72dc7c72a7195aa864aad57296c2aa33c9a81"
+      "sha256": "83b19888899242a2134f2cae2fb9796b19aa9b7f0cb03b3b5898398483787328"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-003.md",
@@ -2681,6 +2681,10 @@
     {
       "path": "tester/harness/tasks/TASK-TESTER-034.json",
       "sha256": "6a894ed8f442404483e8f151927caa0a6055c1fc894a7b47f898b4e2354c17ff"
+    },
+    {
+      "path": "tester/harness/tasks/TASK-TESTER-035.json",
+      "sha256": "b7b6f663dfe4628f81c2c3f9b7d6ded841c1a6e32ca70e2ba56426bd11f5089e"
     },
     {
       "path": "tester/src/.gitkeep",
