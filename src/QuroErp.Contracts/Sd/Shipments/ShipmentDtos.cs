@@ -229,3 +229,9 @@ public sealed record UnshippedInvoiceLineDto(
     decimal ShippedQty, decimal CancelledQty, decimal UnshippedQty, decimal Prc, string? DcCd, decimal DcRate, long TaxCodeId,
     string CurrencyCode, decimal ExchangeRate, string? Unit = null, bool LotManaged = false, bool LocationManaged = false, long? CustomerId = null,
     string? CustomerName = null);
+
+/// <summary>
+/// One field error of a 400 shipment save response, in the ProblemDetails extension "errors" (BC-BR-683): the row (0 for the
+/// header), the field name, the value sent, the resource key and the values of its placeholders.
+/// </summary>
+public sealed record ShipmentFieldErrorDto(int Row, string Column, string? Value, string Reason, IReadOnlyList<object> Args);
