@@ -2,7 +2,9 @@ using System.Text.RegularExpressions;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
+using QuroErp.Validation;
 using QuroErp.Validation.Dictionary;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Mm.Vendors;
 
@@ -56,6 +58,7 @@ public sealed partial class Vendor
     public const string ShipZipCodeRequiredCode = "MM-E-853";
 
     /// <summary>Remarks too long. Arg: maximum length.</summary>
+    // The vendor API answers a too long text with 400 Validation.MaxLength (BC-BR-681); the vendor upload keeps this code
     public const string RemarksTooLongCode = "MM-E-856";
 
     /// <summary>Delete of a vendor used by a document or a purchase price. Arg: name.</summary>
@@ -90,33 +93,6 @@ public sealed partial class Vendor
     public static readonly int NameMaxLength = DataDictionary.Default.LengthOf("vName");
     public static readonly int EmailMaxLength = DataDictionary.Default.LengthOf("email");
 
-    // MM-BR-859 with the data dictionary lengths
-    private static readonly (string Name, Func<VendorFields, string?> Value, int Max)[] TextLimits =
-    [
-        (nameof(VendorFields.Contact), f => f.Contact, DataDictionary.Default.LengthOf("contact")),
-        (nameof(VendorFields.Contact2), f => f.Contact2, DataDictionary.Default.LengthOf("contact2")),
-        (nameof(VendorFields.Phone1), f => f.Phone1, DataDictionary.Default.LengthOf("phone1")),
-        (nameof(VendorFields.Phone2), f => f.Phone2, DataDictionary.Default.LengthOf("phone2")),
-        (nameof(VendorFields.Phone3), f => f.Phone3, DataDictionary.Default.LengthOf("phone3")),
-        (nameof(VendorFields.FaxNo), f => f.FaxNo, DataDictionary.Default.LengthOf("faxNo")),
-        (nameof(VendorFields.Email), f => f.Email, EmailMaxLength),
-        (nameof(VendorFields.Addr1), f => f.Addr1, DataDictionary.Default.LengthOf("addr1")),
-        (nameof(VendorFields.Addr2), f => f.Addr2, DataDictionary.Default.LengthOf("addr2")),
-        (nameof(VendorFields.City), f => f.City, DataDictionary.Default.LengthOf("city")),
-        (nameof(VendorFields.Country), f => f.Country, DataDictionary.Default.LengthOf("country")),
-        (nameof(VendorFields.ZipCode), f => f.ZipCode, DataDictionary.Default.LengthOf("zipCode")),
-        (nameof(VendorFields.ShipAddr1), f => f.ShipAddr1, DataDictionary.Default.LengthOf("shipAddr1")),
-        (nameof(VendorFields.ShipAddr2), f => f.ShipAddr2, DataDictionary.Default.LengthOf("shipAddr2")),
-        (nameof(VendorFields.ShipCity), f => f.ShipCity, DataDictionary.Default.LengthOf("shipCity")),
-        (nameof(VendorFields.ShipCountry), f => f.ShipCountry, DataDictionary.Default.LengthOf("shipCountry")),
-        (nameof(VendorFields.ShipZipCode), f => f.ShipZipCode, DataDictionary.Default.LengthOf("shipZipCode")),
-        (nameof(VendorFields.VendorPrice), f => f.VendorPrice, DataDictionary.Default.LengthOf("vendorPrice")),
-        (nameof(VendorFields.BusinessRegNo), f => f.BusinessRegNo, DataDictionary.Default.LengthOf("businessRegNo")),
-        (nameof(VendorFields.CeoName), f => f.CeoName, DataDictionary.Default.LengthOf("ceoName")),
-        (nameof(VendorFields.BusinessType), f => f.BusinessType, DataDictionary.Default.LengthOf("businessType")),
-        (nameof(VendorFields.BusinessItem), f => f.BusinessItem, DataDictionary.Default.LengthOf("businessItem")),
-    ];
-
     private Vendor(long id, string vName, VendorFields fields)
     {
         Id = id;
@@ -137,17 +113,13 @@ public sealed partial class Vendor
     /// Name uniqueness and code values are checked by the caller.
     /// </summary>
     /// <param name="krCompany">The company country is KR: the KR tax fields are checked (MM-BR-872).</param>
-    /// <exception cref="DomainException">MM-E-851, 853, 856, 859, 872; BC-E-521, 522.</exception>
+    /// <exception cref="DomainException">MM-E-851, 853, 859 (email), 872; BC-E-521, 522; FieldErrorsException for a too long text (BC-BR-681).</exception>
     public static Vendor Create(string? vName, VendorFields fields, bool krCompany)
     {
         var name = NormalizeName(vName);
         if (name is null)
         {
             throw new DomainException(RequiredCode, nameof(VName));
-        }
-        if (name.Length > NameMaxLength)
-        {
-            throw new DomainException(InvalidTextCode, nameof(VName), NameMaxLength);
         }
         var cleaned = Clean(fields);
         cleaned = cleaned with
@@ -164,7 +136,7 @@ public sealed partial class Vendor
     public static Vendor Restore(long id, string vName, VendorFields fields) => new(id, vName, fields);
 
     /// <summary>Replaces the editable values; the name stays (MM-BR-852). No defaults are filled on a change.</summary>
-    /// <exception cref="DomainException">MM-E-851, 853, 856, 859, 872; BC-E-521, 522.</exception>
+    /// <exception cref="DomainException">MM-E-851, 853, 859 (email), 872; BC-E-521, 522; FieldErrorsException for a too long text (BC-BR-681).</exception>
     public void Change(VendorFields fields, bool krCompany) => Fields = Check(VName, Clean(fields), krCompany);
 
     /// <summary>A vendor used by a purchase order, goods receipt, payment or purchase price cannot be deleted (MM-BR-857).</summary>
@@ -252,12 +224,6 @@ public sealed partial class Vendor
         // MM-BR-854
         f = f with { VendorPrice = f.VendorPrice ?? name };
 
-        // MM-BR-856
-        if (f.Remarks?.Length > RemarksMaxLength)
-        {
-            throw new DomainException(RemarksTooLongCode, RemarksMaxLength);
-        }
-
         if (krCompany)
         {
             f = CheckKr(f);
@@ -268,14 +234,8 @@ public sealed partial class Vendor
             f = f with { TaxIncluded = null };
         }
 
-        // MM-BR-859
-        foreach (var (field, value, max) in TextLimits)
-        {
-            if (value(f)?.Length > max)
-            {
-                throw new DomainException(InvalidTextCode, field, max);
-            }
-        }
+        // MM-BR-856, MM-BR-859, BC-BR-681: lengths and decimals of the shared rule set, every cell error at once
+        FieldErrorsException.Check(FieldRules.VendorRules.Set, FieldValues.Of(f, new Dictionary<string, object?> { ["vName"] = name }));
         if (f.Email is not null && !EmailPattern().IsMatch(f.Email))
         {
             throw new DomainException(InvalidTextCode, nameof(VendorFields.Email), EmailMaxLength);

@@ -20,6 +20,9 @@ using QuroErp.Domain.Mm.Lots;
 using QuroErp.Domain.Mm.PurchaseOrders;
 using QuroErp.Domain.Mm.Warehouses;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Validation;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Mm.GoodsReceipts;
 
@@ -43,7 +46,8 @@ public sealed class GoodsReceiptService(
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
-    IPostingEventPublisher posting)
+    IPostingEventPublisher posting,
+    ICodeExistence codeExistence)
 {
     /// <summary>The goods receipt does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -118,6 +122,8 @@ public sealed class GoodsReceiptService(
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
     public async Task<GoodsReceiptDto> CreateAsync(SaveGoodsReceiptRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        await codeExistence.EnsureValidAsync(FieldRules.GoodsReceiptRules.Set, request, request.Lines, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var save = await PrepareAsync(request, stored: null, storedLines: [], user, transaction, cancellationToken);
@@ -147,9 +153,12 @@ public sealed class GoodsReceiptService(
     public async Task<GoodsReceiptDto> UpdateAsync(
         long id, SaveGoodsReceiptRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        // After the lock: a row of another company is 404 before its values are checked (TASK-CORE-102)
+        await codeExistence.EnsureValidAsync(FieldRules.GoodsReceiptRules.Set, request, request.Lines, cancellationToken);
         var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         if (GoodsReceiptRules.IsLocked(lines.Select(l => l.ToStored())))
         {

@@ -21,6 +21,9 @@ using QuroErp.Domain.Sd.Customers;
 using QuroErp.Domain.Sd.Quotations;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Validation;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Sd.SalesOrders;
 
@@ -44,7 +47,8 @@ public sealed class SalesOrderService(
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
     IQuotationRepository quotations,
-    IBusinessClock clock)
+    IBusinessClock clock,
+    ICodeExistence codeExistence)
 {
     /// <summary>The sales order, customer or item does not exist. Arg: id or code.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -83,6 +87,7 @@ public sealed class SalesOrderService(
     public async Task<SalesOrderDto> CreateAsync(SaveSalesOrderRequest request, string user, long? appUserId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        await codeExistence.EnsureValidAsync(FieldRules.SalesOrderRules.Set, request, request.Lines, cancellationToken);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var write = await PrepareAsync(request, stored: null, storedLines: [], user, uow.Transaction, cancellationToken);
@@ -117,6 +122,8 @@ public sealed class SalesOrderService(
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await LockAsync(id, request.UpdatedAt ?? default, uow.Transaction, cancellationToken);
+        // After the lock: a row of another company is 404 before its values are checked (TASK-CORE-102)
+        await codeExistence.EnsureValidAsync(FieldRules.SalesOrderRules.Set, request, request.Lines, cancellationToken);
         SalesOrderStatus.EnsureEditable(row.Status, row.SoNo);
         SalesOrderEntryRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         var lines = await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);

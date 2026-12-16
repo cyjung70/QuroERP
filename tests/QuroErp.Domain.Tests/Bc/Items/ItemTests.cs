@@ -2,6 +2,7 @@ using FluentAssertions;
 using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
+using QuroErp.Validation;
 
 namespace QuroErp.Domain.Tests.Bc.Items;
 
@@ -180,11 +181,11 @@ public class ItemTests
         Item.EnsureSelectable([]);
     }
 
-    [Theory, Trait("Id", "MM-UT-825")]
+    [Theory, Trait("Id", "MM-UT-825"), Trait("Id", "BC-UT-681")]
     [InlineData(nameof(ItemFields.ItemName), 100)]
     [InlineData(nameof(ItemFields.Location), 15)]
     [InlineData(nameof(ItemFields.Memo5), 50)]
-    public void Create_TooLongText_RejectsMmE825(string field, int max)
+    public void Create_TooLongText_IsAFieldErrorWithTheLimit(string field, int max)
     {
         var text = new string('A', max + 1);
         var fields = field switch
@@ -194,10 +195,9 @@ public class ItemTests
             _ => Valid with { Memo5 = text },
         };
 
-        var error = Error(() => Item.Create("B100", fields));
+        var error = Error(() => Item.Create("B100", fields)).Should().BeOfType<FieldErrorsException>().Subject;
 
-        error.Code.Should().Be(Item.TooLongCode);
-        error.Args.Should().Equal(field, max);
+        error.Errors.Should().Equal(new ValidationError(0, FieldValues.FieldName(field), ValidationCodes.MaxLength, [max]));
     }
 
     [Fact, Trait("Id", "MM-UT-825")]

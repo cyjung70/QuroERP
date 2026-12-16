@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
+using QuroErp.Validation;
 
 namespace QuroErp.Domain.Sd.Customers;
 
@@ -230,6 +231,17 @@ public static class CustomerUploadFile
     {
         ArgumentNullException.ThrowIfNull(row);
         ArgumentNullException.ThrowIfNull(exception);
+        if (exception is FieldErrorsException fields)
+        {
+            // The file reports one error per row; a too long text keeps the upload code SD-E-314
+            var first = fields.Errors[0];
+            var property = FieldValues.PropertyName(first.Field);
+            var cell = Known.TryGetValue(property, out var heading) ? heading : "";
+            object[] args = first.Code == ValidationCodes.MaxLength ? [property, .. first.Args] : [.. first.Args];
+            return new CustomerUploadError(
+                row.RowNo, cell, cell.Length == 0 ? null : row.Cell(cell), first.Code == ValidationCodes.MaxLength ? Customer.InvalidTextCode : first.Code,
+                [.. args.Select(a => Convert.ToString(a, CultureInfo.InvariantCulture) ?? "")]);
+        }
         var column = exception.Code switch
         {
             Customer.ShipZipCodeRequiredCode => ShipZipCode,

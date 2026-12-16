@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using QuroErp.Domain.Common;
+using QuroErp.Validation;
 
 namespace QuroErp.Domain.Bc.Items;
 
@@ -180,6 +181,14 @@ public static class ItemUploadFile
         try
         {
             return (new ItemUploadRow(row, Item.Create(Text("ItemCd"), fields), values), null);
+        }
+        catch (FieldErrorsException e)
+        {
+            // The file reports one error per row with the column heading; a too long text keeps the upload code MM-E-825
+            var first = e.Errors[0];
+            var column = FieldValues.PropertyName(first.Field);
+            var code = first.Code == ValidationCodes.MaxLength ? Item.TooLongCode : first.Code;
+            return (null, new ItemUploadError(row, column, Text(column), code));
         }
         catch (DomainException e)
         {

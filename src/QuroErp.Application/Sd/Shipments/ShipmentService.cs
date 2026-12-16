@@ -27,6 +27,9 @@ using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Domain.Sd.SalesReturns;
 using QuroErp.Domain.Sd.Shipments;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Validation;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Sd.Shipments;
 
@@ -53,7 +56,8 @@ public sealed class ShipmentService(
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
     IPostingEventPublisher posting,
-    ISalesInvoicePostingRepository postingDocuments)
+    ISalesInvoicePostingRepository postingDocuments,
+    ICodeExistence codeExistence)
 {
     /// <summary>The shipment does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -259,6 +263,8 @@ public sealed class ShipmentService(
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
     public async Task<ShipmentDto> CreateAsync(SaveShipmentRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        await codeExistence.EnsureValidAsync(FieldRules.ShipmentRules.Set, request, request.Lines, cancellationToken);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
@@ -291,10 +297,13 @@ public sealed class ShipmentService(
     /// <exception cref="NotFoundException">Common-E-006.</exception>
     public async Task<ShipmentDto> UpdateAsync(long id, SaveShipmentRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        // After the lock: a row of another company is 404 before its values are checked (TASK-CORE-102)
+        await codeExistence.EnsureValidAsync(FieldRules.ShipmentRules.Set, request, request.Lines, cancellationToken);
         SalesOrderEntryRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         await EnsureNotReturnedAsync(row, transaction, cancellationToken);
         await EnsureInvoiceOpenAsync(row, transaction, cancellationToken);
