@@ -80,7 +80,7 @@
     },
     {
       "path": "docs/architecture/data-dictionary.md",
-      "sha256": "10acfa986804b93ecfcb42f67723ef396e50ced4854d6f375836f7fac5bb6bb2"
+      "sha256": "eaa39a02e39a23c5be44a86ae4be4fa9d7fa6f54be413d7844bd072f952536d4"
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
@@ -140,7 +140,7 @@
     },
     {
       "path": "docs/architecture/layers.md",
-      "sha256": "85cd50d00b98258ac536539a2d2fad03a96582d462ee4ea5faecba16db030b67"
+      "sha256": "ae1276701b8b465b0e907d5fa0f54b5b8c8d48a4fca89bc579e627e7f08e069c"
     },
     {
       "path": "docs/architecture/localization.md",
