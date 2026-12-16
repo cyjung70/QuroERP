@@ -3096,4 +3096,8 @@
   <data name="Mm.PurchaseRequest.ClosedHint" xml:space="preserve"><value>This request is closed. Reopen it to change it.</value></data>
   <data name="Mm.PurchaseRequest.ConfirmClose" xml:space="preserve"><value>Close the request? Its remaining qty can&apos;t be taken into a purchase order after that.</value></data>
   <data name="Mm.PurchaseRequest.ConfirmReopen" xml:space="preserve"><value>Reopen the request?</value></data>
+  <data name="Validation.Required" xml:space="preserve"><value>Required.</value></data>
+  <data name="Validation.MaxLength" xml:space="preserve"><value>Up to {0} characters.</value></data>
+  <data name="Validation.Scale" xml:space="preserve"><value>Up to {0} decimal places.</value></data>
+  <data name="Validation.CodeNotFound" xml:space="preserve"><value>Code not found.</value></data>
 </root>

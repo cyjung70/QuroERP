@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared validation rules and the data dictionary (validation.md, data-dictionary.md).
+       No reference to another QuroErp project and no external package: Web and Domain reference this one -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The dictionary files, read by DataDictionary with the path under Dictionary/ as the resource name -->
+    <EmbeddedResource Include="Dictionary\*.json" LogicalName="Dictionary/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

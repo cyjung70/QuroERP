@@ -24,7 +24,7 @@ public static class TestTemplates
 
     private const int WaitSeconds = 600;
 
-    /// <summary>Tries of a copy's drop while a backend the test role may not end is still on it.</summary>
+    /// <summary>Tries of <see cref="Drop"/> while another role's backend is still on the copy (waits 0.25 s, 0.5 s, ... between).</summary>
     private const int DropAttempts = 10;
 
     /// <summary>Templates not rebuilt for this long belong to older scripts and are removed.</summary>
@@ -75,7 +75,6 @@ public static class TestTemplates
         }
 
         using var connection = OpenAdmin(baseConnectionString);
-        // An autovacuum worker on the fresh copy cannot be terminated by a non-superuser role (42501); it ends within moments
         for (var attempt = 1; ; attempt++)
         {
             try
@@ -85,7 +84,9 @@ public static class TestTemplates
             }
             catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.InsufficientPrivilege && attempt < DropAttempts)
             {
-                Thread.Sleep(TimeSpan.FromMilliseconds(500 * attempt));
+                // FORCE may not end a backend the test role does not own, such as an autovacuum worker that just started on
+                // the copy. Such a worker ends soon, so the drop is tried again.
+                Thread.Sleep(TimeSpan.FromMilliseconds(250 * attempt));
             }
         }
     }

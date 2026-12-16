@@ -21,6 +21,7 @@ from psycopg.rows import dict_row
 from quro_tester.api import ApiClient
 from quro_tester.data import (
     CUSTOMERS,
+    create_customer,
     create_direct_shipment,
     create_order_shipment,
     create_sales_order,
@@ -189,7 +190,7 @@ def test_open_and_lost_orders_and_sales_reports_agree(api, db, sd, run_id, base_
     period_class_before = _period_total(_report(api, PERIOD_SALES_BY_CLASS, yyyy=d0.year))
 
     # Data: customer K of rep R1; items I (20 in at 5), SV and Set S = I x 2 (one assembled), three orders
-    k = expect(api.post(CUSTOMERS, json={"cName": f"{prefix} K", "taxCodeId": sd.no_tax_id, "rep": r1}), 201)
+    k = create_customer(api, f"{prefix} K", sd.no_tax_id, rep=r1)
     item = new_item("I", "INVENTORY")
     service = new_item("SV", "SERVICE")
     set_item = new_item("S", "SET")

@@ -19,9 +19,9 @@ from psycopg.rows import dict_row
 
 from quro_tester.api import ApiClient
 from quro_tester.data import (
-    CUSTOMERS,
     create_ar_receipt,
     create_credit_memo,
+    create_customer,
     create_direct_invoice,
     credit_application,
     dec,
@@ -76,7 +76,7 @@ def _doc_balances(rows: list[dict[str, Any]]) -> dict[int, Decimal]:
 
 
 def _customer(api: ApiClient, name: str, tax_id: int) -> dict[str, Any]:
-    return expect(api.post(CUSTOMERS, json={"cName": name, "taxCodeId": tax_id}), 201)
+    return create_customer(api, name, tax_id, cName=name)
 
 
 @pytest.mark.scenario
