@@ -80,7 +80,7 @@
     },
     {
       "path": "docs/architecture/data-dictionary.md",
-      "sha256": "deba9a0b69000630b25526b844bae3ad8867b813680a0ffe5b04f5caeaa70740"
+      "sha256": "e3e5501fb1d92cb5edb5ef4b1d8f65cc8dfc167f6b7f5e8cd9ebc0d6f879c53f"
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
@@ -88,7 +88,7 @@
     },
     {
       "path": "docs/architecture/database-tables/BC.md",
-      "sha256": "036f7d006a65015674ba9f4bdcf87964e31f690bde8de8e1e9b585d1b91fe7ff"
+      "sha256": "7d662c1b3693f4da111baa9fbda294b1b55af2e373b1154a840aa1ce52ecf936"
     },
     {
       "path": "docs/architecture/database-tables/CO.md",
@@ -112,11 +112,11 @@
     },
     {
       "path": "docs/architecture/database-tables.md",
-      "sha256": "a5252ea9314a33a0d05554a0f445f00da6d98868f52b56abe809797b67cabfbf"
+      "sha256": "10fdc9b1bbb06dbebf6f18320a257d54e292a48f76c5a60f96c7dd2fd45761dc"
     },
     {
       "path": "docs/architecture/database.md",
-      "sha256": "5892a3d96889bab37ee23b2d2f60eee2dc90f59a6d3f7ae92177370d3c30acf9"
+      "sha256": "193853569be42403d31bd18211445450eedb8d4d18da4540c6203fac84ddec89"
     },
     {
       "path": "docs/architecture/document-state.md",
@@ -152,7 +152,7 @@
     },
     {
       "path": "docs/architecture/notice-board.md",
-      "sha256": "e700b48a92e816dd7abfaf0a4b16da9cf0068c0bc2ea69917524a4c888bbf36d"
+      "sha256": "f5f113870f88fec13086ec432325ed187085cf53170776a8555d1fea8bc08d3a"
     },
     {
       "path": "docs/architecture/organization.md",
@@ -412,7 +412,7 @@
     },
     {
       "path": "docs/glossary.md",
-      "sha256": "58ceee8276fd60292e2c3df31b51cc73e65968b082d1ef366e51920248991eaf"
+      "sha256": "638980827117fa34b98a48a3227fdffc2413f366bfbfafdf689366bb213490a1"
     },
     {
       "path": "docs/INDEX.md",

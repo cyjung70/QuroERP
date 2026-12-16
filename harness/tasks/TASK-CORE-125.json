@@ -32,5 +32,5 @@
     "xUnit·bUnit BC-UT-020: 기본 설정이면 지금과 같은 결과, 시험용 필터 등록 시 메뉴 제외, 잘못된 경로 설정은 시작 오류"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
