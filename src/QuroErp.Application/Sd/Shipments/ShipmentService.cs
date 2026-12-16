@@ -498,7 +498,10 @@ public sealed class ShipmentService(
             request, stored, customer, baseCurrency, orderSources.Select(o => (o.CurrencyCode, o.ExchangeRate))
                 .Concat(invoiceSources.Select(i => (i.CurrencyCode, i.ExchangeRate))).ToList(),
             transaction, cancellationToken);
-        ShipmentRules.EnsureCurrency(currencyCode, orderSources.Select(o => o.CurrencyCode).Concat(invoiceSources.Select(i => i.CurrencyCode)));
+        // SD-BR-170: on a new shipment the currency the request sends must be the order's (or invoice's), not silently replaced by it
+        var requestedCurrency = stored is null ? Clean(request.CurrencyCode)?.ToUpperInvariant() : null;
+        ShipmentRules.EnsureCurrency(
+            requestedCurrency ?? currencyCode, orderSources.Select(o => o.CurrencyCode).Concat(invoiceSources.Select(i => i.CurrencyCode)));
         CheckRate(currencyCode, exchangeRate, settings, rounder);
 
         // MM-BR-710: only the system issues from the consignment warehouse, so a BILL_THEN_SHIP shipment takes it (SD-BR-176)
