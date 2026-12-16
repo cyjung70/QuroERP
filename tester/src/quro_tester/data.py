@@ -467,6 +467,7 @@ def create_direct_shipment(
         "customerId": customer_id,
         "shipDt": ship_dt.isoformat(),
         "warehouseId": warehouse,
+        "shipZipCode": PARTNER_ZIP_CODE,
         "lines": [line],
     }
     return api.post(SHIPMENTS, json=request)
@@ -695,12 +696,14 @@ def create_order_shipment(
     """POST a shipment of sales order lines (SD-BR-172). Lines are (order line as read, qty).
 
     The price is not sent, so it comes from the order line. With the default billing flow SHIP_AND_BILL the invoice is
-    made with the shipment (SD-BR-167).
+    made with the shipment (SD-BR-167). The ship-to zip code is sent as the screen fills it from the order or the
+    customer (shipment.md No 14, required); the shipment's invoice copies it and requires it on a change.
     """
     request = {
         "customerId": customer_id,
         "shipDt": ship_dt.isoformat(),
         "warehouseId": warehouse,
+        "shipZipCode": PARTNER_ZIP_CODE,
         "lines": [
             {"itemId": line["itemId"], "warehouseId": warehouse, "shipQty": num(qty), "salesOrderLineId": line["id"]}
             for line, qty in lines
