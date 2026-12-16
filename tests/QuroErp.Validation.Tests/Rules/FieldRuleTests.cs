@@ -37,9 +37,9 @@ public class FieldRuleTests
     {
         var result = new ValidationResult();
 
-        MaxLengthRule.Check(result, Dictionary, 2, "itemCode", new string('A', 19)).Should().BeFalse();
+        MaxLengthRule.Check(result, Dictionary, 2, "itemCd", new string('A', 19)).Should().BeFalse();
 
-        result.Errors.Should().Equal(new ValidationError(2, "itemCode", ValidationCodes.MaxLength, [18]));
+        result.Errors.Should().Equal(new ValidationError(2, "itemCd", ValidationCodes.MaxLength, [18]));
     }
 
     [Fact, Trait("Id", "BC-UT-681")]
@@ -47,7 +47,7 @@ public class FieldRuleTests
     {
         var result = new ValidationResult();
 
-        MaxLengthRule.Check(result, Dictionary, 2, "itemCode", new string('가', 18)).Should().BeTrue();
+        MaxLengthRule.Check(result, Dictionary, 2, "itemCd", new string('가', 18)).Should().BeTrue();
         MaxLengthRule.Check(result, Dictionary.GetDomain("Text100"), 0, "remark", null).Should().BeTrue();
 
         result.IsValid.Should().BeTrue();
@@ -157,7 +157,7 @@ public class FieldRuleTests
         var result = new ValidationResult();
 
         RequiredRule.Check(result, 0, "customerCode", "");
-        MaxLengthRule.Check(result, Dictionary, 1, "itemCode", new string('X', 30));
+        MaxLengthRule.Check(result, Dictionary, 1, "itemCd", new string('X', 30));
         ScaleRule.Check(result, Dictionary.GetDomain("Amount"), 1, "amount", 10.001m);
         await CodeExistsRule.CheckAsync(result, new FakeCodes(), "itemCode", [(2, "NOPE")]);
         CompareRule.Check(result, 2, "quantity", 5m, CompareOperator.LessThanOrEqual, "openQuantity", 3m, "SD-E-002");
@@ -165,7 +165,7 @@ public class FieldRuleTests
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Equal(
             new ValidationError(0, "customerCode", ValidationCodes.Required),
-            new ValidationError(1, "itemCode", ValidationCodes.MaxLength, [18]),
+            new ValidationError(1, "itemCd", ValidationCodes.MaxLength, [18]),
             new ValidationError(1, "amount", ValidationCodes.Scale, [2]),
             new ValidationError(2, "itemCode", ValidationCodes.CodeNotFound),
             new ValidationError(2, "quantity", "SD-E-002", ["openQuantity"]));

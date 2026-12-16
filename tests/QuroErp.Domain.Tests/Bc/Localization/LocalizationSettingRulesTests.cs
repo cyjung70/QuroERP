@@ -96,7 +96,7 @@ public class LocalizationSettingRulesTests
             CountryDecimals,
             [new("KR", DecimalModule.Sd, 2), new("US", DecimalModule.Mm, 2)],
             Settings,
-            [new(DecimalModule.Mm, 4, RoundingMode.Down)],
+            [new(DecimalModule.Sd, 2, RoundingMode.Down)],
             "KR",
             CurrencyCountries,
             NoCurrency);

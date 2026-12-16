@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
+using QuroErp.Validation.Dictionary;
 
 namespace QuroErp.Domain.Mm.Vendors;
 
@@ -85,37 +86,36 @@ public sealed partial class Vendor
     public const string PartyBusiness = "BUSINESS";
     public const string PartyIndividual = "INDIVIDUAL";
 
-    public const int RemarksMaxLength = 200;
+    public static readonly int RemarksMaxLength = DataDictionary.Default.LengthOf("remarks");
+    public static readonly int NameMaxLength = DataDictionary.Default.LengthOf("vName");
+    public static readonly int EmailMaxLength = DataDictionary.Default.LengthOf("email");
 
-    // MM-BR-859; the KR fields follow the business place lengths
+    // MM-BR-859 with the data dictionary lengths
     private static readonly (string Name, Func<VendorFields, string?> Value, int Max)[] TextLimits =
     [
-        (nameof(VendorFields.Contact), f => f.Contact, 100),
-        (nameof(VendorFields.Contact2), f => f.Contact2, 100),
-        (nameof(VendorFields.Phone1), f => f.Phone1, 30),
-        (nameof(VendorFields.Phone2), f => f.Phone2, 30),
-        (nameof(VendorFields.Phone3), f => f.Phone3, 30),
-        (nameof(VendorFields.FaxNo), f => f.FaxNo, 30),
+        (nameof(VendorFields.Contact), f => f.Contact, DataDictionary.Default.LengthOf("contact")),
+        (nameof(VendorFields.Contact2), f => f.Contact2, DataDictionary.Default.LengthOf("contact2")),
+        (nameof(VendorFields.Phone1), f => f.Phone1, DataDictionary.Default.LengthOf("phone1")),
+        (nameof(VendorFields.Phone2), f => f.Phone2, DataDictionary.Default.LengthOf("phone2")),
+        (nameof(VendorFields.Phone3), f => f.Phone3, DataDictionary.Default.LengthOf("phone3")),
+        (nameof(VendorFields.FaxNo), f => f.FaxNo, DataDictionary.Default.LengthOf("faxNo")),
         (nameof(VendorFields.Email), f => f.Email, EmailMaxLength),
-        (nameof(VendorFields.Addr1), f => f.Addr1, 100),
-        (nameof(VendorFields.Addr2), f => f.Addr2, 100),
-        (nameof(VendorFields.City), f => f.City, 40),
-        (nameof(VendorFields.Country), f => f.Country, 20),
-        (nameof(VendorFields.ZipCode), f => f.ZipCode, 20),
-        (nameof(VendorFields.ShipAddr1), f => f.ShipAddr1, 100),
-        (nameof(VendorFields.ShipAddr2), f => f.ShipAddr2, 100),
-        (nameof(VendorFields.ShipCity), f => f.ShipCity, 40),
-        (nameof(VendorFields.ShipCountry), f => f.ShipCountry, 20),
-        (nameof(VendorFields.ShipZipCode), f => f.ShipZipCode, 20),
-        (nameof(VendorFields.VendorPrice), f => f.VendorPrice, NameMaxLength),
-        (nameof(VendorFields.BusinessRegNo), f => f.BusinessRegNo, 30),
-        (nameof(VendorFields.CeoName), f => f.CeoName, 30),
-        (nameof(VendorFields.BusinessType), f => f.BusinessType, 50),
-        (nameof(VendorFields.BusinessItem), f => f.BusinessItem, 50),
+        (nameof(VendorFields.Addr1), f => f.Addr1, DataDictionary.Default.LengthOf("addr1")),
+        (nameof(VendorFields.Addr2), f => f.Addr2, DataDictionary.Default.LengthOf("addr2")),
+        (nameof(VendorFields.City), f => f.City, DataDictionary.Default.LengthOf("city")),
+        (nameof(VendorFields.Country), f => f.Country, DataDictionary.Default.LengthOf("country")),
+        (nameof(VendorFields.ZipCode), f => f.ZipCode, DataDictionary.Default.LengthOf("zipCode")),
+        (nameof(VendorFields.ShipAddr1), f => f.ShipAddr1, DataDictionary.Default.LengthOf("shipAddr1")),
+        (nameof(VendorFields.ShipAddr2), f => f.ShipAddr2, DataDictionary.Default.LengthOf("shipAddr2")),
+        (nameof(VendorFields.ShipCity), f => f.ShipCity, DataDictionary.Default.LengthOf("shipCity")),
+        (nameof(VendorFields.ShipCountry), f => f.ShipCountry, DataDictionary.Default.LengthOf("shipCountry")),
+        (nameof(VendorFields.ShipZipCode), f => f.ShipZipCode, DataDictionary.Default.LengthOf("shipZipCode")),
+        (nameof(VendorFields.VendorPrice), f => f.VendorPrice, DataDictionary.Default.LengthOf("vendorPrice")),
+        (nameof(VendorFields.BusinessRegNo), f => f.BusinessRegNo, DataDictionary.Default.LengthOf("businessRegNo")),
+        (nameof(VendorFields.CeoName), f => f.CeoName, DataDictionary.Default.LengthOf("ceoName")),
+        (nameof(VendorFields.BusinessType), f => f.BusinessType, DataDictionary.Default.LengthOf("businessType")),
+        (nameof(VendorFields.BusinessItem), f => f.BusinessItem, DataDictionary.Default.LengthOf("businessItem")),
     ];
-
-    public const int NameMaxLength = 100;
-    public const int EmailMaxLength = 100;
 
     private Vendor(long id, string vName, VendorFields fields)
     {

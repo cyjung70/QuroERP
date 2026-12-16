@@ -24,7 +24,7 @@ form:
     dnNo,Sd.SalesInvoice.DnNo,text,auto,"",upper,"","",1,""
     customerName,Sd.SalesInvoice.CustomerId,text,req,"",upper,"","",2,""
     dnDt,Sd.SalesInvoice.DnDt,date,req,"","","","",1,""
-    remarks,Sd.SalesInvoice.Remarks,textarea,opt,"","","","",4,""
+    remarks,Sd.SalesInvoice.Remarks,textarea,opt,200,"","","",4,""
     status,"",hidden,ro,"","","","",0,""
     updatedAt,"",hidden,ro,"","","","",0,""
 grids[1]:

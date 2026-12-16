@@ -1,4 +1,5 @@
 using QuroErp.Domain.Common;
+using QuroErp.Validation.Dictionary;
 
 namespace QuroErp.Domain.Bc.Localization;
 
@@ -14,7 +15,8 @@ public static class DecimalModule
 /// <summary>Quantity decimals and rounding mode of one module (sys_decimal_setting, BC-BR-422, BC-BR-424).</summary>
 public sealed record DecimalSetting
 {
-    public const int MaxQtyDecimals = 4;
+    /// <summary>The quantity decimals a setting can have: 0 to the data dictionary Quantity scale (BC-BR-422).</summary>
+    public static readonly int MaxQtyDecimals = DataDictionary.Default.GetDomain("Quantity").Scale!.Value;
 
     /// <summary>Decimals outside the allowed range or unknown module. Arg: module.</summary>
     public const string InvalidCode = "BC-E-422";
@@ -22,7 +24,7 @@ public sealed record DecimalSetting
     /// <exception cref="DomainException">BC-E-422 for an unknown module or decimals out of range.</exception>
     public DecimalSetting(string module, int qtyDecimals, RoundingMode roundingMode)
     {
-        if (!DecimalModule.All.Contains(module) || qtyDecimals is < 0 or > MaxQtyDecimals)
+        if (!DecimalModule.All.Contains(module) || qtyDecimals < 0 || qtyDecimals > MaxQtyDecimals)
         {
             throw new DomainException(InvalidCode, module ?? "");
         }
@@ -41,12 +43,13 @@ public sealed record DecimalSetting
 /// <summary>Unit price decimals of one country and module (bc_country_decimal, BC-BR-422).</summary>
 public sealed record CountryDecimal
 {
-    public const int MaxUnitPriceDecimals = 6;
+    /// <summary>The unit price decimals a row can have: 0 to the data dictionary UnitPrice scale (BC-BR-422).</summary>
+    public static readonly int MaxUnitPriceDecimals = DataDictionary.Default.GetDomain("UnitPrice").Scale!.Value;
 
     /// <exception cref="DomainException">BC-E-422 for an unknown module or decimals out of range.</exception>
     public CountryDecimal(string countryCode, string module, int unitPriceDecimals)
     {
-        if (!DecimalModule.All.Contains(module) || unitPriceDecimals is < 0 or > MaxUnitPriceDecimals)
+        if (!DecimalModule.All.Contains(module) || unitPriceDecimals < 0 || unitPriceDecimals > MaxUnitPriceDecimals)
         {
             throw new DomainException(DecimalSetting.InvalidCode, module ?? "");
         }

@@ -22,7 +22,7 @@ form:
     assemblyNo,Sd.Assembly.AssemblyNo,text,auto,"",upper,"","",1,""
     setItemCd,Sd.Assembly.SetItemId,text,req,"",upper,"","",1,""
     assemblyDt,Sd.Assembly.AssemblyDt,date,req,"","","","",1,""
-    remarks,Sd.Assembly.Remarks,textarea,opt,"","","","",4,""
+    remarks,Sd.Assembly.Remarks,textarea,opt,200,"","","",4,""
     updatedAt,"",hidden,ro,"","","","",0,""
 grids[1]:
   - id: lines
@@ -37,5 +37,5 @@ grids[1]:
       qty,Sd.Assembly.LineQty,number,90,false,false,N2,"",false,false
       locationCode,Sd.Assembly.LocationCode,text,100,false,false,"","",false,false
       lotNo,Sd.Assembly.LotNo,text,120,false,false,"","",false,false
-      prc,Sd.Assembly.Prc,number,110,false,false,N2,"",false,false
+      prc,Sd.Assembly.Prc,number,110,false,false,N4,"",false,false
       amt,Sd.Assembly.Amt,number,120,false,false,N2,"",false,false

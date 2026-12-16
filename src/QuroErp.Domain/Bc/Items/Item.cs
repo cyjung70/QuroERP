@@ -2,6 +2,7 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Lots;
+using QuroErp.Validation.Dictionary;
 
 namespace QuroErp.Domain.Bc.Items;
 
@@ -67,7 +68,7 @@ public sealed class Item
     /// <summary>Location management on an item without its own stock (Kit, Service). Arg: item code.</summary>
     public const string LocationNotAllowedCode = "MM-E-834";
 
-    public const int ItemCdMaxLength = 18;
+    public static readonly int ItemCdMaxLength = DataDictionary.Default.LengthOf("itemCd");
 
     public const string DefaultItemType = "INVENTORY";
     public const string DefaultUnit = "EA";
@@ -83,21 +84,24 @@ public sealed class Item
     /// <summary>Legacy hidden plating default; R or empty keeps the item code as the item group (MM-BR-808).</summary>
     public const string DefaultPlating = "R";
 
-    // MM-BR-825: the item code limit is MM-BR-801
+    private const int MemoMaxLength = 50;
+
+    // MM-BR-825 with the data dictionary lengths; the item code limit is MM-BR-801.
+    // memo2 and memo3 stay at the MM-BR-825 length 50: the dictionary field has the customer memo length 200 (SD-BR-314)
     private static readonly (string Name, Func<ItemFields, string?> Value, int Max)[] TextLimits =
     [
-        (nameof(ItemFields.ItemName), f => f.ItemName, 100),
-        (nameof(ItemFields.ItemName2), f => f.ItemName2, 100),
-        (nameof(ItemFields.ItemDesc), f => f.ItemDesc, 100),
-        (nameof(ItemFields.Unit), f => f.Unit, 5),
-        (nameof(ItemFields.ItemClass), f => f.ItemClass, 16),
-        (nameof(ItemFields.UpcCode), f => f.UpcCode, 20),
-        (nameof(ItemFields.Location), f => f.Location, 15),
-        (nameof(ItemFields.Memo1), f => f.Memo1, 50),
-        (nameof(ItemFields.Memo2), f => f.Memo2, 50),
-        (nameof(ItemFields.Memo3), f => f.Memo3, 50),
-        (nameof(ItemFields.Memo4), f => f.Memo4, 50),
-        (nameof(ItemFields.Memo5), f => f.Memo5, 50),
+        (nameof(ItemFields.ItemName), f => f.ItemName, DataDictionary.Default.LengthOf("itemName")),
+        (nameof(ItemFields.ItemName2), f => f.ItemName2, DataDictionary.Default.LengthOf("itemName2")),
+        (nameof(ItemFields.ItemDesc), f => f.ItemDesc, DataDictionary.Default.LengthOf("itemDesc")),
+        (nameof(ItemFields.Unit), f => f.Unit, DataDictionary.Default.LengthOf("unit")),
+        (nameof(ItemFields.ItemClass), f => f.ItemClass, DataDictionary.Default.LengthOf("itemClass")),
+        (nameof(ItemFields.UpcCode), f => f.UpcCode, DataDictionary.Default.LengthOf("upcCode")),
+        (nameof(ItemFields.Location), f => f.Location, DataDictionary.Default.LengthOf("location")),
+        (nameof(ItemFields.Memo1), f => f.Memo1, DataDictionary.Default.LengthOf("memo1")),
+        (nameof(ItemFields.Memo2), f => f.Memo2, MemoMaxLength),
+        (nameof(ItemFields.Memo3), f => f.Memo3, MemoMaxLength),
+        (nameof(ItemFields.Memo4), f => f.Memo4, DataDictionary.Default.LengthOf("memo4")),
+        (nameof(ItemFields.Memo5), f => f.Memo5, DataDictionary.Default.LengthOf("memo5")),
     ];
 
     private Item(

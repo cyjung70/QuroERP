@@ -24,8 +24,8 @@ form:
     requesterName,Mm.PurchaseRequest.RequesterId,text,ro,"","","","",1,""
     requestDt,Mm.PurchaseRequest.RequestDt,date,req,"","","","",1,""
     needDt,Mm.PurchaseRequest.NeedDt,date,req,"","","","",1,""
-    status,Mm.PurchaseRequest.Status,text,ro,"","","","",1,""
-    remarks,Mm.PurchaseRequest.Remarks,textarea,opt,"","","","",4,""
+    status,Mm.PurchaseRequest.Status,text,ro,100,"","","",1,""
+    remarks,Mm.PurchaseRequest.Remarks,textarea,opt,200,"","","",4,""
     requesterId,"",hidden,ro,"","","","",0,""
     updatedAt,"",hidden,ro,"","","","",0,""
 grids[1]:

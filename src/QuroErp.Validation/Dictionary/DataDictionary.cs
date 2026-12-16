@@ -100,6 +100,18 @@ public sealed class DataDictionary
     public bool TryGetFieldDomain(string field, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out DataDomain? domain) =>
         _fieldDomains.TryGetValue(field, out domain);
 
+    /// <summary>
+    /// Returns the length of the text field <paramref name="field"/> (glossary camelCase). Domain length checks read it, so they
+    /// do not keep their own numbers (data-dictionary.md 3).
+    /// </summary>
+    /// <exception cref="KeyNotFoundException">No column has that field name.</exception>
+    /// <exception cref="InvalidOperationException">The field is not a text field.</exception>
+    public int LengthOf(string field)
+    {
+        var domain = GetFieldDomain(field);
+        return domain.IsText ? domain.Length!.Value : throw new InvalidOperationException($"The field {field} is not a text field.");
+    }
+
     private static void Check(DataDomain domain)
     {
         if (string.IsNullOrWhiteSpace(domain.Name))
