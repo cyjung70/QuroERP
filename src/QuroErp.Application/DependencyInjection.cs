@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Carts;
 using QuroErp.Application.Bc.Codes;
@@ -68,6 +69,10 @@ public static class DependencyInjection
         // posting-events.md: the Community defaults. A handler or publisher registered after AddApplication replaces them
         services.AddScoped<IPostingEventPublisher, OutboxPostingEventPublisher>();
         services.AddSingleton<IPostingHandler, NoOpPostingHandler>();
+        // login.md "상위 에디션 확장 지점": the Community defaults. A host that registers its own implementation, before or after
+        // AddApplication, is the one resolved
+        services.TryAddSingleton<IEditionInfo, CommunityEditionInfo>();
+        services.TryAddSingleton<ILicenseStateProvider, NoLicenseStateProvider>();
         services.AddScoped<LoginService>();
         services.AddScoped<ApiKeyAuthenticator>();
         services.AddScoped<TranslationService>();

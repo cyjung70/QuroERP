@@ -16,7 +16,7 @@ internal sealed class ApiKeyAuthenticationHandler(
     ApiKeyAuthenticator authenticator)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    public const string SchemeName = "ApiKey";
+    public const string SchemeName = AuthenticationSetup.ApiKeyScheme;
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {

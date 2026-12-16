@@ -34,5 +34,5 @@
     "xUnit BC-UT-018·019: 요청이 보낸 edition 무시, 기본 구현 값, 다른 구현 등록 시 그 값, 클레임·응답·이력 컬럼"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
