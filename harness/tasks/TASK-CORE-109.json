@@ -28,5 +28,5 @@
     "`dotnet build`(경고 0)·`dotnet test` 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

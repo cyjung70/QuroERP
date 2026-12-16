@@ -1,0 +1,6 @@
+{
+  "fields": [
+    { "column": "bc_item.item_cd", "field": "itemCode", "domain": "ItemCode" },
+    { "column": "bc_item.item_name", "field": "itemName", "domain": "Text50" }
+  ]
+}

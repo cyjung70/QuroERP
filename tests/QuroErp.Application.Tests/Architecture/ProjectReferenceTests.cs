@@ -5,15 +5,17 @@ namespace QuroErp.Application.Tests.Architecture;
 
 /// <summary>
 /// 프로젝트 참조가 docs/architecture/layers.md "프로젝트 참조 (단방향)" 표와 같은지 검사한다.
+/// QuroErp.Validation follows AGENTS.md 4: Web and Domain reference it, and it references nothing (TASK-CORE-109).
 /// </summary>
 public class ProjectReferenceTests
 {
     public static TheoryData<string, string[]> AllowedReferences => new()
     {
-        { "QuroErp.Web", ["QuroErp.Contracts"] },
+        { "QuroErp.Web", ["QuroErp.Contracts", "QuroErp.Validation"] },
         { "QuroErp.Api", ["QuroErp.Contracts", "QuroErp.Application", "QuroErp.Infrastructure"] },
         { "QuroErp.Application", ["QuroErp.Domain", "QuroErp.Contracts"] },
-        { "QuroErp.Domain", [] },
+        { "QuroErp.Domain", ["QuroErp.Validation"] },
+        { "QuroErp.Validation", [] },
         { "QuroErp.Infrastructure", ["QuroErp.Application", "QuroErp.Domain"] },
         { "QuroErp.Contracts", [] },
         { "QuroERP.Database", [] },

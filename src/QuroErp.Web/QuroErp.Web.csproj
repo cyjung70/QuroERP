@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\QuroErp.Contracts\QuroErp.Contracts.csproj" />
+    <ProjectReference Include="..\QuroErp.Validation\QuroErp.Validation.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -12,12 +12,14 @@ COPY src/QuroErp.Application/QuroErp.Application.csproj src/QuroErp.Application/
 COPY src/QuroErp.Contracts/QuroErp.Contracts.csproj src/QuroErp.Contracts/
 COPY src/QuroErp.Domain/QuroErp.Domain.csproj src/QuroErp.Domain/
 COPY src/QuroErp.Infrastructure/QuroErp.Infrastructure.csproj src/QuroErp.Infrastructure/
+COPY src/QuroErp.Validation/QuroErp.Validation.csproj src/QuroErp.Validation/
 COPY src/QuroErp.Web/QuroErp.Web.csproj src/QuroErp.Web/
 COPY tests/QuroERP.Database.Tests/QuroERP.Database.Tests.csproj tests/QuroERP.Database.Tests/
 COPY tests/QuroErp.Api.Tests/QuroErp.Api.Tests.csproj tests/QuroErp.Api.Tests/
 COPY tests/QuroErp.Application.Tests/QuroErp.Application.Tests.csproj tests/QuroErp.Application.Tests/
 COPY tests/QuroErp.Domain.Tests/QuroErp.Domain.Tests.csproj tests/QuroErp.Domain.Tests/
 COPY tests/QuroErp.Infrastructure.Tests/QuroErp.Infrastructure.Tests.csproj tests/QuroErp.Infrastructure.Tests/
+COPY tests/QuroErp.Validation.Tests/QuroErp.Validation.Tests.csproj tests/QuroErp.Validation.Tests/
 COPY tests/QuroErp.Web.Tests/QuroErp.Web.Tests.csproj tests/QuroErp.Web.Tests/
 RUN dotnet restore QuroErp.slnx -p:ContinuousIntegrationBuild=true
 # .dockerignore로 비밀 파일, Git 이력, 로컬 빌드 결과를 제외합니다.
