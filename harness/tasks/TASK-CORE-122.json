@@ -10,7 +10,8 @@
   "screenType": "-",
   "specs": [
     "docs/architecture/ui-components.md",
-    "docs/architecture/entry-frame.md"
+    "docs/architecture/entry-frame.md",
+    "docs/architecture/qurogrid-integration.md"
   ],
   "rules": [],
   "skills": [
@@ -22,12 +23,12 @@
     "TASK-CORE-060"
   ],
   "acceptance": [
-    "`quro-tokens.css`에 필드 상태 별칭(`--q-field-error-bg`·`--q-field-error-border`·`--q-field-ai-tint`·`--q-field-ai-border`)과 글자 토큰(`--text-q-screen-title` 등 8개)을 더한다. 색 값은 바꾸지 않는다 (entry-frame.md 7장)",
+    "`quro-tokens.css`에 필드 상태 별칭(`--q-field-error-bg`·`--q-field-error-border`·`--q-field-ai-tint`·`--q-field-ai-border`)과 글자 토큰(`--text-q-screen-title`~`--text-q-caption` 9개), 색이 아닌 토큰 `--q-shadow-dialog`·`--q-backdrop`을 더한다. 막대 그림자 토큰은 두지 않는다. 색 값은 바꾸지 않는다 (entry-frame.md 7장)",
     "`quro-components.css`를 만들어 필드(`q-field`·`__box`·`__label`·`__req`·`__help`, `--required`·`--readonly`·`--error`), 붙은 버튼, 버튼 4종, 칩, 패널, 합계, 줄 요약, 진행 막대, 보기 전환, 범례·`q-kbd`를 둔다 (ui-components.md). 외부 글꼴 CDN 없음",
     "필수 칸 왼쪽 마커를 지우고 바탕색 + 라벨 `*`만 둔다. 오류는 2px 테두리(칸 크기 불변) + 필드 아래 도움말 줄(`aria-invalid`, `aria-describedby`)",
-    "`QuroText`·`QuroNumber`·`QuroDate`·`QuroSelect`·`QuroCodeSelect`·`QuroCheckbox`가 위 클래스를 쓰고, 날짜·코드 찾기 버튼을 상자에 붙인다. `QuroRadioGroup`·`QuroSegmented`·`QuroCountChip`·`QuroButton`을 더한다",
+    "`QuroText`·`QuroNumber`·`QuroDate`·`QuroSelect`·`QuroCodeSelect`·`QuroCheckbox`가 위 클래스와 `Error`·`Help` 매개변수를 쓰고, 날짜·코드 찾기 버튼을 `QuroBoxButton`으로 상자에 붙인다 (ui-components.md 1.2). `QuroBoxButton`·`QuroRadioGroup`·`QuroSegmented`·`QuroCountChip`·`QuroButton`을 더한다",
     "화면 `.razor.css`에 남은 색 값을 토큰으로 바꾼다 (`#` 색 값 검색 0건, 토큰 파일 제외)",
-    "bUnit: 필드 상태 우선순위(오류 > 필수), 오류 도움말 연결, 붙은 버튼 `aria-label`. 라이트·다크 모두 화면 확인"
+    "bUnit: 필드 상태 우선순위(오류 > 필수), 오류 도움말 연결, 붙은 버튼 `aria-label`. 패키지 입력 컨트롤에 `aria-*`를 달 수 없는 칸은 qurogrid-integration.md 11장 G11 우회와 `// TODO(QuroGrid-G11)`. 라이트·다크 모두 화면 확인"
   ],
   "estimateHours": 3,
   "status": "todo"
