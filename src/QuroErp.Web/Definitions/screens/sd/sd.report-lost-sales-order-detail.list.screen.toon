@@ -34,6 +34,6 @@ grids[1]:
       soQty,Sd.LostSalesOrderDetailReport.SoQty,number,100,false,false,N2,"",false,false
       shippedQty,Sd.LostSalesOrderDetailReport.ShippedQty,number,100,false,false,N2,"",false,false
       lostQty,Sd.LostSalesOrderDetailReport.LostQty,number,100,false,false,N2,"",true,false
-      soPrc,Sd.LostSalesOrderDetailReport.SoPrc,number,110,false,false,N2,"",false,false
+      soPrc,Sd.LostSalesOrderDetailReport.SoPrc,number,110,false,false,N4,"",false,false
       currencyCode,Sd.LostSalesOrderDetailReport.CurrencyCode,text,70,false,false,"","",false,false
       lostAmt,Sd.LostSalesOrderDetailReport.LostAmt,number,130,false,false,N2,"",true,false

@@ -38,8 +38,64 @@ public class DataDictionaryTests
     [Fact, Trait("Id", "BC-UT-681")]
     public void Default_MapsAColumnAndItsFieldNameToTheDomain()
     {
-        DataDictionary.Default.FindColumn("bc_item.item_cd").Should().Be(new DataField("bc_item.item_cd", "itemCode", "ItemCode"));
-        DataDictionary.Default.GetFieldDomain("itemCode").Length.Should().Be(18);
+        DataDictionary.Default.FindColumn("bc_item.item_cd").Should().Be(new DataField("bc_item.item_cd", "itemCd", "ItemCode"));
+        DataDictionary.Default.GetFieldDomain("itemCd").Length.Should().Be(18);
+    }
+
+    [Theory, Trait("Id", "CORE-110-T01")]
+    [InlineData("bc_item")]
+    [InlineData("bc_customer")]
+    [InlineData("bc_vendor")]
+    [InlineData("bc_warehouse")]
+    [InlineData("sd_sales_order")]
+    [InlineData("sd_sales_order_line")]
+    [InlineData("sd_shipment")]
+    [InlineData("sd_shipment_line")]
+    [InlineData("mm_goods_receipt")]
+    [InlineData("mm_goods_receipt_line")]
+    [InlineData("mm_supplier_invoice")]
+    [InlineData("mm_supplier_invoice_line")]
+    public void Default_HasTheColumnsOfTheMastersAndTheFourDocuments(string table)
+    {
+        DataDictionary.Default.Fields.Should().Contain(f => f.Column.StartsWith(table + ".", StringComparison.Ordinal));
+    }
+
+    [Theory, Trait("Id", "CORE-110-T01")]
+    [InlineData("bc_item.item_name", 100)]          // MM-BR-825 (AS IS 50)
+    [InlineData("bc_item.unit", 5)]                 // AS IS size
+    [InlineData("bc_vendor.v_name", 100)]           // MM-BR-859 (AS IS 40)
+    [InlineData("bc_customer.phone1", 30)]          // SD-BR-314
+    [InlineData("bc_customer.state", 4)]            // AS IS size
+    [InlineData("bc_warehouse.warehouse_code", 10)] // MM-BR-701
+    [InlineData("bc_warehouse.warehouse_name", 100)] // no AS IS size and no rule: Text100
+    [InlineData("sd_sales_order.so_no", 18)]        // AS IS size
+    [InlineData("mm_supplier_invoice.ref_no", 20)]  // the largest AS IS size of the refNo columns
+    public void Default_TextColumn_HasTheLengthOfItsSource(string column, int length)
+    {
+        var field = DataDictionary.Default.FindColumn(column);
+
+        field.Should().NotBeNull();
+        DataDictionary.Default.LengthOf(field!.Field).Should().Be(length);
+    }
+
+    [Theory, Trait("Id", "CORE-110-T01")]
+    [InlineData("sd_sales_order_line.so_qty", "Quantity")]
+    [InlineData("sd_sales_order_line.so_prc", "UnitPrice")]
+    [InlineData("sd_sales_order_line.dc_rate", "Rate")]
+    [InlineData("mm_goods_receipt.exchange_rate", "ExchangeRate")]
+    [InlineData("mm_supplier_invoice_line.pv_amt", "Amount")]
+    [InlineData("bc_item.mvg_cost", "UnitPrice")]
+    public void Default_DecimalColumn_HasTheDomainOfItsKind(string column, string domain)
+    {
+        DataDictionary.Default.FindColumn(column)!.Domain.Should().Be(domain);
+    }
+
+    [Fact, Trait("Id", "CORE-110-T01")]
+    public void LengthOf_NumericField_Throws()
+    {
+        var act = () => DataDictionary.Default.LengthOf("soQty");
+
+        act.Should().Throw<InvalidOperationException>();
     }
 
     [Fact, Trait("Id", "BC-UT-681")]

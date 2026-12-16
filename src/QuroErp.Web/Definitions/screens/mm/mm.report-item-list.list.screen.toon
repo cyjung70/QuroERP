@@ -32,8 +32,8 @@ grids[1]:
       itemName,Mm.ItemListReport.ItemName,text,200,false,false,"","",false,false,false,false
       onhandQty,Mm.ItemListReport.OnhandQty,number,110,false,false,N2,"",false,false,false,false
       reorderPoint,Mm.ItemListReport.ReorderPoint,number,110,false,false,N2,"",false,false,false,false
-      soUsdPrc,Mm.ItemListReport.SoUsdPrc,number,110,false,false,N2,"",false,false,false,false
-      usdPrc,Mm.ItemListReport.UsdPrc,number,110,false,false,N2,"",false,false,false,false
+      soUsdPrc,Mm.ItemListReport.SoUsdPrc,number,110,false,false,N4,"",false,false,false,false
+      usdPrc,Mm.ItemListReport.UsdPrc,number,110,false,false,N4,"",false,false,false,false
       salesQty,Mm.ItemListReport.SalesQty,number,110,false,false,N2,"",false,false,false,false
       location,Mm.ItemListReport.Location,text,110,false,false,"","",false,false,false,false
       upcCode,Mm.ItemListReport.UpcCode,text,140,false,false,"","",false,false,false,false

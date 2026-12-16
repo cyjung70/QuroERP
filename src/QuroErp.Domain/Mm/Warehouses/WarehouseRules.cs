@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using QuroErp.Domain.Common;
+using QuroErp.Validation.Dictionary;
 
 namespace QuroErp.Domain.Mm.Warehouses;
 
@@ -52,7 +53,7 @@ public static partial class WarehouseRules
     /// <summary>A user picked the consignment warehouse for a document or as the default warehouse. Arg: warehouse code.</summary>
     public const string ConsignmentNotSelectableCode = "MM-E-710";
 
-    public const int CodeMaxLength = 10;
+    public static readonly int CodeMaxLength = DataDictionary.Default.LengthOf("warehouseCode");
 
     /// <summary>
     /// MM-BR-701: trimmed and in upper case; up to 10 characters of A-Z, 0-9, '-' and '_'.

@@ -3,6 +3,7 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Sd.Customers;
+using QuroErp.Validation.Dictionary;
 
 namespace QuroErp.Domain.Bc.SalesPrices;
 
@@ -16,7 +17,7 @@ public sealed record SalesPriceItem(long Id, string ItemCd, string? ItemType, st
 public static class SalesPriceRules
 {
     /// <summary>The customer price level length, since a level is a customer's price level (SD-BR-304, SD-BR-409).</summary>
-    public const int LevelMaxLength = Customer.NameMaxLength;
+    public static readonly int LevelMaxLength = DataDictionary.Default.LengthOf("priceLevel");
 
     /// <summary>Price level longer than <see cref="LevelMaxLength"/>, or an item twice in the level. Args: price level, item code.</summary>
     public const string KeyCode = "SD-E-403";

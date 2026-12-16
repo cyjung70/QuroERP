@@ -28,7 +28,7 @@ grids[1]:
       name,Mm.LabelPrint.Name,text,200,false,false,"","",false
       itemCd,Mm.LabelPrint.ItemCd,text,130,false,false,"","",false
       lotNo,Mm.LabelPrint.LotNo,text,120,false,false,"","",false
-      qty,Mm.LabelPrint.Qty,number,100,false,false,"","",false
+      qty,Mm.LabelPrint.Qty,number,100,false,false,N2,"",false
       expiryDt,Mm.LabelPrint.ExpiryDt,date,110,false,false,"","",false
       warehouseCode,Mm.LabelPrint.WarehouseCode,text,100,false,false,"","",false
       locationCode,Mm.LabelPrint.LocationCode,text,100,false,false,"","",false

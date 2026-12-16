@@ -32,6 +32,6 @@ grids[1]:
       soQty,Sd.OpenSalesOrderDetailReport.SoQty,number,100,false,false,N2,"",false,false
       shippedQty,Sd.OpenSalesOrderDetailReport.ShippedQty,number,100,false,false,N2,"",false,false
       remainQty,Sd.OpenSalesOrderDetailReport.RemainQty,number,100,false,false,N2,"",false,false
-      soPrc,Sd.OpenSalesOrderDetailReport.SoPrc,number,110,false,false,N2,"",false,false
+      soPrc,Sd.OpenSalesOrderDetailReport.SoPrc,number,110,false,false,N4,"",false,false
       currencyCode,Sd.OpenSalesOrderDetailReport.CurrencyCode,text,70,false,false,"","",false,false
       remainAmt,Sd.OpenSalesOrderDetailReport.RemainAmt,number,130,false,false,N2,"",true,false

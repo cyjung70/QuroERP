@@ -27,5 +27,5 @@ grids[1]:
       businessRegNo,Mm.VatPurchaseReport.BusinessRegNo,text,120,false,false,"","",false,false
       vName,Mm.VatPurchaseReport.VName,text,220,false,false,"","",false,false
       invoiceCount,Mm.VatPurchaseReport.InvoiceCount,number,80,false,false,N0,"",false,false
-      supplyAmt,Mm.VatPurchaseReport.SupplyAmt,number,140,false,false,N0,"",false,false
-      taxAmt,Mm.VatPurchaseReport.TaxAmt,number,130,false,false,N0,"",false,false
+      supplyAmt,Mm.VatPurchaseReport.SupplyAmt,number,140,false,false,N2,"",false,false
+      taxAmt,Mm.VatPurchaseReport.TaxAmt,number,130,false,false,N2,"",false,false

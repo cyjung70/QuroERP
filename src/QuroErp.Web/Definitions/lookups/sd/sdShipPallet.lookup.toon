@@ -15,4 +15,4 @@ columns[5]{id,label,type,width,fmt}:
   itemCd,Sd.Shipment.ItemCd,text,130,""
   locationCode,Sd.Shipment.LocationCode,text,110,""
   lotNo,Sd.Shipment.LotNo,text,120,""
-  qty,Sd.Shipment.PalletQty,number,100,""
+  qty,Sd.Shipment.PalletQty,number,100,N2

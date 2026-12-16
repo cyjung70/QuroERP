@@ -106,8 +106,11 @@ public static class SalesReturnRules
     /// <summary>A required field is empty. Arg: field name.</summary>
     public const string RequiredCode = "Common-E-005";
 
-    /// <summary>Decimals of the cost and the Credit Memo price a return works out (the most a unit price can have, BC-BR-425).</summary>
-    public const int PriceDecimals = CountryDecimal.MaxUnitPriceDecimals;
+    /// <summary>
+    /// Decimals of the cost and the Credit Memo price a return works out. It was the most a unit price could have (6) before
+    /// BC-BR-422 narrowed the setting range to the data dictionary UnitPrice scale 4; it stays 6 until a business rule sets it.
+    /// </summary>
+    public const int PriceDecimals = 6;
 
     /// <summary>
     /// SD-BR-551, SD-BR-553~556, MM-BR-359: checks the return against its locked shipment and makes the lines to save, numbered from

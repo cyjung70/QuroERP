@@ -22,13 +22,13 @@ form:
   fields[11]{id,label,type,mode,max,case,default,source,span,on}:
     id,"",hidden,ro,"","","","",0,""
     vendorId,"",hidden,ro,"","","","",0,""
-    grNo,Mm.GoodsReceipt.GrNo,text,auto,"",upper,"","",1,""
+    grNo,Mm.GoodsReceipt.GrNo,text,auto,18,upper,"","",1,""
     vendorName,Mm.GoodsReceipt.VendorName,text,req,"",upper,"","",2,""
     grDt,Mm.GoodsReceipt.GrDt,date,req,"","","","",1,""
-    currencyCode,Mm.GoodsReceipt.CurrencyCode,text,ro,"",upper,"","",1,""
+    currencyCode,Mm.GoodsReceipt.CurrencyCode,text,ro,3,upper,"","",1,""
     exchangeRate,Mm.GoodsReceipt.ExchangeRate,number,ro,"","","","",1,""
-    refNo,Mm.GoodsReceipt.RefNo,text,opt,50,upper,"","",1,""
-    remarks,Mm.GoodsReceipt.Remarks,textarea,opt,"","","","",4,""
+    refNo,Mm.GoodsReceipt.RefNo,text,opt,20,upper,"","",1,""
+    remarks,Mm.GoodsReceipt.Remarks,textarea,opt,200,"","","",4,""
     status,"",hidden,ro,"","","","",0,""
     updatedAt,"",hidden,ro,"","","","",0,""
 grids[1]:
@@ -50,7 +50,7 @@ grids[1]:
       grQty,Mm.GoodsReceipt.GrQty,number,90,true,true,N2,"",false,false
       palletQty,Mm.GoodsReceipt.PalletQty,number,90,true,false,N2,"",false,false
       palletNos,Mm.GoodsReceipt.PalletNos,text,160,false,false,"","",false,false
-      grPrc,Mm.GoodsReceipt.GrPrc,number,110,true,true,N2,"",false,false
+      grPrc,Mm.GoodsReceipt.GrPrc,number,110,true,true,N4,"",false,false
       grAmt,Mm.GoodsReceipt.GrAmt,number,120,false,false,N2,"",false,false
       taxCode,Mm.GoodsReceipt.LineTaxCode,text,90,true,false,"",mmPoTaxCode,false,false
       taxAmt,Mm.GoodsReceipt.TaxAmt,number,100,false,false,N2,"",false,false

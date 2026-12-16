@@ -98,7 +98,7 @@
                                 <td>@row.CountryCode</td>
                                 <td>@row.Module</td>
                                 <td>
-                                    @* BC-BR-422: 0~6 *@
+                                    @* BC-BR-422: 0~4 (data dictionary UnitPrice scale) *@
                                     <QuroNumber Label="@L["Bc.LocalizationSetting.UnitPriceDecimals"]" HideLabel @bind-Value="row.UnitPriceDecimals"
                                                 Decimals="0" Required TestId="@($"{id}-unit-price-decimals")" />
                                 </td>
@@ -125,7 +125,7 @@
                             <tr data-testid="@id">
                                 <td>@row.Module</td>
                                 <td>
-                                    @* BC-BR-422: 0~4 *@
+                                    @* BC-BR-422: 0~2 (data dictionary Quantity scale) *@
                                     <QuroNumber Label="@L["Bc.LocalizationSetting.QtyDecimals"]" HideLabel @bind-Value="row.QtyDecimals" Decimals="0"
                                                 Required TestId="@($"{id}-qty-decimals")" />
                                 </td>

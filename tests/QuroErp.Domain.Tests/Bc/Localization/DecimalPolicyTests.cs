@@ -23,6 +23,14 @@ public class DecimalPolicyTests
 
     private static readonly DecimalPolicy Kr = For("KR");
 
+    [Fact, Trait("Id", "BC-UT-422")]
+    public void DefaultDecimals_OfEveryCountry_AreInTheRange()
+    {
+        CountryProfiles.DefaultUnitPriceDecimals.Should().OnlyContain(d => d.UnitPriceDecimals <= CountryDecimal.MaxUnitPriceDecimals);
+        CountryDecimal.MaxUnitPriceDecimals.Should().Be(4);
+        DecimalSetting.MaxQtyDecimals.Should().Be(2);
+    }
+
     [Fact, Trait("Id", "BC-UT-429")]
     public void EnsureUnitPrice_KrCompanyUsdSdPrice_UsesUsRow()
     {
@@ -119,7 +127,7 @@ public class DecimalPolicyTests
     }
 
     [Theory, Trait("Id", "BC-UT-422")]
-    [InlineData("SD", 5)]
+    [InlineData("SD", 3)]
     [InlineData("SD", -1)]
     [InlineData("FI", 2)]
     public void DecimalSetting_OutOfRangeOrUnknownModule_ThrowsBcE422(string module, int qtyDecimals)
@@ -130,7 +138,7 @@ public class DecimalPolicyTests
     }
 
     [Theory, Trait("Id", "BC-UT-422")]
-    [InlineData("MM", 7)]
+    [InlineData("MM", 5)]
     [InlineData("MM", -1)]
     [InlineData("FI", 2)]
     public void CountryDecimal_OutOfRangeOrUnknownModule_ThrowsBcE422(string module, int unitPriceDecimals)
@@ -141,7 +149,7 @@ public class DecimalPolicyTests
     }
 
     [Theory, Trait("Id", "BC-UT-422")]
-    [InlineData(6, 4)]
+    [InlineData(4, 2)]
     [InlineData(0, 0)]
     public void Bounds_AreAllowed(int unitPriceDecimals, int qtyDecimals)
     {

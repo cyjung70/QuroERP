@@ -49,7 +49,7 @@
     private const string RequiredCode = "Common-E-005";
     private const string UnavailableCode = "BC-E-003";
     // Same as the customer price level length; the API checks it again (SD-BR-409)
-    private const int LevelMaxLength = 100;
+    private static readonly int LevelMaxLength = QuroErp.Validation.Dictionary.DataDictionary.Default.LengthOf("priceLevel");
     private static readonly string[] UpperCaseFields = ["itemCd"];
     private static readonly string[] PriceColumns = ["salesPrc", "stdPrc"];
 

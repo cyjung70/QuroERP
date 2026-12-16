@@ -21,7 +21,7 @@ form:
     id,"",hidden,ro,"","","","",0,""
     ctNo,Mm.StockCount.CtNo,text,auto,"",upper,"","",1,""
     ctDt,Mm.StockCount.CtDt,date,req,"","","","",1,""
-    remarks,Mm.StockCount.Remarks,textarea,opt,"","","","",4,""
+    remarks,Mm.StockCount.Remarks,textarea,opt,200,"","","",4,""
     updatedAt,"",hidden,ro,"","","","",0,""
 grids[1]:
   - id: lines

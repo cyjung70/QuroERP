@@ -25,7 +25,7 @@ form:
     customerName,Sd.Quotation.CustomerId,text,req,"",upper,"","",2,""
     quotationDt,Sd.Quotation.QuotationDt,date,req,"","","","",1,""
     validTo,Sd.Quotation.ValidTo,date,req,"","","","",1,""
-    remarks,Sd.Quotation.Remarks,textarea,opt,"","","","",4,""
+    remarks,Sd.Quotation.Remarks,textarea,opt,200,"","","",4,""
     status,"",hidden,ro,"","","","",0,""
     updatedAt,"",hidden,ro,"","","","",0,""
 grids[1]:
@@ -39,7 +39,7 @@ grids[1]:
       itemName,Sd.Quotation.ItemName,text,220,false,false,"","","",false,false
       unit,Sd.Quotation.Unit,text,60,false,false,"","","",false,false
       qty,Sd.Quotation.Qty,number,90,true,true,N2,"","",false,false
-      prc,Sd.Quotation.Prc,number,110,true,true,N2,"","",false,false
+      prc,Sd.Quotation.Prc,number,110,true,true,N4,"","",false,false
       dcCd,Sd.Quotation.DcCd,select,120,true,false,"","","lookup:sdSoDiscount",false,false
       dcRate,Sd.Quotation.DcRate,number,80,false,false,N2,"","",false,false
       amt,Sd.Quotation.Amt,number,120,false,false,N2,"","",false,false
