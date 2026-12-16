@@ -8,7 +8,7 @@
     },
     {
       "path": ".agents/skills/quro-blazor/SKILL.md",
-      "sha256": "b65b118087d1921ab236cb37fe41277249c0c15ee984b64dea7fc87c9a62b2df"
+      "sha256": "7516e436ce75a47159fa0ffad7b3392291d83beef9f881586c52448223da232c"
     },
     {
       "path": ".agents/skills/quro-code-review/SKILL.md",
@@ -36,7 +36,7 @@
     },
     {
       "path": ".claude/skills/quro-blazor/SKILL.md",
-      "sha256": "b65b118087d1921ab236cb37fe41277249c0c15ee984b64dea7fc87c9a62b2df"
+      "sha256": "7516e436ce75a47159fa0ffad7b3392291d83beef9f881586c52448223da232c"
     },
     {
       "path": ".claude/skills/quro-code-review/SKILL.md",
@@ -200,7 +200,7 @@
     },
     {
       "path": "docs/architecture/ui-components.md",
-      "sha256": "5b4eff1c34d4c630a53b8819eddd0f30ae22e299a7c60f27913036df267bf635"
+      "sha256": "b1e13d610ea1f744c07ad73f181af6569e6242d159f21373448f805e9eed9eaa"
     },
     {
       "path": "docs/architecture/validation.md",

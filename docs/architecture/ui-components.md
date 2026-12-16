@@ -62,12 +62,22 @@
 | `LockMode`·`Policy` | (기존) | 읽기 전용·숨김 ([필드 정책](field-policy.md)) |
 | `Error` | `string?` | 오류 이유 문구(리소스 키로 이미 번역한 글). 값이 있으면 `q-field--error`, 도움말 줄에 `danger` 색으로 보이고 입력 칸에 `aria-invalid="true"`. `null`·빈 값이면 오류 없음 |
 | `Help` | `string?` | 입력 안내 문구(번역한 글). 오류가 없을 때만 도움말 줄에 `ink-muted`로 보인다 |
+| `BoxButton` | `RenderFragment?` | 상자 오른쪽 끝에 붙일 `QuroBoxButton` (주소 검색 등). `QuroText`·`QuroNumber`·`QuroSelect`·`QuroCodeSelect`가 받는다. 없으면 붙은 버튼 없음 |
 | `AiMark` | (다음 버전) | AI 추정값 표시 (4장) |
 
+- 공통 매개변수는 필드 컴포넌트의 공통 기반 클래스(`QuroInputBase`)에 둔다. 화면은 필드를 `div`로 감싸 버튼을 옆에 두지 않고 `BoxButton`으로 붙인다.
 - 도움말 줄은 `Error`나 `Help`가 있을 때만 그린다. 둘 다 있으면 `Error`만 보인다. 도움말 줄 `id`를 입력 칸의 `aria-describedby`로 연결하고, `data-testid`는 필드 `data-testid` 뒤에 `-help`를 붙인다 ([엔트리 프레임](entry-frame.md) 8장).
 - 화면은 검증 결과의 리소스 키를 번역해 `Error`에 넘긴다 ([검증](validation.md)). 컴포넌트가 오류 문구를 만들지 않는다.
 
-**붙은 버튼 `QuroBoxButton`** (`q-box-btn`): 필드 상자 안 오른쪽 끝에 두는 버튼 컴포넌트다. `QuroDate`(달력)·`QuroCodeSelect`(찾기)는 안에서 이것을 쓰고, 화면은 주소 검색처럼 따로 붙일 때만 직접 쓴다.
+**붙은 버튼 `QuroBoxButton`** (`q-box-btn`): 필드 상자 안 오른쪽 끝에 두는 버튼 컴포넌트다. `QuroDate`(달력)·`QuroCodeSelect`(찾기)는 안에서 이것을 쓰고, 화면은 주소 검색처럼 따로 붙일 때만 필드의 `BoxButton`에 넣어 직접 쓴다.
+
+```razor
+<QuroText Label="@L["Bc.Customer.Address1"]" @bind-Value="c.Address1" TestId="customer-address1">
+    <BoxButton>
+        <QuroBoxButton AriaLabel="@L["Bc.Customer.FindAddress"]" Text="@L["Bc.Customer.FindAddress"]" OnClick="OpenAddressSearch" TestId="customer-address1-find" />
+    </BoxButton>
+</QuroText>
+```
 
 | 매개변수 | 형식 | 뜻 |
 | --- | --- | --- |
@@ -133,7 +143,7 @@
 
 | 부품 | Blazor 컴포넌트 | 비고 |
 | --- | --- | --- |
-| 필드 상태 | `QuroText`·`QuroNumber`·`QuroDate`·`QuroSelect`·`QuroCodeSelect`·`QuroRadioGroup`·`QuroCheckbox`의 `Required`·`LockMode`·`Policy`·`Error`·`Help`·`AiMark` | 색은 컴포넌트가 정한다. 화면이 클래스를 직접 달지 않는다 (1.2) |
+| 필드 상태 | `QuroText`·`QuroNumber`·`QuroDate`·`QuroSelect`·`QuroCodeSelect`·`QuroRadioGroup`·`QuroCheckbox`의 `Required`·`LockMode`·`Policy`·`Error`·`Help`·`BoxButton`·`AiMark` | 색은 컴포넌트가 정한다. 화면이 클래스를 직접 달지 않는다 (1.2) |
 | 붙은 버튼 | `QuroBoxButton` (`AriaLabel` 필수, `Icon` `Search`·`Calendar`, `Text`) | 1.2 |
 | 글자·그림자 토큰 | `--text-q-caption` 등 글자 토큰, `--q-shadow-dialog`·`--q-backdrop` | [엔트리 프레임](entry-frame.md) 7장 |
 | 버튼 | `QuroToolbar`(커맨드바), `QuroButton` | |
