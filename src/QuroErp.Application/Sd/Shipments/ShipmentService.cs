@@ -12,6 +12,7 @@ using QuroErp.Application.Sd.SalesInvoices;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Application.Sd.Customers;
+using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Domain.Bc.BusinessPlaces;
 using QuroErp.Domain.Bc.Localization;
@@ -37,6 +38,7 @@ namespace QuroErp.Application.Sd.Shipments;
 public sealed class ShipmentService(
     IShipmentRepository shipments,
     ICustomerRepository customers,
+    ISalesOrderRepository orders,
     ITaxRepository taxes,
     ITaxRateProvider taxRates,
     ILocalizationRepository localization,
@@ -513,8 +515,16 @@ public sealed class ShipmentService(
               ?? throw new DomainException(ShipmentRules.WarehouseCode, 0);
         // MM-BR-913: a Pallet line takes its locked Pallet's warehouse, Location and Lot
         var pallets = await LockPalletsAsync(addedRequests.Select(l => l.PalletId).Concat(deleted.Select(l => l.PalletId)), transaction, cancellationToken);
+        var directTaxCodes = await DirectLineTaxCodesAsync(
+            [.. addedRequests.Where(l => l.TaxCodeId is null && l.SalesOrderLineId is null && l.SalesInvoiceLineId is null).Select(l => l.ItemId)
+                .Distinct()],
+            customer, company?.CountryCode, transaction, cancellationToken);
         var added = ShipmentRules.WithPallets(
-            [.. addedRequests.Select(l => Input(l, warehouseId, l.TaxCodeId ?? customer.Fields.TaxCodeId ?? 0))], pallets);
+            [.. addedRequests.Select(l => Input(
+                l, warehouseId, l.TaxCodeId ?? (directTaxCodes.TryGetValue(l.ItemId, out var direct) && l.SalesOrderLineId is null && l.SalesInvoiceLineId is null
+                    ? direct
+                    : customer.Fields.TaxCodeId ?? 0)))],
+            pallets);
         if (billingFlow != Customer.BillThenShip)
         {
             WarehouseRules.EnsureUserSelectable(
@@ -552,6 +562,24 @@ public sealed class ShipmentService(
         AskCreditLimit(request, customer, header, lines, rates, settings, rounder, taxIncluded);
         return new PreparedSave(
             header, lines, kept, deleted, orderLines, invoiceLines, rates, settings, rounder, itemCodes, Clean(customer.Fields.Terms), taxIncluded);
+    }
+
+    // BC-BR-542, SD-BR-173: a direct line without a tax code takes the country's exempt code for an item that is not taxable
+    // (US taxable = false, KR vat_kind = EXEMPT), else the customer's default tax code, as on a sales order line
+    private async Task<IReadOnlyDictionary<long, long>> DirectLineTaxCodesAsync(
+        IReadOnlyCollection<long> itemIds, CustomerRow customer, string? countryCode, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        if (itemIds.Count == 0)
+        {
+            return new Dictionary<long, long>();
+        }
+        var isKr = countryCode == CountryProfiles.Kr;
+        var items = await orders.FindItemsByIdAsync(itemIds, null, companyContext.CompanyId, transaction, cancellationToken);
+        var exemptCodeId = await orders.FindTaxCodeIdOfKindAsync(
+            isKr ? TaxKind.VatExempt : TaxKind.SalesTaxExempt, companyContext.CompanyId, transaction, cancellationToken);
+        return items.ToDictionary(
+            i => i.Id,
+            i => SalesOrderDefaults.TaxCode(customer.Fields.TaxCodeId, exemptCodeId, isKr ? i.VatKind != "EXEMPT" : i.Taxable, null).TaxCodeId ?? 0);
     }
 
     // SD-BR-170: a saved shipment keeps its currency; the order or invoice gives it; a direct shipment takes the request's or the

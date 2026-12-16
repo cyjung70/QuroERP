@@ -12,6 +12,7 @@ using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Application.Sd.Customers;
+using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Application.Sd.Shipments;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Domain.Bc.Localization;
@@ -49,7 +50,7 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
     private static readonly DateOnly Today = new(2026, 11, 10);
 
     private ShipmentService Service => new(
-        db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
+        db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ISalesOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(),
         new ExchangeRateService(
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
@@ -306,6 +307,40 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         (same.CurrencyCode, same.ExchangeRate).Should().Be(("USD", 1m));
         (omitted.CurrencyCode, omitted.ExchangeRate).Should().Be(("USD", 1m));
         (await OnHandAsync(m.Item, m.Main)).Should().Be(18m);
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-542"), Trait("Rule", "BC-BR-542"), Trait("Rule", "SD-BR-173")]
+    public async Task DirectLine_WithoutATaxCode_TakesTheExemptCodeForAnItemNotTaxable_AndTheCustomersOtherwise()
+    {
+        await ModeAsync("ALLOW_IN_MONTH");
+        var m = await MastersAsync(ShipAndBill);
+        await ReceiveAsync(m.Item, m.Main, 20m);
+
+        // US: the service item is not taxable (taxable = false), the stock item is; the invoice made with it has the same codes
+        var usExempt = await TaxCodeOfKindAsync("SALES_TAX_EXEMPT");
+        await ExecuteAsync("UPDATE bc_item SET taxable = false WHERE id = @Id", m.Service);
+        var us = await Service.CreateAsync(Request(m, Direct(m.Item, 1m), Direct(m.Service, 1m)), "kim", None);
+        us.Lines.OrderBy(l => l.Seq).Select(l => l.TaxCodeId).Should().Equal(m.Vat10, usExempt);
+        (await InvoiceLinesAsync(us.SalesInvoiceId!.Value)).Select(l => l.TaxAmt).Should().Equal(10m, 0m);
+
+        // A tax code the request sends is kept
+        var sent = await Service.CreateAsync(Request(m, Direct(m.Service, 1m, taxCode: m.Vat10)), "kim", None);
+        sent.Lines.Single().TaxCodeId.Should().Be(m.Vat10);
+
+        // KR: an item of VAT kind EXEMPT takes the VAT exempt code
+        var krExempt = await TaxCodeOfKindAsync("VAT_EXEMPT");
+        await ExecuteAsync("UPDATE bc_item SET taxable = true, vat_kind = 'EXEMPT' WHERE id = @Id", m.Service);
+        await ExecuteAsync("UPDATE bc_company SET country_code = 'KR' WHERE id > @Id", 0);
+        try
+        {
+            var kr = await Service.CreateAsync(Request(m, Direct(m.Item, 1m), Direct(m.Service, 1m)), "kim", None);
+            kr.Lines.OrderBy(l => l.Seq).Select(l => l.TaxCodeId).Should().Equal(m.Vat10, krExempt);
+            (await InvoiceLinesAsync(kr.SalesInvoiceId!.Value)).Select(l => l.TaxAmt).Should().Equal(10m, 0m);
+        }
+        finally
+        {
+            await ExecuteAsync("UPDATE bc_company SET country_code = 'US' WHERE id > @Id", 0);
+        }
     }
 
     [DatabaseFact, Trait("Id", "BC-UT-423"), Trait("Rule", "BC-BR-423"), Trait("Rule", "BC-BR-429")]
@@ -839,6 +874,22 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
 
     private async Task<int> CountAsync(string sql, string no) =>
         (await QueryAsync<int>(sql, new { No = no })).Single();
+
+    // The exempt code the service finds for a kind (the first in use by id), added when the company has none
+    private async Task<long> TaxCodeOfKindAsync(string kind)
+    {
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO bc_tax_code (company_id, tax_code, tax_kind, rate, created_by, updated_by)
+            SELECT @Company, 'X_' || @Kind, @Kind, 0, 't', 't'
+            WHERE NOT EXISTS (SELECT 1 FROM bc_tax_code WHERE company_id = @Company AND tax_kind = @Kind AND use_yn)
+            """,
+            new { Company = db.Company.CompanyId, Kind = kind });
+        return await connection.QuerySingleAsync<long>(
+            "SELECT id FROM bc_tax_code WHERE company_id = @Company AND tax_kind = @Kind AND use_yn ORDER BY id LIMIT 1",
+            new { Company = db.Company.CompanyId, Kind = kind });
+    }
 
     private async Task ExecuteAsync(string sql, long id)
     {
