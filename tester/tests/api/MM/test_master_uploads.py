@@ -29,7 +29,8 @@ VALIDATE = "/validate"
 
 ITEM_COLUMNS = ["itemCd", "itemName", "itemType", "unit", "itemClass", "usdPrc"]
 VENDOR_COLUMNS = ["vName", "phone1", "zipCode"]
-CUSTOMER_COLUMNS = ["cName", "phone1", "rep", "zipCode", "taxCode"]
+# A customer needs a ship-to name (SD-BR-301)
+CUSTOMER_COLUMNS = ["cName", "shipName", "phone1", "rep", "zipCode", "taxCode"]
 
 # The KR company needs the tax party type of a vendor and a customer (MM-BR-872, SD-BR-332)
 KR_PARTY_COLUMN = "taxPartyType"
@@ -43,9 +44,11 @@ ZIP = "12345"
 NO_TAX = "NONE"
 
 # Expected values of the scenario ("기대 결과")
-F2_ROW_COUNT = 3
-F2_ERROR_ROW = 3
+F2_ROW_COUNT = 4
 TOO_LONG = "MM-E-825"
+INVALID_CODE = "MM-E-801"
+# Row -> (column in lower case, reason)
+F2_ERRORS = {3: ("itemname", TOO_LONG), 4: ("itemcd", INVALID_CODE)}
 ITEM_FILE_ERROR = "MM-E-826"
 ITEM_ROW_ERRORS = "MM-E-828"
 UNKNOWN_COLUMN = "onhandQty"
@@ -87,6 +90,7 @@ def _error_rows(errors: list[dict[str, Any]]) -> list[int]:
 
 @pytest.mark.api
 @pytest.mark.ts("MM-TS-016")
+@pytest.mark.br("MM-BR-801")
 @pytest.mark.br("MM-BR-804")
 @pytest.mark.br("MM-BR-825")
 @pytest.mark.br("MM-BR-826")
@@ -121,10 +125,12 @@ def test_master_uploads_check_like_the_screen_and_save_all_rows_or_none(
     name_100 = _text(key, 100)
     name_101 = _text(key, 101)
     row_a = [f"{item_prefix}A", name_100, ITEM_TYPE, UNIT, item_class, PRICE_A]
-    row_b = [f"{item_prefix}B".lower(), "name b", ITEM_TYPE, UNIT, item_class, PRICE_B]
+    row_b = [f"{item_prefix}B", "name b", ITEM_TYPE, UNIT, item_class, PRICE_B]
     row_c = [f"{item_prefix}C", name_101, ITEM_TYPE, UNIT, item_class, PRICE_A]
+    # A lower case code is refused, not changed to upper case, as on the item screen (MM-BR-801)
+    row_d = [f"{item_prefix}D".lower(), "name d", ITEM_TYPE, UNIT, item_class, PRICE_B]
     f1 = _csv(tmp_path, "f1.csv", ITEM_COLUMNS, [row_a, row_b])
-    f2 = _csv(tmp_path, "f2.csv", ITEM_COLUMNS, [row_a, row_b, row_c])
+    f2 = _csv(tmp_path, "f2.csv", ITEM_COLUMNS, [row_a, row_b, row_c, row_d])
     f3 = _csv(tmp_path, "f3.csv", [*ITEM_COLUMNS, UNKNOWN_COLUMN], [[*row_a, 1], [*row_b, 1]])
 
     vendor_a = f"  vendor {key} a "
@@ -138,24 +144,25 @@ def test_master_uploads_check_like_the_screen_and_save_all_rows_or_none(
     customer_a = _text(key.lower(), 100, "x")
     customer_b = f"c {key} b"
     customer_columns = [*CUSTOMER_COLUMNS, KR_PARTY_COLUMN] if kr else CUSTOMER_COLUMNS
-    c1_rows = [[customer_a, phone_25, rep, ZIP, NO_TAX], [customer_b, "0101234567", rep, ZIP, NO_TAX]]
+    ship_name = f"ship {key}"
+    c1_rows = [
+        [customer_a, ship_name, phone_25, rep, ZIP, NO_TAX],
+        [customer_b, ship_name, "0101234567", rep, ZIP, NO_TAX],
+    ]
     c2_rows = [c1_rows[0], [customer_a, *c1_rows[1][1:]]]
     c1 = _csv(tmp_path, "c1.csv", customer_columns, [r + [KR_PARTY] if kr else r for r in c1_rows])
     c2 = _csv(tmp_path, "c2.csv", customer_columns, [r + [KR_PARTY] if kr else r for r in c2_rows])
 
-    # 1. Check F2: 3 rows, one error on row 3, the 101-character name; nothing is saved
+    # 1. Check F2: 4 rows, the 101-character name on row 3 and the lower case code on row 4; nothing is saved
     check = expect(_upload(error_lang, ITEM_UPLOADS + VALIDATE, f2), 200)
     assert check["rowCount"] == F2_ROW_COUNT
-    assert len(check["errors"]) == 1, check["errors"]
-    error = check["errors"][0]
-    assert error["row"] == F2_ERROR_ROW
-    assert error["column"].lower() == "itemname"
-    assert error["reason"] == TOO_LONG
+    errors = {e["row"]: (e["column"].lower(), e["reason"]) for e in check["errors"]}
+    assert errors == F2_ERRORS, check["errors"]
     assert _items_with_prefix(db, item_prefix) == 0
 
     # 2. Save F2: refused as a whole, the two good rows are not saved either
     problem = expect_problem(_upload(error_lang, ITEM_UPLOADS, f2), 400, ITEM_ROW_ERRORS)
-    assert _error_rows(problem["errors"]) == [F2_ERROR_ROW]
+    assert _error_rows(problem["errors"]) == sorted(F2_ERRORS)
     assert _items_with_prefix(db, item_prefix) == 0
 
     # 3. Check F3: onhandQty is an unknown column, so the file cannot be read (stock is not uploaded with items)
@@ -165,7 +172,7 @@ def test_master_uploads_check_like_the_screen_and_save_all_rows_or_none(
     # 4. Save F1
     assert expect(_upload(api, ITEM_UPLOADS, f1), 200)["createdCount"] == CREATED
 
-    # 5. Both items: the 100-character name kept, the lower case code in upper case, no stock, cost = purchase price
+    # 5. Both items: the 100-character name kept, no stock, cost = purchase price
     listed = expect(api.get(ITEMS, params={"itemCd": item_prefix}), 200)["items"]
     by_code = {item["itemCd"]: item for item in listed}
     assert sorted(by_code) == [f"{item_prefix}A", f"{item_prefix}B"]

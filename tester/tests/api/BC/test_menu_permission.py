@@ -106,6 +106,9 @@ def test_menu_permission_enforced_by_api_and_profile_keeps_role(
     vendor = {"vName": f"{run_id} V3 {lang}", "phone1": "555-0100", "zipCode": "10001", "taxCodeId": none_code[0]}
     if settings.country == "KR":
         vendor["taxPartyType"] = "INDIVIDUAL"
+    else:
+        # The US country pack makes the vendor state REQUIRED (BC-BR-432)
+        vendor["state"] = "NY"
     r = client.post(VENDORS, json=vendor)
     assert r.status_code == 201, describe(r)
 
