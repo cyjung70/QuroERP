@@ -19,6 +19,10 @@ public class ScreenPolicyCoverageTests
     [
         "AuthController.Login", "AuthController.Refresh", "AuthController.Logout", "AuthController.ChangePassword",
         "AuthController.AutoLogin", "UserProfileController.Update", "UserProfileController.RevokeTokens",
+        // The notice board checks no menu permission; the service lets only the author change or delete (notice-board.md 2,
+        // BC-BR-651, BC-BR-653, BC-BR-655). The pinned flag checks the company menu in the action (BC-BR-654)
+        "NoticeController.Create", "NoticeController.Update", "NoticeController.Delete", "NoticeController.AddComment",
+        "NoticeController.UpdateComment", "NoticeController.DeleteComment",
     ];
 
     private static IEnumerable<(Type Controller, MethodInfo Action)> Actions() =>
