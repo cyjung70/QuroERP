@@ -308,7 +308,7 @@
     },
     {
       "path": "docs/business-rules/MM/purchase-request.md",
-      "sha256": "792dc074c5e189c295a994ac5cfac793e959896f351ee5e91f05193b510876c0"
+      "sha256": "d698b0bb1e6459d1f35f1f9c9e7a45658b4210237defdf6965a26b16136ab7b7"
     },
     {
       "path": "docs/business-rules/MM/purchase-simulation.md",
@@ -1683,6 +1683,10 @@
       "sha256": "a6f6f6d55fa25302bd05d977ecb006a3b2a3ad364057ef7d7b138ea8c2a249fa"
     },
     {
+      "path": "harness/tasks/TASK-CORE-132.json",
+      "sha256": "62aa1f080261fc7260636f00c059b3b68b1b444f36b865a2ac034a17117ce8b0"
+    },
+    {
       "path": "harness/tasks/TASK-MM-001.json",
       "sha256": "0d62ef2717409c7a0e368bb9c1e454fba8e84990494dae1dd7c698de4d376b4a"
     },
@@ -2660,7 +2664,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-029.json",
-      "sha256": "82e42cfd2c9a01c81de77392c09e9e6bca37e3ba7e726bf14b756dfd616648df"
+      "sha256": "22283244c77bf9c17e57ba8e10bd3d26e95acecdc1ac3719de66788e71f3a7a5"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-030.json",
