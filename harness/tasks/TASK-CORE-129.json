@@ -1,0 +1,38 @@
+{
+  "id": "TASK-CORE-129",
+  "project": "core",
+  "release": "1.1",
+  "title": "수주 없는 출하로 만든 송장에 담당자(rep) 넣기",
+  "module": "CORE",
+  "layer": [
+    "Domain",
+    "Application"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/business-rules/SD/shipment.md",
+    "docs/specifications/SD/shipment.md",
+    "docs/specifications/SD/sales-invoice.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-SD-063"
+  ],
+  "acceptance": [
+    "`SHIP_AND_BILL` 출하가 만드는 송장(SD-BR-167)의 담당자 `rep`는 출하 담당자다. 출하에 담당자가 없으면 고객 담당자다. 수주 없는 출하도 같다. 송장 `rep`가 비지 않는다 (송장 명세 `rep` 필수)",
+    "출하 화면·API에 담당자가 없으면 수주 담당자(수주 줄이 있을 때) → 고객 담당자 순서로 기본값을 넣는다",
+    "그렇게 만든 송장은 담당자별 매출 리포트에 들어가고, 송장 화면·`PUT /api/sd/sales-invoices/{id}`로 고칠 수 있다",
+    "확인할 곳: 출하 서비스의 송장 만들기(`BillAsync`)",
+    "Domain·Application 테스트(SD-UT-167): 수주 없는 출하 → 송장 `rep` = 고객 담당자, 수주 줄 출하 → 수주 담당자",
+    "이미 `rep`가 빈 송장이 있으면 마이그레이션으로 고객 담당자를 채운다 (개발 서버 데이터)",
+    "Tester SD-TS-016 단계 7은 Tester 태스크(TASK-TESTER-034)가 이 태스크 뒤에 통과시킨다. Tester 코드는 이 태스크의 완료 조건이 아니다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
