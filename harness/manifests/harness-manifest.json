@@ -80,7 +80,7 @@
     },
     {
       "path": "docs/architecture/data-dictionary.md",
-      "sha256": "e3e5501fb1d92cb5edb5ef4b1d8f65cc8dfc167f6b7f5e8cd9ebc0d6f879c53f"
+      "sha256": "7e345926e63e1a3cbeb9928abfbcf076d0797d01f531dad0ca8cb1ce4e37ec62"
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
@@ -204,7 +204,7 @@
     },
     {
       "path": "docs/architecture/validation.md",
-      "sha256": "8553d0aae9af4bc755e8026f3e6536fd0dae17c733634551aa011d214939813d"
+      "sha256": "4e507f0c885c51534ab58b31a5033353cf928e6aec20997d45d0b6f82829581b"
     },
     {
       "path": "docs/business-rules/BC/auth.md",
@@ -248,7 +248,7 @@
     },
     {
       "path": "docs/business-rules/BC/validation.md",
-      "sha256": "a202d1820230086a77ab454e3fcf699c8cc6cd35c03e8d67a22cd47fc33bb31c"
+      "sha256": "5a23f644e94f1b7887faa460662bfd31f64610dbf01f9549fa93c867c694078f"
     },
     {
       "path": "docs/business-rules/CO/README.md",
