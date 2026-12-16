@@ -80,15 +80,15 @@
     },
     {
       "path": "docs/architecture/data-dictionary.md",
-      "sha256": "eaa39a02e39a23c5be44a86ae4be4fa9d7fa6f54be413d7844bd072f952536d4"
+      "sha256": "deba9a0b69000630b25526b844bae3ad8867b813680a0ffe5b04f5caeaa70740"
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
-      "sha256": "f958757b90a8c8843c728615bf6bd59fc3fab96d3b20d67b42b4378829d01397"
+      "sha256": "c463a078f1a452d25b20414bac5e3895825777a6f6dba6fcbba83df1459a2b74"
     },
     {
       "path": "docs/architecture/database-tables/BC.md",
-      "sha256": "a81c02ca8ca6f298f5b1d354b1688696932d6227231d543a561049475a69be32"
+      "sha256": "036f7d006a65015674ba9f4bdcf87964e31f690bde8de8e1e9b585d1b91fe7ff"
     },
     {
       "path": "docs/architecture/database-tables/CO.md",
@@ -204,7 +204,7 @@
     },
     {
       "path": "docs/architecture/validation.md",
-      "sha256": "139c7f067f7a94288ad29d9b4638ddac2443b3a4557c9c5c4df5bbaf176e8425"
+      "sha256": "8553d0aae9af4bc755e8026f3e6536fd0dae17c733634551aa011d214939813d"
     },
     {
       "path": "docs/business-rules/BC/auth.md",
@@ -492,7 +492,7 @@
     },
     {
       "path": "docs/specifications/BC/localization-setting.md",
-      "sha256": "f5c019581572c54b98199e6cd8a7c721649a1453053d8984aa893f21625efbc6"
+      "sha256": "290b4a113b53c437abddacb6c6c6025e0841b7ac168340138bef37853f74ebb0"
     },
     {
       "path": "docs/specifications/BC/login.md",
