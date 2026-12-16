@@ -795,13 +795,18 @@ def create_direct_invoice(
     dn_dt: dt.date,
     lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
     tax_id: int,
+    **header: Any,
 ) -> httpx.Response:
-    """POST a sales invoice of direct lines (item ID, qty, price), without a shipment."""
-    request = {
+    """POST a sales invoice of direct lines (item ID, qty, price), without a shipment.
+
+    header adds request values, e.g. currencyCode and exchangeRate for another currency than the customer's.
+    """
+    request: dict[str, Any] = {
         "customerId": customer_id,
         "dnDt": dn_dt.isoformat(),
         "lines": [direct_invoice_line(item, qty, prc, tax_id) for item, qty, prc in lines],
     }
+    request.update(header)
     return api.post(SALES_INVOICES, json=request)
 
 

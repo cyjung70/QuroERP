@@ -107,9 +107,10 @@ def test_change_password_first_login_forced_and_rules_checked_in_order(
     assert must_change_db is False
     assert changed_after is not None
     assert changed_before is None or changed_after > changed_before
+    # Only the previous password P0 goes to the history; the current P1 stays on the user row (BC-BR-058)
     with db.cursor() as cur:
         cur.execute(HISTORY_SQL, (app_user_id,))
-        assert cur.fetchone()[0] == 2
+        assert cur.fetchone()[0] == 1
 
     # 9: the old password no longer signs in
     r = user_client(lang).login(user_id, p0)

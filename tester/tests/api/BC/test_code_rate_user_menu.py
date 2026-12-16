@@ -55,6 +55,10 @@ MAJOR_SQL = """
 SELECT count(*) FROM sys_code_major m JOIN bc_company c ON c.id = m.company_id
 WHERE c.company_code = %s AND m.major_code = %s
 """
+VENDOR_SQL = """
+SELECT count(*) FROM bc_vendor v JOIN bc_company c ON c.id = v.company_id
+WHERE c.company_code = %s AND v.v_name = %s
+"""
 MINOR_SQL = """
 SELECT count(*) FROM sys_code_minor n
 JOIN sys_code_major m ON m.id = n.major_id
@@ -320,9 +324,14 @@ def test_code_rate_user_and_menu_rules_enforced(
     # 13. The vendor master menu is turned off
     expect(_set_menu_valid(api, _menu(api, vm["id"]), "N"), 200)
 
-    # 14. The admin can no longer use it, and my menus do not show it
+    # 14. The shared list GET has the login policy only, so it still reads; the change API of the menu is refused,
+    # and my menus do not show it (docs/architecture/security.md)
     r = error_lang.get(VENDORS)
-    assert r.status_code == 403, describe(r)
+    assert r.status_code == 200, describe(r)
+    vendor_name = f"{run_id} V14".upper()
+    r = error_lang.post(VENDORS, json={"vName": vendor_name, "taxCodeId": no_tax})
+    expect_problem(r, 403, "Common-E-007")
+    assert _count(db, VENDOR_SQL, company, vendor_name) == 0
     me = expect(api.get(ME), 200)
     assert all(menu.get("programId") != VENDOR_SCREEN for menu in me["menus"]), f"{ME} still has {VENDOR_SCREEN}"
 
