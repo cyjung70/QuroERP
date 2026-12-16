@@ -169,6 +169,9 @@ def test_login_response_has_hsts(api, user_client, settings, run_id):
     # 8: the response of a successful login (step 6) has HSTS, outside Development (ASP.NET Core sends none there)
     if _development(settings):
         pytest.skip("Development environment: ASP.NET Core sends no Strict-Transport-Security header")
+    if settings.api_url.lower().startswith("http://"):
+        # RFC 6797 7.2: HSTS is sent over HTTPS only, and the test stack serves plain HTTP (DevelopmentHttp)
+        pytest.skip("Plain HTTP API address: HSTS is sent over HTTPS only")
     admin = admin_user(api, settings.user)
     user_id = f"t{run_id}-u1-hsts".lower()
     p0 = new_password()

@@ -98,7 +98,6 @@ def test_krw_invoice_and_receipt_of_us_company_with_exchange_difference(
     ensure_currency_in_use(api, "KRW", "KR", "Korean Won")
     ensure_exchange_rate(api, "KRW", today, KRW_RATE)
     k = create_customer(api, f"{data_key}K", sd.no_tax_id, currencyCode="KRW")
-    u = create_customer(api, f"{data_key}U", sd.no_tax_id)
     item = new_item("I", "INVENTORY")
     receive((item["id"], 10, 5))
 
@@ -132,19 +131,24 @@ def test_krw_invoice_and_receipt_of_us_company_with_exchange_difference(
     assert closed["status"] == "CL"
     assert _fx_diff(db, receipt["id"]) == [KRW_FX_DIFF]
 
-    # 3. USD invoice of a customer without trade currency: the base currency at rate 1
-    du = expect(create_direct_invoice(api, u["id"], today, [(service_item["id"], 1, "100.00")], sd.no_tax_id), 201)
-    assert du["currencyCode"] == "USD"
-    assert dec(du["exchangeRate"]) == 1
-    assert _tot_base_amt(db, du["id"]) == USD_TOTAL
+    # 3. USD invoice DK of K, in another currency than K's trade currency: the base currency at rate 1
+    dk = expect(
+        create_direct_invoice(
+            api, k["id"], today, [(service_item["id"], 1, "100.00")], sd.no_tax_id, currencyCode="USD", exchangeRate=1
+        ),
+        201,
+    )
+    assert dk["currencyCode"] == "USD"
+    assert dec(dk["exchangeRate"]) == 1
+    assert _tot_base_amt(db, dk["id"]) == USD_TOTAL
 
-    # 4. A KRW receipt cannot clear a USD invoice
+    # 4. A KRW receipt of the same customer cannot clear the USD invoice: only the currency differs (SD-BR-721)
     r = create_ar_receipt(
-        error_lang, k["id"], today, 100, [(du["id"], 100, 0)], currencyCode="KRW", exchangeRate=num(KRW_RECEIPT_RATE)
+        error_lang, k["id"], today, 100, [(dk["id"], 100, 0)], currencyCode="KRW", exchangeRate=num(KRW_RECEIPT_RATE)
     )
     expect_problem(r, 422, "SD-E-721")
     assert _value(db, "SELECT count(*) FROM sd_ar_receipt WHERE customer_id = %s", k["id"]) == 1
-    assert _value(db, "SELECT bal_amt FROM sd_sales_invoice WHERE id = %s", du["id"]) == USD_TOTAL
+    assert _value(db, "SELECT bal_amt FROM sd_sales_invoice WHERE id = %s", dk["id"]) == USD_TOTAL
 
     # 5. A shipment of a KRW order line cannot be in USD
     so = expect(create_sales_order(api, k["id"], today, [(item["id"], 1, 45000)], sd.no_tax_id), 201)

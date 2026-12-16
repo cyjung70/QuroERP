@@ -175,9 +175,15 @@ def create_customer(api: ApiClient, key: str, tax_id: int, **fields: Any) -> dic
     billingFlow="SHIP_AND_BILL".
 
     Besides the vendor fields a customer needs a ship-to name and a sales rep (SD-BR-301); the rep is a base code
-    (ensure_base_codes), read only when the caller gives none.
+    (ensure_base_codes), read only when the caller gives none. The ship-to zip code is optional on the customer but
+    required on its orders and invoices, which copy it (sales-order.md, sales-invoice.md "입력 내용"), so it is filled.
     """
-    request: dict[str, Any] = {"cName": f"{key} CUSTOMER", "shipName": f"{key} SHIP TO", "taxCodeId": tax_id}
+    request: dict[str, Any] = {
+        "cName": f"{key} CUSTOMER",
+        "shipName": f"{key} SHIP TO",
+        "shipZipCode": PARTNER_ZIP_CODE,
+        "taxCodeId": tax_id,
+    }
     request.update(_partner_fields(api))
     if "rep" not in fields:
         request["rep"] = ensure_base_codes(api, (SALES_REP,))[SALES_REP][0]
@@ -461,6 +467,7 @@ def create_direct_shipment(
         "customerId": customer_id,
         "shipDt": ship_dt.isoformat(),
         "warehouseId": warehouse,
+        "shipZipCode": PARTNER_ZIP_CODE,
         "lines": [line],
     }
     return api.post(SHIPMENTS, json=request)
@@ -477,17 +484,17 @@ def create_supplier_invoice(
 ) -> httpx.Response:
     """A supplier invoice matching receipt lines. Lines are (goods receipt line ID, qty, price).
 
-    ref_no is the vendor's invoice number (MM-BR-764); confirm_price_difference answers MM-W-754 (MM-BR-754);
-    due_dt is the payment due date, the invoice date when left out.
+    ref_no is the vendor's invoice number, required and one per vendor (MM-BR-764): a new random one when left out;
+    confirm_price_difference answers MM-W-754 (MM-BR-754); due_dt is the payment due date, the invoice date when
+    left out.
     """
     request: dict[str, Any] = {
         "vendorId": vendor_id,
+        "refNo": ref_no if ref_no is not None else f"VI{uuid.uuid4().hex[:10].upper()}",
         "invoiceDt": invoice_dt.isoformat(),
         "taxInvoiceReceived": False,
         "lines": [{"goodsReceiptLineId": line, "qty": num(qty), "prc": num(prc)} for line, qty, prc in lines],
     }
-    if ref_no is not None:
-        request["refNo"] = ref_no
     if confirm_price_difference is not None:
         request["confirmPriceDifference"] = confirm_price_difference
     if due_dt is not None:
@@ -689,12 +696,14 @@ def create_order_shipment(
     """POST a shipment of sales order lines (SD-BR-172). Lines are (order line as read, qty).
 
     The price is not sent, so it comes from the order line. With the default billing flow SHIP_AND_BILL the invoice is
-    made with the shipment (SD-BR-167).
+    made with the shipment (SD-BR-167). The ship-to zip code is sent as the screen fills it from the order or the
+    customer (shipment.md No 14, required); the shipment's invoice copies it and requires it on a change.
     """
     request = {
         "customerId": customer_id,
         "shipDt": ship_dt.isoformat(),
         "warehouseId": warehouse,
+        "shipZipCode": PARTNER_ZIP_CODE,
         "lines": [
             {"itemId": line["itemId"], "warehouseId": warehouse, "shipQty": num(qty), "salesOrderLineId": line["id"]}
             for line, qty in lines
@@ -786,13 +795,18 @@ def create_direct_invoice(
     dn_dt: dt.date,
     lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
     tax_id: int,
+    **header: Any,
 ) -> httpx.Response:
-    """POST a sales invoice of direct lines (item ID, qty, price), without a shipment."""
-    request = {
+    """POST a sales invoice of direct lines (item ID, qty, price), without a shipment.
+
+    header adds request values, e.g. currencyCode and exchangeRate for another currency than the customer's.
+    """
+    request: dict[str, Any] = {
         "customerId": customer_id,
         "dnDt": dn_dt.isoformat(),
         "lines": [direct_invoice_line(item, qty, prc, tax_id) for item, qty, prc in lines],
     }
+    request.update(header)
     return api.post(SALES_INVOICES, json=request)
 
 

@@ -144,6 +144,24 @@ class UserClient(ApiClient):
         if request.url.path.startswith("/api/auth/"):
             self._budget.take()
 
+    def send(self, request: httpx.Request, **kwargs: Any) -> httpx.Response:
+        """Sends again once after the window ends when an auth request is refused with 429 AUTH-008 (BC-BR-003).
+
+        The budget counts this process only: other xdist workers, or the parallel group just before the serial one,
+        may have used up the API's current one-minute window. The rate limit itself is checked by BC-TS-004 with a
+        client of its own, so no test of a UserClient expects AUTH-008.
+        """
+        response = super().send(request, **kwargs)
+        if (
+            request.url.path.startswith("/api/auth/")
+            and response.status_code == 429
+            and problem_code(response) == "AUTH-008"
+        ):
+            response.close()
+            time.sleep(AuthBudget.WINDOW + 1)
+            response = super().send(request, **kwargs)
+        return response
+
     def signed_out(self) -> UserClient:
         """A new client of the same company, language and auth budget, not signed in. The caller closes it."""
         return UserClient(self._settings, self.lang, self._budget, self.company_code)
