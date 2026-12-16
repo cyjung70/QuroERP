@@ -343,6 +343,25 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         }
     }
 
+    [DatabaseFact, Trait("Id", "SD-UT-167"), Trait("Rule", "SD-BR-167")]
+    public async Task ShipAndBillInvoice_TakesTheOrdersRep_ElseTheCustomers()
+    {
+        await ModeAsync("ALLOW_IN_MONTH");
+        var m = await MastersAsync(ShipAndBill);
+        await ReceiveAsync(m.Item, m.Main, 20m);
+        await ExecuteAsync("UPDATE bc_customer SET rep = 'CUSTREP' WHERE id = @Id", m.Customer);
+        var order = await OrderAsync(m, ShipAndBill, (m.Item, 5m, 100m, 0m, m.NoTax));
+        await ExecuteAsync("UPDATE sd_sales_order SET rep = 'ORDERREP' WHERE id = @Id", order.Id);
+
+        // A shipment without an order: its invoice takes the customer's rep, not an empty one
+        var direct = await Service.CreateAsync(Request(m, Direct(m.Item, 1m)), "kim", None);
+        // A shipment of order lines: the order's rep
+        var ofOrder = await Service.CreateAsync(Request(m, OrderLine(order.Lines[0], m.Item, 1m)), "kim", None);
+
+        (await InvoiceRepAsync(direct.SalesInvoiceId!.Value)).Should().Be("CUSTREP");
+        (await InvoiceRepAsync(ofOrder.SalesInvoiceId!.Value)).Should().Be("ORDERREP");
+    }
+
     [DatabaseFact, Trait("Id", "BC-UT-423"), Trait("Rule", "BC-BR-423"), Trait("Rule", "BC-BR-429")]
     public async Task Save_RefusesTooManyDecimals_ByTheDocumentCurrency_AndIssuesNoStock()
     {
@@ -890,6 +909,9 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
             "SELECT id FROM bc_tax_code WHERE company_id = @Company AND tax_kind = @Kind AND use_yn ORDER BY id LIMIT 1",
             new { Company = db.Company.CompanyId, Kind = kind });
     }
+
+    private async Task<string?> InvoiceRepAsync(long id) =>
+        (await QueryAsync<string?>("SELECT rep FROM sd_sales_invoice WHERE id = @Id", new { Id = id })).Single();
 
     private async Task ExecuteAsync(string sql, long id)
     {
