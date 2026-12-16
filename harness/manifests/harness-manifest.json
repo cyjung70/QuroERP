@@ -232,7 +232,7 @@
     },
     {
       "path": "docs/business-rules/BC/password.md",
-      "sha256": "69a85d4e1142eb28b4411dc6640844ce03ada16ea01249e332cb0bd23721a3fc"
+      "sha256": "2ef3b5076cfabb92acf435495e1e812edc1fb300471d101ce2614c1f62a687b1"
     },
     {
       "path": "docs/business-rules/BC/README.md",
@@ -1663,6 +1663,26 @@
       "sha256": "2d48380253a9cefaaf826eda6322e0c7a16f8b3d21e83dd8310c9771ee9348b6"
     },
     {
+      "path": "harness/tasks/TASK-CORE-127.json",
+      "sha256": "8884fd19aa640530b066c2e393788d598ea2c7937c83c1942cf5b87d35e6184c"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-128.json",
+      "sha256": "9fd2ea4b1486f66a04838bb91085ccbda167b03cca3663968d996b5c3fe794da"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-129.json",
+      "sha256": "6902400d2b19ebcc54cc4ad3a3de66013f2daddc8a9d92cc69d730c2e7027cab"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-130.json",
+      "sha256": "aa74b19804427546a1594a45430f6bb9b55aa871e73cc2ff3aba46d745da9881"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-131.json",
+      "sha256": "a6f6f6d55fa25302bd05d977ecb006a3b2a3ad364057ef7d7b138ea8c2a249fa"
+    },
+    {
       "path": "harness/tasks/TASK-MM-001.json",
       "sha256": "0d62ef2717409c7a0e368bb9c1e454fba8e84990494dae1dd7c698de4d376b4a"
     },
@@ -2264,11 +2284,11 @@
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-002.md",
-      "sha256": "badbd412e927d3e0d6e3db2a57f3aec225883c3ca9b00557e388a26965879931"
+      "sha256": "a5ffd5b02f18468b53e1043ae4a72dc7c72a7195aa864aad57296c2aa33c9a81"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-003.md",
-      "sha256": "1e1d2758a6b69b17c528b5a77a8572540a6d490a87578f5ff2c94a7f23efafe9"
+      "sha256": "b134c8b99811c14f517cbf1052c91be2bd2a0ad1065dd7fc5da8186aaa955594"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-004.md",
@@ -2280,7 +2300,7 @@
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-006.md",
-      "sha256": "32575ec7ddc39b9ebdb3984209ee935f00e28d2403d1e8f6617f4def1ef8bc3e"
+      "sha256": "9875bd1b224f7bd87c8eef50054b9089fbd669b522debe4d3eca3b862d3f3a08"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-007.md",
@@ -2464,7 +2484,7 @@
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-008.md",
-      "sha256": "cc22e57222372a909b35ebbcd91ce564b4010f29d88518d2c77f7d1c845d3c54"
+      "sha256": "e700e1c332172cb206eee4d622fa09201b5fc14760fc8a27675df43a13575d1f"
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-009.md",
@@ -2660,7 +2680,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-034.json",
-      "sha256": "22497c8fe55fe186d12bc7a4751b4b2fc7ea1bbe50868d5bc3c061d1885d1dea"
+      "sha256": "6a894ed8f442404483e8f151927caa0a6055c1fc894a7b47f898b4e2354c17ff"
     },
     {
       "path": "tester/src/.gitkeep",
