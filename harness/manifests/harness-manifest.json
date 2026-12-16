@@ -124,7 +124,7 @@
     },
     {
       "path": "docs/architecture/entry-frame.md",
-      "sha256": "e5a6de90ad3bb62174b8e3b9b92c1120b915ce442fe06f422974ee4471a8d5ea"
+      "sha256": "a587791cf8a2b596abd42a7bf53e7455d4383e0c90200129c0944b66abf38733"
     },
     {
       "path": "docs/architecture/field-policy.md",
@@ -148,7 +148,7 @@
     },
     {
       "path": "docs/architecture/login.md",
-      "sha256": "db7c9ae2b4b625b6ade2675ed6fec6be41e6ef5b3d9b93636ad837771d515943"
+      "sha256": "ccf9e344e48fd49031ffe2541501fb79db3aa6861c11bd873ed7ce774e062794"
     },
     {
       "path": "docs/architecture/notice-board.md",
@@ -168,7 +168,7 @@
     },
     {
       "path": "docs/architecture/qurogrid-integration.md",
-      "sha256": "51e9e5dc678f1a7f20175697fad5b20307dd36af7c2a52dfe31adafd78ea294c"
+      "sha256": "ede0a5f9f728f9f6e9ee53434be6671b34c853a4667e205dea68d532bd89f172"
     },
     {
       "path": "docs/architecture/reports.md",
@@ -200,7 +200,7 @@
     },
     {
       "path": "docs/architecture/ui-components.md",
-      "sha256": "152d9555001a63cf2ee3ef0dfb4d612427dfec557cccbadf3dc41a62ffb9a4ab"
+      "sha256": "5b4eff1c34d4c630a53b8819eddd0f30ae22e299a7c60f27913036df267bf635"
     },
     {
       "path": "docs/architecture/validation.md",
@@ -208,7 +208,7 @@
     },
     {
       "path": "docs/business-rules/BC/auth.md",
-      "sha256": "c7bb1ff4b25b27677fb6f48217c779eb7c3accf5c909643649143187ef6e4ee0"
+      "sha256": "f4fe52a533d8764dc6df2b88d81c39f407ebf7a55bb19ce1a08aacbb62506a0b"
     },
     {
       "path": "docs/business-rules/BC/company.md",
@@ -1644,7 +1644,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-122.json",
-      "sha256": "144c0f02b6815128019cdb84737e65ab1153169e8c5096f0f63c1df89b2e0e75"
+      "sha256": "9ab2258c66387ecc76eafd0a7bd3d94e71219cea240fa2fee2622c6bd1f90c65"
     },
     {
       "path": "harness/tasks/TASK-CORE-123.json",
@@ -1652,7 +1652,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-124.json",
-      "sha256": "db7522453c44c17f34c2ce49f4c52178740aa7abac833d86db84647a1cf8f833"
+      "sha256": "2b0c3dbff6d4bd7853197110c5564a91732ace785503279274747b466c9e7d4f"
     },
     {
       "path": "harness/tasks/TASK-CORE-125.json",
@@ -2232,7 +2232,7 @@
     },
     {
       "path": "tester/docs/architecture.md",
-      "sha256": "c39cec30bcd552f666ab6447d87b72398bf00d5ef1c2ab1f7e02d01b4e8f0232"
+      "sha256": "9ff76362c07e242e0f5960ca5126e11b28fd4193cdbef35c6fbc191623756beb"
     },
     {
       "path": "tester/docs/INDEX.md",
