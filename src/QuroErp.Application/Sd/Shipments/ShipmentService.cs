@@ -561,7 +561,8 @@ public sealed class ShipmentService(
             company?.CountryCode ?? CountryProfiles.Us, orderFlags, customer.Fields.TaxIncluded, company?.TaxIncludedDefault ?? false);
         AskCreditLimit(request, customer, header, lines, rates, settings, rounder, taxIncluded);
         return new PreparedSave(
-            header, lines, kept, deleted, orderLines, invoiceLines, rates, settings, rounder, itemCodes, Clean(customer.Fields.Terms), taxIncluded);
+            header, lines, kept, deleted, orderLines, invoiceLines, rates, settings, rounder, itemCodes, Clean(customer.Fields.Terms), Clean(customer.Fields.Rep),
+            taxIncluded);
     }
 
     // BC-BR-542, SD-BR-173: a direct line without a tax code takes the country's exempt code for an item that is not taxable
@@ -821,8 +822,10 @@ public sealed class ShipmentService(
         var terms = h.SalesOrderId is { } orderId ? await shipments.FindOrderTermsAsync(
             orderId, companyContext.CompanyId, transaction, cancellationToken) : null;
         var termsCode = terms is null ? save.CustomerTerms : terms.Terms;
+        // SD-BR-167: the invoice's sales rep is the order's, else the customer's, so it is never empty (the invoice requires it)
+        var rep = Clean(terms?.Rep) ?? save.CustomerRep;
         var invoiceHeader = new ShipmentInvoiceHeader(
-            h.CustomerId, h.SalesOrderId, h.ShipDt, terms?.DueDt ?? SalesOrderDefaults.DueDate(termsCode, h.ShipDt), termsCode, terms?.Rep, h.ShipVia,
+            h.CustomerId, h.SalesOrderId, h.ShipDt, terms?.DueDt ?? SalesOrderDefaults.DueDate(termsCode, h.ShipDt), termsCode, rep, h.ShipVia,
             terms?.FreightCharge, h.ShipTo, h.CurrencyCode, h.ExchangeRate, h.WarehouseId, h.Remarks, save.TaxIncluded);
         if (invoiceId is null)
         {
@@ -932,5 +935,5 @@ public sealed class ShipmentService(
         ShipmentHeader Header, IReadOnlyList<ShipmentLine> Added, IReadOnlyList<StoredShipmentLine> Kept, IReadOnlyList<StoredShipmentLine> Deleted,
         IReadOnlyDictionary<long, ShipmentOrderLine> OrderLines, IReadOnlyDictionary<long, ShipmentInvoiceLine> InvoiceLines,
         IReadOnlyDictionary<long, TaxCodeRate> Rates, ShipmentSettings Settings, IAmountRounder Rounder, IReadOnlyDictionary<long, string> ItemCodes,
-        string? CustomerTerms, bool TaxIncluded);
+        string? CustomerTerms, string? CustomerRep, bool TaxIncluded);
 }
