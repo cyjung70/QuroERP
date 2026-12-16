@@ -29,7 +29,8 @@ VALIDATE = "/validate"
 
 ITEM_COLUMNS = ["itemCd", "itemName", "itemType", "unit", "itemClass", "usdPrc"]
 VENDOR_COLUMNS = ["vName", "phone1", "zipCode"]
-CUSTOMER_COLUMNS = ["cName", "phone1", "rep", "zipCode", "taxCode"]
+# A customer needs a ship-to name (SD-BR-301)
+CUSTOMER_COLUMNS = ["cName", "shipName", "phone1", "rep", "zipCode", "taxCode"]
 
 # The KR company needs the tax party type of a vendor and a customer (MM-BR-872, SD-BR-332)
 KR_PARTY_COLUMN = "taxPartyType"
@@ -143,7 +144,11 @@ def test_master_uploads_check_like_the_screen_and_save_all_rows_or_none(
     customer_a = _text(key.lower(), 100, "x")
     customer_b = f"c {key} b"
     customer_columns = [*CUSTOMER_COLUMNS, KR_PARTY_COLUMN] if kr else CUSTOMER_COLUMNS
-    c1_rows = [[customer_a, phone_25, rep, ZIP, NO_TAX], [customer_b, "0101234567", rep, ZIP, NO_TAX]]
+    ship_name = f"ship {key}"
+    c1_rows = [
+        [customer_a, ship_name, phone_25, rep, ZIP, NO_TAX],
+        [customer_b, ship_name, "0101234567", rep, ZIP, NO_TAX],
+    ]
     c2_rows = [c1_rows[0], [customer_a, *c1_rows[1][1:]]]
     c1 = _csv(tmp_path, "c1.csv", customer_columns, [r + [KR_PARTY] if kr else r for r in c1_rows])
     c2 = _csv(tmp_path, "c2.csv", customer_columns, [r + [KR_PARTY] if kr else r for r in c2_rows])
