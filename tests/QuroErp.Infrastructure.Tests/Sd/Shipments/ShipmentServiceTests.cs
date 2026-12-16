@@ -280,6 +280,34 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         (await OnHandAsync(m.Item, m.Main)).Should().Be(19m, "every refused save rolled back");
     }
 
+    [DatabaseFact, Trait("Id", "SD-UT-170"), Trait("Rule", "SD-BR-170")]
+    public async Task Create_OfOrderLines_RefusesAnotherRequestedCurrency_AndTakesTheOrdersWhenTheSameOrLeftOut()
+    {
+        await ModeAsync("ALLOW_IN_MONTH");
+        var m = await MastersAsync(ShipAndBill);
+        await ReceiveAsync(m.Item, m.Main, 20m);
+        var order = await OrderAsync(m, ShipAndBill, (m.Item, 5m, 100m, 0m, m.NoTax));
+
+        // The request's currency is not replaced by the order's: another one is refused, and nothing is saved
+        var other = () => Service.CreateAsync(
+            Request(m, OrderLine(order.Lines[0], m.Item, 1m)) with { CurrencyCode = "eur", ExchangeRate = 1.1m }, "kim", None);
+        (await other.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(
+            e => e.Code == ShipmentRules.CurrencyCode && e.Args.SequenceEqual(new object[] { "EUR", "USD" }));
+        (await QueryAsync<long>("SELECT count(*) FROM sd_shipment WHERE customer_id = @Id", new { Id = m.Customer }))
+            .Single().Should().Be(0);
+        (await QueryAsync<long>("SELECT count(*) FROM sd_sales_invoice WHERE customer_id = @Id", new { Id = m.Customer }))
+            .Single().Should().Be(0);
+        (await OnHandAsync(m.Item, m.Main)).Should().Be(20m);
+
+        // The order's currency, sent or left out, saves at the order's currency and rate
+        var same = await Service.CreateAsync(
+            Request(m, OrderLine(order.Lines[0], m.Item, 1m)) with { CurrencyCode = "USD", ExchangeRate = 1m }, "kim", None);
+        var omitted = await Service.CreateAsync(Request(m, OrderLine(order.Lines[0], m.Item, 1m)), "kim", None);
+        (same.CurrencyCode, same.ExchangeRate).Should().Be(("USD", 1m));
+        (omitted.CurrencyCode, omitted.ExchangeRate).Should().Be(("USD", 1m));
+        (await OnHandAsync(m.Item, m.Main)).Should().Be(18m);
+    }
+
     [DatabaseFact, Trait("Id", "BC-UT-423"), Trait("Rule", "BC-BR-423"), Trait("Rule", "BC-BR-429")]
     public async Task Save_RefusesTooManyDecimals_ByTheDocumentCurrency_AndIssuesNoStock()
     {
