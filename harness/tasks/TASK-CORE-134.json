@@ -1,0 +1,36 @@
+{
+  "id": "TASK-CORE-134",
+  "project": "core",
+  "release": "1.1",
+  "title": "예외 입고 줄 파일 크기·줄 수 초과 MM-E-209를 400으로",
+  "module": "CORE",
+  "layer": [
+    "Domain",
+    "Application",
+    "Api",
+    "Blazor"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/api.md",
+    "docs/specifications/MM/unplanned-receipt-line-upload.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-107"
+  ],
+  "acceptance": [
+    "예외 입고 줄 파일이 1 MB 또는 1,000줄을 넘으면 400 MM-E-209를 낸다 (api.md 파일 오류 = 400, 예외 입고 줄 업로드 명세 MM-UC-024-T03). 지금은 `UnplannedReceiptLineFile`의 `DomainException`이라 422다",
+    "다른 업로드(품목·품목 이미지·공급자·고객)처럼 `BadRequestException`(또는 같은 400 경로)으로 낸다. 응답 형태(`code`, 메시지 키, 인자)는 그대로다",
+    "컨트롤러·API 클라이언트·화면의 주석과 응답 코드 처리를 400으로 맞춘다. 화면 대화상자는 지금처럼 메시지를 보인다",
+    "Domain·Application·Api·Web 테스트에서 422를 기대하던 MM-E-209 검사를 400으로 고친다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
