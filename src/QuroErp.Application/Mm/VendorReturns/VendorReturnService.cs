@@ -2,6 +2,7 @@ using System.Data;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
@@ -36,7 +37,8 @@ public sealed class VendorReturnService(
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
-    IPostingEventPublisher posting)
+    IPostingEventPublisher posting,
+    IDocumentConfirmRepository confirms)
 {
     /// <summary>The vendor return does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -89,6 +91,11 @@ public sealed class VendorReturnService(
         // MM-BR-781: the receipt is locked before its lines' returned and invoiced qty are read, as supplier invoices do
         var receipt = await returns.LockGoodsReceiptAsync(request.GoodsReceiptId, companyId, transaction, cancellationToken)
             ?? throw new DomainException(VendorReturnRules.ReceiptCode, request.GoodsReceiptId);
+        // BC-BR-603: only a confirmed receipt is returned
+        if (ConfirmStatus.IsDraft(await confirms.FindStatusAsync(ConfirmDocument.GoodsReceipt, receipt.Id, companyId, transaction, cancellationToken)))
+        {
+            throw new DomainException(DocumentConfirmRules.DraftReferencedCode, receipt.GrNo);
+        }
         var receiptLines = (await returns.FindReceiptLinesAsync(receipt.Id, companyId, transaction, cancellationToken)).ToDictionary(l => l.Id);
         var context = await ContextAsync(transaction, cancellationToken);
         var lines = VendorReturnRules.Check(

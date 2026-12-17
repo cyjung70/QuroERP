@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Dapper;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
@@ -57,7 +58,7 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
             db.Get<IUnitOfWorkFactory>(), db.Company),
         Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.SalesDocuments(), db.CodeExistence());
+        new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.SalesDocuments(), db.CodeExistence(), db.Get<IDocumentConfirmRepository>());
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),

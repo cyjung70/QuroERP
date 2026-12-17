@@ -113,17 +113,19 @@ public static class SalesOrderEntryRules
     /// Checks the header and lines and computes every amount. Lines are numbered 1..n in the order given.
     /// </summary>
     /// <param name="previousCurrencyCode">Currency of the stored order when it already has lines (SD-BR-031), else null.</param>
+    /// <param name="draft">A draft order (BC-BR-604): the rep, ship-to zip code, quantity and price are not required yet; the confirm
+    /// checks them.</param>
     /// <exception cref="FieldErrorsException">A text longer than its column or a number with more decimals than its column (BC-BR-681).</exception>
     /// <exception cref="DomainException">SD-E-001, 002, 004, 031, 035, 404; Common-E-005; BC-E-412 for an unknown currency; BC-E-423 for a quantity, price or rate with too many decimals.</exception>
     public static (IReadOnlyList<SalesOrderLine> Lines, SalesOrderTotals Totals) Calculate(
         SalesOrderHeader header, IReadOnlyList<SalesOrderLineInput> lines, string? previousCurrencyCode, SalesOrderMasters masters,
-        SalesOrderSettings settings, IAmountRounder rounder, IDecimalPolicy decimalPolicy)
+        SalesOrderSettings settings, IAmountRounder rounder, IDecimalPolicy decimalPolicy, bool draft = false)
     {
         // BC-BR-681: lengths and decimals of the shared rule set, every cell error at once
         FieldErrorsException.Check(
             FieldRules.SalesOrderRules.Set, FieldValues.Of(header, header.ShipTo), [.. lines.Select(l => FieldValues.Of(l))]);
-        CheckHeader(header, previousCurrencyCode, settings, rounder);
-        return CalculateLines(header.CurrencyCode, header.ExchangeRate, lines, masters, settings, rounder, decimalPolicy, header.TaxIncluded);
+        CheckHeader(header, previousCurrencyCode, settings, rounder, draft);
+        return CalculateLines(header.CurrencyCode, header.ExchangeRate, lines, masters, settings, rounder, decimalPolicy, header.TaxIncluded, draft);
     }
 
     /// <summary>
@@ -133,13 +135,13 @@ public static class SalesOrderEntryRules
     /// <exception cref="DomainException">SD-E-001, 002, 004, 404; Common-E-005; BC-E-423 for a quantity or price with too many decimals.</exception>
     public static (IReadOnlyList<SalesOrderLine> Lines, SalesOrderTotals Totals) CalculateLines(
         string currencyCode, decimal exchangeRate, IReadOnlyList<SalesOrderLineInput> lines, SalesOrderMasters masters,
-        SalesOrderSettings settings, IAmountRounder rounder, IDecimalPolicy decimalPolicy, bool taxIncluded = false)
+        SalesOrderSettings settings, IAmountRounder rounder, IDecimalPolicy decimalPolicy, bool taxIncluded = false, bool draft = false)
     {
         var decimals = rounder.DecimalsOf(currencyCode);
         var computed = new List<SalesOrderLine>(lines.Count);
         foreach (var (line, seq) in lines.Select((l, i) => (l, i + 1)))
         {
-            var dcRate = CheckLine(line, seq, currencyCode, masters, decimalPolicy);
+            var dcRate = CheckLine(line, seq, currencyCode, masters, decimalPolicy, draft);
             computed.Add(new SalesOrderLine(
                 line.Id, seq, line.ItemId, line.ItemName, line.SoQty, line.SoPrc, line.DcCd, dcRate,
                 LineAmount(line.SoQty, line.SoPrc, dcRate, decimals, settings.RoundingMode), line.TaxCodeId, 0m, 0m, line.QuotationLineId));
@@ -244,17 +246,19 @@ public static class SalesOrderEntryRules
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private static void CheckHeader(SalesOrderHeader header, string? previousCurrencyCode, SalesOrderSettings settings, IAmountRounder rounder)
+    private static void CheckHeader(
+        SalesOrderHeader header, string? previousCurrencyCode, SalesOrderSettings settings, IAmountRounder rounder, bool draft)
     {
         if (header.CustomerId <= 0)
         {
             throw new DomainException(RequiredCode, "customerId");
         }
-        if (string.IsNullOrWhiteSpace(header.Rep))
+        // BC-BR-604: a draft may lack the rep and the ship-to zip code; the confirm requires them
+        if (string.IsNullOrWhiteSpace(header.Rep) && !draft)
         {
             throw new DomainException(RequiredCode, "rep");
         }
-        if (string.IsNullOrWhiteSpace(header.ShipTo.ShipZipCode))
+        if (string.IsNullOrWhiteSpace(header.ShipTo.ShipZipCode) && !draft)
         {
             throw new DomainException(RequiredCode, "shipZipCode");
         }
@@ -267,18 +271,20 @@ public static class SalesOrderEntryRules
     }
 
     // Returns the discount rate of the line's code (SD-BR-404)
-    private static decimal CheckLine(SalesOrderLineInput line, int seq, string currencyCode, SalesOrderMasters masters, IDecimalPolicy decimalPolicy)
+    private static decimal CheckLine(
+        SalesOrderLineInput line, int seq, string currencyCode, SalesOrderMasters masters, IDecimalPolicy decimalPolicy, bool draft)
     {
         if (!masters.ItemTypes.ContainsKey(line.ItemId))
         {
             throw new DomainException(ItemCode, seq);
         }
-        if (line.SoQty <= 0)
+        // BC-BR-604: a draft takes an empty quantity or price; the confirm checks them
+        if (line.SoQty <= 0 && !draft)
         {
             throw new DomainException(QtyCode, seq);
         }
         decimalPolicy.EnsureQty(DecimalModule.Sd, line.SoQty, "soQty");
-        if (line.SoPrc == 0)
+        if (line.SoPrc == 0 && !draft)
         {
             throw new DomainException(PriceCode, seq);
         }

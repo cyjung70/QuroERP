@@ -9,7 +9,7 @@ public sealed record SalesOrderRow(
     long Id, string SoNo, string Status, long CustomerId, string? CustomerName, DateOnly SoDt, DateOnly? ExpShipDt, DateOnly? DueDt,
     string CurrencyCode, decimal ExchangeRate, string BillingFlow, string? Rep, string? Terms, string? ShipVia, SalesOrderShipTo ShipTo,
     string? Remarks, string? DcStatus, decimal SupplyAmt, decimal TaxAmt, decimal TotSoAmt, decimal TotBaseAmt, DateTimeOffset UpdatedAt,
-    DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
+    DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false, string ConfirmStatus = "CF");
 
 /// <summary>
 /// sd_sales_order_line row with the item code, unit and standard price, the latest invoice of the line and the quotation line it

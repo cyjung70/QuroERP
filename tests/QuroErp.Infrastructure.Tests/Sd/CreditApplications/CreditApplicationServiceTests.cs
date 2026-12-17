@@ -2,6 +2,7 @@ using System.Globalization;
 using Dapper;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
@@ -63,7 +64,7 @@ public partial class CreditApplicationServiceTests(AuthSchemaFixture db)
             new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company),
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
         new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(),
-        db.Company, db.Publisher(), db.SalesDocuments());
+        db.Company, db.Publisher(), db.SalesDocuments(), db.Get<IDocumentConfirmRepository>());
 
     private ExchangeRateService Rates => new(
         db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),

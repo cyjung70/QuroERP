@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Dapper;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
@@ -48,7 +49,7 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
             db.Get<IUnitOfWorkFactory>(), db.Company),
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
-        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock(), db.CodeExistence());
+        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock(), db.CodeExistence(), db.Get<IDocumentConfirmRepository>());
 
     [DatabaseFact, Trait("Id", "SD-UC-002-T01"), Trait("Id", "SD-UT-006"), Trait("Id", "SD-UT-405"), Trait("Id", "SD-UT-401")]
     public async Task Create_NumbersTheOrder_FillsCustomerDefaults_AndServerAmounts()

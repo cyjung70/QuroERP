@@ -3,6 +3,7 @@ using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Common.Posting;
@@ -40,7 +41,8 @@ public sealed class SupplierInvoiceService(
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
     IPostingEventPublisher posting,
-    ICodeExistence codeExistence)
+    ICodeExistence codeExistence,
+    IDocumentConfirmRepository confirms)
 {
     /// <summary>The supplier invoice does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -81,7 +83,12 @@ public sealed class SupplierInvoiceService(
             r.TaxCodeId, r.TaxCode, r.Deductible, r.CurrencyCode, r.ExchangeRate))];
     }
 
-    /// <summary>Saves a new invoice with the next VI number of the invoice date's month (MM-BR-752) and posts its price variances.</summary>
+    /// <summary>
+    /// Saves a new invoice with the next VI number of the invoice date's month (MM-BR-752) and posts its price variances. A draft
+    /// (request.Draft, BC-BR-601, BC-BR-602) is saved as DR with its rows only: no receipt invoiced qty, price variance or posting
+    /// event, no price difference question, and the quantity and price are not required (BC-BR-604). Any invoice refuses the lines
+    /// of a draft receipt with 422 BC-E-604 (BC-BR-603).
+    /// </summary>
     /// <exception cref="DomainException">
     /// MM-E-751, 753, 754, 764; the inventory checks of a PV (MM-E-002 is never raised: the PV moves out of a closed month);
     /// Common-E-005, Common-E-006; BC-E-412, BC-E-423; SD-E-907.
@@ -94,13 +101,21 @@ public sealed class SupplierInvoiceService(
         await codeExistence.EnsureValidAsync(FieldRules.SupplierInvoiceRules.Set, request, request.Lines, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
-        var save = await PrepareAsync(request, stored: null, storedLines: [], transaction, cancellationToken);
+        var draft = request.Draft == true;
+        var save = await PrepareAsync(request, stored: null, storedLines: [], draft, transaction, cancellationToken);
         await EnsureUniqueRefNoAsync(save.Write.Header, null, transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var invoiceNo = await numbers.NextAsync(DocumentNumberFormat.SupplierInvoice, request.InvoiceDt, user, transaction, cancellationToken);
         var id = await invoices.InsertAsync(invoiceNo, businessPlaceId, save.Write, user, companyContext.CompanyId, transaction, cancellationToken);
+        if (draft)
+        {
+            await confirms.SetDraftAsync(ConfirmDocument.SupplierInvoice, id, companyContext.CompanyId, transaction, cancellationToken);
+            var saved = await ReadAsync(id, transaction, cancellationToken);
+            await uow.CommitAsync(cancellationToken);
+            return saved;
+        }
         await ApplyAsync(invoiceNo, save, edit: false, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
         await posting.PublishAllAsync(
@@ -135,8 +150,22 @@ public sealed class SupplierInvoiceService(
         }
         SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        // BC-BR-602: a draft has written nothing yet, so its save writes its rows only and it stays a draft
+        if (ConfirmStatus.IsDraft(row.ConfirmStatus))
+        {
+            var draftSave = await PrepareAsync(request, row, lines, draft: true, transaction, cancellationToken);
+            await EnsureUniqueRefNoAsync(draftSave.Write.Header, id, transaction, cancellationToken);
+            if (!await invoices.UpdateAsync(
+                    id, draftSave.Write, [.. draftSave.Deleted.Select(l => l.Id)], row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
+            {
+                throw new ConcurrencyException();
+            }
+            var saved = await ReadAsync(id, transaction, cancellationToken);
+            await uow.CommitAsync(cancellationToken);
+            return saved;
+        }
         var before = await ReadAsync(id, transaction, cancellationToken);
-        var save = await PrepareAsync(request, row, lines, transaction, cancellationToken);
+        var save = await PrepareAsync(request, row, lines, draft: false, transaction, cancellationToken);
         await EnsureUniqueRefNoAsync(save.Write.Header, id, transaction, cancellationToken);
         if (!await invoices.UpdateAsync(
                 id, save.Write, [.. save.Deleted.Select(l => l.Id)], row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
@@ -167,6 +196,16 @@ public sealed class SupplierInvoiceService(
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
         SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
+        // BC-BR-602: a draft has no invoiced qty, price variance or event to take back; it is deleted for good
+        if (ConfirmStatus.IsDraft(row.ConfirmStatus))
+        {
+            if (!await invoices.DeleteAsync(id, updatedAt, companyContext.CompanyId, transaction, cancellationToken))
+            {
+                throw new ConcurrencyException();
+            }
+            await uow.CommitAsync(cancellationToken);
+            return;
+        }
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var before = await ReadAsync(id, transaction, cancellationToken);
         // Lock the receipts before giving their qty back, as a save does
@@ -202,9 +241,10 @@ public sealed class SupplierInvoiceService(
     }
 
     // Applies the defaults (MM-BR-754~756), locks and reads the receipt lines, lets the Domain check and compute, and asks the
-    // price difference question (MM-BR-754)
+    // price difference question (MM-BR-754). A draft is not asked, its quantity and price are not required (BC-BR-604) and it is
+    // open whatever its total
     private async Task<PreparedSave> PrepareAsync(
-        SaveSupplierInvoiceRequest request, SupplierInvoiceRow? stored, IReadOnlyList<SupplierInvoiceLineRow> storedLines,
+        SaveSupplierInvoiceRequest request, SupplierInvoiceRow? stored, IReadOnlyList<SupplierInvoiceLineRow> storedLines, bool draft,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var vendor = await invoices.FindVendorAsync(request.VendorId, companyContext.CompanyId, transaction, cancellationToken)
@@ -225,6 +265,9 @@ public sealed class SupplierInvoiceService(
         var keptIds = kept.Select(l => l.Id).ToHashSet();
         var deleted = storedLines.Where(l => !keptIds.Contains(l.Id)).ToList();
         var addedRequests = request.Lines.Where(l => l.Id is null).ToList();
+        // BC-BR-603: only confirmed receipts are matched
+        DocumentConfirmRules.EnsureNoDraft(await confirms.FindDraftNosByLinesAsync(
+            ConfirmDocument.GoodsReceipt, [.. addedRequests.Select(l => l.GoodsReceiptLineId)], companyContext.CompanyId, transaction, cancellationToken));
         if (stored is not null && kept.Count > 0 && request.VendorId != stored.VendorId)
         {
             throw new DomainException(SupplierInvoiceRules.ReceiptMismatchCode, stored.CurrencyCode);
@@ -277,10 +320,10 @@ public sealed class SupplierInvoiceService(
             .GroupBy(l => l.GoodsReceiptLineId!.Value).ToDictionary(g => g.Key, g => g.Sum(l => l.Qty));
         var nextSeq = storedLines.Count == 0 ? 1 : storedLines.Max(l => l.Seq) + 1;
         var (lines, totals) = SupplierInvoiceRules.Calculate(
-            header, kept, added, nextSeq, released, masters, context.Settings, context.Rounder, context.Decimals);
+            header, kept, added, nextSeq, released, masters, context.Settings, context.Rounder, context.Decimals, draft);
 
         // MM-BR-754: a price that differs from the PO price is saved once the user confirms
-        var differences = SupplierInvoiceRules.PriceDifferences(lines, receiptLines, currencyCode, context.Decimals);
+        var differences = draft ? [] : SupplierInvoiceRules.PriceDifferences(lines, receiptLines, currencyCode, context.Decimals);
         if (differences.Count > 0 && request.ConfirmPriceDifference != true)
         {
             var first = differences[0];
@@ -291,7 +334,8 @@ public sealed class SupplierInvoiceService(
 
         var clsAmt = stored?.ClsAmt ?? 0m;
         var balAmt = SupplierInvoiceRules.BalanceOf(totals.TotAmt, clsAmt);
-        var write = new SupplierInvoiceWrite(header, totals, balAmt, SupplierInvoiceRules.StatusOf(false, totals.TotAmt, balAmt), lines);
+        var status = draft ? SupplierInvoiceStatus.Open : SupplierInvoiceRules.StatusOf(false, totals.TotAmt, balAmt);
+        var write = new SupplierInvoiceWrite(header, totals, balAmt, status, lines);
         return new PreparedSave(write, [.. lines.Where(l => l.Id is null)], deleted, receiptLines);
     }
 
@@ -396,7 +440,7 @@ public sealed class SupplierInvoiceService(
             [.. lines.Select(l => new SupplierInvoiceLineDto(
                 l.Id, l.Seq, l.GoodsReceiptLineId, l.GrNo, l.GrSeq, l.ItemId, l.ItemCd, l.ItemName, l.Unit, l.GrQty, l.GrPrc, l.Qty, l.Prc,
                 l.TaxCodeId, l.TaxCode, l.SupplyAmt, l.TaxAmt, l.Deductible, l.PvAmt))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus);
     }
 
     private static SupplierInvoiceHeader Header(SupplierInvoiceRow row) =>

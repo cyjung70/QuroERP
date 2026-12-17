@@ -17,7 +17,7 @@ public sealed record ShipmentRow(
     long Id, string ShipNo, string Status, string BillingFlow, long CustomerId, string? CustomerName, long? SalesOrderId, string? SoNo,
     DateOnly ShipDt, long WarehouseId, string CurrencyCode, decimal ExchangeRate, string? ShipVia, ShipmentShipTo ShipTo, string? Remarks,
     long? SalesInvoiceId, string? SalesInvoiceNo, DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false, string ConfirmStatus = "CF");
 
 /// <summary>
 /// sd_shipment_line row with item, warehouse, Location, lot, Pallet, on-hand qty now and the source order or invoice line.

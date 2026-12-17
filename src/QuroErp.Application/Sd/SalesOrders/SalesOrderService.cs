@@ -5,6 +5,7 @@ using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Codes;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Sd.Customers;
@@ -48,7 +49,8 @@ public sealed class SalesOrderService(
     ICompanyContext companyContext,
     IQuotationRepository quotations,
     IBusinessClock clock,
-    ICodeExistence codeExistence)
+    ICodeExistence codeExistence,
+    IDocumentConfirmRepository confirms)
 {
     /// <summary>The sales order, customer or item does not exist. Arg: id or code.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -61,7 +63,7 @@ public sealed class SalesOrderService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var rows = await orders.SearchAsync(query, SalesOrderRoutes.MaxListSize, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return [.. rows.Select(r => new SalesOrderSummaryDto(r.Id, r.SoNo, r.Status, r.SoDt, r.CustomerId, r.CustomerName, r.CurrencyCode, r.TotSoAmt))];
+        return [.. rows.Select(r => new SalesOrderSummaryDto(r.Id, r.SoNo, r.Status, r.SoDt, r.CustomerId, r.CustomerName, r.CurrencyCode, r.TotSoAmt, r.ConfirmStatus))];
     }
 
     /// <exception cref="NotFoundException">Common-E-006.</exception>
@@ -82,7 +84,9 @@ public sealed class SalesOrderService(
 
     /// <summary>
     /// Saves a new SO order (see <see cref="CreateAsync(SaveSalesOrderRequest, string, CancellationToken)"/>) and deletes the cart lines
-    /// of <paramref name="appUserId"/> its lines came from (SD-BR-011). Without a user no cart line is deleted.
+    /// of <paramref name="appUserId"/> its lines came from (SD-BR-011). Without a user no cart line is deleted. A draft (request.Draft,
+    /// BC-BR-601, BC-BR-602) is saved as DR with its rows only: no question (SD-BR-009, 010, 309), no quotation qty, no cart change,
+    /// and the rep, ship-to zip code, quantity and price are not required (BC-BR-604).
     /// </summary>
     public async Task<SalesOrderDto> CreateAsync(SaveSalesOrderRequest request, string user, long? appUserId, CancellationToken cancellationToken)
     {
@@ -90,14 +94,22 @@ public sealed class SalesOrderService(
         await codeExistence.EnsureValidAsync(FieldRules.SalesOrderRules.Set, request, request.Lines, cancellationToken);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var write = await PrepareAsync(request, stored: null, storedLines: [], user, uow.Transaction, cancellationToken);
+        var draft = request.Draft == true;
+        var write = await PrepareAsync(request, stored: null, storedLines: [], user, draft, uow.Transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var soNo = await numbers.NextAsync(DocumentNumberFormat.SalesOrder, request.SoDt, user, uow.Transaction, cancellationToken);
         var id = await orders.InsertAsync(soNo, businessPlaceId, write, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
-        await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, []), companyContext.CompanyId, uow.Transaction, cancellationToken);
-        await ClearCartAsync(request, appUserId, uow.Transaction, cancellationToken);
+        if (draft)
+        {
+            await confirms.SetDraftAsync(ConfirmDocument.SalesOrder, id, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        }
+        else
+        {
+            await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, []), companyContext.CompanyId, uow.Transaction, cancellationToken);
+            await ClearCartAsync(request, appUserId, uow.Transaction, cancellationToken);
+        }
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -133,7 +145,9 @@ public sealed class SalesOrderService(
         {
             throw new DomainException(SalesOrderStatus.NotEditableCode, row.SoNo);
         }
-        var write = await PrepareAsync(request, row, lines, user, uow.Transaction, cancellationToken);
+        // BC-BR-602: a draft stays a draft; its save writes its rows only
+        var draft = ConfirmStatus.IsDraft(row.ConfirmStatus);
+        var write = await PrepareAsync(request, row, lines, user, draft, uow.Transaction, cancellationToken);
         if (SalesOrderEntryRules.BillingFlowLocked(
                 row.BillingFlow, write.Header.BillingFlow, await orders.HasShipmentOrInvoiceAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken)))
         {
@@ -143,8 +157,11 @@ public sealed class SalesOrderService(
         {
             throw new ConcurrencyException();
         }
-        await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, lines), companyContext.CompanyId, uow.Transaction, cancellationToken);
-        await ClearCartAsync(request, appUserId, uow.Transaction, cancellationToken);
+        if (!draft)
+        {
+            await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, lines), companyContext.CompanyId, uow.Transaction, cancellationToken);
+            await ClearCartAsync(request, appUserId, uow.Transaction, cancellationToken);
+        }
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -407,9 +424,10 @@ public sealed class SalesOrderService(
         return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
     }
 
-    // Applies the defaults, reads the masters, lets the Domain check and compute, and asks the save questions
+    // Applies the defaults, reads the masters, lets the Domain check and compute, and asks the save questions. A draft is not
+    // asked and does not take quotation qty yet (BC-BR-602, BC-BR-604)
     private async Task<SalesOrderWrite> PrepareAsync(
-        SaveSalesOrderRequest request, SalesOrderRow? stored, IReadOnlyList<SalesOrderLineRow> storedLines, string user,
+        SaveSalesOrderRequest request, SalesOrderRow? stored, IReadOnlyList<SalesOrderLineRow> storedLines, string user, bool draft,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
@@ -495,7 +513,11 @@ public sealed class SalesOrderService(
             : l).ToList();
         var masters = new SalesOrderMasters(items.ToDictionary(i => i.Key, i => i.Value.ItemType ?? string.Empty), context.DiscountRates, rates);
         var (computed, totals) = SalesOrderEntryRules.Calculate(
-            header, lines, storedLines.Count > 0 ? stored?.CurrencyCode : null, masters, settings, rounder, decimalPolicy);
+            header, lines, storedLines.Count > 0 ? stored?.CurrencyCode : null, masters, settings, rounder, decimalPolicy, draft);
+        if (draft)
+        {
+            return new SalesOrderWrite(header, totals, computed);
+        }
         QuotationConversion.EnsureTakes(Takes(computed, storedLines), sources, header.CustomerId, header.CurrencyCode, clock.Today());
 
         await AskAsync(request, customer, header, computed, totals, stored, storedLines, items, baseCurrency, user, transaction, cancellationToken);
@@ -614,7 +636,7 @@ public sealed class SalesOrderService(
             [.. lines.Select(l => new SalesOrderLineDto(
                 l.Id, l.Seq, l.ItemId, l.ItemCd, l.ItemName, l.SoQty, l.SoPrc, l.SoAmt, l.DcCd, l.DcRate, l.StdPrc, l.TaxCodeId, l.SupplyAmt,
                 l.TaxAmt, l.ShipQty, l.DnQty, l.InvNo, l.Unit, l.QuotationLineId))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus);
     }
 
     // BC-BR-549, BC-BR-550: the sent flag, else the saved order's, else its quotations' (company default when they differ), else the

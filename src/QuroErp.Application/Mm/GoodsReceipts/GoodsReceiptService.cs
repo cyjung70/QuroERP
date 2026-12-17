@@ -3,6 +3,7 @@ using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Common.Posting;
@@ -47,7 +48,8 @@ public sealed class GoodsReceiptService(
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
     IPostingEventPublisher posting,
-    ICodeExistence codeExistence)
+    ICodeExistence codeExistence,
+    IDocumentConfirmRepository confirms)
 {
     /// <summary>The goods receipt does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -59,7 +61,7 @@ public sealed class GoodsReceiptService(
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(r => new GoodsReceiptSummaryDto(
             r.Id, r.GrNo, GoodsReceiptRules.StatusOf(r.TotGrAmt, r.AnyInvoiced, r.AllInvoiced), r.GrDt, r.VendorId, r.VendorName,
-            r.CurrencyCode, r.TotGrAmt))];
+            r.CurrencyCode, r.TotGrAmt, r.ConfirmStatus))];
     }
 
     /// <exception cref="NotFoundException">Common-E-006.</exception>
@@ -113,7 +115,11 @@ public sealed class GoodsReceiptService(
         return lines;
     }
 
-    /// <summary>Saves a new receipt with the next GR number of the receipt date's month (MM-BR-106) and receives its stock.</summary>
+    /// <summary>
+    /// Saves a new receipt with the next GR number of the receipt date's month (MM-BR-106) and receives its stock. A draft
+    /// (request.Draft, BC-BR-601, BC-BR-602) is saved as DR with its number and lines only: no stock, Lot, Pallet, PO received qty,
+    /// standard price or posting event, no over-receipt question, and no quantity or price check (BC-BR-604).
+    /// </summary>
     /// <exception cref="DomainException">
     /// MM-E-101, 102, 103, 115, 161, 703, 710, MM-E-024; the inventory checks (MM-E-001, 002, 009, 010, 352, 356); Common-E-005,
     /// Common-E-006; BC-E-412, BC-E-513.
@@ -126,12 +132,20 @@ public sealed class GoodsReceiptService(
         await codeExistence.EnsureValidAsync(FieldRules.GoodsReceiptRules.Set, request, request.Lines, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
-        var save = await PrepareAsync(request, stored: null, storedLines: [], user, transaction, cancellationToken);
+        var draft = request.Draft == true;
+        var save = await PrepareAsync(request, stored: null, storedLines: [], user, draft, transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var grNo = await numbers.NextAsync(DocumentNumberFormat.GoodsReceipt, request.GrDt, user, transaction, cancellationToken);
         var id = await receipts.InsertAsync(grNo, businessPlaceId, save.Write, user, companyContext.CompanyId, transaction, cancellationToken);
+        if (draft)
+        {
+            await confirms.SetDraftAsync(ConfirmDocument.GoodsReceipt, id, companyContext.CompanyId, transaction, cancellationToken);
+            var saved = await ReadAsync(id, transaction, cancellationToken);
+            await uow.CommitAsync(cancellationToken);
+            return saved;
+        }
         await ApplyAsync(id, grNo, save, edit: false, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
         var moved = inventory.TakeWritten(transaction);
@@ -167,8 +181,21 @@ public sealed class GoodsReceiptService(
             await uow.CommitAsync(cancellationToken);
             return updated;
         }
+        // BC-BR-602: a draft has written nothing yet, so its save writes its rows only and it stays a draft
+        if (ConfirmStatus.IsDraft(row.ConfirmStatus))
+        {
+            var draftSave = await PrepareAsync(request, row, lines, user, draft: true, transaction, cancellationToken);
+            if (!await receipts.UpdateAsync(
+                    id, draftSave.Write, [.. draftSave.Deleted.Select(l => l.Id)], row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
+            {
+                throw new ConcurrencyException();
+            }
+            var saved = await ReadAsync(id, transaction, cancellationToken);
+            await uow.CommitAsync(cancellationToken);
+            return saved;
+        }
         var before = await ReadAsync(id, transaction, cancellationToken);
-        var save = await PrepareAsync(request, row, lines, user, transaction, cancellationToken);
+        var save = await PrepareAsync(request, row, lines, user, draft: false, transaction, cancellationToken);
         // MM-BR-601: an edit closes the Pallets of its deleted lines on the receipt's own date
         await ReleaseDeletedLinesAsync(row.GrNo, save, row.GrDt, transaction, user, cancellationToken);
         if (!await receipts.UpdateAsync(
@@ -206,6 +233,16 @@ public sealed class GoodsReceiptService(
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
         var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         GoodsReceiptRules.EnsureEditable(row.GrNo, lines.Select(l => l.ToStored()));
+        // BC-BR-602: a draft has no stock, Lot, Pallet or PO qty to give back; it is deleted for good
+        if (ConfirmStatus.IsDraft(row.ConfirmStatus))
+        {
+            if (!await receipts.DeleteAsync(id, updatedAt, companyContext.CompanyId, transaction, cancellationToken))
+            {
+                throw new ConcurrencyException();
+            }
+            await uow.CommitAsync(cancellationToken);
+            return;
+        }
         var before = await ReadAsync(id, transaction, cancellationToken);
         var poLines = await LockPoLinesAsync(lines.Select(l => l.PurchaseOrderLineId), transaction, cancellationToken);
         var save = new PreparedSave(new GoodsReceiptWrite(Header(row), new(0, 0, 0, 0), []), [], lines, poLines, BaseCurrencyCode: "");
@@ -239,9 +276,9 @@ public sealed class GoodsReceiptService(
     }
 
     // Applies the defaults (MM-BR-161, MM-BR-703, BC-BR-542), reads the masters, lets the Domain check and compute, and asks
-    // the over-receipt question (MM-BR-102)
+    // the over-receipt question (MM-BR-102). A draft is not asked and its quantity and price are not checked (BC-BR-604)
     private async Task<PreparedSave> PrepareAsync(
-        SaveGoodsReceiptRequest request, GoodsReceiptRow? stored, IReadOnlyList<GoodsReceiptLineRow> storedLines, string user,
+        SaveGoodsReceiptRequest request, GoodsReceiptRow? stored, IReadOnlyList<GoodsReceiptLineRow> storedLines, string user, bool draft,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var vendor = await receipts.FindVendorAsync(request.VendorId, companyContext.CompanyId, transaction, cancellationToken)
@@ -323,8 +360,11 @@ public sealed class GoodsReceiptService(
 
         var rounder = new AmountRounder(currencies.Select(c => new Currency(c.CurrencyCode, c.Decimals)));
         var nextSeq = storedLines.Count == 0 ? 1 : storedLines.Max(l => l.Seq) + 1;
-        var (lines, totals) = GoodsReceiptRules.Calculate(header, kept, added, nextSeq, masters, settings, rounder, stored?.WarehouseId);
-        await AskOverReceiptAsync(request.ConfirmOverReceipt, lines, poLines, deleted, transaction, cancellationToken);
+        var (lines, totals) = GoodsReceiptRules.Calculate(header, kept, added, nextSeq, masters, settings, rounder, stored?.WarehouseId, draft);
+        if (!draft)
+        {
+            await AskOverReceiptAsync(request.ConfirmOverReceipt, lines, poLines, deleted, transaction, cancellationToken);
+        }
         return new PreparedSave(new GoodsReceiptWrite(header, totals, lines), [.. lines.Where(l => l.Id is null)], deleted, poLines, baseCurrency);
     }
 
@@ -573,7 +613,7 @@ public sealed class GoodsReceiptService(
                 l.GrAmt, l.TaxCodeId, l.TaxCode, l.SupplyAmt, l.TaxAmt, l.Deductible, l.PurchaseOrderLineId, l.PoNo, l.PoSeq, l.PoQty,
                 l.PoReceivedQty, l.InvoicedQty, l.ReturnedQty, l.LocationId, l.LocationCode, l.SupplierLotNo, l.MfgDt, l.ExpiryDt,
                 l.PalletQty, palletNos.GetValueOrDefault(l.Id) ?? []))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus);
     }
 
     private static GoodsReceiptHeader Header(GoodsReceiptRow row) =>

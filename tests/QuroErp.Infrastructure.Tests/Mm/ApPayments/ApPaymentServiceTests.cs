@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Dapper;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
@@ -43,7 +44,7 @@ public partial class ApPaymentServiceTests(AuthSchemaFixture db)
     private ApPaymentService Service => new(
         db.Get<IApPaymentRepository>(), db.Get<ICodeRepository>(), db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(),
         db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher());
+        db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.Get<IDocumentConfirmRepository>());
 
     private SupplierInvoiceService Invoices => new(
         db.Get<ISupplierInvoiceRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
@@ -51,7 +52,7 @@ public partial class ApPaymentServiceTests(AuthSchemaFixture db)
         new InventoryService(
             db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
             new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), db.Get<ICompanyReferenceRepository>(), db.Company),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new SystemClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.CodeExistence());
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new SystemClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.CodeExistence(), db.Get<IDocumentConfirmRepository>());
 
     [DatabaseFact, Trait("Id", "MM-UC-020-T01"), Trait("Id", "MM-UT-951"), Trait("Id", "MM-UT-955"), Trait("Id", "MM-UT-962")]
     public async Task TwoInvoices_PaidInParts_UpdateTheirBalanceAndStatus()

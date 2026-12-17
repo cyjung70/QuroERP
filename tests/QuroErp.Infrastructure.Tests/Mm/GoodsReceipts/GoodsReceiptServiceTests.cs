@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Dapper;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
@@ -54,7 +55,7 @@ public partial class GoodsReceiptServiceTests(AuthSchemaFixture db)
         db.Get<IGoodsReceiptRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(), db.Get<IBusinessPlaceRepository>(),
         db.Get<IWarehouseRepository>(), db.Get<IPalletRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.CodeExistence());
+        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.CodeExistence(), db.Get<IDocumentConfirmRepository>());
 
     private PurchaseOrderService Orders => new(
         db.Get<IPurchaseOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),

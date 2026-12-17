@@ -2,6 +2,7 @@ using System.Data;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
@@ -29,7 +30,8 @@ public sealed class ApPaymentService(
     DocumentNumberService numbers,
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
-    IPostingEventPublisher posting)
+    IPostingEventPublisher posting,
+    IDocumentConfirmRepository confirms)
 {
     /// <summary>The payment does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -179,6 +181,10 @@ public sealed class ApPaymentService(
         ApPaymentRules.CheckHeader(header, payMethodInUse, baseCurrency);
 
         var lines = request.Lines.Select(l => new ApClearInput(l.Id, l.SupplierInvoiceId, rounder.Round(l.ClsAmt, currencyCode))).ToList();
+        // BC-BR-603: only confirmed invoices are paid
+        DocumentConfirmRules.EnsureNoDraft(await confirms.FindDraftNosAsync(
+            ConfirmDocument.SupplierInvoice, [.. lines.Where(l => l.Id is null).Select(l => l.SupplierInvoiceId)], companyContext.CompanyId,
+            transaction, cancellationToken));
         var invoices = await LockInvoicesAsync(
             storedLines.Select(l => l.SupplierInvoiceId).Concat(lines.Where(l => l.Id is null).Select(l => l.SupplierInvoiceId)), transaction,
             cancellationToken);

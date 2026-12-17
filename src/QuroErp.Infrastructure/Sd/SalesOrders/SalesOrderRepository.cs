@@ -19,7 +19,7 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         coalesce(o.so_dt, o.created_at::date) AS so_dt, o.exp_ship_dt, o.due_dt, o.currency_code, o.exchange_rate, o.billing_flow,
         o.rep, o.terms, o.ship_via, o.ship_name, o.ship_addr1, o.ship_addr2, o.ship_city, o.ship_state, o.ship_zip_code, o.ship_country,
         o.ship_phone, o.ship_fax, o.freight_charge, o.remarks, c.dc_status, o.supply_amt, o.tax_amt, coalesce(o.tot_so_amt, 0) AS tot_so_amt,
-        o.tot_base_amt, o.updated_at, o.created_at, o.created_by, o.updated_by, o.tax_included
+        o.tot_base_amt, o.updated_at, o.created_at, o.created_by, o.updated_by, o.tax_included, o.confirm_status
         """;
 
     private const string Search = $"""
@@ -429,13 +429,14 @@ internal sealed class SalesOrderRepository : ISalesOrderRepository
         string CurrencyCode, decimal ExchangeRate, string BillingFlow, string? Rep, string? Terms, string? ShipVia, string? ShipName,
         string? ShipAddr1, string? ShipAddr2, string? ShipCity, string? ShipState, string? ShipZipCode, string? ShipCountry, string? ShipPhone,
         string? ShipFax, string? FreightCharge, string? Remarks, string? DcStatus, decimal SupplyAmt, decimal TaxAmt, decimal TotSoAmt,
-        decimal TotBaseAmt, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded)
+        decimal TotBaseAmt, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded,
+        string ConfirmStatus)
     {
         public SalesOrderRow ToSalesOrderRow() => new(
             Id, SoNo, Status, CustomerId, CustomerName, SoDt, ExpShipDt, DueDt, CurrencyCode, ExchangeRate, BillingFlow, Rep, Terms, ShipVia,
             new SalesOrderShipTo(ShipName, ShipAddr1, ShipAddr2, ShipCity, ShipState, ShipZipCode, ShipCountry, ShipPhone, ShipFax, FreightCharge),
             Remarks, DcStatus, SupplyAmt, TaxAmt, TotSoAmt, TotBaseAmt, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy,
-            TaxIncluded);
+            TaxIncluded, ConfirmStatus);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }

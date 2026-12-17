@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Dapper;
 using FluentAssertions;
 using Npgsql;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
@@ -55,7 +56,7 @@ public partial class QuotationServiceTests(AuthSchemaFixture db)
         db.Get<ISalesOrderRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), ExchangeRates,
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
-        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock(), db.CodeExistence());
+        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock(), db.CodeExistence(), db.Get<IDocumentConfirmRepository>());
 
     [DatabaseFact, Trait("Id", "SD-UT-651"), Trait("Id", "SD-UT-652"), Trait("Id", "SD-UT-653"), Trait("Id", "SD-TS-019"),
      Trait("Rule", "SD-BR-401"), Trait("Rule", "SD-BR-405"), Trait("Rule", "SD-BR-033"), Trait("Rule", "SD-BR-034")]

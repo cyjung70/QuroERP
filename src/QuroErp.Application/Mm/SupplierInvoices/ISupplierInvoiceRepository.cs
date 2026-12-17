@@ -9,7 +9,8 @@ public sealed record SupplierInvoiceRow(
     long Id, string InvoiceNo, string Type, string Status, long VendorId, string? VendorName, string RefNo, DateOnly InvoiceDt,
     DateOnly DueDt, string? Terms, string CurrencyCode, decimal ExchangeRate, bool TaxInvoiceReceived, string? Remarks,
     decimal SupplyAmt, decimal TaxAmt, decimal TotAmt, decimal TotBaseAmt, decimal ClsAmt, decimal BalAmt, long? VendorReturnId,
-    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
+    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false,
+    string ConfirmStatus = "CF");
 
 /// <summary>mm_supplier_invoice_line row with the codes it names and the receipt line it matches.</summary>
 public sealed record SupplierInvoiceLineRow(

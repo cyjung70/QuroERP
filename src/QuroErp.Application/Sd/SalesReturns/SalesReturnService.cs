@@ -2,6 +2,7 @@ using System.Data;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
@@ -36,7 +37,8 @@ public sealed class SalesReturnService(
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
     IPostingEventPublisher posting,
-    ISalesInvoicePostingRepository postingDocuments)
+    ISalesInvoicePostingRepository postingDocuments,
+    IDocumentConfirmRepository confirms)
 {
     /// <summary>The sales return does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -89,6 +91,9 @@ public sealed class SalesReturnService(
         // SD-BR-551: the shipment is locked before its lines' returned and billed qty are read, as invoice saves do
         var shipment = await returns.LockShipmentAsync(request.ShipmentId, companyId, transaction, cancellationToken)
             ?? throw new DomainException(SalesReturnRules.ShipmentCode, request.ShipmentId);
+        // BC-BR-603: only a confirmed shipment is returned
+        DocumentConfirmRules.EnsureNoDraft(
+            await confirms.FindDraftNosAsync(ConfirmDocument.Shipment, [shipment.Id], companyId, transaction, cancellationToken));
         var shipmentLines = (await returns.FindShipmentLinesAsync(shipment.Id, companyId, transaction, cancellationToken)).ToDictionary(l => l.Id);
         var issues = (await returns.FindShipmentIssuesAsync(shipment.Id, companyId, transaction, cancellationToken)).ToLookup(i => i.RefSeq);
         var context = await ContextAsync(transaction, cancellationToken);

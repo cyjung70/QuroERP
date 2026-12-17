@@ -266,6 +266,7 @@ public static class ShipmentRules
     /// <param name="consignmentWarehouseId">The consignment warehouse, required for BILL_THEN_SHIP lines.</param>
     /// <param name="currencyCode">The document currency, whose country decides the unit price decimals (BC-BR-429).</param>
     /// <param name="decimals">The quantity and unit price decimals (BC-BR-423).</param>
+    /// <param name="draft">A draft shipment (BC-BR-604): quantity and price are not required yet and nothing is billed until the confirm.</param>
     /// <exception cref="DomainException">
     /// BC-E-423 for a quantity or a directly entered price with too many decimals, SD-E-161, SD-E-004 for an unknown item, MM-E-703 without a warehouse, Common-E-006 for a warehouse not in use, Common-E-005 without a tax code, Common-E-006 for a
     /// source line of another customer or one that does not exist.
@@ -274,7 +275,7 @@ public static class ShipmentRules
         IReadOnlyList<ShipmentLineInput> added, int firstSeq, string billingFlow, long customerId,
         IReadOnlyDictionary<long, ShipmentOrderLine> orderLines, IReadOnlyDictionary<long, ShipmentInvoiceLine> invoiceLines,
         IReadOnlySet<long> itemIds, IReadOnlySet<long> usableWarehouseIds, IReadOnlySet<long> taxCodeIds, long? consignmentWarehouseId,
-        string currencyCode, IDecimalPolicy decimals)
+        string currencyCode, IDecimalPolicy decimals, bool draft = false)
     {
         // BC-BR-681: lengths and decimals of the shared rule set on the new lines, numbered as saved (the header has no entity)
         FieldErrorsException.Check(FieldRules.ShipmentRules.Set, FieldValues.Of(), FieldRuleRows.After(firstSeq - 1, added));
@@ -293,7 +294,7 @@ public static class ShipmentRules
             {
                 throw new DomainException(SalesOrderEntryRules.ItemCode, seq);
             }
-            if (line.ShipQty <= 0 || line.ShipPrc == 0)
+            if ((line.ShipQty <= 0 || line.ShipPrc == 0) && !draft)
             {
                 throw new DomainException(QtyPriceCode, seq);
             }
@@ -316,7 +317,8 @@ public static class ShipmentRules
             {
                 throw new DomainException(RequiredCode, "taxCodeId");
             }
-            lines.Add(billingFlow == Customer.ShipThenBill ? line : line with { BilledQty = line.ShipQty });
+            // A draft bills nothing: its SHIP_AND_BILL invoice or BILL_THEN_SHIP invoice line is taken at the confirm (BC-BR-602)
+            lines.Add(billingFlow == Customer.ShipThenBill || draft ? line : line with { BilledQty = line.ShipQty });
         }
         return lines;
     }

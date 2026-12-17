@@ -4,6 +4,7 @@ using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
@@ -57,7 +58,8 @@ public sealed class SalesInvoiceService(
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
     IPostingEventPublisher posting,
-    ISalesInvoicePostingRepository postingDocuments)
+    ISalesInvoicePostingRepository postingDocuments,
+    IDocumentConfirmRepository confirms)
 {
     /// <summary>The invoice or Credit Memo does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -445,6 +447,13 @@ public sealed class SalesInvoiceService(
         var deleted = storedLines.Where(l => !keptIds.Contains(l.Id)).Select(l => l.ToStored()).ToList();
         var addedRequests = request.Lines.Where(l => l.Id is null).Select(Input).ToList();
 
+        // BC-BR-603: only confirmed shipments and orders are billed
+        DocumentConfirmRules.EnsureNoDraft(await confirms.FindDraftNosByLinesAsync(
+            ConfirmDocument.Shipment, [.. addedRequests.Select(l => l.ShipmentLineId).OfType<long>()], companyContext.CompanyId, transaction,
+            cancellationToken));
+        DocumentConfirmRules.EnsureNoDraft(await confirms.FindDraftNosByLinesAsync(
+            ConfirmDocument.SalesOrder, [.. addedRequests.Where(l => l.ShipmentLineId is null).Select(l => l.SalesOrderLineId).OfType<long>()],
+            companyContext.CompanyId, transaction, cancellationToken));
         // Shipments first, then orders, so two invoices of the same sources lock them in the same order (SD-BR-102, SD-BR-141)
         var shipmentLines = await LockShipmentLinesAsync(
             addedRequests.Select(l => l.ShipmentLineId).Concat(deleted.Select(l => l.ShipmentLineId)), transaction, cancellationToken);

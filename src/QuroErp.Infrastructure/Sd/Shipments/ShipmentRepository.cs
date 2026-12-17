@@ -20,7 +20,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
         s.id, s.ship_no, s.status, s.billing_flow, s.customer_id, c.c_name AS customer_name, s.sales_order_id, o.so_no, s.ship_dt,
         s.warehouse_id, s.currency_code, s.exchange_rate, s.ship_via, s.ship_name, s.ship_addr1, s.ship_addr2, s.ship_city, s.ship_state,
         s.ship_zip_code, s.ship_country, s.ship_phone, s.remarks, s.sales_invoice_id, d.dn_no AS sales_invoice_no, s.updated_at, s.created_at,
-        s.created_by, s.updated_by, coalesce(d.tax_included, o.tax_included, false) AS tax_included
+        s.created_by, s.updated_by, coalesce(d.tax_included, o.tax_included, false) AS tax_included, s.confirm_status
         """;
 
     private const string HeaderFrom = """
@@ -363,7 +363,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
         JOIN sd_sales_order_line l ON l.sales_order_id = o.id
         JOIN bc_item i ON i.id = l.item_id
         LEFT JOIN bc_customer c ON c.id = o.customer_id
-        WHERE o.company_id = @CompanyId
+        WHERE o.company_id = @CompanyId AND o.confirm_status = 'CF'
           AND (@CustomerId::bigint IS NULL OR o.customer_id = @CustomerId) AND (@SoNo::varchar IS NULL OR o.so_no = @SoNo)
           AND coalesce(o.status, 'SO') <> 'CL' AND o.billing_flow <> 'BILL_THEN_SHIP'
           AND coalesce(l.so_qty, 0) - l.ship_qty > 0
@@ -376,7 +376,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
                        WHERE l.company_id = o.company_id AND l.sales_order_id = o.id AND coalesce(l.so_qty, 0) - l.ship_qty > 0) AS has_open_line,
                (SELECT i.item_cd FROM bc_item i WHERE i.company_id = o.company_id AND i.id = @ItemId) AS item_cd
         FROM sd_sales_order o
-        WHERE o.company_id = @CompanyId AND o.so_no = @SoNo
+        WHERE o.company_id = @CompanyId AND o.confirm_status = 'CF' AND o.so_no = @SoNo
         """;
 
     private const string SelectPdaInvoice = """
@@ -398,7 +398,8 @@ internal sealed class ShipmentRepository : IShipmentRepository
         LEFT JOIN bc_item i ON i.id = l.item_id
         LEFT JOIN sd_sales_order_line ol ON ol.id = l.sales_order_line_id
         LEFT JOIN sd_sales_order o ON o.id = ol.sales_order_id
-        WHERE s.company_id = @CompanyId AND s.customer_id = @CustomerId AND s.currency_code = @CurrencyCode AND s.billing_flow = 'SHIP_THEN_BILL' AND s.status <> 'VO'
+        WHERE s.company_id = @CompanyId AND s.confirm_status = 'CF' AND s.customer_id = @CustomerId AND s.currency_code = @CurrencyCode
+          AND s.billing_flow = 'SHIP_THEN_BILL' AND s.status <> 'VO'
           AND l.ship_qty - l.billed_qty - l.returned_unbilled_qty > 0
         ORDER BY s.ship_dt, s.ship_no, l.seq
         """;
@@ -904,12 +905,13 @@ internal sealed class ShipmentRepository : IShipmentRepository
         DateOnly ShipDt, long WarehouseId, string CurrencyCode, decimal ExchangeRate, string? ShipVia, string? ShipName, string? ShipAddr1,
         string? ShipAddr2, string? ShipCity, string? ShipState, string? ShipZipCode, string? ShipCountry, string? ShipPhone, string? Remarks,
         long? SalesInvoiceId, string? SalesInvoiceNo, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy,
-        bool TaxIncluded)
+        bool TaxIncluded, string ConfirmStatus)
     {
         public ShipmentRow ToShipmentRow() => new(
             Id, ShipNo, Status, BillingFlow, CustomerId, CustomerName, SalesOrderId, SoNo, ShipDt, WarehouseId, CurrencyCode, ExchangeRate, ShipVia,
             new ShipmentShipTo(ShipName, ShipAddr1, ShipAddr2, ShipCity, ShipState, ShipZipCode, ShipCountry, ShipPhone), Remarks, SalesInvoiceId,
-            SalesInvoiceNo, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy, TaxIncluded);
+            SalesInvoiceNo, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy, TaxIncluded,
+            ConfirmStatus);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }

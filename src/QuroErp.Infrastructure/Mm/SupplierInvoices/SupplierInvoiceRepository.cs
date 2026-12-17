@@ -17,12 +17,13 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
     private const string HeaderColumns = """
         s.id, s.invoice_no, s.type, s.status, s.vendor_id, v.v_name AS vendor_name, s.ref_no, s.invoice_dt, s.due_dt, s.terms,
         s.currency_code, s.exchange_rate, s.tax_invoice_received, s.remarks, s.supply_amt, s.tax_amt, s.tot_amt, s.tot_base_amt,
-        s.cls_amt, s.bal_amt, s.vendor_return_id, s.updated_at, s.created_at, s.created_by, s.updated_by, s.tax_included
+        s.cls_amt, s.bal_amt, s.vendor_return_id, s.updated_at, s.created_at, s.created_by, s.updated_by, s.tax_included,
+        s.confirm_status
         """;
 
     private const string Search = """
         SELECT s.id, s.invoice_no, s.type, s.status, s.invoice_dt, s.due_dt, s.vendor_id, v.v_name AS vendor_name, s.ref_no,
-               s.currency_code, s.tot_amt, s.bal_amt
+               s.currency_code, s.tot_amt, s.bal_amt, s.confirm_status
         FROM mm_supplier_invoice s LEFT JOIN bc_vendor v ON v.id = s.vendor_id
         WHERE s.company_id = @CompanyId
           AND (@InvoiceNo::varchar IS NULL OR starts_with(s.invoice_no, @InvoiceNo))
@@ -150,7 +151,7 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
         LEFT JOIN bc_item i ON i.id = gl.item_id
         LEFT JOIN bc_tax_code t ON t.id = gl.tax_code_id
         LEFT JOIN mm_purchase_order_line pl ON pl.id = gl.purchase_order_line_id
-        WHERE g.company_id = @CompanyId AND g.vendor_id = @VendorId AND coalesce(g.type, 'ITEM') = 'ITEM'
+        WHERE g.company_id = @CompanyId AND g.confirm_status = 'CF' AND g.vendor_id = @VendorId AND coalesce(g.type, 'ITEM') = 'ITEM'
           AND (@CurrencyCode::varchar IS NULL OR g.currency_code = @CurrencyCode)
           AND coalesce(gl.gr_qty, 0) - gl.returned_qty - gl.invoiced_qty > 0
           AND (@ExcludeInvoiceId::bigint IS NULL OR NOT EXISTS (
@@ -341,12 +342,13 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
         long Id, string InvoiceNo, string Type, string Status, long VendorId, string? VendorName, string RefNo, DateOnly InvoiceDt,
         DateOnly DueDt, string? Terms, string CurrencyCode, decimal ExchangeRate, bool TaxInvoiceReceived, string? Remarks,
         decimal SupplyAmt, decimal TaxAmt, decimal TotAmt, decimal TotBaseAmt, decimal ClsAmt, decimal BalAmt, long? VendorReturnId,
-        DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded)
+        DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded,
+        string ConfirmStatus)
     {
         public SupplierInvoiceRow ToSupplierInvoiceRow() => new(
             Id, InvoiceNo, Type, Status, VendorId, VendorName, RefNo, InvoiceDt, DueDt, Terms, CurrencyCode, ExchangeRate, TaxInvoiceReceived,
             Remarks, SupplyAmt, TaxAmt, TotAmt, TotBaseAmt, ClsAmt, BalAmt, VendorReturnId, Utc(UpdatedAt), Utc(CreatedAt), CreatedBy,
-            UpdatedBy, TaxIncluded);
+            UpdatedBy, TaxIncluded, ConfirmStatus);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 
