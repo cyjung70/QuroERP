@@ -14,7 +14,7 @@ internal sealed class BackOrderListRepository : IBackOrderListRepository
         FROM mm_goods_receipt g
         JOIN mm_goods_receipt_line gl ON gl.goods_receipt_id = g.id AND gl.company_id = g.company_id
         JOIN bc_item i ON i.id = gl.item_id AND i.company_id = g.company_id
-        WHERE g.company_id = @CompanyId AND g.gr_no = @GrNo
+        WHERE g.company_id = @CompanyId AND g.confirm_status = 'CF' AND g.gr_no = @GrNo
         ORDER BY gl.seq, gl.id
         """;
 
@@ -26,6 +26,7 @@ internal sealed class BackOrderListRepository : IBackOrderListRepository
         JOIN sd_sales_order_line l ON l.sales_order_id = o.id AND l.company_id = o.company_id
         JOIN bc_customer c ON c.id = o.customer_id AND c.company_id = o.company_id
         WHERE o.company_id = @CompanyId
+          AND o.confirm_status = 'CF'
           AND coalesce(o.status, '') <> 'CL'
           AND l.item_id = ANY(@ItemIds)
         ORDER BY l.id

@@ -27,6 +27,7 @@ internal sealed class VendorCenterRepository : IVendorCenterRepository
         SELECT s.vendor_id, s.type, s.status, s.currency_code, s.bal_amt
         FROM mm_supplier_invoice s
         WHERE s.company_id = @CompanyId
+          AND s.confirm_status = 'CF'
           AND s.status <> 'VO'
           AND s.bal_amt <> 0
           AND s.vendor_id IN (SELECT v.id {Vendors})

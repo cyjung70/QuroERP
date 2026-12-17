@@ -101,7 +101,8 @@ internal sealed class VendorReturnRepository : IVendorReturnRepository
         JOIN bc_item i ON i.id = gl.item_id
         LEFT JOIN bc_warehouse w ON w.id = gl.warehouse_id
         LEFT JOIN mm_lot lot ON lot.id = gl.lot_id
-        WHERE gl.company_id = @CompanyId AND gl.goods_receipt_id = @Id AND coalesce(g.type, 'ITEM') = 'ITEM' AND i.type = 'INVENTORY'
+        WHERE gl.company_id = @CompanyId AND gl.goods_receipt_id = @Id AND g.confirm_status = 'CF' AND coalesce(g.type, 'ITEM') = 'ITEM'
+          AND i.type = 'INVENTORY'
         ORDER BY gl.seq
         """;
 

@@ -16,6 +16,7 @@ internal sealed class VendorBalanceRepository : IVendorBalanceRepository
         FROM mm_supplier_invoice s
         JOIN bc_vendor v ON v.id = s.vendor_id AND v.company_id = s.company_id
         WHERE s.company_id = @CompanyId
+          AND s.confirm_status = 'CF'
           AND s.status <> 'VO'
           AND s.invoice_dt BETWEEN @From AND @To
           AND (@VNamePrefix::varchar IS NULL OR starts_with(upper(v.v_name), @VNamePrefix))

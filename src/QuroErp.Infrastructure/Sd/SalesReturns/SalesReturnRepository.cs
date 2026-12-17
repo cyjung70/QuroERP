@@ -107,7 +107,7 @@ internal sealed class SalesReturnRepository : ISalesReturnRepository
         JOIN bc_item i ON i.id = l.item_id
         LEFT JOIN bc_warehouse w ON w.id = l.warehouse_id
         LEFT JOIN mm_lot t ON t.id = l.lot_id
-        WHERE l.company_id = @CompanyId AND l.shipment_id = @Id AND s.status <> 'VO' AND i.type <> 'SERVICE'
+        WHERE l.company_id = @CompanyId AND l.shipment_id = @Id AND s.status <> 'VO' AND s.confirm_status = 'CF' AND i.type <> 'SERVICE'
         ORDER BY l.seq
         """;
 

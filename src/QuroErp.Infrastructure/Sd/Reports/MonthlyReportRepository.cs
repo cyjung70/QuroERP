@@ -26,7 +26,7 @@ internal sealed class MonthlyReportRepository : IMonthlyReportRepository
         UNION ALL
         SELECT 4, g.gr_dt, coalesce(g.tot_gr_amt, 0), coalesce(g.tot_gr_amt, 0), g.tot_base_amt, g.exchange_rate
         FROM mm_goods_receipt g
-        WHERE g.company_id = @CompanyId AND g.gr_dt BETWEEN @From AND @To AND coalesce(g.type, 'ITEM') = 'ITEM'
+        WHERE g.company_id = @CompanyId AND g.confirm_status = 'CF' AND g.gr_dt BETWEEN @From AND @To AND coalesce(g.type, 'ITEM') = 'ITEM'
           AND coalesce(g.tot_gr_amt, 0) <> 0
         UNION ALL
         SELECT 6, a.cls_dt, a.pay_amt, 0, 0, a.exchange_rate

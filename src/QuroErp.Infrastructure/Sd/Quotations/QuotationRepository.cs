@@ -136,10 +136,12 @@ internal sealed class QuotationRepository : IQuotationRepository
         ORDER BY q.quotation_no, l.seq
         """;
 
+    // A draft order takes no quotation qty until it is confirmed (BC-BR-602)
     private const string RecalculateConverted = """
         UPDATE sd_quotation_line q
         SET converted_qty = coalesce((SELECT sum(coalesce(o.so_qty, 0)) FROM sd_sales_order_line o
-                                      WHERE o.company_id = q.company_id AND o.quotation_line_id = q.id), 0)
+                                      JOIN sd_sales_order h ON h.id = o.sales_order_id AND h.company_id = o.company_id
+                                      WHERE o.company_id = q.company_id AND o.quotation_line_id = q.id AND h.confirm_status = 'CF'), 0)
         WHERE q.company_id = @CompanyId AND q.id = ANY(@Ids)
         """;
 

@@ -97,7 +97,7 @@ internal sealed class ApPaymentRepository : IApPaymentRepository
         SELECT s.id AS supplier_invoice_id, s.invoice_no, s.type, s.invoice_dt, s.due_dt, s.ref_no, s.currency_code, s.exchange_rate,
                s.tot_amt, s.bal_amt
         FROM mm_supplier_invoice s
-        WHERE s.company_id = @CompanyId AND s.vendor_id = @VendorId AND s.status <> 'VO' AND s.bal_amt <> 0
+        WHERE s.company_id = @CompanyId AND s.confirm_status = 'CF' AND s.vendor_id = @VendorId AND s.status <> 'VO' AND s.bal_amt <> 0
           AND (@CurrencyCode::varchar IS NULL OR s.currency_code = @CurrencyCode)
           AND (@ExcludePaymentId::bigint IS NULL OR NOT EXISTS (
                 SELECT 1 FROM mm_ap_clear x

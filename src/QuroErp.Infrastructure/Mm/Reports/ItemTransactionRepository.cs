@@ -36,7 +36,7 @@ internal sealed class ItemTransactionRepository : IItemTransactionRepository
           JOIN mm_goods_receipt_line l ON l.goods_receipt_id = g.id AND l.company_id = g.company_id
           LEFT JOIN bc_vendor v ON v.id = g.vendor_id AND v.company_id = g.company_id
           LEFT JOIN bc_warehouse w ON w.id = g.warehouse_id AND w.company_id = g.company_id
-         WHERE g.company_id = @CompanyId AND l.item_id = @ItemId AND coalesce(g.tot_gr_amt, 0) <> 0
+         WHERE g.company_id = @CompanyId AND g.confirm_status = 'CF' AND l.item_id = @ItemId AND coalesce(g.tot_gr_amt, 0) <> 0
            AND g.gr_dt BETWEEN @From AND @To
         UNION ALL
         SELECT 'UR', u.id, u.ur_no, u.ur_dt, NULL, w.warehouse_code, NULL, coalesce(l.ur_qty, 0), coalesce(l.ur_amt, 0), false, 0, 0
@@ -58,7 +58,7 @@ internal sealed class ItemTransactionRepository : IItemTransactionRepository
           FROM sd_sales_order o
           JOIN sd_sales_order_line l ON l.sales_order_id = o.id AND l.company_id = o.company_id
           LEFT JOIN bc_customer c ON c.id = o.customer_id AND c.company_id = o.company_id
-         WHERE o.company_id = @CompanyId AND l.item_id = @ItemId AND coalesce(o.so_dt, o.created_at::date) BETWEEN @From AND @To
+         WHERE o.company_id = @CompanyId AND o.confirm_status = 'CF' AND l.item_id = @ItemId AND coalesce(o.so_dt, o.created_at::date) BETWEEN @From AND @To
         UNION ALL
         SELECT 'SH', s.id, s.ship_no, s.ship_dt, c.c_name, w.warehouse_code, s.currency_code, coalesce(l.ship_qty, 0), NULL, false,
                coalesce(l.ship_prc, 0), coalesce(l.dc_rate, 0)
@@ -66,7 +66,7 @@ internal sealed class ItemTransactionRepository : IItemTransactionRepository
           JOIN sd_shipment_line l ON l.shipment_id = s.id AND l.company_id = s.company_id
           LEFT JOIN bc_customer c ON c.id = s.customer_id AND c.company_id = s.company_id
           LEFT JOIN bc_warehouse w ON w.id = s.warehouse_id AND w.company_id = s.company_id
-         WHERE s.company_id = @CompanyId AND l.item_id = @ItemId AND coalesce(s.status, '') <> 'VO'
+         WHERE s.company_id = @CompanyId AND s.confirm_status = 'CF' AND l.item_id = @ItemId AND coalesce(s.status, '') <> 'VO'
            AND s.ship_dt BETWEEN @From AND @To
         UNION ALL
         SELECT CASE WHEN d.type = 'CM' THEN 'CM' ELSE 'IV' END, d.id, d.dn_no, d.dn_dt, c.c_name, w.warehouse_code, d.currency_code,

@@ -20,7 +20,7 @@ internal sealed class DailyReportRepository : IDailyReportRepository
         SELECT 'GR', g.id, g.gr_no, coalesce(g.vendor_id, 0), coalesce(v.v_name, ''), g.currency_code, coalesce(g.tot_gr_amt, 0)
         FROM mm_goods_receipt g
         LEFT JOIN bc_vendor v ON v.id = g.vendor_id AND v.company_id = g.company_id
-        WHERE g.company_id = @CompanyId AND g.gr_dt = @Day AND coalesce(g.type, 'ITEM') = 'ITEM' AND coalesce(g.tot_gr_amt, 0) <> 0
+        WHERE g.company_id = @CompanyId AND g.confirm_status = 'CF' AND g.gr_dt = @Day AND coalesce(g.type, 'ITEM') = 'ITEM' AND coalesce(g.tot_gr_amt, 0) <> 0
         UNION ALL
         SELECT 'PY', a.id, a.cls_ap_no, coalesce(a.vendor_id, 0), coalesce(v.v_name, ''), a.currency_code, a.pay_amt
         FROM mm_ap_payment a

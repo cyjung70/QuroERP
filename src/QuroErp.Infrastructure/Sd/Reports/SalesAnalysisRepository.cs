@@ -46,6 +46,7 @@ internal sealed class SalesAnalysisRepository : ISalesAnalysisRepository
         JOIN sd_sales_order_line l ON l.sales_order_id = o.id AND l.company_id = o.company_id
         LEFT JOIN bc_item i ON i.id = l.item_id AND i.company_id = o.company_id
         WHERE o.company_id = @CompanyId
+          AND o.confirm_status = 'CF'
           AND coalesce(o.so_dt, o.created_at::date) BETWEEN @From AND @To
         {ItemConditions}
         ORDER BY l.id

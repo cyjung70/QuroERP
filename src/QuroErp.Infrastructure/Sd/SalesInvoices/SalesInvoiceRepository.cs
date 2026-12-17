@@ -286,7 +286,8 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
         FROM sd_sales_order o
         JOIN sd_sales_order_line l ON l.sales_order_id = o.id
         JOIN bc_item i ON i.id = l.item_id
-        WHERE o.company_id = @CompanyId AND o.customer_id = @CustomerId AND o.currency_code = @CurrencyCode AND o.billing_flow = 'BILL_THEN_SHIP'
+        WHERE o.company_id = @CompanyId AND o.confirm_status = 'CF' AND o.customer_id = @CustomerId AND o.currency_code = @CurrencyCode
+          AND o.billing_flow = 'BILL_THEN_SHIP'
           AND coalesce(o.status, 'SO') <> 'CL' AND coalesce(l.so_qty, 0) - coalesce(l.dn_qty, 0) > 0
         ORDER BY o.so_dt NULLS LAST, o.so_no, l.seq
         """;
