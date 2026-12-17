@@ -581,6 +581,9 @@
   <data name="BC-E-207" xml:space="preserve"><value>Menu {0} is assigned to a role or has sub-menus, so it cannot be deleted. Set it to not in use instead.</value></data>
   <data name="BC-E-301" xml:space="preserve"><value>Company code {0} cannot be used. Enter up to 10 capital letters, digits, - or _ that no other company uses.</value></data>
   <data name="BC-E-322" xml:space="preserve"><value>Only a system admin can do this, because it applies to every company.</value></data>
+  <data name="BC-E-601" xml:space="preserve"><value>Document '{0}' is already confirmed.</value></data>
+  <data name="BC-E-602" xml:space="preserve"><value>Document '{0}' is a draft.</value></data>
+  <data name="BC-E-604" xml:space="preserve"><value>Document '{0}' is a draft and cannot be picked. Confirm it first.</value></data>
   <data name="BC-E-651" xml:space="preserve"><value>Only the author can change or delete this.</value></data>
   <data name="BC-E-323" xml:space="preserve"><value>Company {0} cannot be deactivated: it is the signed-in company or the last active company with a system admin.</value></data>
   <data name="BC-E-302" xml:space="preserve"><value>Enter a company name of up to 40 characters.</value></data>

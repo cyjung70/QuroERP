@@ -71,7 +71,7 @@ internal sealed class SalesReturnRepository : ISalesReturnRepository
         """;
 
     private const string LockShipment = """
-        SELECT id, ship_no, customer_id, status, ship_dt, business_place_id, currency_code
+        SELECT id, ship_no, customer_id, status, ship_dt, business_place_id, currency_code, confirm_status
         FROM sd_shipment
         WHERE company_id = @CompanyId AND id = @Id
         FOR UPDATE

@@ -32,7 +32,7 @@ public sealed record StoredInvoiceLine(
 public sealed record InvoiceShipmentSource(
     long Id, long ShipmentId, string ShipNo, int Seq, long CustomerId, string Status, string BillingFlow, string CurrencyCode,
     decimal ExchangeRate, long ItemId, string? ItemName, long WarehouseId, decimal ShipQty, decimal BilledQty, decimal ShipPrc, string? DcCd,
-    decimal DcRate, long TaxCodeId, long? SalesOrderLineId)
+    decimal DcRate, long TaxCodeId, long? SalesOrderLineId, string ConfirmStatus = DocumentConfirmStatus.Confirmed)
 {
     public decimal UnbilledQty => ShipQty - BilledQty;
 }
@@ -41,7 +41,7 @@ public sealed record InvoiceShipmentSource(
 public sealed record InvoiceOrderSource(
     long Id, long SalesOrderId, string SoNo, int Seq, long CustomerId, string Status, string BillingFlow, string CurrencyCode,
     decimal ExchangeRate, long ItemId, string? ItemName, decimal SoQty, decimal DnQty, decimal SoPrc, string? DcCd, decimal DcRate,
-    long TaxCodeId)
+    long TaxCodeId, string ConfirmStatus = DocumentConfirmStatus.Confirmed)
 {
     /// <summary>SD-BR-141: order qty − billed qty.</summary>
     public decimal RemainingQty => SoQty - DnQty;

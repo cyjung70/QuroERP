@@ -1,6 +1,7 @@
 using System.Data;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Domain.Sd.Shipments;
+using QuroErp.Domain.Common;
 
 namespace QuroErp.Application.Sd.Shipments;
 
@@ -17,7 +18,7 @@ public sealed record ShipmentRow(
     long Id, string ShipNo, string Status, string BillingFlow, long CustomerId, string? CustomerName, long? SalesOrderId, string? SoNo,
     DateOnly ShipDt, long WarehouseId, string CurrencyCode, decimal ExchangeRate, string? ShipVia, ShipmentShipTo ShipTo, string? Remarks,
     long? SalesInvoiceId, string? SalesInvoiceNo, DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false, string ConfirmStatus = DocumentConfirmStatus.Confirmed);
 
 /// <summary>
 /// sd_shipment_line row with item, warehouse, Location, lot, Pallet, on-hand qty now and the source order or invoice line.
@@ -154,10 +155,16 @@ public interface IShipmentRepository
 
     /// <summary>Inserts the header and lines.</summary>
     /// <param name="businessPlaceId">bc_business_place.id of the shipment (BC-BR-321).</param>
+    /// <param name="confirmStatus">DR for a draft from the create API, else CF (BC-BR-601).</param>
     /// <returns>The new id and the new line ids by seq.</returns>
     Task<(long Id, IReadOnlyDictionary<int, long> LineIds)> InsertAsync(
         string shipNo, long businessPlaceId, ShipmentHeader header, string status, IReadOnlyList<ShipmentLine> lines, string user,
-        long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken, string confirmStatus = DocumentConfirmStatus.Confirmed);
+
+    /// <summary>Deletes a draft shipment and its lines (document-state.md 2: a draft is really deleted).</summary>
+    /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/> or the shipment is not a draft.</returns>
+    Task<bool> DeleteDraftAsync(
+        long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// Writes the header fields a save can change, deletes these lines (with the SHIP_AND_BILL invoice lines that bill them,

@@ -89,6 +89,8 @@ public sealed class VendorReturnService(
         // MM-BR-781: the receipt is locked before its lines' returned and invoiced qty are read, as supplier invoices do
         var receipt = await returns.LockGoodsReceiptAsync(request.GoodsReceiptId, companyId, transaction, cancellationToken)
             ?? throw new DomainException(VendorReturnRules.ReceiptCode, request.GoodsReceiptId);
+        // BC-BR-603: a draft receipt is not returned until it is confirmed
+        DocumentConfirmStatus.EnsureNoDraft([(receipt.GrNo, receipt.ConfirmStatus)]);
         var receiptLines = (await returns.FindReceiptLinesAsync(receipt.Id, companyId, transaction, cancellationToken)).ToDictionary(l => l.Id);
         var context = await ContextAsync(transaction, cancellationToken);
         var lines = VendorReturnRules.Check(

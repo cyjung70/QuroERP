@@ -89,6 +89,8 @@ public sealed class SalesReturnService(
         // SD-BR-551: the shipment is locked before its lines' returned and billed qty are read, as invoice saves do
         var shipment = await returns.LockShipmentAsync(request.ShipmentId, companyId, transaction, cancellationToken)
             ?? throw new DomainException(SalesReturnRules.ShipmentCode, request.ShipmentId);
+        // BC-BR-603: a draft shipment is not returned until it is confirmed
+        DocumentConfirmStatus.EnsureNoDraft([(shipment.ShipNo, shipment.ConfirmStatus)]);
         var shipmentLines = (await returns.FindShipmentLinesAsync(shipment.Id, companyId, transaction, cancellationToken)).ToDictionary(l => l.Id);
         var issues = (await returns.FindShipmentIssuesAsync(shipment.Id, companyId, transaction, cancellationToken)).ToLookup(i => i.RefSeq);
         var context = await ContextAsync(transaction, cancellationToken);

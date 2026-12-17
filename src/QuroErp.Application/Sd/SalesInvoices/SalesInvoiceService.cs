@@ -456,6 +456,9 @@ public sealed class SalesInvoiceService(
             .Select(l => shipmentLines.GetValueOrDefault(l.ShipmentLineId!.Value)).OfType<InvoiceShipmentSource>().ToList();
         var addedOrders = addedRequests.Where(l => l.ShipmentLineId is null && l.SalesOrderLineId is not null)
             .Select(l => orderLines.GetValueOrDefault(l.SalesOrderLineId!.Value)).OfType<InvoiceOrderSource>().ToList();
+        // BC-BR-603: a draft shipment or order is not billed until it is confirmed
+        DocumentConfirmStatus.EnsureNoDraft(
+            addedShipments.Select(s => (s.ShipNo, s.ConfirmStatus)).Concat(addedOrders.Select(o => (o.SoNo, o.ConfirmStatus))));
         var billingFlow = SalesInvoiceRules.BillingFlowOf(
             stored?.BillingFlow,
             kept.Any(l => l.ShipmentLineId is not null) || addedRequests.Any(l => l.ShipmentLineId is not null),

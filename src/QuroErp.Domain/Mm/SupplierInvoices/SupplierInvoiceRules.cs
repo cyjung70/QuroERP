@@ -31,7 +31,8 @@ public sealed record StoredSupplierInvoiceLine(
 public sealed record InvoiceReceiptLine(
     long Id, string GrNo, int Seq, long VendorId, string CurrencyCode, decimal ExchangeRate, long ItemId, string? ItemType,
     long WarehouseId, long? LotId, decimal GrQty, decimal GrPrc, long TaxCodeId, string TaxKind, decimal SupplyAmt, decimal TaxAmt,
-    bool Deductible, decimal InvoicedQty, decimal ReturnedQty, decimal? PoPrc, decimal? PoDcRate, bool TaxIncluded = false)
+    bool Deductible, decimal InvoicedQty, decimal ReturnedQty, decimal? PoPrc, decimal? PoDcRate, bool TaxIncluded = false,
+    string ConfirmStatus = DocumentConfirmStatus.Confirmed)
 {
     /// <summary>MM-BR-753: receipt qty − returned qty − net invoiced qty.</summary>
     public decimal OpenQty => GrQty - ReturnedQty - InvoicedQty;
@@ -197,6 +198,8 @@ public static class SupplierInvoiceRules
     /// rates (BC-BR-543, MM-BR-755).
     /// </summary>
     /// <param name="releasedQty">Qty per receipt line that this save's deleted lines give back (MM-BR-753).</param>
+    /// <param name="draft">A draft (BC-BR-604): the vendor invoice number, quantity and price above zero and the open receipt qty are
+    /// checked when it is confirmed.</param>
     /// <exception cref="DomainException">
     /// MM-E-751, 753, 754; Common-E-005, Common-E-006; BC-E-412 for an unknown currency; BC-E-423 for a price or rate with too
     /// many decimals; SD-E-907 for a rate not above 0, or not 1 in the base currency.
@@ -204,11 +207,11 @@ public static class SupplierInvoiceRules
     public static (IReadOnlyList<SupplierInvoiceLine> Lines, SupplierInvoiceTotals Totals) Calculate(
         SupplierInvoiceHeader header, IReadOnlyList<StoredSupplierInvoiceLine> kept, IReadOnlyList<SupplierInvoiceLineInput> added,
         int nextSeq, IReadOnlyDictionary<long, decimal> releasedQty, SupplierInvoiceMasters masters, SupplierInvoiceSettings settings,
-        IAmountRounder rounder, IDecimalPolicy decimals)
+        IAmountRounder rounder, IDecimalPolicy decimals, bool draft = false)
     {
         // BC-BR-681: lengths and decimals of the shared rule set on the header and the new lines (saved lines were checked)
         FieldErrorsException.Check(FieldRules.SupplierInvoiceRules.Set, FieldValues.Of(header), FieldRuleRows.After(kept.Count, added));
-        CheckHeader(header, settings, rounder);
+        CheckHeader(header, settings, rounder, draft);
         if (kept.Count + added.Count == 0)
         {
             throw new DomainException(ReceiptMismatchCode, header.CurrencyCode);
@@ -218,11 +221,14 @@ public static class SupplierInvoiceRules
             l.Id, l.Seq, l.GoodsReceiptLineId, l.ItemId, l.Qty, l.Prc, l.TaxCodeId, 0m, 0m, l.Deductible, l.PvAmt)));
         foreach (var (line, seq) in added.Select((l, i) => (l, nextSeq + i)))
         {
-            var receipt = CheckLine(line, seq, header, masters, decimals);
+            var receipt = CheckLine(line, seq, header, masters, decimals, draft);
             lines.Add(new SupplierInvoiceLine(
                 null, seq, line.GoodsReceiptLineId, receipt.ItemId, line.Qty, line.Prc, line.TaxCodeId, 0m, 0m, line.Deductible, 0m));
         }
-        EnsureOpenQty(lines, releasedQty, masters.ReceiptLines);
+        if (!draft)
+        {
+            EnsureOpenQty(lines, releasedQty, masters.ReceiptLines);
+        }
 
         foreach (var taxCodeId in kept.Select(l => l.TaxCodeId).Where(id => !masters.TaxCodes.ContainsKey(id)))
         {
@@ -302,13 +308,13 @@ public static class SupplierInvoiceRules
         return balAmt == 0 ? SupplierInvoiceStatus.Closed : SupplierInvoiceStatus.PartiallyPaid;
     }
 
-    private static void CheckHeader(SupplierInvoiceHeader header, SupplierInvoiceSettings settings, IAmountRounder rounder)
+    private static void CheckHeader(SupplierInvoiceHeader header, SupplierInvoiceSettings settings, IAmountRounder rounder, bool draft)
     {
         if (header.VendorId <= 0)
         {
             throw new DomainException(RequiredCode, "vendorId");
         }
-        if (string.IsNullOrWhiteSpace(header.RefNo))
+        if (!draft && string.IsNullOrWhiteSpace(header.RefNo))
         {
             throw new DomainException(RequiredCode, "refNo");
         }
@@ -324,7 +330,8 @@ public static class SupplierInvoiceRules
     }
 
     private static InvoiceReceiptLine CheckLine(
-        SupplierInvoiceLineInput line, int seq, SupplierInvoiceHeader header, SupplierInvoiceMasters masters, IDecimalPolicy decimals)
+        SupplierInvoiceLineInput line, int seq, SupplierInvoiceHeader header, SupplierInvoiceMasters masters, IDecimalPolicy decimals,
+        bool draft)
     {
         var receipt = masters.ReceiptLines.GetValueOrDefault(line.GoodsReceiptLineId)
             ?? throw new DomainException(NotFoundCode, line.GoodsReceiptLineId);
@@ -333,12 +340,12 @@ public static class SupplierInvoiceRules
         {
             throw new DomainException(ReceiptMismatchCode, header.CurrencyCode);
         }
-        if (line.Qty <= 0)
+        if (!draft && line.Qty <= 0)
         {
             throw new DomainException(QtyCode, seq, receipt.OpenQty);
         }
         decimals.EnsureQty(DecimalModule.Mm, line.Qty, "qty");
-        if (line.Prc == 0)
+        if (!draft && line.Prc == 0)
         {
             throw new DomainException(PriceCode, seq);
         }

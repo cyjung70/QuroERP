@@ -182,6 +182,9 @@ public sealed class ApPaymentService(
         var invoices = await LockInvoicesAsync(
             storedLines.Select(l => l.SupplierInvoiceId).Concat(lines.Where(l => l.Id is null).Select(l => l.SupplierInvoiceId)), transaction,
             cancellationToken);
+        // BC-BR-603: a draft supplier invoice is not paid until it is confirmed
+        DocumentConfirmStatus.EnsureNoDraft(lines.Where(l => l.Id is null).Select(l => invoices.GetValueOrDefault(l.SupplierInvoiceId))
+            .OfType<PaymentInvoice>().Select(i => (i.InvoiceNo, i.ConfirmStatus)));
         var calculation = ApPaymentRules.Calculate(header, [.. storedLines.Select(l => l.ToStored())], lines, invoices, baseCurrency, rounder);
         return new PreparedSave(new ApPaymentWrite(header, calculation.TotalAmt), calculation.Lines, calculation.Invoices);
     }

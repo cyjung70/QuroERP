@@ -49,7 +49,7 @@ internal sealed class PurchaseSimulationRepository : IPurchaseSimulationReposito
         JOIN sd_sales_order o ON o.id = l.sales_order_id AND o.company_id = l.company_id
         WHERE l.company_id = @CompanyId
           AND l.item_id = ANY(@Ids)
-          AND coalesce(o.status, '') <> @Closed
+          AND coalesce(o.status, '') <> @Closed AND o.confirm_status = 'CF'
         """;
 
     // MM-BR-504: lines of the purchase orders that can still be received, with the quantity received on each

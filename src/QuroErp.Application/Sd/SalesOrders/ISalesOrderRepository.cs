@@ -1,15 +1,20 @@
 using System.Data;
 using QuroErp.Contracts.Sd.SalesOrders;
+using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.SalesOrders;
 
 namespace QuroErp.Application.Sd.SalesOrders;
 
-/// <summary>sd_sales_order row with the customer name and discount status. TaxIncluded: VAT included order (BC-BR-549).</summary>
+/// <summary>
+/// sd_sales_order row with the customer name and discount status. TaxIncluded: VAT included order (BC-BR-549). ConfirmStatus: DR
+/// draft or CF confirmed (BC-BR-601).
+/// </summary>
 public sealed record SalesOrderRow(
     long Id, string SoNo, string Status, long CustomerId, string? CustomerName, DateOnly SoDt, DateOnly? ExpShipDt, DateOnly? DueDt,
     string CurrencyCode, decimal ExchangeRate, string BillingFlow, string? Rep, string? Terms, string? ShipVia, SalesOrderShipTo ShipTo,
     string? Remarks, string? DcStatus, decimal SupplyAmt, decimal TaxAmt, decimal TotSoAmt, decimal TotBaseAmt, DateTimeOffset UpdatedAt,
-    DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
+    DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false,
+    string ConfirmStatus = DocumentConfirmStatus.Confirmed);
 
 /// <summary>
 /// sd_sales_order_line row with the item code, unit and standard price, the latest invoice of the line and the quotation line it
@@ -83,8 +88,10 @@ public interface ISalesOrderRepository
 
     /// <returns>The new id.</returns>
     /// <param name="businessPlaceId">bc_business_place.id of the order (BC-BR-321). It does not change after creation.</param>
+    /// <param name="confirmStatus">DR for a draft from the create API, else CF (BC-BR-601).</param>
     Task<long> InsertAsync(
-        string soNo, long businessPlaceId, SalesOrderWrite order, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+        string soNo, long businessPlaceId, SalesOrderWrite order, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken,
+        string confirmStatus = DocumentConfirmStatus.Confirmed);
 
     /// <summary>Replaces the header and the lines: lines with an Id are updated, others added, missing ones deleted.</summary>
     /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/> or a line id is not of this order.</returns>

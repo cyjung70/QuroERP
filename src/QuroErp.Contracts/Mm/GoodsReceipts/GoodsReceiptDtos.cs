@@ -24,7 +24,7 @@ public sealed record GoodsReceiptSearchQuery(string? GrNo, long? VendorId, DateO
 
 /// <param name="Status">OP, PA, CL or VO, computed from the line quantities (MM-BR-105).</param>
 public sealed record GoodsReceiptSummaryDto(
-    long Id, string GrNo, string Status, DateOnly GrDt, long VendorId, string? VendorName, string CurrencyCode, decimal TotGrAmt);
+    long Id, string GrNo, string Status, DateOnly GrDt, long VendorId, string? VendorName, string CurrencyCode, decimal TotGrAmt, string ConfirmStatus = "CF");
 
 /// <summary>
 /// One goods receipt. Amounts are computed by the server: SupplyAmt + TaxAmt = TotGrAmt (MM-BR-112, MM-BR-162), TotBaseAmt in
@@ -54,7 +54,8 @@ public sealed record GoodsReceiptDto(
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
     string? UpdatedBy = null,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false,
+    string ConfirmStatus = "CF");
 
 /// <summary>
 /// One receipt line. GrAmt = round(GrQty × GrPrc); SupplyAmt and TaxAmt are the estimate the supplier invoice starts from
@@ -125,6 +126,13 @@ public sealed record SaveGoodsReceiptRequest(
     bool? ConfirmOverReceipt = null,
     bool? TaxIncluded = null)
 {
+    /// <summary>
+    /// True saves a draft (document-state.md 2, BC-BR-601): no stock, balance or posting event, only lengths, decimals and code
+    /// values are checked (BC-BR-604), and the next document cannot pick it until it is confirmed (BC-BR-603). The screen never
+    /// sends it: null or false saves a confirmed document as before. Only a new document takes it; a change keeps the saved status.
+    /// </summary>
+    public bool? Draft { get; init; }
+
     /// <summary>
     /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
     /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
