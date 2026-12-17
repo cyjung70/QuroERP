@@ -222,4 +222,17 @@ public class SupplierInvoiceRulesTests
     [Fact, Trait("Id", "MM-UT-762"), Trait("Rule", "MM-BR-762")]
     public void DebitMemos_AreChangedOnlyByTheirVendorReturn() =>
         CodeOf(() => SupplierInvoiceRules.EnsureEditable(SupplierInvoiceType.DebitMemo, "VI2611000002", 0m)).Should().Be(SupplierInvoiceRules.DebitMemoCode);
+
+    [Fact, Trait("Id", "BC-UT-604"), Trait("Rule", "BC-BR-604")]
+    public void Draft_TakesAnEmptyQuantityAndPrice_ButNotAnEmptyVendorInvoiceNumber()
+    {
+        var (lines, totals) = SupplierInvoiceRules.Calculate(
+            Header(), [], [Line(qty: 0m, price: 0m)], 1, new Dictionary<long, decimal>(), Masters(), UsdBase, Rounder, Decimals, draft: true);
+
+        lines.Single().Qty.Should().Be(0m);
+        totals.TotAmt.Should().Be(0m);
+        CodeOf(() => SupplierInvoiceRules.Calculate(
+                Header(refNo: null), [], [Line()], 1, new Dictionary<long, decimal>(), Masters(), UsdBase, Rounder, Decimals, draft: true))
+            .Should().Be(SupplierInvoiceRules.RequiredCode);
+    }
 }

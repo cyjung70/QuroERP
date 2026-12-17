@@ -265,4 +265,28 @@ public class SalesOrderEntryRulesTests
 
     private static SalesOrderLineInput Line(long item = Item, decimal qty = 10m, decimal price = 100m, string? dcCd = null, long tax = Vat10) =>
         new(null, item, null, qty, price, dcCd, tax);
+
+    [Fact, Trait("Id", "BC-UT-604"), Trait("Rule", "BC-BR-604")]
+    public void Draft_TakesAnEmptyRepZipCodeQuantityAndPrice_WhichTheConfirmChecks()
+    {
+        var header = Header() with { Rep = null, ShipTo = Header().ShipTo with { ShipZipCode = null } };
+
+        var (lines, totals) = SalesOrderEntryRules.Calculate(
+            header, [Line(qty: 0m, price: 0m)], null, Masters, Settings, Rounder, Decimals, draft: true);
+
+        lines.Single().SoAmt.Should().Be(0m);
+        totals.TotSoAmt.Should().Be(0m);
+        var confirm = () => SalesOrderEntryRules.Calculate(header, [Line()], null, Masters, Settings, Rounder, Decimals);
+        confirm.Should().Throw<DomainException>().Which.Code.Should().Be(SalesOrderEntryRules.RequiredCode);
+    }
+
+    [Fact, Trait("Id", "BC-UT-604"), Trait("Rule", "BC-BR-604")]
+    public void Draft_StillRefusesAnUnknownItemOrDiscountCode()
+    {
+        var item = () => SalesOrderEntryRules.Calculate(Header(), [Line(item: 99)], null, Masters, Settings, Rounder, Decimals, draft: true);
+        var discount = () => SalesOrderEntryRules.Calculate(Header(), [Line(dcCd: "Z")], null, Masters, Settings, Rounder, Decimals, draft: true);
+
+        item.Should().Throw<DomainException>().Which.Code.Should().Be(SalesOrderEntryRules.ItemCode);
+        discount.Should().Throw<DomainException>().Which.Code.Should().Be(SalesOrderEntryRules.DiscountCode);
+    }
 }

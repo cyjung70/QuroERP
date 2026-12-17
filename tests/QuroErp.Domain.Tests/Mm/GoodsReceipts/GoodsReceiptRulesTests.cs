@@ -344,4 +344,24 @@ public class GoodsReceiptRulesTests
         var error = unknown.Should().Throw<DomainException>().Which;
         (error.Code, error.Args).Should().BeEquivalentTo(("MM-E-923", new object[] { "99" }));
     }
+
+    [Fact, Trait("Id", "BC-UT-604"), Trait("Rule", "BC-BR-604")]
+    public void Draft_TakesAnEmptyQuantityAndPrice_WhichTheConfirmChecks()
+    {
+        var (lines, totals) = GoodsReceiptRules.Calculate(
+            Header(), [], [Line(qty: 0m, price: 0m)], 1, Masters(), UsdBase, Rounder, draft: true);
+
+        lines.Single().GrAmt.Should().Be(0m);
+        totals.TotGrAmt.Should().Be(0m);
+        CodeOf(() => Calc(Header(), lines: Line(qty: 0m, price: 0m))).Should().Be(GoodsReceiptRules.QtyCode);
+    }
+
+    [Fact, Trait("Id", "BC-UT-604"), Trait("Rule", "BC-BR-604")]
+    public void Draft_StillChecksTheCodeValuesItsRowsNeed()
+    {
+        var act = () => GoodsReceiptRules.Calculate(
+            Header(), [], [Line(qty: 0m, taxCode: 999)], 1, Masters(), UsdBase, Rounder, draft: true);
+
+        act.Should().Throw<DomainException>().Which.Code.Should().Be(GoodsReceiptRules.RequiredCode);
+    }
 }

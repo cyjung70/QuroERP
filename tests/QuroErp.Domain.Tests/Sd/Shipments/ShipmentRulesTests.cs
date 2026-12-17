@@ -355,4 +355,17 @@ public class ShipmentRulesTests
 
     private static Dictionary<long, ShipmentInvoiceLine> Invoices(ShipmentInvoiceLine? line = null) =>
         new() { [InvoiceLine.Id] = line ?? InvoiceLine };
+
+    [Fact, Trait("Id", "BC-UT-604"), Trait("Rule", "BC-BR-604")]
+    public void Draft_TakesAnEmptyQuantityAndPrice_AndBillsNothing()
+    {
+        var lines = ShipmentRules.Lines(
+            [Direct(qty: 0m, price: 0m), Direct()], 3, ShipAndBill, Customer, Orders(), Invoices(), Items, Warehouses, TaxCodes, Consignment,
+            "USD", Decimals, draft: true);
+
+        lines.Select(l => l.BilledQty).Should().Equal(0m, 0m);
+        Lines(ShipAndBill, Direct()).Single().BilledQty.Should().Be(1m);
+        var confirm = () => Lines(ShipAndBill, Direct(qty: 0m, price: 0m));
+        confirm.Should().Throw<DomainException>().Which.Code.Should().Be(ShipmentRules.QtyPriceCode);
+    }
 }
