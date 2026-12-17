@@ -178,7 +178,14 @@ public sealed record SaveSalesOrderRequest(
     bool? UpdateCustomerShipTo = null,
     bool? UpdatePriceLevel = null,
     bool? ConfirmCreditLimit = null,
-    bool? TaxIncluded = null);
+    bool? TaxIncluded = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>
 /// One line. SoQty defaults to 1 (SD-BR-016), SoPrc to the customer's price (SD-BR-401), TaxCodeId to the line tax default
@@ -191,7 +198,14 @@ public sealed record SaveSalesOrderRequest(
 /// </summary>
 public sealed record SaveSalesOrderLineRequest(
     long? Id, long ItemId, string? ItemName, decimal? SoQty, decimal? SoPrc, string? DcCd, long? TaxCodeId, long? QuotationLineId = null,
-    long? CartItemId = null);
+    long? CartItemId = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>
 /// The item by code, for the customer and ship-to state of the order. SoDt picks valid exemption certificates (default today).

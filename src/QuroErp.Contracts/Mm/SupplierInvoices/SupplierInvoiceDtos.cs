@@ -113,7 +113,14 @@ public sealed record SaveSupplierInvoiceRequest(
     IReadOnlyList<SaveSupplierInvoiceLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
     bool? ConfirmPriceDifference = null,
-    bool? TaxIncluded = null);
+    bool? TaxIncluded = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <param name="Prc">Null takes the receipt line's price (MM-BR-754).</param>
 /// <param name="TaxCodeId">Null takes the receipt line's tax code (MM-BR-755).</param>
@@ -124,7 +131,14 @@ public sealed record SaveSupplierInvoiceLineRequest(
     decimal Qty,
     decimal? Prc = null,
     long? TaxCodeId = null,
-    bool? Deductible = null);
+    bool? Deductible = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>
 /// A goods receipt line the invoice can match (MM-BR-763): of the vendor, in the currency, with OpenQty above 0. OpenQty is the

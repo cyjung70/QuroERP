@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
 using QuroErp.Contracts.Mm.GoodsReceipts;
+using QuroErp.Contracts.Mm.PurchaseOrders;
 using QuroErp.Contracts.Mm.SupplierInvoices;
+using QuroErp.Contracts.Sd.SalesInvoices;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Validation.DocumentRules;
 
@@ -68,6 +70,66 @@ public class FieldErrorApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             (0, "exchangeRate", "1.12345678901", "Validation.Scale", "10"),
             (2, "qty", "1.234", "BC-E-423", "qty,2"));
     }
+
+    [Fact, Trait("Id", "BC-UT-545"), Trait("Rule", "BC-BR-545")]
+    public async Task SalesInvoice_WithALineTaxAmount_Returns400BcE545OnThatLine()
+    {
+        var client = await factory.AdminAsync();
+        var request = Invoice([Line(), Line() with { TaxAmt = 1.00m }]);
+
+        using var response = await client.PostAsJsonAsync(SalesInvoiceRoutes.Base, request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.ReadProblemAsync();
+        problem.GetProperty("code").GetString().Should().Be("BC-E-545");
+        problem.GetProperty("errors").EnumerateArray().Select(Error).Should().Equal((2, "taxAmt", "1.00", "BC-E-545", ""));
+    }
+
+    [Fact, Trait("Id", "BC-UT-545"), Trait("Rule", "BC-BR-545")]
+    public async Task SalesInvoice_WithAHeaderTaxAmount_Returns400BcE545OnTheHeader()
+    {
+        var client = await factory.AdminAsync();
+        var request = Invoice([Line()]) with { TaxAmt = 10m };
+
+        using var response = await client.PostAsJsonAsync(SalesInvoiceRoutes.Base, request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.ReadProblemAsync()).GetProperty("errors").EnumerateArray().Select(Error).Should().Equal((0, "taxAmt", "10", "BC-E-545", ""));
+    }
+
+    [Fact, Trait("Id", "BC-UT-545"), Trait("Rule", "BC-BR-545")]
+    public async Task PurchaseOrder_WithALineTaxAmount_Returns400BcE545()
+    {
+        var client = await factory.AdminAsync();
+        var request = new SavePurchaseOrderRequest(
+            1, Today, "USD", null, null, null, null, null, null, null, [new(null, 1, null, 1m, 10m, 0m, null, null, null) { TaxAmt = 0.8m }], null);
+
+        using var response = await client.PostAsJsonAsync(PurchaseOrderRoutes.Base, request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.ReadProblemAsync()).GetProperty("errors").EnumerateArray().Select(Error).Should().Equal((1, "taxAmt", "0.8", "BC-E-545", ""));
+    }
+
+    [Fact, Trait("Id", "BC-UT-545"), Trait("Rule", "BC-BR-545")]
+    public async Task SalesOrder_WithALineTaxAmount_Returns400BcE545_WithTheOtherCellErrors()
+    {
+        var client = await factory.AdminAsync();
+        var request = new SaveSalesOrderRequest(
+            1, Today, null, null, null, null, null, "REP", null, null, null, null, null, null, null, null, "10001", null, null, null,
+            new string('r', 201), [new(null, 1, null, 1m, 10m, null, null) { TaxAmt = 0.8m }], null);
+
+        using var response = await client.PostAsJsonAsync(SalesOrderRoutes.Base, request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.ReadProblemAsync()).GetProperty("errors").EnumerateArray().Select(Error).Should().Equal(
+            (0, "remarks", new string('r', 201), "Validation.MaxLength", "200"),
+            (1, "taxAmt", "0.8", "BC-E-545", ""));
+    }
+
+    private static SaveSalesInvoiceRequest Invoice(IReadOnlyList<SaveSalesInvoiceLineRequest> lines) => new(
+        1, Today, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, lines, null);
+
+    private static SaveSalesInvoiceLineRequest Line() => new(null, 1, null, 1m, 10m, null, null, null, null, null, null, null);
 
     private static (int Row, string? Column, string? Value, string? Reason, string Args) Error(JsonElement e) => (
         e.GetProperty("row").GetInt32(), e.GetProperty("column").GetString(), e.GetProperty("value").GetString(),

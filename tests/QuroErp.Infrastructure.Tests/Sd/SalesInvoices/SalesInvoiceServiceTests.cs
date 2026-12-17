@@ -140,6 +140,26 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
         (await OnHandAsync(m.Item, m.Consignment)).Should().Be(0m);
     }
 
+    [DatabaseFact, Trait("Id", "BC-UT-545"), Trait("Rule", "BC-BR-545")]
+    public async Task ATaxAmountSent_IsRefusedWithBcE545_OnCreateAndUpdate_AndNothingIsSaved_WithoutIt_TheTaxIsCalculated()
+    {
+        var m = await MastersAsync(ShipThenBill);
+
+        var create = () => Service.CreateAsync(Request(m, Direct(m.Service, 1m, 30m, m.NoTax) with { TaxAmt = 0m }), "kim", None);
+
+        var refused = (await create.Should().ThrowAsync<FieldErrorsException>()).Which;
+        refused.Code.Should().Be("BC-E-545");
+        refused.Errors.Select(e => (e.Row, e.Field, e.Value)).Should().Equal((1, "taxAmt", "0"));
+        (await CountAsync("SELECT count(*) FROM sd_sales_invoice WHERE customer_id = @Id", m.Customer)).Should().Be(0);
+
+        var inv = await Service.CreateAsync(Request(m, Direct(m.Service, 1m, 30m, m.NoTax)), "kim", None);
+        var update = () => Service.UpdateAsync(inv.Id, Saved(inv, Keep(inv.Lines[0])) with { Remarks = "x", TaxAmt = inv.TaxAmt }, "kim", None);
+
+        inv.TaxAmt.Should().Be(0m, "the server calculates it from the no-tax code");
+        (await update.Should().ThrowAsync<FieldErrorsException>()).Which.Errors.Select(e => (e.Row, e.Field)).Should().Equal((0, "taxAmt"));
+        (await Service.GetAsync(inv.Id, None)).Remarks.Should().NotBe("x");
+    }
+
     [DatabaseFact, Trait("Id", "SD-UC-003-T04"), Trait("Id", "SD-UT-119")]
     public async Task StaleUpdatedAt_Is409_AnotherCustomerIsRefused_AndAVoidInvoiceIsStale()
     {

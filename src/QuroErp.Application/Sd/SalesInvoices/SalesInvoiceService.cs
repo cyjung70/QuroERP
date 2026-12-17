@@ -28,6 +28,8 @@ using QuroErp.Domain.Sd.SalesInvoices;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Domain.Sd.Shipments;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Sd.SalesInvoices;
 
@@ -101,6 +103,9 @@ public sealed class SalesInvoiceService(
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
     public async Task<SalesInvoiceDto> CreateAsync(SaveSalesInvoiceRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        // BC-BR-545: the tax amount is calculated, never sent
+        DocumentValidation.EnsureNotEntered(FieldRules.SalesInvoiceRules.Set, request, request.Lines);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
@@ -137,6 +142,8 @@ public sealed class SalesInvoiceService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        // BC-BR-545: the tax amount is calculated, never sent
+        DocumentValidation.EnsureNotEntered(FieldRules.SalesInvoiceRules.Set, request, request.Lines);
         SalesInvoiceRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         // BC-BR-551: once a receipt or Credit Memo cleared the invoice, its VAT included flag stays
         if (request.TaxIncluded is { } taxIncluded && TaxIncludedRules.ChangeLocked(row.TaxIncluded, taxIncluded, row.BalAmt != row.TotDnAmt))
