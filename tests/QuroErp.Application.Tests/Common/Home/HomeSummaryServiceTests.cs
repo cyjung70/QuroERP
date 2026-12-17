@@ -65,6 +65,30 @@ public class HomeSummaryServiceTests
         summary.ApOpenInvoices.Should().Be(new HomeApOpenInvoicesDto(2, 47_512m));
         // Shipment step: SO and RE orders; payment step: the OP and PA invoices
         summary.Steps.Should().Be(new HomeStepCountsDto(6, 7, 8, 2, 5, 9, 150));
+        summary.PendingConfirm.Should().Be(new HomePendingConfirmDto(2, 1, 3, 4));
+    }
+
+    [Fact, Trait("Id", "BC-UT-611")]
+    public async Task PendingConfirm_CountsTheDrafts_OfEachDocumentWhoseScreenTheRoleHas()
+    {
+        // Two draft sales orders; the role has the sales order and goods receipt screens only
+        Grant(ScreenPaths.SalesOrder, ScreenPaths.GoodsReceipt);
+
+        var summary = await Service().GetAsync(Role, CancellationToken.None);
+
+        summary.PendingConfirm.Should().Be(new HomePendingConfirmDto(2, null, 3, null));
+        _repository.Calls.Should().ContainSingle(c => c == nameof(IHomeSummaryRepository.CountDraftDocumentsAsync));
+    }
+
+    [Fact, Trait("Id", "BC-UT-611")]
+    public async Task PendingConfirm_IsNullForEveryDocument_WhenTheRoleHasNoneOfTheirScreens()
+    {
+        Grant(ScreenPaths.ItemListReport, ScreenPaths.PurchaseOrder);
+
+        var summary = await Service().GetAsync(Role, CancellationToken.None);
+
+        summary.PendingConfirm.Should().Be(new HomePendingConfirmDto(null, null, null, null));
+        _repository.Calls.Should().NotContain(nameof(IHomeSummaryRepository.CountDraftDocumentsAsync));
     }
 
     [Fact, Trait("Id", "CORE-039-UT-06")]
@@ -79,6 +103,7 @@ public class HomeSummaryServiceTests
             summary.NegativeStock.Should().BeNull();
             summary.ApOpenInvoices.Should().BeNull();
             summary.Steps.Should().Be(new HomeStepCountsDto(null, null, null, null, null, null, null));
+            summary.PendingConfirm.Should().Be(new HomePendingConfirmDto(null, null, null, null));
             summary.PeriodFrom.Should().Be(new DateOnly(2026, 12, 1));
         }
         _repository.Calls.Should().BeEmpty();
@@ -97,8 +122,10 @@ public class HomeSummaryServiceTests
         summary.NegativeStock.Should().BeNull();
         summary.ApOpenInvoices.Should().BeNull();
         summary.Steps.Should().Be(new HomeStepCountsDto(null, null, null, 2, 5, null, null));
+        summary.PendingConfirm.Should().Be(new HomePendingConfirmDto(null, 1, null, null));
         _repository.Calls.Should().BeEquivalentTo(
-            nameof(IHomeSummaryRepository.CountOpenSalesOrdersAsync), nameof(IHomeSummaryRepository.FindOpenSupplierInvoicesAsync));
+            nameof(IHomeSummaryRepository.CountOpenSalesOrdersAsync), nameof(IHomeSummaryRepository.FindOpenSupplierInvoicesAsync),
+            nameof(IHomeSummaryRepository.CountDraftDocumentsAsync));
     }
 
     [Theory, Trait("Id", "CORE-039-UT-08")]
@@ -198,6 +225,9 @@ public class HomeSummaryServiceTests
 
         public Task<int> CountSalesInvoicesToCollectAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             Read(150);
+
+        public Task<HomeDraftDocumentCounts> CountDraftDocumentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            Read(new HomeDraftDocumentCounts(2, 1, 3, 4));
 
         private Task<T> Read<T>(T value, [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
         {

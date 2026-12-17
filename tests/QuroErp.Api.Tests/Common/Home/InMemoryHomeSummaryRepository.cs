@@ -40,4 +40,7 @@ public sealed class InMemoryHomeSummaryRepository : IHomeSummaryRepository
 
     public Task<int> CountSalesInvoicesToCollectAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         Task.FromResult(120);
+
+    public Task<HomeDraftDocumentCounts> CountDraftDocumentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        Task.FromResult(new HomeDraftDocumentCounts(12, 3, 7, 2));
 }
