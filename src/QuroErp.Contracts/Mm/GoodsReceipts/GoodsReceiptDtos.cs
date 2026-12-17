@@ -24,7 +24,8 @@ public sealed record GoodsReceiptSearchQuery(string? GrNo, long? VendorId, DateO
 
 /// <param name="Status">OP, PA, CL or VO, computed from the line quantities (MM-BR-105).</param>
 public sealed record GoodsReceiptSummaryDto(
-    long Id, string GrNo, string Status, DateOnly GrDt, long VendorId, string? VendorName, string CurrencyCode, decimal TotGrAmt);
+    long Id, string GrNo, string Status, DateOnly GrDt, long VendorId, string? VendorName, string CurrencyCode, decimal TotGrAmt,
+    string ConfirmStatus = "CF");
 
 /// <summary>
 /// One goods receipt. Amounts are computed by the server: SupplyAmt + TaxAmt = TotGrAmt (MM-BR-112, MM-BR-162), TotBaseAmt in
@@ -33,6 +34,7 @@ public sealed record GoodsReceiptSummaryDto(
 /// <param name="Status">OP, PA, CL or VO (MM-BR-105).</param>
 /// <param name="WarehouseId">Default warehouse of new lines (MM-BR-703).</param>
 /// <param name="TaxIncluded">True when line amounts include VAT (KR only, BC-BR-549).</param>
+/// <param name="ConfirmStatus">CONFIRM_STATUS: DR draft, CF confirmed (BC-BR-601).</param>
 public sealed record GoodsReceiptDto(
     long Id,
     string GrNo,
@@ -54,7 +56,8 @@ public sealed record GoodsReceiptDto(
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
     string? UpdatedBy = null,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false,
+    string ConfirmStatus = "CF");
 
 /// <summary>
 /// One receipt line. GrAmt = round(GrQty × GrPrc); SupplyAmt and TaxAmt are the estimate the supplier invoice starts from
@@ -112,6 +115,9 @@ public sealed record GoodsReceiptLineDto(
 /// <param name="ConfirmOverReceipt">The answer to MM-W-102 in WARN mode: true saves the over-receipt (MM-BR-102).</param>
 /// <param name="TaxIncluded">VAT included (KR only; true from a US company is 400 BC-E-549). Null keeps the saved value, else the
 /// orders', vendor's or company default (BC-BR-550). It cannot change once a line is saved (409 BC-E-551).</param>
+/// <param name="Draft">Create only (document-state.md 2): true saves a draft (DR) without stock, Lot, Pallet, PO received qty,
+/// standard price or posting event and without the over-receipt question; the quantity and price are not required until the
+/// confirm (BC-BR-601, BC-BR-604). On PUT the saved status stays.</param>
 public sealed record SaveGoodsReceiptRequest(
     long VendorId,
     DateOnly GrDt,
@@ -123,7 +129,8 @@ public sealed record SaveGoodsReceiptRequest(
     IReadOnlyList<SaveGoodsReceiptLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
     bool? ConfirmOverReceipt = null,
-    bool? TaxIncluded = null)
+    bool? TaxIncluded = null,
+    bool? Draft = null)
 {
     /// <summary>
     /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400

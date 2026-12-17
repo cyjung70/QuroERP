@@ -66,7 +66,8 @@ public sealed record SalesOrderSearchQuery(
     string? SoNo, long? CustomerId, string? Status, DateOnly? FromDt, DateOnly? ToDt, string? CustomerName = null);
 
 public sealed record SalesOrderSummaryDto(
-    long Id, string SoNo, string Status, DateOnly SoDt, long CustomerId, string? CustomerName, string CurrencyCode, decimal TotSoAmt);
+    long Id, string SoNo, string Status, DateOnly SoDt, long CustomerId, string? CustomerName, string CurrencyCode, decimal TotSoAmt,
+    string ConfirmStatus = "CF");
 
 /// <summary>
 /// One sales order. Amounts are computed by the server: SupplyAmt + TaxAmt = TotSoAmt (SD-BR-007, SD-BR-034), TotBaseAmt in base
@@ -74,6 +75,7 @@ public sealed record SalesOrderSummaryDto(
 /// when a shipment or invoice exists, so the billing flow cannot change (SD-BR-035). Status is set by shipments (SD-BR-012).
 /// CreatedAt, CreatedBy and UpdatedBy are the audit line of the screen; migrated rows may lack them. TaxIncluded: prices and line
 /// amounts include VAT, so the supply amount is computed back (BC-BR-544, BC-BR-549); always false in a US company.
+/// ConfirmStatus is CONFIRM_STATUS: DR draft, CF confirmed (BC-BR-601).
 /// </summary>
 public sealed record SalesOrderDto(
     long Id,
@@ -112,7 +114,8 @@ public sealed record SalesOrderDto(
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
     string? UpdatedBy = null,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false,
+    string ConfirmStatus = "CF");
 
 /// <summary>
 /// One line. SoAmt = SoQty × SoPrc × (1 + DcRate / 100) (SD-BR-005); DcRate is a negative percentage from the discount code
@@ -149,7 +152,9 @@ public sealed record SalesOrderLineDto(
 /// 422 SD-W-309). Null asks with 422 and confirmField; true goes on (and for the first two also updates the customer or price
 /// level); false goes on without the update. TaxIncluded (VAT included, BC-BR-549~551): null keeps the saved value, and a new order
 /// takes the customer's, then the company default (BC-BR-550); a change recalculates supply and tax with the prices as they are.
-/// True in a US company is 400 BC-E-549.
+/// True in a US company is 400 BC-E-549. Draft (create only, document-state.md 2): true saves a draft (DR) with no credit or
+/// customer question, no quotation or cart change; the save checks lengths and code values only (BC-BR-601, BC-BR-604). The
+/// screen leaves it out, so its save confirms (CF). On PUT the saved status stays.
 /// </summary>
 public sealed record SaveSalesOrderRequest(
     long CustomerId,
@@ -178,7 +183,8 @@ public sealed record SaveSalesOrderRequest(
     bool? UpdateCustomerShipTo = null,
     bool? UpdatePriceLevel = null,
     bool? ConfirmCreditLimit = null,
-    bool? TaxIncluded = null)
+    bool? TaxIncluded = null,
+    bool? Draft = null)
 {
     /// <summary>
     /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400

@@ -41,14 +41,15 @@ public sealed record ShipmentSearchQuery(
 /// <summary>A row of the list. ShipAmt is calculated, not stored: the line amounts after discount without tax, in the document currency.</summary>
 public sealed record ShipmentSummaryDto(
     long Id, string ShipNo, string Status, string BillingFlow, DateOnly ShipDt, long CustomerId, string? CustomerName, string CurrencyCode,
-    string? SalesInvoiceNo, decimal ShipAmt);
+    string? SalesInvoiceNo, decimal ShipAmt, string ConfirmStatus = "CF");
 
 /// <summary>
 /// One shipment. Status is OP, PB, BL or VO (SD-BR-166). BillingFlow is fixed by the first save (SD-BR-174). SalesInvoiceId and
 /// SalesInvoiceNo are the invoice a SHIP_AND_BILL shipment made (SD-BR-167). Currency and rate come from the order or invoice
 /// (SD-BR-170). CreatedAt, CreatedBy and UpdatedBy are the audit line of the screen. InvoiceHasPayments says a SHIP_AND_BILL invoice
 /// has a receipt or credit applied, so the shipment no longer changes (SD-BR-104, SD-BR-167). TaxIncluded is the VAT included flag
-/// of its invoice, else of its order (BC-BR-550); a shipment has none of its own.
+/// of its invoice, else of its order (BC-BR-550); a shipment has none of its own. ConfirmStatus is CONFIRM_STATUS: DR draft, CF
+/// confirmed (BC-BR-601).
 /// </summary>
 public sealed record ShipmentDto(
     long Id,
@@ -81,7 +82,8 @@ public sealed record ShipmentDto(
     string? CreatedBy = null,
     string? UpdatedBy = null,
     bool InvoiceHasPayments = false,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false,
+    string ConfirmStatus = "CF");
 
 /// <summary>
 /// One line. ShipPrc, DcCd, DcRate and TaxCodeId come from the order or invoice line (SD-BR-167, SD-BR-175), or as entered for a
@@ -144,7 +146,9 @@ public sealed record ShipmentPalletDto(
 /// are deleted and lines without Id are added. WarehouseId defaults to the user's default warehouse (MM-BR-703). CurrencyCode and
 /// ExchangeRate apply only to a shipment of direct lines (default: the customer's currency and the latest rate, BC-BR-412); order
 /// and invoice lines bring theirs (SD-BR-170). ShipDt and the customer do not change after the first save. UpdatedAt is required
-/// on PUT. ConfirmCreditLimit answers SD-W-309 (SD-BR-309): null asks with 422 and confirmField, true saves.
+/// on PUT. ConfirmCreditLimit answers SD-W-309 (SD-BR-309): null asks with 422 and confirmField, true saves. Draft (create only,
+/// document-state.md 2): true saves a draft (DR) without stock, order qty, invoice or posting event and without the credit question;
+/// value checks wait for the confirm (BC-BR-601, BC-BR-604). On PUT the saved status stays.
 /// </summary>
 public sealed record SaveShipmentRequest(
     long CustomerId,
@@ -164,7 +168,8 @@ public sealed record SaveShipmentRequest(
     string? Remarks,
     IReadOnlyList<SaveShipmentLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
-    bool? ConfirmCreditLimit = null)
+    bool? ConfirmCreditLimit = null,
+    bool? Draft = null)
 {
     /// <summary>
     /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400

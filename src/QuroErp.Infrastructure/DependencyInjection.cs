@@ -1,5 +1,7 @@
 using Dapper;
+using QuroErp.Application.Common.Confirm;
 using QuroErp.Application.Common.Posting;
+using QuroErp.Infrastructure.Common.Confirm;
 using QuroErp.Infrastructure.Common.Posting;
 using QuroErp.Infrastructure.Common.Home;
 using Microsoft.Extensions.Configuration;
@@ -141,6 +143,7 @@ public static class DependencyInjection
         services.AddSingleton<IUnitOfWorkFactory, UnitOfWorkFactory>();
         services.AddSingleton<ICompanyReferenceRepository, CompanyReferenceRepository>();
         services.AddSingleton<IOutboxEventRepository, OutboxEventRepository>();
+        services.AddSingleton<IDocumentConfirmRepository, DocumentConfirmRepository>();
         services.AddSingleton<ISalesInvoicePostingRepository, SalesInvoicePostingRepository>();
         services.AddSingleton<IAppUserRepository, AppUserRepository>();
         services.AddSingleton<IUserLoginLogRepository, UserLoginLogRepository>();

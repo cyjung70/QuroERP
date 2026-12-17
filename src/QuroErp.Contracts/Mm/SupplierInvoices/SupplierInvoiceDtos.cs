@@ -23,7 +23,7 @@ public sealed record SupplierInvoiceSearchQuery(
 /// <param name="Status">OP, PA, CL or VO (MM-BR-761).</param>
 public sealed record SupplierInvoiceSummaryDto(
     long Id, string InvoiceNo, string Type, string Status, DateOnly InvoiceDt, DateOnly DueDt, long VendorId, string? VendorName,
-    string RefNo, string CurrencyCode, decimal TotAmt, decimal BalAmt);
+    string RefNo, string CurrencyCode, decimal TotAmt, decimal BalAmt, string ConfirmStatus = "CF");
 
 /// <summary>
 /// One supplier invoice. Amounts are computed by the server: SupplyAmt + TaxAmt = TotAmt, BalAmt = TotAmt − ClsAmt (MM-BR-755),
@@ -35,6 +35,7 @@ public sealed record SupplierInvoiceSummaryDto(
 /// <param name="ClsAmt">Amount paid (MM-BR-951); above 0 locks the invoice (MM-BR-760).</param>
 /// <param name="VendorReturnId">The vendor return of a Debit Memo.</param>
 /// <param name="TaxIncluded">True when line amounts include VAT (KR only, BC-BR-549). A Debit Memo has its original's (BC-BR-553).</param>
+/// <param name="ConfirmStatus">CONFIRM_STATUS: DR draft, CF confirmed (BC-BR-601).</param>
 public sealed record SupplierInvoiceDto(
     long Id,
     string InvoiceNo,
@@ -62,7 +63,8 @@ public sealed record SupplierInvoiceDto(
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
     string? UpdatedBy = null,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false,
+    string ConfirmStatus = "CF");
 
 /// <summary>
 /// One invoice line and the receipt line it matches (GrNo, GrSeq, GrQty, GrPrc). PvAmt is the price variance posted to stock in
@@ -101,6 +103,9 @@ public sealed record SupplierInvoiceLineDto(
 /// <param name="TaxIncluded">VAT included (KR only; true from a US company is 400 BC-E-549). Null keeps the saved value, else the
 /// receipts', vendor's or company default (BC-BR-550). It cannot change once a line is saved or a payment cleared the invoice
 /// (409 BC-E-551).</param>
+/// <param name="Draft">Create only (document-state.md 2): true saves a draft (DR) without receipt invoiced qty, price variance,
+/// payable or posting event and without the price difference question; the quantity and price are not required until the confirm
+/// (BC-BR-601, BC-BR-604). The vendor invoice number stays required. On PUT the saved status stays.</param>
 public sealed record SaveSupplierInvoiceRequest(
     long VendorId,
     string? RefNo,
@@ -113,7 +118,8 @@ public sealed record SaveSupplierInvoiceRequest(
     IReadOnlyList<SaveSupplierInvoiceLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
     bool? ConfirmPriceDifference = null,
-    bool? TaxIncluded = null)
+    bool? TaxIncluded = null,
+    bool? Draft = null)
 {
     /// <summary>
     /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
