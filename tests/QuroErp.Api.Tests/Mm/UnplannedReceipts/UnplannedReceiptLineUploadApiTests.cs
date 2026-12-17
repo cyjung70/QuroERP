@@ -77,6 +77,17 @@ public class UnplannedReceiptLineUploadApiTests(ApiFactory factory) : IClassFixt
         Errors(json).Should().Equal((1, null, "BOLT,2", "FORMAT"), (2, "urAmt", "-1", "AMOUNT"));
     }
 
+    [Fact, Trait("Id", "MM-UC-024-T03"), Trait("Rule", "MM-BR-209")]
+    public async Task Upload_OverAThousandLines_Returns400_MmE209_WithMaxBytesAndLines()
+    {
+        using var response = await UploadAsync(string.Join("\n", Enumerable.Repeat("BOLT,1,1", 1001)));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        problem.GetProperty("code").GetString().Should().Be("MM-E-209");
+        problem.GetProperty("args").EnumerateArray().Select(a => a.GetRawText().Trim('"')).Should().Equal("1048576", "1000");
+    }
+
     private async Task<HttpResponseMessage> UploadAsync(string text)
     {
         var items = new FakeItems();

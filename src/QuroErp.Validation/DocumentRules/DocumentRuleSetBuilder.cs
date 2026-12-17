@@ -46,6 +46,22 @@ public sealed class DocumentRuleSetBuilder
     public DocumentRuleSetBuilder LineCode(string field, string? codeField = null) =>
         Set(_lines, field, r => r with { CodeField = codeField ?? field });
 
+    /// <summary>A value in the header fields is refused with <paramref name="code"/> (<see cref="FieldChecks.Entered"/>).</summary>
+    public DocumentRuleSetBuilder HeaderNotEntered(string code, params string[] fields) =>
+        Each(_header, fields, r => r with { NotEnteredCode = code });
+
+    /// <summary>A value in the line fields is refused with <paramref name="code"/> (<see cref="FieldChecks.Entered"/>).</summary>
+    public DocumentRuleSetBuilder LineNotEntered(string code, params string[] fields) =>
+        Each(_lines, fields, r => r with { NotEnteredCode = code });
+
+    /// <summary>
+    /// BC-BR-545: the server calculates the tax amount, so a header or line taxAmt in a save request is refused with
+    /// <see cref="DocumentRuleSet.TaxAmountEnteredCode"/>, even when it equals the calculated one.
+    /// </summary>
+    public DocumentRuleSetBuilder TaxAmountNotEntered() =>
+        HeaderNotEntered(DocumentRuleSet.TaxAmountEnteredCode, DocumentRuleSet.TaxAmountField)
+            .LineNotEntered(DocumentRuleSet.TaxAmountEnteredCode, DocumentRuleSet.TaxAmountField);
+
     public DocumentRuleSet Build() => new(_name, [.. _header], [.. _lines]);
 
     private DocumentRuleSetBuilder Table(List<FieldRule> rules, string table)

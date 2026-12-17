@@ -20,6 +20,12 @@ public enum FieldChecks
     Codes = 4,
 
     All = Required | Format | Codes,
+
+    /// <summary>
+    /// Fields a save request must not carry because the server calculates them (BC-BR-545: the tax amount). Only the API runs it on
+    /// the request: the Domain and the screen run the set on values that hold the calculated amount, so it is not in <see cref="All"/>.
+    /// </summary>
+    Entered = 8,
 }
 
 /// <summary>
@@ -33,7 +39,11 @@ public enum FieldChecks
 /// The code of a number with more decimal places than its domain allows, with field and places as args; null uses
 /// <see cref="ValidationCodes.Scale"/> with the places as {0}.
 /// </param>
-public sealed record FieldRule(string Field, DataDomain? Domain, bool Required = false, string? CodeField = null, string? ScaleCode = null);
+/// <param name="NotEnteredCode">
+/// The code of a value the request must not carry (<see cref="FieldChecks.Entered"/>); null when the field may be sent.
+/// </param>
+public sealed record FieldRule(
+    string Field, DataDomain? Domain, bool Required = false, string? CodeField = null, string? ScaleCode = null, string? NotEnteredCode = null);
 
 /// <summary>
 /// The field rules of one document (validation.md 2 "DocumentRules"): rules of the header (row 0) and of each line (rows 1..n).
@@ -44,6 +54,12 @@ public sealed class DocumentRuleSet
 {
     /// <summary>A unit price or quantity over its decimal places keeps its own code (BC-BR-681). Args: field, places.</summary>
     public const string AppliedScaleCode = "BC-E-423";
+
+    /// <summary>A tax amount sent in a save request (BC-BR-545). No args.</summary>
+    public const string TaxAmountEnteredCode = "BC-E-545";
+
+    /// <summary>The header and line field of the tax amount.</summary>
+    public const string TaxAmountField = "taxAmt";
 
     internal DocumentRuleSet(string name, IReadOnlyList<FieldRule> header, IReadOnlyList<FieldRule> lines)
     {
@@ -146,6 +162,11 @@ public sealed class DocumentRuleSet
         {
             if (!values.TryGetValue(rule.Field, out var value))
             {
+                continue;
+            }
+            if (rule.NotEnteredCode is { } notEntered && checks.HasFlag(FieldChecks.Entered) && value is not null)
+            {
+                result.AddCell(row, rule.Field, value, notEntered);
                 continue;
             }
             if (rule.Required && checks.HasFlag(FieldChecks.Required) && !RequiredRule.Check(result, row, rule.Field, value))

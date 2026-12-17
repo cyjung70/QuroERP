@@ -23,16 +23,15 @@ public sealed class UnplannedReceiptLineUploadService(
     public const string NotFoundCode = "Common-E-006";
 
     /// <summary>All rows become lines, or none when any row is wrong (MM-BR-210).</summary>
-    /// <exception cref="DomainException">
-    /// MM-E-209 for a file over 1 MB or 1,000 lines; Common-E-005 without a warehouse; MM-E-710 for the consignment warehouse.
-    /// </exception>
+    /// <exception cref="BadRequestException">MM-E-209 for a file over 1 MB or 1,000 lines (a file error).</exception>
+    /// <exception cref="DomainException">Common-E-005 without a warehouse; MM-E-710 for the consignment warehouse.</exception>
     /// <exception cref="NotFoundException">Common-E-006 for a warehouse that does not exist or is not in use.</exception>
     public async Task<UnplannedReceiptLineUploadResult> ReadAsync(
         UnplannedReceiptLineUploadQuery query, string text, long byteLength, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         var warehouseId = query.WarehouseId ?? throw new DomainException(RequiredCode, "warehouseId");
-        var (rows, errors) = UnplannedReceiptLineFile.Parse(text, byteLength);
+        var (rows, errors) = Parse(text, byteLength);
 
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var tx = uow.Transaction;
@@ -68,5 +67,18 @@ public sealed class UnplannedReceiptLineUploadService(
                 rowCount, [], [.. all.OrderBy(e => e.LineNo).Select(e => new UnplannedReceiptUploadErrorDto(e.LineNo, e.Column, e.Value, e.Reason))],
                 UnplannedReceiptLineFile.ErrorRowsCode)
             : new UnplannedReceiptLineUploadResult(rowCount, lines, [], null);
+    }
+
+    // MM-BR-209: a file over 1 MB or 1,000 lines is a file error, 400 like the other uploads
+    private static (IReadOnlyList<UnplannedReceiptFileRow> Rows, IReadOnlyList<UnplannedReceiptFileError> Errors) Parse(string text, long byteLength)
+    {
+        try
+        {
+            return UnplannedReceiptLineFile.Parse(text, byteLength);
+        }
+        catch (DomainException e) when (e.Code == UnplannedReceiptLineFile.FileCode)
+        {
+            throw new BadRequestException(e.Code, [.. e.Args]);
+        }
     }
 }

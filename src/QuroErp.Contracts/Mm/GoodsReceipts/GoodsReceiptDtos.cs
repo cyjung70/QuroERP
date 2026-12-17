@@ -123,7 +123,14 @@ public sealed record SaveGoodsReceiptRequest(
     IReadOnlyList<SaveGoodsReceiptLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
     bool? ConfirmOverReceipt = null,
-    bool? TaxIncluded = null);
+    bool? TaxIncluded = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <param name="WarehouseId">Null takes the header warehouse (MM-BR-703).</param>
 /// <param name="TaxCodeId">Null takes the vendor's tax code (BC-BR-542).</param>
@@ -147,7 +154,14 @@ public sealed record SaveGoodsReceiptLineRequest(
     string? SupplierLotNo = null,
     DateOnly? MfgDt = null,
     DateOnly? ExpiryDt = null,
-    decimal? PalletQty = null);
+    decimal? PalletQty = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>
 /// A PO line the receipt can import: from an approved or partly received order of the vendor with RemainingQty above 0

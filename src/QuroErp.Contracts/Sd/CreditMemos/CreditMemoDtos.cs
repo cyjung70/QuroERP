@@ -101,7 +101,21 @@ public sealed record SaveCreditMemoRequest(
     IReadOnlyList<SaveCreditMemoLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
     decimal? ExchangeRate = null,
-    bool? TaxIncluded = null);
+    bool? TaxIncluded = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>A line: qty above 0 (SD-BR-201), price not 0 (SD-BR-202). TaxCodeId null takes the item's default.</summary>
-public sealed record SaveCreditMemoLineRequest(long? Id, long ItemId, string? ItemName, decimal DnQty, decimal DnPrc, long? TaxCodeId);
+public sealed record SaveCreditMemoLineRequest(long? Id, long ItemId, string? ItemName, decimal DnQty, decimal DnPrc, long? TaxCodeId)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
