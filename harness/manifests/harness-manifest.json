@@ -240,7 +240,7 @@
     },
     {
       "path": "docs/business-rules/BC/tax.md",
-      "sha256": "c9cd1fedba5d1af24d774f3fd8a593132212e6064e70d654d2102c103d50c82c"
+      "sha256": "455b3cb2244a97c029608bc031198c6b87b39b637c45eab0446b6c328dc21ad2"
     },
     {
       "path": "docs/business-rules/BC/user.md",
@@ -1701,6 +1701,10 @@
     {
       "path": "harness/tasks/TASK-CORE-136.json",
       "sha256": "6e760c8cc996812cbf09fa3674a325d509415372b6a6c03dc6b19be1f709ac5c"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-137.json",
+      "sha256": "673db4d9652e0960aa5680b64305d3a85a25b8a99216493fe504298e190f705f"
     },
     {
       "path": "harness/tasks/TASK-MM-001.json",
