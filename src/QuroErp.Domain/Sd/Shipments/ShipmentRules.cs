@@ -110,6 +110,12 @@ public static class ShipmentRules
     public const string NotFoundCode = "Common-E-006";
 
     /// <summary>
+    /// The header field rules of the shipment entry, shared with the screen (validation.md 2): the ship-to zip code (item 14) is
+    /// required. Returns the cell errors (row 0, <c>Validation.Required</c>, BC-BR-683); the save stops when there is any.
+    /// </summary>
+    public static ValidationResult CheckHeader(string? shipZipCode) => FieldRules.ShipmentDocumentRules.ValidateHeader(shipZipCode);
+
+    /// <summary>
     /// SD-BR-174: the billing flow of a new shipment. Invoice lines → BILL_THEN_SHIP; order lines → their order's flow; direct lines
     /// only → the customer's, where BILL_THEN_SHIP becomes SHIP_AND_BILL. A saved shipment keeps its flow.
     /// </summary>

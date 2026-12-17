@@ -31,7 +31,8 @@ public sealed class ShipmentController(ShipmentService service, ShipmentPrintSer
     /// 201 with a new shipment and its number (SD-BR-164); stock is issued from the lines' Locations and Lots, Kit components in
     /// FIFO order, and Pallet lines close their Pallets; a SHIP_AND_BILL shipment makes its invoice (SD-BR-163, SD-BR-167,
     /// SD-BR-518, MM-BR-913). 422 SD-E-161, 162, 114, 170, 174, 175, 518, MM-E-913, the inventory checks, Common-E-005/006; 422
-    /// SD-W-309 with confirmField (SD-BR-309).
+    /// SD-W-309 with confirmField (SD-BR-309). 400 with "errors" for an empty ship-to zip code (Validation.Required, BC-BR-683); a new
+    /// shipment whose ship-to is all empty takes its order's, else the customer's.
     /// </summary>
     [HttpPost, Authorize(Policy = Screen)]
     public async Task<ActionResult<ShipmentDto>> Create(SaveShipmentRequest request, CancellationToken cancellationToken)
