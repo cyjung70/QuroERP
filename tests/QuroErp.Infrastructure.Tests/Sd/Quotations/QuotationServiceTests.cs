@@ -115,6 +115,22 @@ public partial class QuotationServiceTests(AuthSchemaFixture db)
         (await Service.SearchAsync(new(null, m.Customer, "CV", null, null), None)).Should().ContainSingle(s => s.Id == qt.Id);
     }
 
+    [DatabaseFact, Trait("Id", "BC-UT-602"), Trait("Rule", "BC-BR-602")]
+    public async Task DraftOrder_TakesNoQuotationQty_UntilItIsConfirmed()
+    {
+        var m = await MastersAsync();
+        var qt = await Service.CreateAsync(Request(m, Line(m.Item, qty: 10m)), "kim", None);
+        var line = qt.Lines.Single();
+
+        var draft = await Orders.CreateAsync(Order(m, Take(line, 4m)) with { Draft = true }, "kim", None);
+        var afterDraft = await Service.GetAsync(qt.Id, None);
+
+        (draft.ConfirmStatus, draft.Lines.Single().QuotationLineId).Should().Be(("DR", (long?)line.Id));
+        (afterDraft.Status, afterDraft.Lines.Single().ConvertedQty, afterDraft.Lines.Single().RemainingQty).Should().Be(("OP", 0m, 10m));
+        (await Orders.GetOpenQuotationLinesAsync(new(m.Customer, "USD"), None))
+            .Should().ContainSingle(o => o.QuotationLineId == line.Id).Which.RemainingQty.Should().Be(10m);
+    }
+
     [DatabaseFact, Trait("Id", "SD-UC-053-T02"), Trait("Id", "SD-UT-657"), Trait("Id", "SD-UT-654"), Trait("Rule", "SD-BR-657")]
     public async Task ExpiredQuotation_ShowsEx_AndCannotBeTaken()
     {
