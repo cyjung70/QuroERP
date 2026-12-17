@@ -164,7 +164,14 @@ public sealed record SaveShipmentRequest(
     string? Remarks,
     IReadOnlyList<SaveShipmentLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
-    bool? ConfirmCreditLimit = null);
+    bool? ConfirmCreditLimit = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>
 /// One line. SalesOrderLineId ships an order line (SD-BR-172), SalesInvoiceLineId a BILL_THEN_SHIP invoice line (SD-BR-175);
@@ -176,7 +183,14 @@ public sealed record SaveShipmentRequest(
 /// </summary>
 public sealed record SaveShipmentLineRequest(
     long? Id, long ItemId, string? ItemName, long? WarehouseId, decimal ShipQty, decimal? ShipPrc, long? TaxCodeId, long? LotId, string? LotNo,
-    long? SalesOrderLineId, long? SalesInvoiceLineId, long? LocationId = null, long? PalletId = null);
+    long? SalesOrderLineId, long? SalesInvoiceLineId, long? LocationId = null, long? PalletId = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>Void with the updatedAt the screen read.</summary>
 public sealed record VoidShipmentRequest(DateTimeOffset UpdatedAt);

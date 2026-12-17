@@ -23,6 +23,8 @@ using QuroErp.Domain.Sd.CreditMemos;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Domain.Sd.SalesReturns;
 using QuroErp.Domain.Sd.Shipments;
+using QuroErp.Application.Common.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Sd.CreditMemos;
 
@@ -79,6 +81,9 @@ public sealed class CreditMemoService(
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
     public async Task<CreditMemoDto> CreateAsync(SaveCreditMemoRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        // BC-BR-545: the tax amount is calculated, never sent
+        DocumentValidation.EnsureNotEntered(FieldRules.CreditMemoRules.Set, request, request.Lines);
         await codes.EnsureValidAsync(CodeMajors.SalesRep, Clean(request.Rep), cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
@@ -111,6 +116,8 @@ public sealed class CreditMemoService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        // BC-BR-545: the tax amount is calculated, never sent
+        DocumentValidation.EnsureNotEntered(FieldRules.CreditMemoRules.Set, request, request.Lines);
         SalesReturnRules.EnsureMemoEditable(row.DnNo, row.SalesReturnId);
         CreditMemoRules.EnsureNotRestocked(row.DnNo, row.Restocked);
         // BC-BR-553: a Credit Memo a document made has the original invoice's flag

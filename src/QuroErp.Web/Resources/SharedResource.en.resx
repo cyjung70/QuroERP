@@ -204,6 +204,7 @@
   <data name="BC-E-504" xml:space="preserve"><value>Tax code '{0}': tax codes have no price included setting. Choose VAT included or excluded on the document.</value></data>
   <data name="BC-E-505" xml:space="preserve"><value>Tax code '{0}' cannot be deleted, set not in use, or given another code or kind.</value></data>
   <data name="BC-E-506" xml:space="preserve"><value>Tax code '{0}' is used by documents or partners, so it cannot be deleted and its rate or kind cannot change. Set it not in use, or create a new code.</value></data>
+  <data name="BC-E-545" xml:space="preserve"><value>The tax amount cannot be entered. It is calculated from the tax code and amounts.</value></data>
   <data name="BC-E-549" xml:space="preserve"><value>Only Korean company documents can be VAT included.</value></data>
   <data name="BC-E-551" xml:space="preserve"><value>Document '{0}' has receipts, payments or credits applied, so VAT included or excluded cannot change.</value></data>
   <data name="BC-E-553" xml:space="preserve"><value>VAT included or excluded must be the same as the original document '{0}'.</value></data>

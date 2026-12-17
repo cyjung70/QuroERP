@@ -19,6 +19,7 @@ public static class SalesOrderRules
         .HeaderTable("sd_sales_order")
         .LineTable("sd_sales_order_line")
         .LineCode(CodeFields.ItemId)
+        .TaxAmountNotEntered()
         .Build();
 }
 
@@ -29,6 +30,7 @@ public static class ShipmentRules
         .HeaderTable("sd_shipment")
         .LineTable("sd_shipment_line")
         .LineCode(CodeFields.ItemId)
+        .TaxAmountNotEntered()
         .Build();
 }
 
@@ -39,6 +41,7 @@ public static class GoodsReceiptRules
         .HeaderTable("mm_goods_receipt")
         .LineTable("mm_goods_receipt_line")
         .LineCode(CodeFields.ItemId)
+        .TaxAmountNotEntered()
         .Build();
 }
 
@@ -51,5 +54,40 @@ public static class SupplierInvoiceRules
     public static DocumentRuleSet Set { get; } = DocumentRuleSet.Create("supplierInvoice")
         .HeaderTable("mm_supplier_invoice")
         .LineTable("mm_supplier_invoice_line")
+        .TaxAmountNotEntered()
         .Build();
+}
+
+/// <summary>
+/// Quotation save request: only the tax amount, which the server calculates (BC-BR-545). Lengths and decimals are not in this set yet.
+/// </summary>
+public static class QuotationRules
+{
+    public static DocumentRuleSet Set { get; } = DocumentRuleSet.Create("quotation").TaxAmountNotEntered().Build();
+}
+
+/// <summary>
+/// Sales invoice save request: only the tax amount, which the server calculates (BC-BR-545). Lengths and decimals are not in this
+/// set yet.
+/// </summary>
+public static class SalesInvoiceRules
+{
+    public static DocumentRuleSet Set { get; } = DocumentRuleSet.Create("salesInvoice").TaxAmountNotEntered().Build();
+}
+
+/// <summary>
+/// Credit memo save request: only the tax amount, which the server calculates (BC-BR-545). Lengths and decimals are not in this set yet.
+/// </summary>
+public static class CreditMemoRules
+{
+    public static DocumentRuleSet Set { get; } = DocumentRuleSet.Create("creditMemo").TaxAmountNotEntered().Build();
+}
+
+/// <summary>
+/// Purchase order save request: only the tax amount, which the server calculates (BC-BR-545). Lengths and decimals are not in this
+/// set yet.
+/// </summary>
+public static class PurchaseOrderRules
+{
+    public static DocumentRuleSet Set { get; } = DocumentRuleSet.Create("purchaseOrder").TaxAmountNotEntered().Build();
 }

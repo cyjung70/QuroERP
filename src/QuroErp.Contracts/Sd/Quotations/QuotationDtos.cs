@@ -117,13 +117,27 @@ public sealed record SaveQuotationRequest(
     string? Remarks,
     IReadOnlyList<SaveQuotationLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
-    bool? TaxIncluded = null);
+    bool? TaxIncluded = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>
 /// One line. Qty defaults to 1, Prc to the customer's price (SD-BR-401), TaxCodeId to the line tax default (SD-BR-033). DcCd null
 /// on a new line takes the customer's discount status (SD-BR-405); an empty string means no discount.
 /// </summary>
-public sealed record SaveQuotationLineRequest(long? Id, long ItemId, string? ItemName, decimal? Qty, decimal? Prc, string? DcCd, long? TaxCodeId);
+public sealed record SaveQuotationLineRequest(long? Id, long ItemId, string? ItemName, decimal? Qty, decimal? Prc, string? DcCd, long? TaxCodeId)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>Marks an OP quotation lost with the reason (SD-BR-655).</summary>
 public sealed record MarkQuotationLostRequest(string? Reason, DateTimeOffset UpdatedAt);
