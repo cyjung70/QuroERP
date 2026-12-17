@@ -136,7 +136,7 @@ public class UnplannedReceiptLineUploadScreenTests : BunitContext
     [Fact, Trait("Id", "MM-UC-024-T03"), Trait("Rule", "MM-BR-209")]
     public void Save_FileTheApiRejects_ShowsItsMessage()
     {
-        _api.UploadProblem = """{"status":422,"code":"MM-E-209","args":["1048576","1000"]}""";
+        _api.UploadProblem = """{"status":400,"code":"MM-E-209","args":["1048576","1000"]}""";
         var page = RenderAs("admin");
         Pick(page, File, "long.csv");
 
@@ -220,7 +220,7 @@ public class UnplannedReceiptLineUploadScreenTests : BunitContext
                         Encoding.UTF8.GetString(await file.ReadAsByteArrayAsync(cancellationToken))));
                     if (UploadProblem is not null)
                     {
-                        return new HttpResponseMessage(HttpStatusCode.UnprocessableEntity)
+                        return new HttpResponseMessage(HttpStatusCode.BadRequest)
                         {
                             Content = new StringContent(UploadProblem, null, "application/problem+json"),
                         };
