@@ -2,6 +2,8 @@ using Dapper;
 using QuroErp.Application.Common.Posting;
 using QuroErp.Infrastructure.Common.Posting;
 using QuroErp.Infrastructure.Common.Home;
+using QuroErp.Application.Common.DocumentConfirm;
+using QuroErp.Infrastructure.Common.DocumentConfirm;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using QuroErp.Application.Bc.BusinessPlaces;
@@ -238,6 +240,7 @@ public static class DependencyInjection
         services.AddSingleton<IVatPurchaseRepository, VatPurchaseRepository>();
         services.AddSingleton<IVendorBalanceRepository, VendorBalanceRepository>();
         services.AddSingleton<IHomeSummaryRepository, HomeSummaryRepository>();
+        services.AddSingleton<IDocumentConfirmRepository, DocumentConfirmRepository>();
         services.AddSingleton<IApAgingRepository, ApAgingRepository>();
         services.AddSingleton<ILabelPrintRepository, LabelPrintRepository>();
         services.AddSingleton<ILabelFormatRepository, LabelFormatRepository>();

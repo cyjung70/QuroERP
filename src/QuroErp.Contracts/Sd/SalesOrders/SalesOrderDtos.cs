@@ -336,3 +336,10 @@ public sealed record SalesOrderCartSkipDto(int CartNo, int Seq, string? ItemCd, 
 /// change until the order is saved (SD-BR-011).
 /// </summary>
 public sealed record SalesOrderCartLinesResult(IReadOnlyList<SalesOrderCartLineDto> Lines, IReadOnlyList<SalesOrderCartSkipDto> Skipped);
+
+/// <summary>
+/// Confirms one draft order (document-state.md 3, BC-BR-605): POST {Base}/{id}/confirm. Version is the updatedAt the order was read
+/// with. ConfirmCreditLimit answers SD-W-309 (SD-BR-309). The ship-to and price level questions of a screen save are not asked:
+/// confirming changes no customer or price level.
+/// </summary>
+public sealed record ConfirmSalesOrderRequest(DateTimeOffset Version, bool? ConfirmCreditLimit = null);

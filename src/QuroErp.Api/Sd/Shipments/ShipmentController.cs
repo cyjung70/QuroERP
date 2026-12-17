@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuroErp.Contracts.Common;
 using QuroErp.Api.Common.Auth;
 using QuroErp.Application.Mm.PurchaseOrders;
 using QuroErp.Application.Sd.Shipments;
@@ -62,6 +63,24 @@ public sealed class ShipmentController(ShipmentService service, ShipmentPrintSer
         await service.DeleteAsync(id, updatedAt, cancellationToken);
         return NoContent();
     }
+
+    /// <summary>
+    /// 200 with the confirmed shipment (document-state.md 3, BC-BR-605): the draft goes through every check of a screen save, then
+    /// issues its stock, takes the order qty and makes a SHIP_AND_BILL invoice, writes its posting events and becomes CF in one transaction. 409 BC-E-601 when it is confirmed already, Common-E-004 for another
+    /// version; the checks of a new shipment with their codes; 422 SD-W-309 with confirmField confirmCreditLimit. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost("{id:long}/" + DocumentConfirmRoutes.Confirm), Authorize(Policy = Screen)]
+    public Task<ShipmentDto> Confirm(long id, ConfirmShipmentRequest request, CancellationToken cancellationToken) =>
+        service.ConfirmAsync(id, request, User.Identity!.Name!, cancellationToken);
+
+    /// <summary>
+    /// 200 with one result per item (BC-BR-606): each shipment is confirmed in its own transaction, so one that fails stays a draft and
+    /// the others are confirmed. Without confirmWarnings a shipment with a warning to answer stays a draft and returns it in warnings.
+    /// 400 BC-E-605 above 200 items. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost(DocumentConfirmRoutes.Confirm), Authorize(Policy = Screen)]
+    public Task<ConfirmDocumentsResponse> ConfirmMany(ConfirmDocumentsRequest request, CancellationToken cancellationToken) =>
+        service.ConfirmManyAsync(request, User.Identity!.Name!, cancellationToken);
 
     /// <summary>
     /// Orders with lines left to ship (SD-BR-172): of the customer, or the order with soNo for the PDA (MM-BR-921). itemId keeps the
