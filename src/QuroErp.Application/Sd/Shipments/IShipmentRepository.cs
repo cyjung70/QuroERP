@@ -61,11 +61,13 @@ public sealed record ShipmentInvoiceRow(long Id, string DnNo, decimal TotDnAmt, 
 
 /// <summary>
 /// Header of the SHIP_AND_BILL invoice: the shipment's date, ship-to, currency and warehouse and the order's terms. TaxIncluded is
-/// written only when the invoice is made (BC-BR-550); later saves keep the invoice's flag.
+/// written only when the invoice is made (BC-BR-550); later saves keep the invoice's flag. TaxExemptionCertNo is the ship-to
+/// state's valid certificate a new direct line was exempted by (BC-BR-525, SD-BR-133); null keeps the invoice's number.
 /// </summary>
 public sealed record ShipmentInvoiceHeader(
     long CustomerId, long? SalesOrderId, DateOnly DnDt, DateOnly DueDt, string? Terms, string? Rep, string? ShipVia, string? FreightCharge,
-    ShipmentShipTo ShipTo, string CurrencyCode, decimal ExchangeRate, long WarehouseId, string? Remarks, bool TaxIncluded = false);
+    ShipmentShipTo ShipTo, string CurrencyCode, decimal ExchangeRate, long WarehouseId, string? Remarks, bool TaxIncluded = false,
+    string? TaxExemptionCertNo = null);
 
 /// <summary>A SHIP_AND_BILL invoice line to insert: one shipment line with its amounts (SD-BR-167).</summary>
 public sealed record ShipmentInvoiceLineWrite(
