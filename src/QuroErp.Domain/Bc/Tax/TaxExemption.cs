@@ -12,7 +12,7 @@ public sealed record TaxExemptionCertificate(string CertificateNo, string StateC
 /// <param name="Warning">BC-W-525 when the state has only expired certificates.</param>
 public sealed record TaxExemptionDefault(bool Exempt, string? CertificateNo, string? Warning)
 {
-    /// <summary>Only expired certificates for the state; taxed with the customer's default code. No args.</summary>
+    /// <summary>Only expired certificates for the state; taxed with the customer's default code. The invoice response gives the state as its arg.</summary>
     public const string ExpiredWarning = "BC-W-525";
 
     public static TaxExemptionDefault For(IEnumerable<TaxExemptionCertificate> certificates, string stateCode, DateOnly invoiceDate)

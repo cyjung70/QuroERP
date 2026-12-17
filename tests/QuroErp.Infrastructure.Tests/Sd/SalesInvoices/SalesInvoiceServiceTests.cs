@@ -18,6 +18,7 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.SalesInvoices;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Application.Sd.Shipments;
+using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Sd.SalesInvoices;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Domain.Bc.Localization;
@@ -435,6 +436,62 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
         (await Service.GetAsync(exempted.Id, None)).TaxExemptionCertNo.Should().Be("CERT-" + m.Key);
     }
 
+    [DatabaseFact, Trait("Id", "BC-UT-525"), Trait("Rule", "BC-BR-525")]
+    public async Task OnlyAnExpiredCertificate_TaxesANewLineWithTheCustomersCode_AndWarnsOnceWithTheState()
+    {
+        var m = await MastersAsync(ShipThenBill);
+        var area = await SalesTaxCodeAsync(m.Key);
+        await SetCustomerTaxCodeAsync(m.Customer, area);
+        await AddExemptionAsync(m.Customer, "OLD-" + m.Key, "TX", DnDt.AddDays(-1));
+        var line = Direct(m.Service, 1m, 100m, m.NoTax) with { TaxCodeId = null };
+
+        var invoice = await Service.CreateAsync(Request(m, line, line), "kim", None);
+        var resaved = await Service.UpdateAsync(invoice.Id, Saved(invoice, Keep(invoice.Lines[0]), Keep(invoice.Lines[1])), "kim", None);
+        var entered = await Service.CreateAsync(Request(m, line with { TaxCodeId = area }), "kim", None);
+
+        invoice.Lines.Select(l => l.TaxCodeId).Should().AllBeEquivalentTo(area);
+        (invoice.TaxAmt, invoice.TaxExemptionCertNo).Should().Be((10m, (string?)null));
+        invoice.Warnings.Should().BeEquivalentTo([new ApiWarning("BC-W-525", ["TX"])], "one warning for the state, not one per line");
+        resaved.Warnings.Should().BeEmpty("no new line took the default");
+        entered.Warnings.Should().BeEmpty("the line's tax code was entered");
+        (await Service.GetAsync(invoice.Id, None)).Warnings.Should().BeEmpty("a warning belongs to the save");
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-525"), Trait("Rule", "BC-BR-525")]
+    public async Task AValidCertificate_ExemptsTheLine_WithoutAWarning()
+    {
+        var m = await MastersAsync(ShipThenBill);
+        await SetCustomerTaxCodeAsync(m.Customer, await SalesTaxCodeAsync(m.Key));
+        await AddExemptionAsync(m.Customer, "OLD-" + m.Key, "TX", DnDt.AddDays(-1));
+        await AddExemptionAsync(m.Customer, "NEW-" + m.Key, "TX", DnDt);
+
+        var invoice = await Service.CreateAsync(Request(m, Direct(m.Service, 1m, 100m, m.NoTax) with { TaxCodeId = null }), "kim", None);
+
+        (invoice.Lines[0].TaxCodeId, invoice.TaxExemptionCertNo).Should().Be((await ExemptTaxCodeAsync(), "NEW-" + m.Key));
+        invoice.Warnings.Should().BeEmpty();
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-525"), Trait("Rule", "BC-BR-525")]
+    public async Task AKrInvoice_DoesNotLookAtCertificates_AndDoesNotWarn()
+    {
+        var m = await MastersAsync(ShipThenBill);
+        await AddExemptionAsync(m.Customer, "OLD-" + m.Key, "TX", DnDt.AddDays(-1));
+        await Service.CreateAsync(Request(m, Direct(m.Service, 1m, 100m, m.Vat10)), "kim", None);
+
+        // The company exists since the first invoice numbered it (TASK-CORE-089, US); it is a KR company for this check only
+        await ExecuteAsync("UPDATE bc_company SET country_code = 'KR' WHERE id > @Id", 0);
+        try
+        {
+            var invoice = await Service.CreateAsync(Request(m, Direct(m.Service, 1m, 100m, m.Vat10) with { TaxCodeId = null }), "kim", None);
+
+            invoice.Warnings.Should().BeEmpty();
+        }
+        finally
+        {
+            await ExecuteAsync("UPDATE bc_company SET country_code = 'US' WHERE id > @Id", 0);
+        }
+    }
+
     [DatabaseFact, Trait("Id", "SD-UT-133")]
     public async Task EnteredCertificateNo_IsSaved_InsteadOfTheCustomers()
     {
@@ -651,15 +708,15 @@ public partial class SalesInvoiceServiceTests(AuthSchemaFixture db)
         await connection.ExecuteAsync("UPDATE bc_customer SET tax_code_id = @TaxCode WHERE id = @Customer", new { TaxCode = taxCode, Customer = customer });
     }
 
-    private async Task AddExemptionAsync(long customer, string certificateNo, string state)
+    private async Task AddExemptionAsync(long customer, string certificateNo, string state, DateOnly? validTo = null)
     {
         await using var connection = new NpgsqlConnection(db.ConnectionString);
         await connection.ExecuteAsync(
             """
-            INSERT INTO sd_customer_tax_exemption (customer_id, certificate_no, state_code, created_by, updated_by)
-            VALUES (@Customer, @CertificateNo, @State, 't', 't')
+            INSERT INTO sd_customer_tax_exemption (customer_id, certificate_no, state_code, valid_to, created_by, updated_by)
+            VALUES (@Customer, @CertificateNo, @State, @ValidTo, 't', 't')
             """,
-            new { Customer = customer, CertificateNo = certificateNo, State = state });
+            new { Customer = customer, CertificateNo = certificateNo, State = state, ValidTo = validTo });
     }
 
     private async Task<string?> TaxAreaOfLineAsync(long line) =>

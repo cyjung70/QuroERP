@@ -69,7 +69,8 @@
                       ColumnFormats="SalesInvoiceFormats.Of(_decimals)" IsLineLocked="l => l.IsLocked"
                       IsLineRemovable="l => l.IsRemovable(_frame?.Header.BillingFlow)" IsCellLocked="(l, field) => l.IsCellLocked(field)"
                       CanSave="SalesInvoiceStatus.CanSave" CanDelete="s => _canEdit && CanVoid(s)"
-                      Delete="DeleteAsync" DeleteText="@L["Sd.SalesInvoice.Delete"]" OnPdf="InvoicePdfAsync" LinesHint="LinesHint">
+                      Delete="DeleteAsync" DeleteText="@L["Sd.SalesInvoice.Delete"]" OnPdf="InvoicePdfAsync" LinesHint="LinesHint"
+                      SavedWarning="_ => _savedWarning">
         <FindColumns>
             <QuroColumn TRow="SalesInvoiceHeader" Title="@L["Sd.SalesInvoice.DnNo"]" Value="s => s.DnNo" />
             <QuroColumn TRow="SalesInvoiceHeader" Title="@L["Sd.SalesInvoice.DnDt"]" Value="s => s.DnDt" />
@@ -286,6 +287,7 @@
     private string? _defaultWarehouseCode;
     private bool _canEdit;
     private bool _ready;
+    private string? _savedWarning;
     private bool _customerLookupOpen;
     private bool _warehouseLookupOpen;
     private bool _shipmentLookupOpen;
@@ -423,6 +425,7 @@
         await ResolveLocationsAsync(lines);
         var warehouseId = WarehouseOf(s.WarehouseCode)?.Id;
         var answers = new SalesOrderSaveAnswers();
+        _savedWarning = null;
         while (true)
         {
             try
@@ -431,6 +434,8 @@
                 var saved = isNew
                     ? await Api.CreateAsync(request, CancellationToken.None)
                     : await Api.UpdateAsync(s.Id, request, CancellationToken.None);
+                // A save can pass with warnings, e.g. BC-W-525 for a state with only expired exemption certificates (BC-BR-525)
+                _savedWarning = saved.Warnings.Count == 0 ? null : string.Join(" ", saved.Warnings.Select(w => Messages.Get(w.Code, [.. w.Args])));
                 return await DocumentAsync(saved);
             }
             catch (ApiProblemException e) when (e.Problem.ConfirmField is { } field && answers.Asks(field))

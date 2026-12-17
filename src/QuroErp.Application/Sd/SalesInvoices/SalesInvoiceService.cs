@@ -13,6 +13,7 @@ using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Application.Sd.Shipments;
+using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Sd.SalesInvoices;
 using QuroErp.Domain.Bc.BusinessPlaces;
 using QuroErp.Domain.Bc.Items;
@@ -118,7 +119,7 @@ public sealed class SalesInvoiceService(
                 SalesInvoicePosting.Transfers(PostingEventTypes.StockTransferPosted, "IV", id, dnNo, save.Header.DnDt, moved.Posted),
             ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return dto;
+        return dto with { Warnings = save.Warnings };
     }
 
     /// <summary>
@@ -162,7 +163,7 @@ public sealed class SalesInvoiceService(
                 SalesInvoicePosting.Transfers(PostingEventTypes.StockTransferPosted, "IV", id, row.DnNo, save.Header.DnDt, moved.Posted),
             ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return dto;
+        return dto with { Warnings = save.Warnings };
     }
 
     /// <summary>Deletes the invoice and takes back what its lines billed and moved (SD-BR-108, SD-BR-144).</summary>
@@ -488,9 +489,16 @@ public sealed class SalesInvoiceService(
             var certificates = await taxes.FindExemptionsAsync(customer.Id, state, companyContext.CompanyId, transaction, cancellationToken);
             exemption = TaxExemptionDefault.For(certificates.Select(x => new TaxExemptionCertificate(x.CertificateNo, x.StateCode, x.ValidTo)), state, dnDt);
         }
-        var defaultTaxCodes = items.Values.ToDictionary(
+        var taxDefaults = items.Values.ToDictionary(
             i => i.Id,
-            i => SalesOrderDefaults.TaxCode(c.TaxCodeId, exemptCodeId, isKr ? i.VatKind != "EXEMPT" : i.Taxable, exemption).TaxCodeId ?? 0);
+            i => SalesOrderDefaults.TaxCode(c.TaxCodeId, exemptCodeId, isKr ? i.VatKind != "EXEMPT" : i.Taxable, exemption));
+        var defaultTaxCodes = taxDefaults.ToDictionary(d => d.Key, d => d.Value.TaxCodeId ?? 0);
+        // BC-BR-525: a new direct line that took the customer's code because the state has only expired certificates warns once
+        IReadOnlyList<ApiWarning> warnings = shipTo.ShipState is { } shipState
+            && addedRequests.Any(l => l.ShipmentLineId is null && l.SalesOrderLineId is null && l.TaxCodeId is null
+                && taxDefaults.GetValueOrDefault(l.ItemId)?.Warning is not null)
+            ? [new ApiWarning(TaxExemptionDefault.ExpiredWarning, [shipState])]
+            : [];
 
         var rates = await TaxRatesAsync(
             addedRequests.Select(l => l.TaxCodeId ?? 0).Concat(defaultTaxCodes.Values).Concat(kept.Select(l => l.TaxCodeId))
@@ -551,7 +559,7 @@ public sealed class SalesInvoiceService(
         }
 
         await AskAsync(request, customer, header, totals, stored, user, transaction, cancellationToken);
-        return new PreparedSave(header, added, addedWrites, kept, deleted, shipmentLines, orderLines, amounts, totals, consignment);
+        return new PreparedSave(header, added, addedWrites, kept, deleted, shipmentLines, orderLines, amounts, totals, consignment, warnings);
     }
 
     // SD-BR-131: a saved invoice keeps its currency; shipments and orders give it; an invoice of direct lines takes the request's or
@@ -830,11 +838,11 @@ public sealed class SalesInvoiceService(
 
     /// <summary>
     /// A checked save: header, new lines (and with their amounts), kept and deleted saved lines, the locked source lines, every
-    /// line's amounts, the totals and the consignment warehouse.
+    /// line's amounts, the totals, the consignment warehouse and the warnings for the response.
     /// </summary>
     private sealed record PreparedSave(
         SalesInvoiceHeader Header, IReadOnlyList<SalesInvoiceLine> Added, IReadOnlyList<SalesInvoiceLineWrite> AddedWrites,
         IReadOnlyList<StoredInvoiceLine> Kept, IReadOnlyList<StoredInvoiceLine> Deleted, IReadOnlyDictionary<long, InvoiceShipmentSource> ShipmentLines,
         IReadOnlyDictionary<long, InvoiceOrderSource> OrderLines, IReadOnlyList<ShipmentInvoiceLineAmounts> Amounts, ShipmentInvoiceTotals Totals,
-        ConsignmentWarehouse? Consignment);
+        ConsignmentWarehouse? Consignment, IReadOnlyList<ApiWarning> Warnings);
 }
