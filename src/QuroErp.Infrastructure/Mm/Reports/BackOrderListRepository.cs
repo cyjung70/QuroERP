@@ -26,7 +26,7 @@ internal sealed class BackOrderListRepository : IBackOrderListRepository
         JOIN sd_sales_order_line l ON l.sales_order_id = o.id AND l.company_id = o.company_id
         JOIN bc_customer c ON c.id = o.customer_id AND c.company_id = o.company_id
         WHERE o.company_id = @CompanyId
-          AND coalesce(o.status, '') <> 'CL'
+          AND coalesce(o.status, '') <> 'CL' AND o.confirm_status = 'CF'
           AND l.item_id = ANY(@ItemIds)
         ORDER BY l.id
         """;

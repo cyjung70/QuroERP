@@ -5,6 +5,7 @@ using QuroErp.Contracts.Mm.SupplierInvoices;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.SupplierInvoices;
 using QuroErp.Infrastructure.Common.Persistence;
+using QuroErp.Domain.Common;
 
 namespace QuroErp.Infrastructure.Mm.SupplierInvoices;
 
@@ -17,12 +18,12 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
     private const string HeaderColumns = """
         s.id, s.invoice_no, s.type, s.status, s.vendor_id, v.v_name AS vendor_name, s.ref_no, s.invoice_dt, s.due_dt, s.terms,
         s.currency_code, s.exchange_rate, s.tax_invoice_received, s.remarks, s.supply_amt, s.tax_amt, s.tot_amt, s.tot_base_amt,
-        s.cls_amt, s.bal_amt, s.vendor_return_id, s.updated_at, s.created_at, s.created_by, s.updated_by, s.tax_included
+        s.cls_amt, s.bal_amt, s.vendor_return_id, s.updated_at, s.created_at, s.created_by, s.updated_by, s.tax_included, s.confirm_status
         """;
 
     private const string Search = """
         SELECT s.id, s.invoice_no, s.type, s.status, s.invoice_dt, s.due_dt, s.vendor_id, v.v_name AS vendor_name, s.ref_no,
-               s.currency_code, s.tot_amt, s.bal_amt
+               s.currency_code, s.tot_amt, s.bal_amt, s.confirm_status
         FROM mm_supplier_invoice s LEFT JOIN bc_vendor v ON v.id = s.vendor_id
         WHERE s.company_id = @CompanyId
           AND (@InvoiceNo::varchar IS NULL OR starts_with(s.invoice_no, @InvoiceNo))
@@ -72,7 +73,7 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
         SELECT gl.id, g.gr_no, gl.seq, coalesce(g.vendor_id, 0) AS vendor_id, g.currency_code, g.exchange_rate,
                coalesce(gl.item_id, 0) AS item_id, i.type AS item_type, gl.warehouse_id, gl.lot_id, coalesce(gl.gr_qty, 0) AS gr_qty,
                coalesce(gl.gr_prc, 0) AS gr_prc, gl.tax_code_id, t.tax_kind, gl.supply_amt, gl.tax_amt, gl.deductible, gl.invoiced_qty,
-               gl.returned_qty, pl.po_prc, pl.dc_rate AS po_dc_rate, g.tax_included
+               gl.returned_qty, pl.po_prc, pl.dc_rate AS po_dc_rate, g.tax_included, g.confirm_status
         FROM mm_goods_receipt_line gl
         JOIN mm_goods_receipt g ON g.id = gl.goods_receipt_id
         JOIN bc_tax_code t ON t.id = gl.tax_code_id
@@ -90,9 +91,10 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
     private const string InsertHeader = """
         INSERT INTO mm_supplier_invoice (company_id, invoice_no, type, vendor_id, business_place_id, ref_no, invoice_dt, due_dt, terms,
                                          currency_code, exchange_rate, supply_amt, tax_amt, tot_amt, tot_base_amt, bal_amt, status,
-                                         tax_invoice_received, remarks, tax_included, created_by, updated_by)
+                                         tax_invoice_received, remarks, tax_included, confirm_status, created_by, updated_by)
         VALUES (@CompanyId, @InvoiceNo, 'INV', @VendorId, @BusinessPlaceId, @RefNo, @InvoiceDt, @DueDt, @Terms, @CurrencyCode, @ExchangeRate,
-                @SupplyAmt, @TaxAmt, @TotAmt, @TotBaseAmt, @BalAmt, @Status, @TaxInvoiceReceived, @Remarks, @TaxIncluded, @User, @User)
+                @SupplyAmt, @TaxAmt, @TotAmt, @TotBaseAmt, @BalAmt, @Status, @TaxInvoiceReceived, @Remarks, @TaxIncluded, @ConfirmStatus, @User,
+                @User)
         RETURNING id
         """;
 
@@ -150,7 +152,7 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
         LEFT JOIN bc_item i ON i.id = gl.item_id
         LEFT JOIN bc_tax_code t ON t.id = gl.tax_code_id
         LEFT JOIN mm_purchase_order_line pl ON pl.id = gl.purchase_order_line_id
-        WHERE g.company_id = @CompanyId AND g.vendor_id = @VendorId AND coalesce(g.type, 'ITEM') = 'ITEM'
+        WHERE g.company_id = @CompanyId AND g.vendor_id = @VendorId AND coalesce(g.type, 'ITEM') = 'ITEM' AND g.confirm_status = 'CF'
           AND (@CurrencyCode::varchar IS NULL OR g.currency_code = @CurrencyCode)
           AND coalesce(gl.gr_qty, 0) - gl.returned_qty - gl.invoiced_qty > 0
           AND (@ExcludeInvoiceId::bigint IS NULL OR NOT EXISTS (
@@ -220,10 +222,11 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
 
     public async Task<long> InsertAsync(
         string invoiceNo, long businessPlaceId, SupplierInvoiceWrite invoice, string user, long companyId, IDbTransaction transaction,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string confirmStatus = DocumentConfirmStatus.Confirmed)
     {
         var id = await transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
-            InsertHeader, companyId, HeaderParameters(invoice, user, new { InvoiceNo = invoiceNo, BusinessPlaceId = businessPlaceId }),
+            InsertHeader, companyId,
+            HeaderParameters(invoice, user, new { InvoiceNo = invoiceNo, BusinessPlaceId = businessPlaceId, ConfirmStatus = confirmStatus }),
             transaction, cancellationToken));
         await InsertLinesAsync(id, invoice.Lines, user, companyId, transaction, cancellationToken);
         return id;
@@ -341,12 +344,12 @@ internal sealed class SupplierInvoiceRepository : ISupplierInvoiceRepository
         long Id, string InvoiceNo, string Type, string Status, long VendorId, string? VendorName, string RefNo, DateOnly InvoiceDt,
         DateOnly DueDt, string? Terms, string CurrencyCode, decimal ExchangeRate, bool TaxInvoiceReceived, string? Remarks,
         decimal SupplyAmt, decimal TaxAmt, decimal TotAmt, decimal TotBaseAmt, decimal ClsAmt, decimal BalAmt, long? VendorReturnId,
-        DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded)
+        DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded, string ConfirmStatus)
     {
         public SupplierInvoiceRow ToSupplierInvoiceRow() => new(
             Id, InvoiceNo, Type, Status, VendorId, VendorName, RefNo, InvoiceDt, DueDt, Terms, CurrencyCode, ExchangeRate, TaxInvoiceReceived,
             Remarks, SupplyAmt, TaxAmt, TotAmt, TotBaseAmt, ClsAmt, BalAmt, VendorReturnId, Utc(UpdatedAt), Utc(CreatedAt), CreatedBy,
-            UpdatedBy, TaxIncluded);
+            UpdatedBy, TaxIncluded, ConfirmStatus);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 

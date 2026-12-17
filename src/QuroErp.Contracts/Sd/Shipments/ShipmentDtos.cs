@@ -41,7 +41,7 @@ public sealed record ShipmentSearchQuery(
 /// <summary>A row of the list. ShipAmt is calculated, not stored: the line amounts after discount without tax, in the document currency.</summary>
 public sealed record ShipmentSummaryDto(
     long Id, string ShipNo, string Status, string BillingFlow, DateOnly ShipDt, long CustomerId, string? CustomerName, string CurrencyCode,
-    string? SalesInvoiceNo, decimal ShipAmt);
+    string? SalesInvoiceNo, decimal ShipAmt, string ConfirmStatus = "CF");
 
 /// <summary>
 /// One shipment. Status is OP, PB, BL or VO (SD-BR-166). BillingFlow is fixed by the first save (SD-BR-174). SalesInvoiceId and
@@ -81,7 +81,8 @@ public sealed record ShipmentDto(
     string? CreatedBy = null,
     string? UpdatedBy = null,
     bool InvoiceHasPayments = false,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false,
+    string ConfirmStatus = "CF");
 
 /// <summary>
 /// One line. ShipPrc, DcCd, DcRate and TaxCodeId come from the order or invoice line (SD-BR-167, SD-BR-175), or as entered for a
@@ -166,6 +167,13 @@ public sealed record SaveShipmentRequest(
     DateTimeOffset? UpdatedAt,
     bool? ConfirmCreditLimit = null)
 {
+    /// <summary>
+    /// True saves a draft (document-state.md 2, BC-BR-601): no stock, balance or posting event, only lengths, decimals and code
+    /// values are checked (BC-BR-604), and the next document cannot pick it until it is confirmed (BC-BR-603). The screen never
+    /// sends it: null or false saves a confirmed document as before. Only a new document takes it; a change keeps the saved status.
+    /// </summary>
+    public bool? Draft { get; init; }
+
     /// <summary>
     /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
     /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.

@@ -7,6 +7,7 @@ using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.PurchaseOrders;
 using QuroErp.Infrastructure.Common.Persistence;
 using QuroErp.Infrastructure.Mm.Inventory;
+using QuroErp.Domain.Common;
 
 namespace QuroErp.Infrastructure.Mm.GoodsReceipts;
 
@@ -20,7 +21,8 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
     private const string HeaderColumns = """
         g.id, g.gr_no, coalesce(g.vendor_id, 0) AS vendor_id, v.v_name AS vendor_name, coalesce(g.gr_dt, g.created_at::date) AS gr_dt,
         g.warehouse_id, g.ref_no, g.remarks, g.currency_code, g.exchange_rate, g.supply_amt, g.tax_amt,
-        coalesce(g.tot_gr_amt, 0) AS tot_gr_amt, g.tot_base_amt, g.updated_at, g.created_at, g.created_by, g.updated_by, g.tax_included
+        coalesce(g.tot_gr_amt, 0) AS tot_gr_amt, g.tot_base_amt, g.updated_at, g.created_at, g.created_by, g.updated_by, g.tax_included,
+        g.confirm_status
         """;
 
     // Only item receipts; expense receipts (type EXPENSE) are not part of the MVP
@@ -31,7 +33,8 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
                        WHERE l.company_id = g.company_id AND l.goods_receipt_id = g.id AND l.invoiced_qty <> 0) AS any_invoiced,
                NOT EXISTS (SELECT 1 FROM mm_goods_receipt_line l
                            WHERE l.company_id = g.company_id AND l.goods_receipt_id = g.id
-                             AND coalesce(l.gr_qty, 0) - l.returned_qty - l.invoiced_qty <> 0) AS all_invoiced
+                             AND coalesce(l.gr_qty, 0) - l.returned_qty - l.invoiced_qty <> 0) AS all_invoiced,
+               g.confirm_status
         FROM mm_goods_receipt g LEFT JOIN bc_vendor v ON v.id = g.vendor_id
         WHERE g.company_id = @CompanyId AND coalesce(g.type, 'ITEM') = 'ITEM'
           AND (@GrNo::varchar IS NULL OR starts_with(g.gr_no, @GrNo))
@@ -129,10 +132,10 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
 
     private const string InsertHeader = """
         INSERT INTO mm_goods_receipt (company_id, gr_no, type, vendor_id, gr_dt, warehouse_id, ref_no, remarks, currency_code,
-                                      exchange_rate, supply_amt, tax_amt, tot_gr_amt, tot_base_amt, business_place_id, tax_included, created_by,
-                                      updated_by)
+                                      exchange_rate, supply_amt, tax_amt, tot_gr_amt, tot_base_amt, business_place_id, tax_included,
+                                      confirm_status, created_by, updated_by)
         VALUES (@CompanyId, @GrNo, 'ITEM', @VendorId, @GrDt, @WarehouseId, @RefNo, @Remarks, @CurrencyCode, @ExchangeRate, @SupplyAmt, @TaxAmt,
-                @TotGrAmt, @TotBaseAmt, @BusinessPlaceId, @TaxIncluded, @User, @User)
+                @TotGrAmt, @TotBaseAmt, @BusinessPlaceId, @TaxIncluded, @ConfirmStatus, @User, @User)
         RETURNING id
         """;
 
@@ -342,10 +345,11 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
 
     public async Task<long> InsertAsync(
         string grNo, long businessPlaceId, GoodsReceiptWrite receipt, string user, long companyId, IDbTransaction transaction,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, string confirmStatus = DocumentConfirmStatus.Confirmed)
     {
         var id = await transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
-            InsertHeader, companyId, HeaderParameters(receipt, user, new { GrNo = grNo, BusinessPlaceId = businessPlaceId }),
+            InsertHeader, companyId,
+            HeaderParameters(receipt, user, new { GrNo = grNo, BusinessPlaceId = businessPlaceId, ConfirmStatus = confirmStatus }),
             transaction, cancellationToken));
         await InsertLinesAsync(id, receipt.Lines, user, companyId, transaction, cancellationToken);
         return id;
@@ -500,11 +504,11 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
     private sealed record Row(
         long Id, string GrNo, long VendorId, string? VendorName, DateOnly GrDt, long WarehouseId, string? RefNo, string? Remarks,
         string CurrencyCode, decimal ExchangeRate, decimal SupplyAmt, decimal TaxAmt, decimal TotGrAmt, decimal TotBaseAmt,
-        DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded)
+        DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded, string ConfirmStatus)
     {
         public GoodsReceiptRow ToGoodsReceiptRow() => new(
             Id, GrNo, VendorId, VendorName, GrDt, WarehouseId, RefNo, Remarks, CurrencyCode, ExchangeRate, SupplyAmt, TaxAmt, TotGrAmt,
-            TotBaseAmt, Utc(UpdatedAt), Utc(CreatedAt), CreatedBy, UpdatedBy, TaxIncluded);
+            TotBaseAmt, Utc(UpdatedAt), Utc(CreatedAt), CreatedBy, UpdatedBy, TaxIncluded, ConfirmStatus);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
 

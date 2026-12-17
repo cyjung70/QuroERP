@@ -70,7 +70,7 @@ internal sealed class VendorReturnRepository : IVendorReturnRepository
 
     // Only item receipts, as the supplier invoice reads them
     private const string LockReceipt = """
-        SELECT id, gr_no, vendor_id, gr_dt, business_place_id
+        SELECT id, gr_no, vendor_id, gr_dt, business_place_id, confirm_status
         FROM mm_goods_receipt
         WHERE company_id = @CompanyId AND id = @Id AND coalesce(type, 'ITEM') = 'ITEM'
         FOR UPDATE
@@ -110,7 +110,7 @@ internal sealed class VendorReturnRepository : IVendorReturnRepository
                l.prc, l.tax_code_id, l.deductible, s.tax_included
         FROM mm_supplier_invoice_line l
         JOIN mm_supplier_invoice s ON s.id = l.supplier_invoice_id
-        WHERE l.company_id = @CompanyId AND l.goods_receipt_line_id = ANY(@Ids) AND s.type = 'INV' AND l.qty > 0
+        WHERE l.company_id = @CompanyId AND l.goods_receipt_line_id = ANY(@Ids) AND s.type = 'INV' AND l.qty > 0 AND s.confirm_status = 'CF'
         ORDER BY s.invoice_dt DESC, s.id DESC, l.seq DESC
         """;
 

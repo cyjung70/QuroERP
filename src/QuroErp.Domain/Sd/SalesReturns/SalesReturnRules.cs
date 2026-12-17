@@ -8,7 +8,8 @@ namespace QuroErp.Domain.Sd.SalesReturns;
 
 /// <summary>The shipment a sales return takes its lines from, read while it is locked (SD-BR-551, SD-BR-554).</summary>
 public sealed record ReturnShipment(
-    long Id, string ShipNo, long CustomerId, string Status, DateOnly ShipDt, long BusinessPlaceId, string CurrencyCode);
+    long Id, string ShipNo, long CustomerId, string Status, DateOnly ShipDt, long BusinessPlaceId, string CurrencyCode,
+    string ConfirmStatus = DocumentConfirmStatus.Confirmed);
 
 /// <summary>
 /// A shipment line as a sales return reads it while its shipment is locked. ReturnedQty and ReturnedUnbilledQty are the line's running

@@ -70,7 +70,7 @@ public sealed class ShipmentService(
         await uow.CommitAsync(cancellationToken);
         return [.. rows.Select(r => new ShipmentSummaryDto(
             r.Id, r.ShipNo, r.Status, r.BillingFlow, r.ShipDt, r.CustomerId, r.CustomerName, r.CurrencyCode, r.SalesInvoiceNo,
-            amounts.GetValueOrDefault(r.Id)))];
+            amounts.GetValueOrDefault(r.Id), r.ConfirmStatus))];
     }
 
     // The shipment amount is not stored: the supply amount of the kept lines at each shipment's date. A listed document may use a
@@ -254,7 +254,11 @@ public sealed class ShipmentService(
         return rows;
     }
 
-    /// <summary>Saves a new shipment with the next SH number (SD-BR-164), issues its stock and, for SHIP_AND_BILL, makes its invoice.</summary>
+    /// <summary>
+    /// Saves a new shipment with the next SH number (SD-BR-164), issues its stock and, for SHIP_AND_BILL, makes its invoice. With
+    /// draft: true it is a draft (BC-BR-601, BC-BR-602, BC-BR-604): only the shipment is written, without stock, order qty, invoice or
+    /// posting event, and the required values, remaining qty and credit limit wait for its confirmation.
+    /// </summary>
     /// <exception cref="DomainException">
     /// SD-E-004, 031, 035, 114, 161, 162, 170, 174, 175, MM-E-703, MM-E-710; the inventory checks (MM-E-001, 002, 009, 010, 355,
     /// 356); Common-E-002 for a code value not in use; Common-E-005, Common-E-006; BC-E-412, BC-E-423.
@@ -262,6 +266,7 @@ public sealed class ShipmentService(
     /// <exception cref="ConfirmationRequiredException">SD-W-309 until confirmCreditLimit is true (SD-BR-309).</exception>
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
     /// <exception cref="RowErrorsException">400 Validation.Required for an empty ship-to zip code (item 14, BC-BR-683).</exception>
+    /// <exception cref="DomainException">BC-E-604 for a line of a draft sales order (BC-BR-603).</exception>
     public async Task<ShipmentDto> CreateAsync(SaveShipmentRequest request, string user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -269,13 +274,23 @@ public sealed class ShipmentService(
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
-        var save = await PrepareAsync(request, stored: null, storedLines: [], user, transaction, cancellationToken);
+        var confirmStatus = DocumentConfirmStatus.OfCreate(request.Draft);
+        var draft = DocumentConfirmStatus.IsDraft(confirmStatus);
+        var save = await PrepareAsync(request, stored: null, storedLines: [], draft, user, transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var shipNo = await numbers.NextAsync(DocumentNumberFormat.Shipment, save.Header.ShipDt, user, transaction, cancellationToken);
         var (id, lineIds) = await shipments.InsertAsync(
-            shipNo, businessPlaceId, save.Header, ShipmentStatus.Open, save.Added, user, companyContext.CompanyId, transaction, cancellationToken);
+            shipNo, businessPlaceId, save.Header, ShipmentStatus.Open, save.Added, user, companyContext.CompanyId, transaction, cancellationToken,
+            confirmStatus);
+        if (draft)
+        {
+            // BC-BR-602: a draft writes no stock, order qty, invoice or posting event
+            var drafted = await ReadAsync(id, transaction, cancellationToken);
+            await uow.CommitAsync(cancellationToken);
+            return drafted;
+        }
         await ApplyAsync(id, shipNo, stored: null, businessPlaceId, save, lineIds, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
         var moved = inventory.TakeWritten(transaction);
@@ -307,12 +322,16 @@ public sealed class ShipmentService(
         // After the lock: a row of another company is 404 before its values are checked (TASK-CORE-102)
         await codeExistence.EnsureValidAsync(FieldRules.ShipmentRules.Set, request, request.Lines, cancellationToken);
         SalesOrderEntryRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
+        if (DocumentConfirmStatus.IsDraft(row.ConfirmStatus))
+        {
+            return await UpdateDraftAsync(uow, row, request, user, cancellationToken);
+        }
         await EnsureNotReturnedAsync(row, transaction, cancellationToken);
         await EnsureInvoiceOpenAsync(row, transaction, cancellationToken);
         var lines = await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var before = await ReadAsync(id, transaction, cancellationToken);
         var invoiceBefore = await InvoiceEventAsync(PostingEventTypes.SalesInvoiceVoided, before, null, transaction, cancellationToken);
-        var save = await PrepareAsync(request, row, lines, user, transaction, cancellationToken);
+        var save = await PrepareAsync(request, row, lines, draft: false, user, transaction, cancellationToken);
         ShipmentRules.EnsureNotBilled(row.BillingFlow, row.ShipNo, save.Deleted);
         var lineIds = await shipments.UpdateAsync(
                 id, save.Header, [.. save.Deleted.Select(l => l.Id)], save.Added, row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken)
@@ -338,6 +357,7 @@ public sealed class ShipmentService(
     /// status; a SHIP_AND_BILL invoice is voided too (SD-BR-113).
     /// </summary>
     /// <exception cref="DomainException">SD-E-104, SD-E-168, SD-E-561; the inventory checks of a reversal (MM-E-002, 356).</exception>
+    /// <exception cref="ConflictException">409 BC-E-602 for a draft, which moved nothing to take back: it is deleted instead.</exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row, or the shipment is void.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
     public async Task<ShipmentDto> VoidAsync(long id, DateTimeOffset updatedAt, string user, CancellationToken cancellationToken)
@@ -345,6 +365,10 @@ public sealed class ShipmentService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
+        if (DocumentConfirmStatus.IsDraft(row.ConfirmStatus))
+        {
+            throw new ConflictException(DraftCode, row.ShipNo);
+        }
         var lines = (await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken)).Select(l => l.ToStored()).ToList();
         await EnsureNotReturnedAsync(row, transaction, cancellationToken);
         ShipmentRules.EnsureNotBilled(row.BillingFlow, row.ShipNo, lines);
@@ -373,6 +397,47 @@ public sealed class ShipmentService(
                 invoiceBefore,
             ], user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
+    }
+
+    /// <summary>
+    /// Deletes a draft shipment with its lines (document-state.md 2): it moved no stock, order qty or invoice, so nothing is taken
+    /// back. A confirmed shipment is voided instead (SD-BR-169).
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-601 for a confirmed shipment.</exception>
+    /// <exception cref="ConcurrencyException">updatedAt differs from the stored row, or the shipment is void.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task DeleteAsync(long id, DateTimeOffset updatedAt, CancellationToken cancellationToken)
+    {
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var row = await LockAsync(id, updatedAt, uow.Transaction, cancellationToken);
+        if (!DocumentConfirmStatus.IsDraft(row.ConfirmStatus))
+        {
+            throw new ConflictException(DocumentConfirmStatus.AlreadyConfirmedCode, row.ShipNo);
+        }
+        if (!await shipments.DeleteDraftAsync(id, row.UpdatedAt, companyContext.CompanyId, uow.Transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        await uow.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>BC-E-602: the shipment is a draft, so it has nothing to void or take back (document-state.md 5). Arg: ship_no.</summary>
+    public const string DraftCode = "BC-E-602";
+
+    // BC-BR-602, BC-BR-604: a draft takes its changes with the draft checks and writes only itself
+    private async Task<ShipmentDto> UpdateDraftAsync(
+        IUnitOfWork uow, ShipmentRow row, SaveShipmentRequest request, string user, CancellationToken cancellationToken)
+    {
+        var transaction = uow.Transaction;
+        var lines = await shipments.FindLinesAsync(row.Id, companyContext.CompanyId, transaction, cancellationToken);
+        var save = await PrepareAsync(request, row, lines, draft: true, user, transaction, cancellationToken);
+        _ = await shipments.UpdateAsync(
+                row.Id, save.Header, [.. save.Deleted.Select(l => l.Id)], save.Added, row.UpdatedAt, user, companyContext.CompanyId, transaction,
+                cancellationToken)
+            ?? throw new ConcurrencyException();
+        var dto = await ReadAsync(row.Id, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -450,7 +515,7 @@ public sealed class ShipmentService(
     // Applies the defaults (MM-BR-703, SD-BR-170, SD-BR-174), reads and locks the sources, lets the Domain check, and asks the
     // credit limit question (SD-BR-309)
     private async Task<PreparedSave> PrepareAsync(
-        SaveShipmentRequest request, ShipmentRow? stored, IReadOnlyList<ShipmentLineRow> storedLines, string user,
+        SaveShipmentRequest request, ShipmentRow? stored, IReadOnlyList<ShipmentLineRow> storedLines, bool draft, string user,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
@@ -501,6 +566,8 @@ public sealed class ShipmentService(
             transaction, cancellationToken);
         var orderSources = addedRequests.Where(l => l.SalesInvoiceLineId is null && l.SalesOrderLineId is not null)
             .Select(l => orderLines.GetValueOrDefault(l.SalesOrderLineId!.Value)).OfType<ShipmentOrderLine>().ToList();
+        // BC-BR-603: a draft order is not shipped until it is confirmed
+        DocumentConfirmStatus.EnsureNoDraft(orderSources.Select(o => (o.SoNo, o.ConfirmStatus)));
         var invoiceSources = addedRequests.Where(l => l.SalesInvoiceLineId is not null)
             .Select(l => invoiceLines.GetValueOrDefault(l.SalesInvoiceLineId!.Value)).OfType<ShipmentInvoiceLine>().ToList();
         var billingFlow = ShipmentRules.BillingFlowOf(
@@ -563,10 +630,14 @@ public sealed class ShipmentService(
         var nextSeq = storedLines.Count == 0 ? 1 : storedLines.Max(l => l.Seq) + 1;
         var lines = ShipmentRules.Lines(
             added, nextSeq, billingFlow, request.CustomerId, orderLines, invoiceLines, itemCodes.Keys.ToHashSet(), usable, rates.Keys.ToHashSet(),
-            consignment?.Id, currencyCode, decimalPolicy);
+            consignment?.Id, currencyCode, decimalPolicy, draft);
         ShipmentRules.EnsurePallets(lines, pallets);
-        ShipmentRules.EnsureRemaining(lines, deleted, orderLines);
-        ShipmentRules.EnsureUnshipped(lines, deleted, invoiceLines, ShipmentStatus.Void);
+        // BC-BR-604: a draft takes nothing from its orders or invoices, so what is left is checked when it is confirmed
+        if (!draft)
+        {
+            ShipmentRules.EnsureRemaining(lines, deleted, orderLines);
+            ShipmentRules.EnsureUnshipped(lines, deleted, invoiceLines, ShipmentStatus.Void);
+        }
 
         var salesOrderId = stored?.SalesOrderId ?? lines.Select(l => l.SalesOrderLineId).OfType<long>()
             .Select(id => orderLines.GetValueOrDefault(id)?.SalesOrderId).FirstOrDefault(id => id is not null);
@@ -575,8 +646,12 @@ public sealed class ShipmentService(
         {
             shipTo = await DefaultShipToAsync(salesOrderId, customer, transaction, cancellationToken);
         }
-        // Item 14: a shipment without a ship-to zip code is not saved, so its invoice always has one (validation.md 4)
-        ThrowIfInvalid(ShipmentRules.CheckHeader(shipTo.ShipZipCode), shipTo.ShipZipCode);
+        // Item 14: a shipment without a ship-to zip code is not saved, so its invoice always has one (validation.md 4). A draft gets
+        // it checked when it is confirmed (BC-BR-604)
+        if (!draft)
+        {
+            ThrowIfInvalid(ShipmentRules.CheckHeader(shipTo.ShipZipCode), shipTo.ShipZipCode);
+        }
         var header = new ShipmentHeader(
             request.CustomerId, salesOrderId, shipDt, warehouseId, currencyCode, exchangeRate, billingFlow, Clean(request.ShipVia), shipTo,
             Clean(request.Remarks));
@@ -586,7 +661,10 @@ public sealed class ShipmentService(
             companyContext.CompanyId, transaction, cancellationToken);
         var taxIncluded = stored?.TaxIncluded ?? TaxIncludedRules.Default(
             company?.CountryCode ?? CountryProfiles.Us, orderFlags, customer.Fields.TaxIncluded, company?.TaxIncludedDefault ?? false);
-        AskCreditLimit(request, customer, header, lines, rates, settings, rounder, taxIncluded);
+        if (!draft)
+        {
+            AskCreditLimit(request, customer, header, lines, rates, settings, rounder, taxIncluded);
+        }
         return new PreparedSave(
             header, lines, kept, deleted, orderLines, invoiceLines, rates, settings, rounder, itemCodes, Clean(customer.Fields.Terms), Clean(customer.Fields.Rep),
             taxIncluded);
@@ -907,7 +985,7 @@ public sealed class ShipmentService(
                 l.DcRate, l.TaxCodeId, l.BilledQty, l.OnhandQty, l.SalesOrderLineId, l.SoNo, l.SoSeq, l.SalesInvoiceLineId, l.DnNo, l.DnSeq,
                 l.RemainingQty, l.LocationId, l.LocationCode, l.PalletId, l.PalletNo, l.ShowComponents, components.GetValueOrDefault(l.Seq)))],
             r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy,
-            invoice is not null && !ShipmentRules.IsInvoiceOpen(invoice.TotDnAmt, invoice.BalAmt), r.TaxIncluded);
+            invoice is not null && !ShipmentRules.IsInvoiceOpen(invoice.TotDnAmt, invoice.BalAmt), r.TaxIncluded, r.ConfirmStatus);
     }
 
     // SD-BR-517, SD-BR-518: the rows under a Kit or Set line. A Kit line shows the components its save issued with their

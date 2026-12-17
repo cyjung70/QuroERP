@@ -28,8 +28,9 @@ internal sealed class SalesOrderClosingRepository : ISalesOrderClosingRepository
 
     private const string Delete = "DELETE FROM sd_sales_order_closing WHERE company_id = @CompanyId AND id = @Id";
 
+    // A draft order (BC-BR-602) is not closed or reopened: it is not counted until it is confirmed
     private const string InPeriod = """
-        o.company_id = @CompanyId
+        o.company_id = @CompanyId AND o.confirm_status = 'CF'
           AND (@FromDt::date IS NULL OR coalesce(o.so_dt, o.created_at::date) >= @FromDt)
           AND coalesce(o.so_dt, o.created_at::date) <= @CloseDt
         """;

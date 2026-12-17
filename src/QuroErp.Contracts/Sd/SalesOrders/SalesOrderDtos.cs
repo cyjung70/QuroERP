@@ -66,7 +66,7 @@ public sealed record SalesOrderSearchQuery(
     string? SoNo, long? CustomerId, string? Status, DateOnly? FromDt, DateOnly? ToDt, string? CustomerName = null);
 
 public sealed record SalesOrderSummaryDto(
-    long Id, string SoNo, string Status, DateOnly SoDt, long CustomerId, string? CustomerName, string CurrencyCode, decimal TotSoAmt);
+    long Id, string SoNo, string Status, DateOnly SoDt, long CustomerId, string? CustomerName, string CurrencyCode, decimal TotSoAmt, string ConfirmStatus = "CF");
 
 /// <summary>
 /// One sales order. Amounts are computed by the server: SupplyAmt + TaxAmt = TotSoAmt (SD-BR-007, SD-BR-034), TotBaseAmt in base
@@ -112,7 +112,8 @@ public sealed record SalesOrderDto(
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
     string? UpdatedBy = null,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false,
+    string ConfirmStatus = "CF");
 
 /// <summary>
 /// One line. SoAmt = SoQty × SoPrc × (1 + DcRate / 100) (SD-BR-005); DcRate is a negative percentage from the discount code
@@ -180,6 +181,13 @@ public sealed record SaveSalesOrderRequest(
     bool? ConfirmCreditLimit = null,
     bool? TaxIncluded = null)
 {
+    /// <summary>
+    /// True saves a draft (document-state.md 2, BC-BR-601): no stock, balance or posting event, only lengths, decimals and code
+    /// values are checked (BC-BR-604), and the next document cannot pick it until it is confirmed (BC-BR-603). The screen never
+    /// sends it: null or false saves a confirmed document as before. Only a new document takes it; a change keeps the saved status.
+    /// </summary>
+    public bool? Draft { get; init; }
+
     /// <summary>
     /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
     /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.

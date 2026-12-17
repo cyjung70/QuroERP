@@ -16,7 +16,7 @@ internal sealed class LostSalesOrderRepository : ILostSalesOrderRepository
         JOIN bc_customer c ON c.id = o.customer_id AND c.company_id = o.company_id
         LEFT JOIN bc_item i ON i.id = l.item_id AND i.company_id = o.company_id
         WHERE o.company_id = @CompanyId
-          AND o.status = 'CL'
+          AND o.status = 'CL' AND o.confirm_status = 'CF'
           AND coalesce(o.so_dt, o.created_at::date) BETWEEN @From AND @To
           AND (@ItemType::varchar IS NULL OR i.type = @ItemType)
           AND (@ItemClass::varchar IS NULL OR i.class = @ItemClass)
@@ -41,7 +41,7 @@ internal sealed class LostSalesOrderRepository : ILostSalesOrderRepository
         SELECT coalesce(sl.sales_order_line_id, il.sales_order_line_id) AS sales_order_line_id, sl.ship_qty, sl.ship_prc,
                coalesce(sl.dc_rate, 0) AS dc_rate
         FROM sd_shipment_line sl
-        JOIN sd_shipment s ON s.id = sl.shipment_id AND s.company_id = sl.company_id AND s.status <> 'VO'
+        JOIN sd_shipment s ON s.id = sl.shipment_id AND s.company_id = sl.company_id AND s.status <> 'VO' AND s.confirm_status = 'CF'
         LEFT JOIN sd_sales_invoice_line il ON il.id = sl.sales_invoice_line_id AND il.company_id = sl.company_id
         WHERE sl.company_id = @CompanyId
           AND coalesce(sl.sales_order_line_id, il.sales_order_line_id) IN (SELECT l.id {ClosedLines})

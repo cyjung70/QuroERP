@@ -28,7 +28,8 @@ public sealed class ShipmentController(ShipmentService service, ShipmentPrintSer
     public Task<ShipmentDto> Get(long id, CancellationToken cancellationToken) => service.GetAsync(id, cancellationToken);
 
     /// <summary>
-    /// 201 with a new shipment and its number (SD-BR-164); stock is issued from the lines' Locations and Lots, Kit components in
+    /// 201 with a new shipment and its number (SD-BR-164). draft: true saves a draft without stock, invoice or posting event
+    /// (BC-BR-601~604); a line of a draft order is 422 BC-E-604; stock is issued from the lines' Locations and Lots, Kit components in
     /// FIFO order, and Pallet lines close their Pallets; a SHIP_AND_BILL shipment makes its invoice (SD-BR-163, SD-BR-167,
     /// SD-BR-518, MM-BR-913). 422 SD-E-161, 162, 114, 170, 174, 175, 518, MM-E-913, the inventory checks, Common-E-005/006; 422
     /// SD-W-309 with confirmField (SD-BR-309). 400 with "errors" for an empty ship-to zip code (Validation.Required, BC-BR-683); a new
@@ -46,10 +47,21 @@ public sealed class ShipmentController(ShipmentService service, ShipmentPrintSer
     public Task<ShipmentDto> Update(long id, SaveShipmentRequest request, CancellationToken cancellationToken) =>
         service.UpdateAsync(id, request, User.Identity!.Name!, cancellationToken);
 
-    /// <summary>200 with the void shipment (SD-BR-169, SD-BR-177). 422 SD-E-104, SD-E-168.</summary>
+    /// <summary>200 with the void shipment (SD-BR-169, SD-BR-177). 422 SD-E-104, SD-E-168. 409 BC-E-602 for a draft (delete it instead).</summary>
     [HttpPost("{id:long}/" + ShipmentRoutes.Void), Authorize(Policy = Screen)]
     public Task<ShipmentDto> Void(long id, VoidShipmentRequest request, CancellationToken cancellationToken) =>
         service.VoidAsync(id, request.UpdatedAt, User.Identity!.Name!, cancellationToken);
+
+    /// <summary>
+    /// 204: deletes a draft shipment with its lines (document-state.md 2). 409 BC-E-601 for a confirmed shipment, which is voided
+    /// instead.
+    /// </summary>
+    [HttpDelete("{id:long}"), Authorize(Policy = Screen)]
+    public async Task<IActionResult> Delete(long id, [FromQuery] DateTimeOffset updatedAt, CancellationToken cancellationToken)
+    {
+        await service.DeleteAsync(id, updatedAt, cancellationToken);
+        return NoContent();
+    }
 
     /// <summary>
     /// Orders with lines left to ship (SD-BR-172): of the customer, or the order with soNo for the PDA (MM-BR-921). itemId keeps the
