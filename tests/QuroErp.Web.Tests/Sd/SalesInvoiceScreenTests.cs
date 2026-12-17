@@ -12,6 +12,7 @@ using QuroErp.Contracts.Bc.Items;
 using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Contracts.Bc.Tax;
 using QuroErp.Contracts.Bc.UserProfiles;
+using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Common.Auth;
 using QuroErp.Contracts.Common.Codes;
 using QuroErp.Contracts.Mm.Locations;
@@ -624,6 +625,28 @@ public class SalesInvoiceScreenTests : BunitContext
         page.Field("credit-memo-apply-header-cls-dt").IsReadOnly.Should().BeTrue();
     }
 
+    [Fact, Trait("Id", "BC-UT-525"), Trait("Rule", "BC-BR-525")]
+    public void SaveWithAnExpiredCertificateWarning_IsSaved_AndShowsTheWarning_NotAnError()
+    {
+        _api.Invoice = Invoice();
+        var page = Open();
+        _api.SaveWarnings = [new ApiWarning("BC-W-525", ["TX"])];
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => _api.Saved.Should().ContainSingle());
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-invoice-message]").GetAttribute("data-level").Should().Be("warn"));
+        page.Find("[data-testid=sales-invoice-message]").TextContent
+            .Should().Be("저장했습니다. 이 주의 면세 증명서가 만료되어 고객 기본 세금 코드로 과세합니다.");
+
+        _api.SaveWarnings = [];
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => _api.Saved.Should().HaveCount(2));
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-invoice-message]").GetAttribute("data-level").Should().Be("info"));
+        page.Find("[data-testid=sales-invoice-message]").TextContent.Should().Be("저장했습니다.", "the warning belongs to the save that had it");
+    }
+
     [Fact, Trait("Id", "SD-UC-003-T08"), Trait("Rule", "SD-BR-133")]
     public void UsCompany_ShowsTheExemptionCertificate_AndSavesWhatIsEntered()
     {
@@ -831,6 +854,9 @@ public class SalesInvoiceScreenTests : BunitContext
 
         public List<SaveSalesInvoiceRequest> Saved { get; } = [];
 
+        /// <summary>Warnings the save response carries (BC-BR-525).</summary>
+        public IReadOnlyList<ApiWarning> SaveWarnings { get; set; } = [];
+
         public List<DateTimeOffset> Voided { get; } = [];
 
         public List<CancelUnshippedRequest> Cancelled { get; } = [];
@@ -938,6 +964,7 @@ public class SalesInvoiceScreenTests : BunitContext
                             l.Id ?? 9100 + i, i + 1, l.ItemId, Items.First(x => x.Id == l.ItemId).ItemCd, l.ItemName, "EA", l.WarehouseId ?? 1, "MAIN",
                             null, l.LotNo, l.DnQty, l.DnPrc ?? 10m, l.DnQty * (l.DnPrc ?? 10m), null, 0m, null, l.TaxCodeId ?? 1, 0m, 0m,
                             l.SalesOrderLineId, null, null, l.ShipmentLineId, null, null, 0m, 0m, 0m))],
+                        Warnings = SaveWarnings,
                     });
                 case "/api/sd/sales-invoices/901/void":
                     Voided.Add((await request.Content!.ReadFromJsonAsync<VoidSalesInvoiceRequest>(cancellationToken))!.UpdatedAt);

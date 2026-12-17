@@ -24,6 +24,7 @@ using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Lots;
 using QuroErp.Domain.Sd.SalesReturns;
 using QuroErp.Infrastructure.Tests.Common.Auth;
+using QuroErp.Infrastructure.Tests.Common.Validation;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 using QuroErp.Infrastructure.Tests.Common.Posting;
 
@@ -61,7 +62,7 @@ public partial class SalesReturnServiceTests(AuthSchemaFixture db)
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(), Rates,
         Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
         new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company,
-        db.Publisher(), db.SalesDocuments());
+        db.Publisher(), db.SalesDocuments(), db.CodeExistence());
 
     private CreditMemoService Memos => new(
         db.Get<ICreditMemoRepository>(), db.Get<ICustomerRepository>(), db.Get<ISalesOrderRepository>(), db.Get<IShipmentRepository>(),

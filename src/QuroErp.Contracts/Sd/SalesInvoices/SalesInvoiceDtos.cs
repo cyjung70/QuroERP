@@ -1,3 +1,5 @@
+using QuroErp.Contracts.Common;
+
 namespace QuroErp.Contracts.Sd.SalesInvoices;
 
 /// <summary>Sales invoice API routes (SD-UC-003).</summary>
@@ -88,7 +90,14 @@ public sealed record SalesInvoiceDto(
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
     string? UpdatedBy = null,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false)
+{
+    /// <summary>
+    /// Warnings of the save that did not stop it, e.g. BC-W-525 (arg: state) when a new line was taxed with the customer's code
+    /// because the ship-to state has only expired exemption certificates (BC-BR-525). Empty when read, and when there is none.
+    /// </summary>
+    public IReadOnlyList<ApiWarning> Warnings { get; init; } = [];
+}
 
 /// <summary>
 /// One line. ShipNo/ShipSeq name the shipment line it bills, SoNo/SoSeq the order line. ShippedQty, CancelledQty and UnshippedQty

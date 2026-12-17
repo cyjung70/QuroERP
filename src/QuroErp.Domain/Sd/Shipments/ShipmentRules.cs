@@ -2,6 +2,8 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.Customers;
 using QuroErp.Domain.Sd.SalesOrders;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Sd.Shipments;
 
@@ -106,6 +108,12 @@ public static class ShipmentRules
 
     /// <summary>The customer, order line or invoice line does not exist or belongs to another customer. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
+
+    /// <summary>
+    /// The header field rules of the shipment entry, shared with the screen (validation.md 2): the ship-to zip code (item 14) is
+    /// required. Returns the cell errors (row 0, <c>Validation.Required</c>, BC-BR-683); the save stops when there is any.
+    /// </summary>
+    public static ValidationResult CheckHeader(string? shipZipCode) => FieldRules.ShipmentDocumentRules.ValidateHeader(shipZipCode);
 
     /// <summary>
     /// SD-BR-174: the billing flow of a new shipment. Invoice lines → BILL_THEN_SHIP; order lines → their order's flow; direct lines
@@ -268,6 +276,8 @@ public static class ShipmentRules
         IReadOnlySet<long> itemIds, IReadOnlySet<long> usableWarehouseIds, IReadOnlySet<long> taxCodeIds, long? consignmentWarehouseId,
         string currencyCode, IDecimalPolicy decimals)
     {
+        // BC-BR-681: lengths and decimals of the shared rule set on the new lines, numbered as saved (the header has no entity)
+        FieldErrorsException.Check(FieldRules.ShipmentRules.Set, FieldValues.Of(), FieldRuleRows.After(firstSeq - 1, added));
         var lines = new List<ShipmentLine>(added.Count);
         foreach (var (input, i) in added.Select((l, i) => (l, i)))
         {

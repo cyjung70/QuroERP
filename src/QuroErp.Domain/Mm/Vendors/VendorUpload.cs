@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using QuroErp.Domain.Common;
+using QuroErp.Validation;
 
 namespace QuroErp.Domain.Mm.Vendors;
 
@@ -168,6 +169,17 @@ public static class VendorUpload
         try
         {
             return (Vendor.Create(row.ValueOf(nameof(Vendor.VName)), ToFields(row, parsedTaxCodeId), krCompany), null);
+        }
+        catch (FieldErrorsException e)
+        {
+            // The file reports one error per row; a too long text keeps the upload codes MM-E-856 and MM-E-859
+            var first = e.Errors[0];
+            var column = FieldValues.PropertyName(first.Field);
+            return first.Code != ValidationCodes.MaxLength
+                ? (null, Error(row, column, first.Code, [.. first.Args]))
+                : column == nameof(VendorFields.Remarks)
+                    ? (null, Error(row, column, Vendor.RemarksTooLongCode, [.. first.Args]))
+                    : (null, Error(row, column, Vendor.InvalidTextCode, [column, .. first.Args]));
         }
         catch (DomainException e)
         {

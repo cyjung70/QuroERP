@@ -26,7 +26,7 @@ public static class CodeExistsRule
         var valid = true;
         foreach (var (row, code) in cells.Where(c => missing.Contains(c.Code)))
         {
-            result.Add(row, field, ValidationCodes.CodeNotFound);
+            result.AddCell(row, field, code, ValidationCodes.CodeNotFound);
             valid = false;
         }
         return valid;

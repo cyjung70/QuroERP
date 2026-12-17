@@ -12,6 +12,12 @@ public sealed record ValidationError(int Row, string Field, string Code, IReadOn
     {
     }
 
+    /// <summary>
+    /// The value the cell has, as text (numbers in invariant culture); null when it is empty. The 400 response returns it as
+    /// <c>value</c> (BC-BR-683). It is not part of equality: the same rule on the same cell is the same error.
+    /// </summary>
+    public string? Value { get; init; }
+
     public bool Equals(ValidationError? other) =>
         other is not null && Row == other.Row && Field == other.Field && Code == other.Code && Args.SequenceEqual(other.Args);
 

@@ -74,20 +74,28 @@ public sealed class InMemoryNoticeRepository : INoticeRepository
     }
 
     public Task<long> InsertAsync(
-        NoticeContent content, bool pinned, long authorUserId, string createdBy, long companyId, IDbTransaction transaction,
+        NoticeContent content, long authorUserId, string createdBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken)
     {
         lock (_lock)
         {
             var id = ++_nextId;
-            Notices.Add(new(id, companyId, content.Title, content.Body, authorUserId, pinned, 1, Start.AddMinutes(id)));
+            Notices.Add(new(id, companyId, content.Title, content.Body, authorUserId, false, 1, Start.AddMinutes(id)));
             return Task.FromResult(id);
         }
     }
 
     public Task<bool> UpdateAsync(
-        long id, NoticeContent content, bool pinned, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
-        CancellationToken cancellationToken)
+        long id, NoticeContent content, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
+        CancellationToken cancellationToken) =>
+        Change(id, companyId, expectedVersion, n => n with { Title = content.Title, Body = content.Body });
+
+    public Task<bool> UpdatePinAsync(
+        long id, bool pinned, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
+        CancellationToken cancellationToken) =>
+        Change(id, companyId, expectedVersion, n => n with { Pinned = pinned });
+
+    private Task<bool> Change(long id, long companyId, int expectedVersion, Func<StoredNotice, StoredNotice> change)
     {
         lock (_lock)
         {
@@ -96,7 +104,7 @@ public sealed class InMemoryNoticeRepository : INoticeRepository
             {
                 return Task.FromResult(false);
             }
-            Notices[index] = Notices[index] with { Title = content.Title, Body = content.Body, Pinned = pinned, Version = expectedVersion + 1 };
+            Notices[index] = change(Notices[index]) with { Version = expectedVersion + 1 };
             return Task.FromResult(true);
         }
     }

@@ -2,7 +2,9 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Lots;
+using QuroErp.Validation;
 using QuroErp.Validation.Dictionary;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Bc.Items;
 
@@ -59,7 +61,10 @@ public sealed class Item
     /// <summary>Item not in use picked for a new document line, price or set structure. Arg: item code.</summary>
     public const string NotInUseCode = "MM-E-809";
 
-    /// <summary>Text too long. Args: property name, maximum length.</summary>
+    /// <summary>
+    /// Text too long. Args: property name, maximum length. The item API now answers a too long text with 400 Validation.MaxLength
+    /// (BC-BR-681); the item file upload keeps this code for its rows.
+    /// </summary>
     public const string TooLongCode = "MM-E-825";
 
     /// <summary>Unknown KR VAT kind. Arg: the value.</summary>
@@ -83,26 +88,6 @@ public sealed class Item
 
     /// <summary>Legacy hidden plating default; R or empty keeps the item code as the item group (MM-BR-808).</summary>
     public const string DefaultPlating = "R";
-
-    private const int MemoMaxLength = 50;
-
-    // MM-BR-825 with the data dictionary lengths; the item code limit is MM-BR-801.
-    // memo2 and memo3 stay at the MM-BR-825 length 50: the dictionary field has the customer memo length 200 (SD-BR-314)
-    private static readonly (string Name, Func<ItemFields, string?> Value, int Max)[] TextLimits =
-    [
-        (nameof(ItemFields.ItemName), f => f.ItemName, DataDictionary.Default.LengthOf("itemName")),
-        (nameof(ItemFields.ItemName2), f => f.ItemName2, DataDictionary.Default.LengthOf("itemName2")),
-        (nameof(ItemFields.ItemDesc), f => f.ItemDesc, DataDictionary.Default.LengthOf("itemDesc")),
-        (nameof(ItemFields.Unit), f => f.Unit, DataDictionary.Default.LengthOf("unit")),
-        (nameof(ItemFields.ItemClass), f => f.ItemClass, DataDictionary.Default.LengthOf("itemClass")),
-        (nameof(ItemFields.UpcCode), f => f.UpcCode, DataDictionary.Default.LengthOf("upcCode")),
-        (nameof(ItemFields.Location), f => f.Location, DataDictionary.Default.LengthOf("location")),
-        (nameof(ItemFields.Memo1), f => f.Memo1, DataDictionary.Default.LengthOf("memo1")),
-        (nameof(ItemFields.Memo2), f => f.Memo2, MemoMaxLength),
-        (nameof(ItemFields.Memo3), f => f.Memo3, MemoMaxLength),
-        (nameof(ItemFields.Memo4), f => f.Memo4, DataDictionary.Default.LengthOf("memo4")),
-        (nameof(ItemFields.Memo5), f => f.Memo5, DataDictionary.Default.LengthOf("memo5")),
-    ];
 
     private Item(
         long id, string itemCd, ItemFields fields, string? plating, decimal mvgCost, decimal onhandQty, decimal stkVal, DateOnly? lotManagedFrom)
@@ -153,7 +138,7 @@ public sealed class Item
     /// The moving average cost is the purchase price; stock quantity and value are 0 (MM-BR-804).
     /// Code uniqueness and code values are checked by the caller.
     /// </summary>
-    /// <exception cref="DomainException">MM-E-801, 802, 803, 825, 831; MM-E-351 and MM-E-834 for lot or Location management on an item without its own stock.</exception>
+    /// <exception cref="DomainException">MM-E-801, 802, 803, 831; FieldErrorsException for a too long text (BC-BR-681); MM-E-351 and MM-E-834 for lot or Location management on an item without its own stock.</exception>
     public static Item Create(string? itemCd, ItemFields fields)
     {
         var code = itemCd?.Trim() ?? "";
@@ -198,7 +183,7 @@ public sealed class Item
     /// A missing LotManaged or LocationManaged keeps the current setting. Turning lot management on or off is finished by
     /// StartLotManagement or StopLotManagement, turning Location management off by StopLocationManagement.
     /// </remarks>
-    /// <exception cref="DomainException">MM-E-802, 803, 806, 825, 831; MM-E-351 and MM-E-834 for lot or Location management on an item without its own stock.</exception>
+    /// <exception cref="DomainException">MM-E-802, 803, 806, 831; FieldErrorsException for a too long text (BC-BR-681); MM-E-351 and MM-E-834 for lot or Location management on an item without its own stock.</exception>
     public void Change(ItemFields fields, bool typeLocked)
     {
         var normalized = Normalize(fields);
@@ -351,13 +336,8 @@ public sealed class Item
                 throw new DomainException(NegativeCode, name);
             }
         }
-        foreach (var (name, value, max) in TextLimits)
-        {
-            if (value(f)?.Length > max)
-            {
-                throw new DomainException(TooLongCode, name, max);
-            }
-        }
+        // MM-BR-825, BC-BR-681: lengths and decimals of the shared rule set, every cell error at once
+        FieldErrorsException.Check(FieldRules.ItemRules.Set, FieldValues.Of(f));
         if (f.VatKind is not (VatTaxable or VatExempt))
         {
             throw new DomainException(InvalidVatKindCode, f.VatKind ?? "");

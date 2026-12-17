@@ -67,6 +67,8 @@ using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Bc.UserProfiles;
 using QuroErp.Domain.Common.Auth;
 using QuroErp.Domain.Mm.Warehouses;
+using QuroErp.Api.Tests.Common.Validation;
+using QuroErp.Application.Common.Validation;
 
 namespace QuroErp.Api.Tests;
 
@@ -223,6 +225,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Inventory setting state; DENY at start.</summary>
     public InMemoryInventorySettingRepository InventorySettings { get; } = new();
 
+    /// <summary>Master ids the code value rule finds (BC-BR-681): items 1 to 3.</summary>
+    public InMemoryCodeExistenceRepository CodeExistence { get; } = new();
+
     /// <summary>Status /health reports in these tests.</summary>
     public HealthStatus Health { get; set; } = HealthStatus.Healthy;
 
@@ -261,6 +266,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IPasswordHistoryRepository>(PasswordHistory);
             services.AddSingleton<IUserLoginLogRepository>(new FakeUserLoginLogRepository(LoginLogs));
             services.AddSingleton<ICodeRepository, FakeCodeRepository>();
+            services.AddSingleton<ICodeExistenceRepository>(CodeExistence);
             services.AddSingleton<ITranslationRepository>(new FakeTranslationRepository(CodeMinors, CodeMajors, Currencies, TaxCodes));
             services.AddSingleton<ICompanyRepository>(Companies);
             services.AddSingleton<ICompanyBasicDataRepository>(CompanyList);

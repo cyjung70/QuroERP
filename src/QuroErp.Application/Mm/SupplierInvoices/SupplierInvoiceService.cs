@@ -16,6 +16,9 @@ using QuroErp.Domain.Mm.GoodsReceipts;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.SupplierInvoices;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Validation;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Mm.SupplierInvoices;
 
@@ -36,7 +39,8 @@ public sealed class SupplierInvoiceService(
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
-    IPostingEventPublisher posting)
+    IPostingEventPublisher posting,
+    ICodeExistence codeExistence)
 {
     /// <summary>The supplier invoice does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -86,6 +90,8 @@ public sealed class SupplierInvoiceService(
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
     public async Task<SupplierInvoiceDto> CreateAsync(SaveSupplierInvoiceRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        await codeExistence.EnsureValidAsync(FieldRules.SupplierInvoiceRules.Set, request, request.Lines, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var save = await PrepareAsync(request, stored: null, storedLines: [], transaction, cancellationToken);
@@ -116,9 +122,12 @@ public sealed class SupplierInvoiceService(
     /// <exception cref="NotFoundException">Common-E-006.</exception>
     public async Task<SupplierInvoiceDto> UpdateAsync(long id, SaveSupplierInvoiceRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        // After the lock: a row of another company is 404 before its values are checked (TASK-CORE-102)
+        await codeExistence.EnsureValidAsync(FieldRules.SupplierInvoiceRules.Set, request, request.Lines, cancellationToken);
         // BC-BR-553: a Debit Memo has its vendor return's original flag
         if (row.Type == SupplierInvoiceType.DebitMemo && TaxIncludedRules.DiffersFromOriginal(row.TaxIncluded, request.TaxIncluded))
         {

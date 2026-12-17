@@ -21,6 +21,7 @@ using QuroErp.Application.Bc.Users;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Home;
 using QuroErp.Application.Common.Codes;
+using QuroErp.Application.Common.Validation;
 using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.I18n;
@@ -79,6 +80,7 @@ public static class DependencyInjection
         services.AddScoped<ApiKeyAuthenticator>();
         services.AddScoped<TranslationService>();
         services.AddScoped<ICodeValidator, CodeValidator>();
+        services.AddScoped<QuroErp.Validation.ICodeExistence, RepositoryCodeExistence>();
         services.AddScoped<CodeService>();
         services.AddScoped<CodeMajorService>();
         services.AddScoped<CodeMinorService>();

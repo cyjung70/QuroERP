@@ -3,6 +3,7 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.Shipments;
+using QuroErp.Validation;
 
 namespace QuroErp.Domain.Tests.Sd.Shipments;
 
@@ -35,6 +36,20 @@ public class ShipmentRulesTests
 
     private static readonly ShipmentInvoiceLine InvoiceLine = new(
         60, 6, "DN0000001", 1, Customer, "OP", BillThenShip, "USD", 1m, Item, "Bolt", 10m, 3m, 2m, 90m, null, 0m, NoTax, 51);
+
+    [Theory, Trait("Id", "BC-UT-683")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void CheckHeader_EmptyShipZipCode_IsRequiredCellErrorOnTheHeader(string? zip)
+    {
+        var errors = ShipmentRules.CheckHeader(zip);
+
+        errors.Errors.Should().ContainSingle().Which.Should().Be(new ValidationError(0, "shipZipCode", "Validation.Required"));
+    }
+
+    [Fact, Trait("Id", "BC-UT-683")]
+    public void CheckHeader_WithShipZipCode_HasNoError() => ShipmentRules.CheckHeader("75001").IsValid.Should().BeTrue();
 
     [Theory, Trait("Id", "SD-UT-161")]
     [InlineData(0, 100)]
