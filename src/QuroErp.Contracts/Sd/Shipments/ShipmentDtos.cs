@@ -1,3 +1,5 @@
+using QuroErp.Contracts.Common;
+
 namespace QuroErp.Contracts.Sd.Shipments;
 
 /// <summary>Shipment API routes (SD-UC-051).</summary>
@@ -81,7 +83,14 @@ public sealed record ShipmentDto(
     string? CreatedBy = null,
     string? UpdatedBy = null,
     bool InvoiceHasPayments = false,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false)
+{
+    /// <summary>
+    /// Warnings of the save that did not stop it, e.g. BC-W-525 (arg: state) when a new direct line was taxed with the customer's
+    /// code because the ship-to state has only expired exemption certificates (BC-BR-525). Empty when read, and when there is none.
+    /// </summary>
+    public IReadOnlyList<ApiWarning> Warnings { get; init; } = [];
+}
 
 /// <summary>
 /// One line. ShipPrc, DcCd, DcRate and TaxCodeId come from the order or invoice line (SD-BR-167, SD-BR-175), or as entered for a

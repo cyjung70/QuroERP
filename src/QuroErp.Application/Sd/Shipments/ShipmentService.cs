@@ -28,6 +28,7 @@ using QuroErp.Domain.Sd.SalesReturns;
 using QuroErp.Domain.Sd.Shipments;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Validation;
+using QuroErp.Contracts.Common;
 using QuroErp.Validation;
 using FieldRules = QuroErp.Validation.DocumentRules;
 
@@ -285,7 +286,7 @@ public sealed class ShipmentService(
                 await InvoiceEventAsync(PostingEventTypes.SalesInvoicePosted, dto, null, transaction, cancellationToken),
             ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return dto;
+        return dto with { Warnings = save.Warnings };
     }
 
     /// <summary>
@@ -330,7 +331,7 @@ public sealed class ShipmentService(
                 await InvoiceEventAsync(PostingEventTypes.SalesInvoicePosted, dto, null, transaction, cancellationToken),
             ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return dto;
+        return dto with { Warnings = save.Warnings };
     }
 
     /// <summary>
@@ -534,10 +535,20 @@ public sealed class ShipmentService(
             Item.EnsureSelectable((await orders.FindItemsByIdAsync(directItemIds, null, companyContext.CompanyId, transaction, cancellationToken))
                 .Select(i => (i.ItemCd, i.ValidFlag)));
         }
-        var directTaxCodes = await DirectLineTaxCodesAsync(
+        // The order of the first order line (an invoice line names its order line), as the lines below give it
+        var salesOrderId = stored?.SalesOrderId ?? addedRequests
+            .Select(l => l.SalesInvoiceLineId is { } invoiceLineId ? invoiceLines.GetValueOrDefault(invoiceLineId)?.SalesOrderLineId : l.SalesOrderLineId)
+            .OfType<long>().Select(id => orderLines.GetValueOrDefault(id)?.SalesOrderId).FirstOrDefault(id => id is not null);
+        var shipTo = ShipTo(request);
+        if (stored is null && shipTo == EmptyShipTo)
+        {
+            shipTo = await DefaultShipToAsync(salesOrderId, customer, transaction, cancellationToken);
+        }
+        var shipDt = stored?.ShipDt ?? request.ShipDt;
+        var (directTaxCodes, warnings) = await DirectLineTaxCodesAsync(
             [.. addedRequests.Where(l => l.TaxCodeId is null && l.SalesOrderLineId is null && l.SalesInvoiceLineId is null).Select(l => l.ItemId)
                 .Distinct()],
-            customer, company?.CountryCode, transaction, cancellationToken);
+            customer, company?.CountryCode, shipTo.ShipState, shipDt, transaction, cancellationToken);
         var added = ShipmentRules.WithPallets(
             [.. addedRequests.Select(l => Input(
                 l, warehouseId, l.TaxCodeId ?? (directTaxCodes.TryGetValue(l.ItemId, out var direct) && l.SalesOrderLineId is null && l.SalesInvoiceLineId is null
@@ -555,7 +566,6 @@ public sealed class ShipmentService(
         var usable = await shipments.FindUsableWarehousesAsync(
             [.. added.Select(l => l.WarehouseId).OfType<long>().Append(warehouseId).Distinct()], companyContext.CompanyId, transaction,
             cancellationToken);
-        var shipDt = stored?.ShipDt ?? request.ShipDt;
         var rates = await TaxRatesAsync(
             added.Select(l => l.TaxCodeId).Concat(kept.Select(l => l.TaxCodeId)).Concat(orderSources.Select(o => o.TaxCodeId))
                 .Concat(invoiceSources.Select(i => i.TaxCodeId)),
@@ -568,13 +578,6 @@ public sealed class ShipmentService(
         ShipmentRules.EnsureRemaining(lines, deleted, orderLines);
         ShipmentRules.EnsureUnshipped(lines, deleted, invoiceLines, ShipmentStatus.Void);
 
-        var salesOrderId = stored?.SalesOrderId ?? lines.Select(l => l.SalesOrderLineId).OfType<long>()
-            .Select(id => orderLines.GetValueOrDefault(id)?.SalesOrderId).FirstOrDefault(id => id is not null);
-        var shipTo = ShipTo(request);
-        if (stored is null && shipTo == EmptyShipTo)
-        {
-            shipTo = await DefaultShipToAsync(salesOrderId, customer, transaction, cancellationToken);
-        }
         // Item 14: a shipment without a ship-to zip code is not saved, so its invoice always has one (validation.md 4)
         ThrowIfInvalid(ShipmentRules.CheckHeader(shipTo.ShipZipCode), shipTo.ShipZipCode);
         var header = new ShipmentHeader(
@@ -589,25 +592,39 @@ public sealed class ShipmentService(
         AskCreditLimit(request, customer, header, lines, rates, settings, rounder, taxIncluded);
         return new PreparedSave(
             header, lines, kept, deleted, orderLines, invoiceLines, rates, settings, rounder, itemCodes, Clean(customer.Fields.Terms), Clean(customer.Fields.Rep),
-            taxIncluded);
+            taxIncluded, warnings);
     }
 
     // BC-BR-542, SD-BR-173: a direct line without a tax code takes the country's exempt code for an item that is not taxable
-    // (US taxable = false, KR vat_kind = EXEMPT), else the customer's default tax code, as on a sales order line
-    private async Task<IReadOnlyDictionary<long, long>> DirectLineTaxCodesAsync(
-        IReadOnlyCollection<long> itemIds, CustomerRow customer, string? countryCode, IDbTransaction transaction, CancellationToken cancellationToken)
+    // (US taxable = false, KR vat_kind = EXEMPT), else the customer's default tax code, as on a sales order line. BC-BR-525: on a
+    // US shipment the ship-to state's valid exemption certificate gives the exempt code; only expired ones keep the customer's
+    // code and warn BC-W-525 once for the state
+    private async Task<(IReadOnlyDictionary<long, long> TaxCodes, IReadOnlyList<ApiWarning> Warnings)> DirectLineTaxCodesAsync(
+        IReadOnlyCollection<long> itemIds, CustomerRow customer, string? countryCode, string? shipState, DateOnly shipDt,
+        IDbTransaction transaction, CancellationToken cancellationToken)
     {
         if (itemIds.Count == 0)
         {
-            return new Dictionary<long, long>();
+            return (new Dictionary<long, long>(), []);
         }
         var isKr = countryCode == CountryProfiles.Kr;
         var items = await orders.FindItemsByIdAsync(itemIds, null, companyContext.CompanyId, transaction, cancellationToken);
         var exemptCodeId = await orders.FindTaxCodeIdOfKindAsync(
             isKr ? TaxKind.VatExempt : TaxKind.SalesTaxExempt, companyContext.CompanyId, transaction, cancellationToken);
-        return items.ToDictionary(
+        TaxExemptionDefault? exemption = null;
+        if (!isKr && shipState is not null)
+        {
+            var certificates = await taxes.FindExemptionsAsync(customer.Id, shipState, companyContext.CompanyId, transaction, cancellationToken);
+            exemption = TaxExemptionDefault.For(
+                certificates.Select(x => new TaxExemptionCertificate(x.CertificateNo, x.StateCode, x.ValidTo)), shipState, shipDt);
+        }
+        var defaults = items.ToDictionary(
             i => i.Id,
-            i => SalesOrderDefaults.TaxCode(customer.Fields.TaxCodeId, exemptCodeId, isKr ? i.VatKind != "EXEMPT" : i.Taxable, null).TaxCodeId ?? 0);
+            i => SalesOrderDefaults.TaxCode(customer.Fields.TaxCodeId, exemptCodeId, isKr ? i.VatKind != "EXEMPT" : i.Taxable, exemption));
+        IReadOnlyList<ApiWarning> warnings = shipState is not null && defaults.Values.Any(d => d.Warning is not null)
+            ? [new ApiWarning(TaxExemptionDefault.ExpiredWarning, [shipState])]
+            : [];
+        return (defaults.ToDictionary(d => d.Key, d => d.Value.TaxCodeId ?? 0), warnings);
     }
 
     // SD-BR-170: a saved shipment keeps its currency; the order or invoice gives it; a direct shipment takes the request's or the
@@ -999,5 +1016,5 @@ public sealed class ShipmentService(
         ShipmentHeader Header, IReadOnlyList<ShipmentLine> Added, IReadOnlyList<StoredShipmentLine> Kept, IReadOnlyList<StoredShipmentLine> Deleted,
         IReadOnlyDictionary<long, ShipmentOrderLine> OrderLines, IReadOnlyDictionary<long, ShipmentInvoiceLine> InvoiceLines,
         IReadOnlyDictionary<long, TaxCodeRate> Rates, ShipmentSettings Settings, IAmountRounder Rounder, IReadOnlyDictionary<long, string> ItemCodes,
-        string? CustomerTerms, string? CustomerRep, bool TaxIncluded);
+        string? CustomerTerms, string? CustomerRep, bool TaxIncluded, IReadOnlyList<ApiWarning> Warnings);
 }
