@@ -312,6 +312,13 @@
     public Func<THeader, string?>? LinesHint { get; set; }
 
     /// <summary>
+    /// A warning the API returned with the save, for the document as stored; null for none. It shows after "Saved" on the warning
+    /// line, not as an error: the save went through.
+    /// </summary>
+    [Parameter]
+    public Func<THeader, string?>? SavedWarning { get; set; }
+
+    /// <summary>
     /// False when the status or permission blocks saving a loaded document: save and the row commands are disabled
     /// and every field is locked. A new document can always be saved.
     /// </summary>
@@ -680,6 +687,10 @@
             SetLoaded(await Save(_header, _form.IsNew,
                 new([.. changes.Inserted.Select(r => r.Item)], [.. changes.Updated.Select(r => r.Item)], [.. changes.Deleted.Select(r => r.Item)])));
             Notice = L["Common.Saved"];
+            if (SavedWarning?.Invoke(_header) is { Length: > 0 } warning)
+            {
+                _warning = $"{L["Common.Saved"]} {warning}";
+            }
         });
     }
 
