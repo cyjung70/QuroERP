@@ -6,6 +6,8 @@ using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Labels;
 using QuroErp.Domain.Mm.Lots;
 using QuroErp.Domain.Mm.PurchaseOrders;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Mm.GoodsReceipts;
 
@@ -265,6 +267,8 @@ public static class GoodsReceiptRules
         GoodsReceiptHeader header, IReadOnlyList<StoredGoodsReceiptLine> kept, IReadOnlyList<GoodsReceiptLineInput> added, int nextSeq,
         GoodsReceiptMasters masters, GoodsReceiptSettings settings, IAmountRounder rounder, long? storedWarehouseId = null)
     {
+        // BC-BR-681: lengths and decimals of the shared rule set on the header and the new lines (saved lines were checked)
+        FieldErrorsException.Check(FieldRules.GoodsReceiptRules.Set, FieldValues.Of(header), FieldRuleRows.After(kept.Count, added));
         CheckHeader(header, storedWarehouseId, masters, settings, rounder);
         var lines = new List<GoodsReceiptLine>(kept.Count + added.Count);
         lines.AddRange(kept.Select(l => new GoodsReceiptLine(

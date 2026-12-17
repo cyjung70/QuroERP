@@ -41,7 +41,7 @@ public static class ScaleRule
             return true;
         }
         var code = appliedScaleCode is not null && limit < domainScale ? appliedScaleCode : ValidationCodes.Scale;
-        result.Add(row, field, code, limit);
+        result.AddCell(row, field, number, code, limit);
         return false;
     }
 }

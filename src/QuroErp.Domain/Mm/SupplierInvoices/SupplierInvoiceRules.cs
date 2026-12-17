@@ -2,6 +2,8 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.GoodsReceipts;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Mm.SupplierInvoices;
 
@@ -204,6 +206,8 @@ public static class SupplierInvoiceRules
         int nextSeq, IReadOnlyDictionary<long, decimal> releasedQty, SupplierInvoiceMasters masters, SupplierInvoiceSettings settings,
         IAmountRounder rounder, IDecimalPolicy decimals)
     {
+        // BC-BR-681: lengths and decimals of the shared rule set on the header and the new lines (saved lines were checked)
+        FieldErrorsException.Check(FieldRules.SupplierInvoiceRules.Set, FieldValues.Of(header), FieldRuleRows.After(kept.Count, added));
         CheckHeader(header, settings, rounder);
         if (kept.Count + added.Count == 0)
         {

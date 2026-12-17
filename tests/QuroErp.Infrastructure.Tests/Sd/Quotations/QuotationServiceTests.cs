@@ -16,6 +16,7 @@ using QuroErp.Contracts.Sd.Quotations;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Domain.Common;
 using QuroErp.Infrastructure.Tests.Common.Auth;
+using QuroErp.Infrastructure.Tests.Common.Validation;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Tests.Sd.Quotations;
@@ -54,7 +55,7 @@ public partial class QuotationServiceTests(AuthSchemaFixture db)
         db.Get<ISalesOrderRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), ExchangeRates,
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
-        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock());
+        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock(), db.CodeExistence());
 
     [DatabaseFact, Trait("Id", "SD-UT-651"), Trait("Id", "SD-UT-652"), Trait("Id", "SD-UT-653"), Trait("Id", "SD-TS-019"),
      Trait("Rule", "SD-BR-401"), Trait("Rule", "SD-BR-405"), Trait("Rule", "SD-BR-033"), Trait("Rule", "SD-BR-034")]

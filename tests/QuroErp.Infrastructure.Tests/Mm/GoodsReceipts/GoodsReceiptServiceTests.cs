@@ -25,6 +25,7 @@ using QuroErp.Domain.Mm.Labels;
 using QuroErp.Domain.Mm.Lots;
 using QuroErp.Domain.Mm.PurchaseOrders;
 using QuroErp.Infrastructure.Tests.Common.Auth;
+using QuroErp.Infrastructure.Tests.Common.Validation;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 using QuroErp.Infrastructure.Tests.Common.Posting;
 
@@ -53,7 +54,7 @@ public partial class GoodsReceiptServiceTests(AuthSchemaFixture db)
         db.Get<IGoodsReceiptRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IExchangeRateRepository>(), db.Get<IBusinessPlaceRepository>(),
         db.Get<IWarehouseRepository>(), db.Get<IPalletRepository>(), Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher());
+        new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.CodeExistence());
 
     private PurchaseOrderService Orders => new(
         db.Get<IPurchaseOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),

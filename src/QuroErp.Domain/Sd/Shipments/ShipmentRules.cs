@@ -2,6 +2,8 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.Customers;
 using QuroErp.Domain.Sd.SalesOrders;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Sd.Shipments;
 
@@ -268,6 +270,8 @@ public static class ShipmentRules
         IReadOnlySet<long> itemIds, IReadOnlySet<long> usableWarehouseIds, IReadOnlySet<long> taxCodeIds, long? consignmentWarehouseId,
         string currencyCode, IDecimalPolicy decimals)
     {
+        // BC-BR-681: lengths and decimals of the shared rule set on the new lines, numbered as saved (the header has no entity)
+        FieldErrorsException.Check(FieldRules.ShipmentRules.Set, FieldValues.Of(), FieldRuleRows.After(firstSeq - 1, added));
         var lines = new List<ShipmentLine>(added.Count);
         foreach (var (input, i) in added.Select((l, i) => (l, i)))
         {

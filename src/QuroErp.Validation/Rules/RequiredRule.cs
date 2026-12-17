@@ -15,7 +15,7 @@ public static class RequiredRule
         };
         if (!present)
         {
-            result.Add(row, field, ValidationCodes.Required);
+            result.AddCell(row, field, value, ValidationCodes.Required);
         }
         return present;
     }

@@ -63,6 +63,8 @@ using QuroErp.Infrastructure.Bc.UserProfiles;
 using QuroErp.Infrastructure.Bc.Users;
 using QuroErp.Infrastructure.Common.Auth;
 using QuroErp.Infrastructure.Common.Codes;
+using QuroErp.Infrastructure.Common.Validation;
+using QuroErp.Application.Common.Validation;
 using QuroErp.Infrastructure.Common.DocumentNumbers;
 using QuroErp.Infrastructure.Common.I18n;
 using QuroErp.Infrastructure.Common.Health;
@@ -149,6 +151,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHashService, PasswordHashService>();
         services.AddSingleton<ITranslationRepository, TranslationRepository>();
         services.AddSingleton<ICodeRepository, CodeRepository>();
+        services.AddSingleton<ICodeExistenceRepository, CodeExistenceRepository>();
         services.AddSingleton<ICompanyRepository, CompanyRepository>();
         services.AddSingleton<ICompanyBasicDataRepository, CompanyBasicDataRepository>();
         services.AddSingleton<IBusinessPlaceRepository, BusinessPlaceRepository>();

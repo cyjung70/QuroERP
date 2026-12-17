@@ -6,6 +6,8 @@ using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Mm.Warehouses;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Warehouses;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Mm.Warehouses;
 
@@ -37,6 +39,7 @@ public sealed class WarehouseService(
     /// Saves added, changed and deleted rows in one transaction and returns every warehouse after the save. One failing row saves
     /// nothing. A row made the default switches the previous default off (MM-BR-702).
     /// </summary>
+    /// <exception cref="FieldErrorsException">400 with every too long name, code or remarks (BC-BR-681).</exception>
     /// <exception cref="DomainException">422 MM-E-701, MM-E-702, MM-E-704 (code, reason) or MM-E-709.</exception>
     /// <exception cref="ConcurrencyException">409 Common-E-004 when a row changed after it was read.</exception>
     public async Task<IReadOnlyList<WarehouseDto>> SaveAsync(
@@ -45,6 +48,9 @@ public sealed class WarehouseService(
         IReadOnlyList<WarehouseSaveRow> added = request.Added ?? [];
         IReadOnlyList<WarehouseSaveRow> updated = request.Updated ?? [];
         IReadOnlyList<WarehouseKey> deleted = request.Deleted ?? [];
+        // BC-BR-681, BC-BR-683: lengths of every added and changed row at once, numbered added rows first (rows 1..n)
+        FieldErrorsException.ThrowIfInvalid(FieldRules.WarehouseRules.Set.Validate(
+            FieldValues.Of(), [.. added.Concat(updated).Select(r => FieldValues.Of(r))], FieldRules.FieldChecks.Format));
 
         var companyId = companyContext.CompanyId;
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);

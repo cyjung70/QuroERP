@@ -1,6 +1,7 @@
 using FluentAssertions;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Vendors;
+using QuroErp.Validation;
 
 namespace QuroErp.Domain.Tests.Mm.Vendors;
 
@@ -116,8 +117,7 @@ public class VendorTests
 
         var error = Error(() => Vendor.Create("ACME", Valid with { Remarks = new string('r', 201) }, krCompany: false));
 
-        error.Code.Should().Be(Vendor.RemarksTooLongCode);
-        error.Args.Should().Equal(200);
+        error.Should().BeOfType<FieldErrorsException>().Which.Errors.Should().Equal(new ValidationError(0, "remarks", ValidationCodes.MaxLength, [200]));
     }
 
     [Fact, Trait("Id", "MM-UT-857")]
@@ -140,7 +140,7 @@ public class VendorTests
     [InlineData("City", 40)]
     [InlineData("Country", 20)]
     [InlineData("ZipCode", 20)]
-    public void Create_TextLongerThanTheLimit_RejectsMmE859(string field, int max)
+    public void Create_TextLongerThanTheLimit_IsAFieldErrorWithTheLimit(string field, int max)
     {
         var fields = field switch
         {
@@ -156,8 +156,9 @@ public class VendorTests
 
         var error = Error(() => Vendor.Create("ACME", fields, krCompany: false));
 
-        error.Code.Should().Be(Vendor.InvalidTextCode);
-        error.Args.Should().Equal(field, max);
+        // A billing address too long is also the ship address it fills (MM-BR-853): every cell error comes back
+        error.Should().BeOfType<FieldErrorsException>().Which.Errors.Should()
+            .Contain(new ValidationError(0, FieldValues.FieldName(field), ValidationCodes.MaxLength, [max]));
     }
 
     [Fact, Trait("Id", "MM-UT-859")]
@@ -165,7 +166,8 @@ public class VendorTests
     {
         Vendor.Create(new string('A', 100), Valid, krCompany: false).VName.Should().HaveLength(100);
 
-        Error(() => Vendor.Create(new string('A', 101), Valid, krCompany: false)).Args.Should().Equal("VName", 100);
+        Error(() => Vendor.Create(new string('A', 101), Valid, krCompany: false)).Should().BeOfType<FieldErrorsException>()
+            .Which.Errors.Should().Contain(new ValidationError(0, "vName", ValidationCodes.MaxLength, [100]));
     }
 
     [Theory, Trait("Id", "MM-UT-859")]

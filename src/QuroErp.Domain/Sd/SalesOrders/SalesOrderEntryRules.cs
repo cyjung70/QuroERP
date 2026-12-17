@@ -3,6 +3,8 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.Customers;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Sd.SalesOrders;
 
@@ -111,11 +113,15 @@ public static class SalesOrderEntryRules
     /// Checks the header and lines and computes every amount. Lines are numbered 1..n in the order given.
     /// </summary>
     /// <param name="previousCurrencyCode">Currency of the stored order when it already has lines (SD-BR-031), else null.</param>
+    /// <exception cref="FieldErrorsException">A text longer than its column or a number with more decimals than its column (BC-BR-681).</exception>
     /// <exception cref="DomainException">SD-E-001, 002, 004, 031, 035, 404; Common-E-005; BC-E-412 for an unknown currency; BC-E-423 for a quantity, price or rate with too many decimals.</exception>
     public static (IReadOnlyList<SalesOrderLine> Lines, SalesOrderTotals Totals) Calculate(
         SalesOrderHeader header, IReadOnlyList<SalesOrderLineInput> lines, string? previousCurrencyCode, SalesOrderMasters masters,
         SalesOrderSettings settings, IAmountRounder rounder, IDecimalPolicy decimalPolicy)
     {
+        // BC-BR-681: lengths and decimals of the shared rule set, every cell error at once
+        FieldErrorsException.Check(
+            FieldRules.SalesOrderRules.Set, FieldValues.Of(header, header.ShipTo), [.. lines.Select(l => FieldValues.Of(l))]);
         CheckHeader(header, previousCurrencyCode, settings, rounder);
         return CalculateLines(header.CurrencyCode, header.ExchangeRate, lines, masters, settings, rounder, decimalPolicy, header.TaxIncluded);
     }

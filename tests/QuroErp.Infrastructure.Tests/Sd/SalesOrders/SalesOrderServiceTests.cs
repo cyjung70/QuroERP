@@ -18,6 +18,8 @@ using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Infrastructure.Tests.Common.Auth;
+using QuroErp.Infrastructure.Tests.Common.Validation;
+using QuroErp.Validation;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Tests.Sd.SalesOrders;
@@ -46,7 +48,7 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
             db.Get<IUnitOfWorkFactory>(), db.Company),
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
-        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock());
+        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock(), db.CodeExistence());
 
     [DatabaseFact, Trait("Id", "SD-UC-002-T01"), Trait("Id", "SD-UT-006"), Trait("Id", "SD-UT-405"), Trait("Id", "SD-UT-401")]
     public async Task Create_NumbersTheOrder_FillsCustomerDefaults_AndServerAmounts()
@@ -438,6 +440,22 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
 
     private Task<SalesOrderLineFileResult> ReadAsync(Masters m, string kind, string text) =>
         Service.ReadLineFileAsync(new(m.Customer, kind, null, SoDt), text, Encoding.UTF8.GetByteCount(text), None);
+
+    [DatabaseFact, Trait("Id", "BC-UT-681"), Trait("Id", "BC-UT-683")]
+    public async Task Create_WithTooLongRemarks_AndAnItemNotInTheCompany_RefusesWithBothCellErrors_AndSavesNothing()
+    {
+        var m = await MastersAsync();
+        const long missingItem = 999_999_999;
+        var request = Request(m, Line(m.Item), Line(missingItem)) with { Remarks = new string('r', 201) };
+
+        var error = (await Service.Invoking(s => s.CreateAsync(request, "kim", None)).Should().ThrowAsync<FieldErrorsException>()).Which;
+
+        error.Errors.Should().Equal(
+            new ValidationError(0, "remarks", ValidationCodes.MaxLength, [200]),
+            new ValidationError(2, "itemId", ValidationCodes.CodeNotFound));
+        error.Errors.Select(e => e.Value).Should().Equal(new string('r', 201), "999999999");
+        (await QueryAsync<long>("SELECT count(*) FROM sd_sales_order WHERE customer_id = @Customer", new { m.Customer })).Single().Should().Be(0);
+    }
 
     private static SaveSalesOrderRequest Request(Masters m, params SaveSalesOrderLineRequest[] lines) => Request(m, null, lines);
 

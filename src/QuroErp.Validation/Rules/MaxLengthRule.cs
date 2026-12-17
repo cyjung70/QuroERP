@@ -27,7 +27,7 @@ public static class MaxLengthRule
         {
             return true;
         }
-        result.Add(row, field, ValidationCodes.MaxLength, length);
+        result.AddCell(row, field, value, ValidationCodes.MaxLength, length);
         return false;
     }
 }
