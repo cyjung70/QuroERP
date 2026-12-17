@@ -16,6 +16,9 @@ public static class NoticeRoutes
     /// <summary>POST: a comment on the notice.</summary>
     public const string Comments = ById + "/comments";
 
+    /// <summary>PUT: the pinned flag only (BC-BR-654).</summary>
+    public const string Pin = ById + "/pin";
+
     public const string CommentBase = "api/bc/notice-comments";
 
     /// <summary>PUT and DELETE of one comment.</summary>
@@ -35,6 +38,8 @@ public static class NoticeRoutes
     public static string Delete(long id, int version) => string.Create(CultureInfo.InvariantCulture, $"{Base}/{id}?version={version}");
 
     public static string CommentsOf(long noticeId) => $"{Base}/{noticeId}/comments";
+
+    public static string PinOf(long id) => $"{Base}/{id}/pin";
 
     public static string Comment(long id) => $"{CommentBase}/{id}";
 
@@ -72,13 +77,17 @@ public sealed record NoticeDto(
     IReadOnlyList<NoticeCommentDto> Comments, DateTimeOffset CreatedAt, string CreatedBy, DateTimeOffset UpdatedAt, string UpdatedBy)
     : AuditInfo(CreatedAt, CreatedBy, UpdatedAt, UpdatedBy);
 
-/// <summary>POST body. The author is the signed-in user. Pinned needs Full Access on the company menu (BC-BR-654).</summary>
+/// <summary>POST body. The author is the signed-in user. A new notice is not pinned: pinning is <see cref="PinNoticeRequest"/> (BC-BR-654).</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record CreateNoticeRequest(string? Title, string? Body, bool Pinned);
+public sealed record CreateNoticeRequest(string? Title, string? Body);
 
-/// <summary>PUT body with the version read (BC-BR-656). Changing pinned needs Full Access on the company menu (BC-BR-654).</summary>
+/// <summary>PUT body with the version read (BC-BR-656): title and body only; the pinned flag has its own request (BC-BR-654).</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record UpdateNoticeRequest(string? Title, string? Body, bool Pinned, int Version);
+public sealed record UpdateNoticeRequest(string? Title, string? Body, int Version);
+
+/// <summary>PUT .../pin body with the version read (BC-BR-654, BC-BR-656). Needs Full Access on the company menu, not authorship.</summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record PinNoticeRequest(bool Pinned, int Version);
 
 /// <summary>POST body of a comment. The author is the signed-in user.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

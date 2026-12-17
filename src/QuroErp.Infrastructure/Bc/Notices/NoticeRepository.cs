@@ -34,14 +34,20 @@ internal sealed class NoticeRepository : INoticeRepository
     private const string LockById = SelectById + " FOR UPDATE OF n";
 
     private const string Insert = """
-        INSERT INTO bc_notice (company_id, title, body, author_user_id, pinned, created_by, updated_by)
-        VALUES (@CompanyId, @Title, @Body, @AuthorUserId, @Pinned, @CreatedBy, @CreatedBy)
+        INSERT INTO bc_notice (company_id, title, body, author_user_id, created_by, updated_by)
+        VALUES (@CompanyId, @Title, @Body, @AuthorUserId, @CreatedBy, @CreatedBy)
         RETURNING id
         """;
 
     private const string Update = """
         UPDATE bc_notice
-        SET title = @Title, body = @Body, pinned = @Pinned, version = version + 1, updated_at = now(), updated_by = @UpdatedBy
+        SET title = @Title, body = @Body, version = version + 1, updated_at = now(), updated_by = @UpdatedBy
+        WHERE company_id = @CompanyId AND id = @Id AND version = @ExpectedVersion
+        """;
+
+    private const string UpdatePin = """
+        UPDATE bc_notice
+        SET pinned = @Pinned, version = version + 1, updated_at = now(), updated_by = @UpdatedBy
         WHERE company_id = @CompanyId AND id = @Id AND version = @ExpectedVersion
         """;
 
@@ -105,22 +111,32 @@ internal sealed class NoticeRepository : INoticeRepository
         .ToList();
 
     public Task<long> InsertAsync(
-        NoticeContent content, bool pinned, long authorUserId, string createdBy, long companyId, IDbTransaction transaction,
+        NoticeContent content, long authorUserId, string createdBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
             Insert,
             companyId,
-            new { content.Title, content.Body, AuthorUserId = authorUserId, Pinned = pinned, CreatedBy = createdBy },
+            new { content.Title, content.Body, AuthorUserId = authorUserId, CreatedBy = createdBy },
             transaction,
             cancellationToken));
 
     public async Task<bool> UpdateAsync(
-        long id, NoticeContent content, bool pinned, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
+        long id, NoticeContent content, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken) =>
         await transaction.Connection!.ExecuteAsync(CompanySql.Command(
             Update,
             companyId,
-            new { Id = id, content.Title, content.Body, Pinned = pinned, ExpectedVersion = expectedVersion, UpdatedBy = updatedBy },
+            new { Id = id, content.Title, content.Body, ExpectedVersion = expectedVersion, UpdatedBy = updatedBy },
+            transaction,
+            cancellationToken)) == 1;
+
+    public async Task<bool> UpdatePinAsync(
+        long id, bool pinned, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
+        CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            UpdatePin,
+            companyId,
+            new { Id = id, Pinned = pinned, ExpectedVersion = expectedVersion, UpdatedBy = updatedBy },
             transaction,
             cancellationToken)) == 1;
 

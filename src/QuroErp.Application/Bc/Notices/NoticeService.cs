@@ -39,38 +39,62 @@ public sealed class NoticeService(INoticeRepository notices, IUnitOfWorkFactory 
         return notice;
     }
 
-    /// <summary>Writes a notice of the signed-in user and returns it.</summary>
-    /// <param name="canPin">The user has Full Access on the company menu.</param>
-    /// <exception cref="ForbiddenException">Common-E-007 for a pinned notice without <paramref name="canPin"/>.</exception>
+    /// <summary>Writes a notice of the signed-in user, not pinned (BC-BR-654), and returns it.</summary>
     /// <exception cref="RowErrorsException">400 with the field errors (BC-BR-652).</exception>
     public async Task<NoticeDto> CreateAsync(
-        CreateNoticeRequest request, long appUserId, bool canPin, string createdBy, CancellationToken cancellationToken)
+        CreateNoticeRequest request, long appUserId, string createdBy, CancellationToken cancellationToken)
     {
-        EnsureCanPin(false, request.Pinned, canPin);
         var content = Validate(request.Title, request.Body);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var id = await notices.InsertAsync(content, request.Pinned, appUserId, createdBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var id = await notices.InsertAsync(content, appUserId, createdBy, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var saved = await ReadAsync(id, appUserId, uow, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return saved;
     }
 
-    /// <summary>Changes the user's own notice and returns it.</summary>
+    /// <summary>Changes the title and body of the user's own notice and returns it; the pinned flag stays (BC-BR-653, BC-BR-654).</summary>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
-    /// <exception cref="ForbiddenException">BC-E-651 for another user's notice; Common-E-007 for a pin change without <paramref name="canPin"/>.</exception>
+    /// <exception cref="ForbiddenException">BC-E-651 for another user's notice.</exception>
     /// <exception cref="RowErrorsException">400 with the field errors (BC-BR-652).</exception>
     /// <exception cref="ConcurrencyException">409 when the version is not the stored one (BC-BR-656).</exception>
     public async Task<NoticeDto> UpdateAsync(
-        long id, UpdateNoticeRequest request, long appUserId, bool canPin, string updatedBy, CancellationToken cancellationToken)
+        long id, UpdateNoticeRequest request, long appUserId, string updatedBy, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var current = await notices.FindAsync(id, true, companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new NotFoundException(NotFoundCode, id);
         EnsureAuthor(current.AuthorUserId, appUserId);
-        EnsureCanPin(current.Pinned, request.Pinned, canPin);
         var content = Validate(request.Title, request.Body);
         if (current.Version != request.Version
-            || !await notices.UpdateAsync(id, content, request.Pinned, request.Version, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
+            || !await notices.UpdateAsync(id, content, request.Version, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        var saved = await ReadAsync(id, appUserId, uow, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return saved;
+    }
+
+    /// <summary>
+    /// Pins or unpins a notice of the company and returns it (BC-BR-654). Any user with Full Access on the company menu may, also on
+    /// another user's notice: pinning is the exception to the author rule (BC-BR-653).
+    /// </summary>
+    /// <param name="canPin">The user has Full Access on the company menu.</param>
+    /// <exception cref="NotFoundException">Common-E-006 for a notice not in the company.</exception>
+    /// <exception cref="ForbiddenException">Common-E-007 without <paramref name="canPin"/>.</exception>
+    /// <exception cref="ConcurrencyException">409 when the version is not the stored one (BC-BR-656).</exception>
+    public async Task<NoticeDto> PinAsync(
+        long id, PinNoticeRequest request, long appUserId, bool canPin, string updatedBy, CancellationToken cancellationToken)
+    {
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var current = await notices.FindAsync(id, true, companyContext.CompanyId, uow.Transaction, cancellationToken)
+            ?? throw new NotFoundException(NotFoundCode, id);
+        if (!canPin)
+        {
+            throw new ForbiddenException(ProblemCodes.Forbidden);
+        }
+        if (current.Version != request.Version
+            || !await notices.UpdatePinAsync(id, request.Pinned, request.Version, updatedBy, companyContext.CompanyId, uow.Transaction, cancellationToken))
         {
             throw new ConcurrencyException();
         }
@@ -175,14 +199,6 @@ public sealed class NoticeService(INoticeRepository notices, IUnitOfWorkFactory 
         if (!NoticeRules.IsAuthor(authorUserId, appUserId))
         {
             throw new ForbiddenException(NoticeRules.NotAuthorCode);
-        }
-    }
-
-    private static void EnsureCanPin(bool current, bool requested, bool canPin)
-    {
-        if (NoticeRules.ChangesPin(current, requested) && !canPin)
-        {
-            throw new ForbiddenException(ProblemCodes.Forbidden);
         }
     }
 

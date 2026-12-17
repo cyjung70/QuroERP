@@ -35,12 +35,19 @@ public interface INoticeRepository
 
     /// <returns>The new notice id.</returns>
     Task<long> InsertAsync(
-        NoticeContent content, bool pinned, long authorUserId, string createdBy, long companyId, IDbTransaction transaction,
+        NoticeContent content, long authorUserId, string createdBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken);
 
+    /// <summary>Changes the title and body; the pinned flag stays (BC-BR-654).</summary>
     /// <returns>false when the notice is missing or its version is not <paramref name="expectedVersion"/>.</returns>
     Task<bool> UpdateAsync(
-        long id, NoticeContent content, bool pinned, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
+        long id, NoticeContent content, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
+        CancellationToken cancellationToken);
+
+    /// <summary>Changes only the pinned flag, with the next version (BC-BR-654, BC-BR-656).</summary>
+    /// <returns>false when the notice is missing or its version is not <paramref name="expectedVersion"/>.</returns>
+    Task<bool> UpdatePinAsync(
+        long id, bool pinned, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
         CancellationToken cancellationToken);
 
     /// <summary>Deletes the notice; its comments go with it (ON DELETE CASCADE).</summary>
