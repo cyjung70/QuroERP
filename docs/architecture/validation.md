@@ -41,6 +41,8 @@ src/QuroErp.Validation/      다른 QuroErp 프로젝트를 참조하지 않는�
 ## 3. 화면 쪽
 
 - 그리드: `OnCellValueChanged`에서 그 칸의 자릿수·코드값 규칙을 실행하고 결과를 `SetCellMark(…, Error, 리소스 키)`로 단다. 고치면 표시를 지운다. 값은 그대로 둔다 (`OnCellValueChanging`으로 취소하지 않는다).
+  - 셀 표시 키: QuroGrid `CellMark`는 리소스 키 하나만 받고 인자(`{0}`)를 넘길 수 없다. 그래서 그리드 칸의 길이·자릿수 오류는 인자 없는 QuroGrid 키 `quro.validation.maxLength`·`quro.validation.scale`로 단다 (QuroGrid 연동 10장 "검증 메시지 키", `en`·`ko` 필수). 최대 길이·자릿수 숫자는 폼 컴포넌트의 오류 도움말과 API 400 응답에서만 보인다 (`Validation.MaxLength`·`Validation.Scale`의 `{0}`).
+  - 코드값: 칸 하나를 벗어날 때는 그 열의 코드도움(`lookup:<id>` → `LookupFor`, 같은 기능별 찾기 API)으로 입력한 코드와 똑같은 코드가 있는지 확인하고, 없으면 `Validation.CodeNotFound`(인자 없음)를 단다. 저장·붙여 넣기처럼 여러 칸이면 `ICodeExistence`가 찾기 API를 `codes` 조건으로 한 번에 부른다 (2장).
 - 폼 입력 컴포넌트(`QuroText`·`QuroNumber`·`QuroCodeSelect` 등): 포커스를 잃을 때 같은 규칙을 실행하고 `Invalid` 상태로 빨간색을 칠한다 ([엔트리 프레임](entry-frame.md) 3장).
 - 저장·확정 버튼: 모든 규칙을 실행한다. 오류가 있으면 API를 부르지 않는다.
 - 공통 래퍼(`QuroLineGrid`·`QuroListGrid`·`QuroMultiGrid`·폼 컴포넌트)가 이 일을 한다. 화면마다 검증 코드를 쓰지 않는다.

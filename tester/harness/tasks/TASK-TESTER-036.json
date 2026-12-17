@@ -1,0 +1,32 @@
+{
+  "id": "TASK-TESTER-036",
+  "project": "tester",
+  "release": "1.1",
+  "title": "SD-TS-006 7단계: 출하가 만든 송장(SHIP_AND_BILL)의 면세 증명서와 BC-W-525",
+  "module": "SD",
+  "layer": [
+    "Tester"
+  ],
+  "scenarios": [
+    "tester/docs/scenarios/SD/SD-TS-006.md"
+  ],
+  "rules": [
+    "BC-BR-525",
+    "SD-BR-133"
+  ],
+  "skills": [
+    "quro-pytest"
+  ],
+  "dependsOn": [
+    "TASK-TESTER-005",
+    "TASK-CORE-138"
+  ],
+  "acceptance": [
+    "`tests/scenario/SD/test_us_sales_tax.py`에 SD-TS-006 7단계를 더한다: 고객 C2·C3에 각각 I1 직접 입력 줄 1개로 출하를 저장하고(201), 응답 `warnings`와 함께 생긴 송장(GET)의 줄 세금 코드·세액·면세 증명서 번호를 시나리오 기대 결과대로 검사한다",
+    "C2: `warnings` 빈 목록, 송장 줄 `EXEMPT`·세액 0, 증명서 번호 `EX-C2` / C3: `warnings[0].code` = `BC-W-525`·인자 `CA`, 송장 줄 세금 코드 T·세액 1.65, 증명서 번호 없음. 값은 상수로 쓴다",
+    "경고 검사는 리소스 키·오류 코드로 하고 문구를 비교하지 않는다. 기존 단계 1~6은 바꾸지 않는다",
+    "로컬에서 uv run pytest -m scenario -k us_sales_tax 통과(TASK-CORE-138 머지 뒤), uv run ruff check 통과, ruff format --check 통과"
+  ],
+  "estimateHours": 1,
+  "status": "todo"
+}
