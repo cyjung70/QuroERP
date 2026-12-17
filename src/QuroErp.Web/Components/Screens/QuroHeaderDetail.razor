@@ -9,6 +9,8 @@
 @implements IAsyncDisposable
 @using Quro.Grid.Data
 @using Quro.Grid.Definition
+@using ValidationError = QuroErp.Validation.ValidationError
+@using QuroErp.Validation.DocumentRules
 @using QuroErp.Web.Common
 @inject IJSRuntime Js
 
@@ -147,7 +149,7 @@
         <QuroLineGrid @ref="_lineGrid" TLine="TLine" Data="_lines" Definition="_definition" CanEdit="@(CanSaveNow && !Busy)"
                       CanAddRows="CanAddLine" IsLineLocked="IsLineLocked" IsLineRemovable="IsLineRemovable" IsLineReadOnly="IsLineReadOnly" IsCellLocked="IsCellLocked" Lookup="Lookup" HeaderValue="HeaderValueOf" UpperCaseFields="UpperCaseFields"
                       OptionsFor="LineOptionsFor" AddRowOnLastEnter="AddRowOnLastEnter" FillAddedLine="FillLineOrNull" OnLinesPasted="OnLinesPasted"
-                      Links="Links" OnMessage="ShowWarning" OnChanged="LinesChanged" TestId="@Id("line")" />
+                      Links="Links" OnMessage="ShowWarning" OnChanged="LinesChanged" Rules="Rules" TestId="@Id("line")" />
     </div>
 
     @* ⑤ Audit: empty for a new document *@
@@ -172,6 +174,15 @@
     private ElementReference _root;
     private DotNetObjectReference<QuroHeaderDetail<THeader, TLine>>? _self;
     private IJSObjectReference? _shortcuts;
+    private bool _focusError;
+
+    /// <summary>
+    /// The shared field rules of the document (validation.md 3, BC-BR-682), the same set the API runs: a header field is checked when
+    /// the user leaves it and a line cell when the user leaves the cell; save runs them all and sends nothing while a field or a cell
+    /// is red. Null checks nothing.
+    /// </summary>
+    [Parameter]
+    public DocumentRuleSet? Rules { get; set; }
 
     /// <summary>Header fields in a 4-column grid; each field sets <c>Span</c> 1, 2 or 4.</summary>
     [Parameter, EditorRequired]
@@ -448,7 +459,12 @@
     {
         _baseDefinition = _definition = ScreenDefinitions.Shared.Get(Definition).Grids[0];
         _form.Data = _headerData;
-        _headerData.DataSet.ValueChanged += (_, e) => OnHeaderChanged?.Invoke(e.Field);
+        _headerData.DataSet.ValueChanged += (_, e) =>
+        {
+            // The field's rule runs when its value is committed, i.e. when the user leaves it (validation.md 3)
+            _form.CheckField(e.Field, _headerData.GetValue(e.Field));
+            OnHeaderChanged?.Invoke(e.Field);
+        };
         _headerData.Changed += () =>
         {
             _form.NotifyChanged();
@@ -460,6 +476,7 @@
     // A new definition only when the formats change, so the line grid is not set up again on every render
     protected override void OnParametersSet()
     {
+        _form.Rules = Rules;
         var key = ColumnFormats is null ? "" : string.Join(";", ColumnFormats.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => $"{f.Key}={f.Value}"));
         if (key == _formatsKey)
         {
@@ -574,6 +591,12 @@
     {
         // The dirty state follows the data, so it is reported after each render
         ShellTab?.Report(IsDirty, Title);
+        if (_focusError)
+        {
+            // The marks are drawn now; the first red field or cell takes the focus (validation.md 1)
+            _focusError = false;
+            await Js.InvokeVoidAsync("quroFocusFirstError", _root);
+        }
         if (firstRender)
         {
             _self = DotNetObjectReference.Create(this);
@@ -677,21 +700,82 @@
     private async Task SaveAsync()
     {
         _warning = null;
-        if (!CheckHeader() || !CheckLines())
+        if (!CheckRules() || !CheckHeader() || !CheckLines())
         {
             return;
         }
         var changes = _lines.GetChanges();
+        // The request sends the lines not marked deleted in grid order, so a 400 error's row n is the n-th of them
+        var sentRows = ActiveRowKeys;
         await RunAsync(async () =>
         {
-            SetLoaded(await Save(_header, _form.IsNew,
-                new([.. changes.Inserted.Select(r => r.Item)], [.. changes.Updated.Select(r => r.Item)], [.. changes.Deleted.Select(r => r.Item)])));
+            try
+            {
+                SetLoaded(await Save(_header, _form.IsNew,
+                    new([.. changes.Inserted.Select(r => r.Item)], [.. changes.Updated.Select(r => r.Item)], [.. changes.Deleted.Select(r => r.Item)])));
+            }
+            catch (ApiProblemException e) when (e.Problem.Errors is { Count: > 0 })
+            {
+                var marked = MarkErrors(CellRules.ErrorsOf(e.Problem), sentRows);
+                if (marked == 0)
+                {
+                    throw;
+                }
+                ShowMarked(marked);
+                return;
+            }
             Notice = L["Common.Saved"];
             if (SavedWarning?.Invoke(_header) is { Length: > 0 } warning)
             {
                 _warning = $"{L["Common.Saved"]} {warning}";
             }
         });
+    }
+
+    private IReadOnlyList<int> ActiveRowKeys => [.. _lines.RowKeys.Where(k => _lines.GetState(k) != Quro.Grid.Data.RowState.Deleted)];
+
+    // Every shared rule of the header fields and the line cells (validation.md 3); a red field or cell keeps the request from being sent
+    private bool CheckRules()
+    {
+        var fields = _form.CheckAll();
+        var cells = _lineGrid?.CheckAllCells() ?? [];
+        var count = fields.Count + _form.UnboundErrorCount + cells.Count;
+        _form.NotifyChanged();
+        if (count == 0)
+        {
+            return true;
+        }
+        if (fields.Count == 0 && cells.Count > 0)
+        {
+            _lines.MoveTo(cells[0].RowKey);
+        }
+        ShowMarked(count);
+        return false;
+    }
+
+    // One message line with the number of red cells, and the focus on the first of them; no dialog (validation.md 1)
+    private void ShowMarked(int count)
+    {
+        Error = L["Common.FixMarkedCells", count];
+        Notice = null;
+        _focusError = true;
+    }
+
+    // The cell errors of a 400 response: row 0 on the header field bound to the column, rows 1..n on the lines sent
+    private int MarkErrors(IReadOnlyList<ValidationError> errors, IReadOnlyList<int> sentRows)
+    {
+        var placed = 0;
+        foreach (var error in errors.Where(e => e.Row == 0))
+        {
+            if (_form.Find(error.Field)?.Field is { } field)
+            {
+                _form.SetError(field, error);
+                placed++;
+            }
+        }
+        placed += _lineGrid?.MarkErrors(errors, sentRows) ?? 0;
+        _form.NotifyChanged();
+        return placed;
     }
 
     // The header data set's check: the DTO's [Required] and the required columns the bound inputs set
@@ -754,6 +838,8 @@
         _form.ReadOnly = ReadOnly;
         _snapshot = Snapshot.Of(created);
         _headerData.StartNew(created);
+        _form.ClearErrors();
+        _lineGrid?.ResetMarks();
         _lines.Load([]);
         _form.NotifyChanged();
     }
@@ -761,6 +847,8 @@
     private void SetLoaded(HeaderLines<THeader, TLine> document)
     {
         _headerData.SetLoaded(document.Header);
+        _form.ClearErrors();
+        _lineGrid?.ResetMarks();
         _form.IsNew = false;
         _form.ReadOnly = ReadOnly || CanSave?.Invoke(_header) == false;
         _snapshot = Snapshot.Of(_header);

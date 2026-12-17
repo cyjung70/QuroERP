@@ -86,6 +86,23 @@ public sealed class DocumentRuleSet
     public FieldRule? LineRule(string field) => Lines.FirstOrDefault(r => r.Field == field);
 
     /// <summary>
+    /// Runs the length and decimal rules of one field on one value, as the screen does when the user leaves a cell or a field
+    /// (validation.md 3). The field name is matched without case, since grid columns and form properties differ in the first letter.
+    /// Returns the error on row 0 (header) or row 1 (line), or null when the value fits or the set has no rule for the field.
+    /// </summary>
+    public ValidationError? CheckField(bool header, string field, object? value)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(field);
+        if ((header ? Header : Lines).FirstOrDefault(r => string.Equals(r.Field, field, StringComparison.OrdinalIgnoreCase)) is not { } rule)
+        {
+            return null;
+        }
+        var result = new ValidationResult();
+        Check(result, [rule], header ? 0 : 1, new Dictionary<string, object?>(StringComparer.Ordinal) { [rule.Field] = value }, FieldChecks.Format);
+        return result.Errors.Count == 0 ? null : result.Errors[0];
+    }
+
+    /// <summary>
     /// Runs the required, length and decimal rules on the header (row 0) and the lines (rows 1..n in the order given). Code values
     /// need <see cref="ValidateAsync"/>.
     /// </summary>

@@ -7,6 +7,8 @@ namespace QuroErp.Web.Components.Screens;
 /// Cell colors of an editable grid (entry-frame.md 5): editable white, read-only and computed gray (quro-entry.css), required light
 /// yellow. The package marks read-only cells (aria-readonly) but not required ones, so the grid host gets a style naming its required
 /// columns from the definition after the field policies. TODO(QuroGrid-R5): drop the style once body cells carry a required mark.
+/// It stands in for a column CellStyle, which definition columns cannot take, until the grid colors empty required cells itself
+/// (review-grid.md 6). TODO(QuroGrid-G1): drop it then.
 /// </summary>
 public static class GridColors
 {

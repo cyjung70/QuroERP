@@ -6,7 +6,7 @@
 @* The field policy may hide the field (field-policy.md 3) *@
 @if (Drawn)
 {
-    <fieldset class="@FieldClass("q-radio")" role="radiogroup" data-testid="@TestId" aria-required="@(IsRequiredNow ? "true" : null)"
+    <fieldset title="@ErrorTitle" class="@FieldClass("q-radio")" role="radiogroup" data-testid="@TestId" aria-required="@(IsRequiredNow ? "true" : null)"
               aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy">
         <legend class="@(HideLabel ? "q-field__label quro-visually-hidden" : "q-field__label")">
             @ShownLabel@if (IsRequiredNow)

@@ -41,5 +41,5 @@
     "`dev` 대상 PR에서 `tester (US)`가 통과한다. 로컬에서 uv run pytest -m api 통과, uv run ruff check 통과. 본체 태스크 127~131이 `dev`에 머지된 뒤 `tester (US)` 통과를 확인하고 이 태스크를 done으로 바꾼다"
   ],
   "estimateHours": 2,
-  "status": "todo"
+  "status": "done"
 }

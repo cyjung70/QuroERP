@@ -166,6 +166,55 @@ public class WarehouseScreenTests : BunitContext
         grid.IsChecked(2, "useYn").Should().BeFalse();
     }
 
+    [Fact, Trait("Id", "BC-UT-682"), Trait("Rule", "BC-BR-682"), Trait("Rule", "BC-BR-681")]
+    public void ANameOverItsLength_IsRedWhenTheCellIsLeft_KeepsItsValue_AndTheSaveSendsNothing()
+    {
+        var page = RenderAs("admin");
+        var grid = Grid(page);
+        var tooLong = new string('N', 101);
+
+        grid.Edit(2, "warehouseName", tooLong).Should().BeTrue();
+
+        // The name column keeps 100 characters (data dictionary): red with the reason as tooltip, the value stays
+        var cell = grid.Rows[2].QuerySelector("[data-field=warehouseName]")!;
+        cell.GetAttribute("aria-invalid").Should().Be("true");
+        grid.Text(2, "warehouseName").Should().Be(tooLong);
+        page.Markup.Should().Contain("100자까지 입력할 수 있습니다.");
+
+        page.Find("[data-testid=warehouse-toolbar-save]").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=warehouse-message]").TextContent
+            .Should().Be("빨간색으로 표시한 칸 1개를 고친 뒤 저장하세요."));
+        _api.Saved.Should().BeEmpty("the request is not sent while a cell is red");
+        JSInterop.VerifyInvoke("quroFocusFirstError");
+
+        grid.Edit(2, "warehouseName", "Second hall").Should().BeTrue();
+
+        grid.Rows[2].QuerySelector("[data-field=warehouseName]")!.GetAttribute("aria-invalid").Should().BeNull();
+        page.Find("[data-testid=warehouse-toolbar-save]").Click();
+        page.WaitForAssertion(() => _api.Saved.Should().ContainSingle());
+    }
+
+    [Fact, Trait("Id", "BC-UT-682"), Trait("Rule", "BC-BR-683")]
+    public void A400WithCellErrors_MarksTheCellsOfTheRowsSent_AndShowsTheCount()
+    {
+        // Only W02 changes, so it is row 1 of the request (added rows first, then updated rows)
+        _api.SaveProblem = (HttpStatusCode.BadRequest, """
+            {"status":400,"code":"Common-E-400","args":[],
+             "errors":[{"row":1,"column":"warehouseName","value":"Second","reason":"Validation.MaxLength","args":[100]}]}
+            """);
+        var page = RenderAs("admin");
+        var grid = Grid(page);
+        grid.Toggle(2, "useYn").Should().BeTrue();
+
+        page.Find("[data-testid=warehouse-toolbar-save]").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=warehouse-message]").TextContent
+            .Should().Be("빨간색으로 표시한 칸 1개를 고친 뒤 저장하세요."));
+        grid.Rows[2].QuerySelector("[data-field=warehouseName]")!.GetAttribute("aria-invalid").Should().Be("true");
+        grid.Rows[1].QuerySelector("[data-field=warehouseName]")!.GetAttribute("aria-invalid").Should().BeNull();
+    }
+
     [Fact, Trait("Id", "BC-UT-214")]
     public void UserWithoutFullAccess_CanOnlyRead_NewAndSaveAreDisabledNotHidden()
     {

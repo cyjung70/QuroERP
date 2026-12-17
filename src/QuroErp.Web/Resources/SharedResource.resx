@@ -109,6 +109,7 @@
   <data name="Samples.Status.IP" xml:space="preserve"><value>진행중</value></data>
   <data name="Samples.Status.CL" xml:space="preserve"><value>완료</value></data>
   <data name="Common.CodeNotFound" xml:space="preserve"><value>없는 코드입니다.</value></data>
+  <data name="Common.FixMarkedCells" xml:space="preserve"><value>빨간색으로 표시한 칸 {0}개를 고친 뒤 저장하세요.</value></data>
   <data name="Common.SelectPartnerFirst" xml:space="preserve"><value>거래처를 먼저 선택하세요.</value></data>
   <data name="Common.PasteSkipped" xml:space="preserve"><value>붙여 넣지 못한 칸이 {0}개 있습니다 (읽기 전용이거나 값이 맞지 않음).</value></data>
   <data name="Common.Select" xml:space="preserve"><value>선택</value></data>

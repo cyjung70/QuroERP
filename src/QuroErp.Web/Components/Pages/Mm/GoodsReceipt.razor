@@ -52,7 +52,7 @@
 
 @if (_ready)
 {
-    <QuroHeaderDetail @ref="_frame" THeader="GoodsReceiptHeader" TLine="GoodsReceiptLine" Title="@L["Mm.GoodsReceipt.Title"]"
+    <QuroHeaderDetail @ref="_frame" Rules="QuroErp.Validation.DocumentRules.GoodsReceiptRules.Set" THeader="GoodsReceiptHeader" TLine="GoodsReceiptLine" Title="@L["Mm.GoodsReceipt.Title"]"
                       TestId="goods-receipt" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
                       DocumentNo="gr => gr.GrNo" Audit="gr => gr.ToAudit()"
                       Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine" Save="SaveAsync"
@@ -97,7 +97,7 @@
                       TestId="goods-receipt-header-currency-code" />
             <QuroNumber Label="@L["Mm.GoodsReceipt.ExchangeRate"]" Field="ExchangeRate" LockMode="LockMode.Always"
                         TestId="goods-receipt-header-exchange-rate" />
-            <QuroText Label="@L["Mm.GoodsReceipt.RefNo"]" Field="RefNo" MaxLength="50" TextCase="TextCase.Upper"
+            <QuroText Label="@L["Mm.GoodsReceipt.RefNo"]" Field="RefNo" TextCase="TextCase.Upper"
                       LockMode="@(gr.IsMatched ? LockMode.Always : LockMode.None)" TestId="goods-receipt-header-ref-no" />
             @* VAT included, KR only by the field policy; saved lines posted their stock cost, so it is locked then (BC-BR-549, BC-BR-551) *@
             <QuroCheckbox Label="@L["Mm.GoodsReceipt.TaxIncluded"]" Policy="Mm.GoodsReceipt.TaxIncluded" Field="TaxIncluded"

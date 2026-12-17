@@ -9,7 +9,7 @@
     @if (Bound)
     {
         @* Quro.UI date picker in the company date format (BC-BR-438), else the user language's date pattern (i18n.md "숫자·날짜"); test id on the field (TODO(QuroGrid-R3)) *@
-        <div class="@FieldClass()" data-testid="@TestId">
+        <div title="@ErrorTitle" class="@FieldClass()" data-testid="@TestId">
             @FieldLabel(IsRequiredNow)
             @* The picker's calendar button is attached to its last box (quro-entry.css) *@
             <div class="q-field__box">
@@ -20,7 +20,7 @@
     }
     else
     {
-        <div class="@FieldClass()">
+        <div title="@ErrorTitle" class="@FieldClass()">
             @FieldLabel(IsRequiredNow)
             @* The browser date input draws its calendar button inside the box *@
             <div class="q-field__box">

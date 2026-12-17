@@ -61,7 +61,7 @@
 
 @if (_ready)
 {
-    <QuroHeaderDetail @ref="_frame" THeader="ShipmentHeader" TLine="ShipmentLine" Title="@L["Sd.Shipment.Title"]"
+    <QuroHeaderDetail @ref="_frame" Rules="QuroErp.Validation.DocumentRules.ShipmentRules.Set" THeader="ShipmentHeader" TLine="ShipmentLine" Title="@L["Sd.Shipment.Title"]"
                       TestId="shipment" Path="@L["Sd.Shipment.Path"]" PolicyScreen="Sd.Shipment" ReadOnly="!_canEdit"
                       FindKeywordLabel="@L["Sd.Shipment.ShipNo"]"
                       DocumentNo="s => s.ShipNo" Audit="s => s.ToAudit()"
@@ -69,7 +69,8 @@
                       Definition="sd.shipment.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
                       ColumnFormats="ShipmentFormats.Of(_decimals)" IsLineLocked="l => l.IsLocked"
                       IsLineRemovable="l => l.IsRemovable(_frame?.Header)" IsCellLocked="(l, field) => l.IsCellLocked(field)"
-                      CanSave="ShipmentStatus.CanSave" OnPdf="DeliveryNotePdfAsync" LinesHint="LinesHint">
+                      CanSave="ShipmentStatus.CanSave" OnPdf="DeliveryNotePdfAsync" LinesHint="LinesHint"
+                      SavedWarning="_ => _savedWarning">
         <FindFilters>
             <QuroText Label="@L["Sd.Shipment.CustomerId"]" @bind-Value="_findCustomer" TestId="shipment-find-customer" />
             <QuroDate Label="@L["Sd.Shipment.FindFrom"]" @bind-Value="_findFrom" TestId="shipment-find-from" />
@@ -215,6 +216,7 @@
     private string? _defaultWarehouseCode;
     private bool _canEdit;
     private bool _ready;
+    private string? _savedWarning;
     private bool _customerLookupOpen;
     private bool _warehouseLookupOpen;
     private bool _orderImportOpen;
@@ -341,6 +343,7 @@
         await ResolveLocationsAsync(lines);
         var warehouseId = WarehouseOf(s.WarehouseCode)?.Id;
         bool? confirmCreditLimit = null;
+        _savedWarning = null;
         while (true)
         {
             try
@@ -349,6 +352,8 @@
                 var saved = isNew
                     ? await Api.CreateAsync(request, CancellationToken.None)
                     : await Api.UpdateAsync(s.Id, request, CancellationToken.None);
+                // A save can pass with warnings, e.g. BC-W-525 for a state with only expired exemption certificates (BC-BR-525)
+                _savedWarning = saved.Warnings.Count == 0 ? null : string.Join(" ", saved.Warnings.Select(w => Messages.Get(w.Code, [.. w.Args])));
                 return Document(saved);
             }
             catch (ApiProblemException e) when (e.Problem.ConfirmField == CreditLimitField && confirmCreditLimit is null)

@@ -9,6 +9,7 @@
 @using Quro.Grid.Definition
 @using QuroErp.Web.Common
 @using QuroErp.Contracts.Common
+@using QuroErp.Validation.DocumentRules
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject IServiceProvider Services
@@ -40,7 +41,8 @@
         @if (_definition is not null)
         {
             @* The package rows take no test id or row index yet: the id is on this element and rows are found by data-row (TODO(QuroGrid-R3)) *@
-            @* Cell colors of an editable grid; the required columns get their color from this grid's style (TODO(QuroGrid-R5)) *@
+            @* Cell colors of an editable grid; the required columns get their color from this grid's style (TODO(QuroGrid-R5)).
+               The definition columns take no CellStyle, so the style stands in for the required-cell color (TODO(QuroGrid-G1)) *@
             <div @ref="_host" class="@(CanEdit ? "quro-grid-host quro-grid-entry" : "quro-grid-host")" id="@_hostId" data-testid="@Id("grid")">
                 @if (CanEdit && GridColors.RequiredStyle(_hostId, _applied) is { } requiredStyle)
                 {
@@ -130,6 +132,26 @@
     private bool _opening;
     private int _pageTotal;
     private bool _announceEmpty;
+    private GridRuleMarks<TRow>? _marks;
+    private bool _focusError;
+
+    /// <summary>
+    /// The shared rules of the rows (validation.md 3): the line rules of the set (a master list keeps each row as a line, e.g.
+    /// WarehouseRules) check a cell when the user leaves it and every editable cell of the changed rows before save. Errors are red
+    /// marks only and the value stays. Null checks nothing.
+    /// </summary>
+    [Parameter]
+    public DocumentRuleSet? Rules { get; set; }
+
+    private GridRuleMarks<TRow> Marks
+    {
+        get
+        {
+            _marks ??= new GridRuleMarks<TRow>(() => _data, L);
+            _marks.Rules = Rules;
+            return _marks;
+        }
+    }
 
     /// <summary>
     /// Id of the screen definition (<c>Definitions/screens/**/{id}.screen.toon</c>) whose first grid gives the columns and
@@ -362,6 +384,7 @@
     {
         var rows = _status is null || StatusOf is null ? _allRows : [.. _allRows.Where(r => StatusOf(r) == _status)];
         _data.Load(rows);
+        Marks.Reset();
         // Load numbers the rows from 1 again and the package grid redraws a row only when its key, revision or place changes;
         // applying its own layout again makes it redraw every row (TODO(QuroGrid-request))
         _dataGrid?.ApplyLayout(_dataGrid.GetLayout());
@@ -443,6 +466,7 @@
         Error = null;
         Notice = null;
         _data.Load([]);
+        Marks.Reset();
         _dataGrid?.ApplyLayout(_dataGrid.GetLayout());
         await OnReset.InvokeAsync();
     }
@@ -602,22 +626,65 @@
             Notice = L["Common.NoChanges"];
             return;
         }
-        if (GridLookups.HasCodeErrors(_data, _definition!))
+        // Every shared rule of the changed rows; a red cell (rule, code not found) keeps the request from being sent (validation.md 3)
+        var marked = Marks.CheckAll(CellRules.EditableColumns(_applied ?? _definition!),
+            (rowKey, _) => _data.GetState(rowKey) == Quro.Grid.Data.RowState.Normal || RowLocked(_data.GetItem(rowKey)));
+        if (marked.Count > 0)
         {
-            Error = L[GridLookups.CodeNotFound];
-            Notice = null;
+            ShowMarked(marked.Count, marked[0].RowKey);
             return;
         }
         if (!CheckValid())
         {
             return;
         }
+        // A 400 error's row n: the added rows in order, then the updated rows (validation.md 4)
+        var raw = _data.GetChanges();
+        IReadOnlyList<int> sentRows = [.. raw.Inserted.Select(r => r.RowKey), .. raw.Updated.Select(r => r.RowKey)];
         await RunAsync(async () =>
         {
-            await Save!(changes);
+            try
+            {
+                await Save!(changes);
+            }
+            catch (ApiProblemException e) when (e.Problem.Errors is { Count: > 0 })
+            {
+                var placed = MarkErrors(CellRules.ErrorsOf(e.Problem), sentRows);
+                if (placed is not { Count: > 0 })
+                {
+                    throw;
+                }
+                ShowMarked(placed.Count, placed[0]);
+                return;
+            }
             await LoadRowsAsync();
             Notice = L["Common.Saved"];
         });
+    }
+
+    // One message line with the number of red cells, the first of them current and focused; no dialog (validation.md 1)
+    private void ShowMarked(int count, int firstRowKey)
+    {
+        Error = L["Common.FixMarkedCells", count];
+        Notice = null;
+        _data.MoveTo(firstRowKey);
+        _dataGrid?.Refresh();
+        _focusError = true;
+    }
+
+    // The cells of a 400 response's errors that name a column of the grid; returns the row keys marked
+    private List<int> MarkErrors(IReadOnlyList<QuroErp.Validation.ValidationError> errors, IReadOnlyList<int> sentRows)
+    {
+        var placed = new List<int>();
+        foreach (var error in errors.Where(e => e.Row >= 1 && e.Row <= sentRows.Count))
+        {
+            if (ColumnOf(error.Field) is { } column)
+            {
+                Marks.Mark(sentRows[error.Row - 1], column.Id, error);
+                placed.Add(sentRows[error.Row - 1]);
+            }
+        }
+        return placed;
     }
 
     private BatchChanges<TRow> Changes()
@@ -659,6 +726,11 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         PlaceLinks();
+        if (_focusError)
+        {
+            _focusError = false;
+            await JS.InvokeVoidAsync("quroFocusFirstError", _host);
+        }
         if (!_rowOpenWatched && OpenRow.HasDelegate && _definition is not null)
         {
             _rowOpenWatched = true;
@@ -840,6 +912,7 @@
                 _data.SetValue(args.RowKey, args.Field, upper);
             }
         }
+        Marks.Check(args.RowKey, args.Field);
         if (OnCellChanged.HasDelegate)
         {
             await OnCellChanged.InvokeAsync(new GridCellChange(args.RowKey, args.Field, _data.GetValue(args.RowKey, args.Field)));
@@ -934,6 +1007,10 @@
         _pasting = false;
         var changes = _pasted.ToList();
         _pasted.Clear();
+        foreach (var (rowKey, field) in changes)
+        {
+            Marks.Check(rowKey, field);
+        }
         await FillLookupsAsync(changes);
         if (args.Skipped.Count > 0)
         {

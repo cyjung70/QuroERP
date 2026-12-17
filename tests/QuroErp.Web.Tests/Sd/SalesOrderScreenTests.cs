@@ -876,7 +876,6 @@ public class SalesOrderScreenTests : BunitContext
 
     [Theory, Trait("Rule", "BC-BR-423")]
     [InlineData("soPrc", "12.345", "단가")]
-    [InlineData("soQty", "1.234", "수량")]
     public async Task TooManyDecimals_MarkTheCell_AndTheSaveNamesTheColumn_WithoutCallingTheApi(string field, string value, string label)
     {
         var page = Open();
@@ -895,6 +894,34 @@ public class SalesOrderScreenTests : BunitContext
         await lines.EditAsync(0, field, "12.34");
 
         Frame(page).Lines.GetCellMark(key, field).Should().BeNull();
+    }
+
+    [Fact, Trait("Id", "BC-UT-682"), Trait("Rule", "BC-BR-682"), Trait("Rule", "BC-BR-681")]
+    public async Task AQuantityOverItsStoredDecimals_IsRedWhenTheCellIsLeft_KeepsItsValue_AndBlocksTheSave()
+    {
+        var page = Open();
+        var lines = Lines(page);
+        var key = lines.KeyOf(0);
+        var asked = _confirm.Questions.Count;
+
+        (await lines.EditAsync(0, "soQty", "1.234")).Should().BeTrue();
+
+        // The quantity column keeps 2 decimals (data dictionary): red, the value stays, no message box
+        Frame(page).Lines.GetCellMark(key, "soQty")!.Level.Should().Be(CellMarkLevel.Error);
+        Frame(page).Lines.GetItem(key).SoQty.Should().Be(1.234m);
+        _confirm.Questions.Should().HaveCount(asked);
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=sales-order-message]").TextContent
+            .Should().Be("빨간색으로 표시한 칸 1개를 고친 뒤 저장하세요."));
+        _api.Saved.Should().BeEmpty("the request is not sent while a cell is red");
+        JSInterop.VerifyInvoke("quroFocusFirstError");
+        _confirm.Questions.Should().HaveCount(asked, "no message box opens");
+
+        await lines.EditAsync(0, "soQty", "1.23");
+
+        Frame(page).Lines.GetCellMark(key, "soQty").Should().BeNull();
     }
 
     [Fact, Trait("Id", "SD-UT-601"), Trait("Rule", "SD-BR-601")]
