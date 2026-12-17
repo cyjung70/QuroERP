@@ -80,7 +80,7 @@
     },
     {
       "path": "docs/architecture/data-dictionary.md",
-      "sha256": "5fb1518623061b67c390c01219dfba17abab77b24db83160e3e7338e1137ae21"
+      "sha256": "e8c95a7926a18a9f85382c673a32e7cd52d572ee1b63ec88624862058d9ca4e5"
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
@@ -120,7 +120,7 @@
     },
     {
       "path": "docs/architecture/document-state.md",
-      "sha256": "a54ef688b96e7236b67f8eea1bc4d20d13c10e7f093d7d703dc7351acaf53de7"
+      "sha256": "06da5c917889801e514ddc687e7b5336f7e05b9781015b7d499b430d3923d6d0"
     },
     {
       "path": "docs/architecture/entry-frame.md",
@@ -216,7 +216,7 @@
     },
     {
       "path": "docs/business-rules/BC/document-confirm.md",
-      "sha256": "a28c8cb1d39feaf2a72db8dc6c5a11dfecc38f73c0db989e13edaafe9e0e7d39"
+      "sha256": "e4888dd828f2a23b887b39ecdfe2087d6858569c670e7f3478525105a6033314"
     },
     {
       "path": "docs/business-rules/BC/localization.md",
@@ -912,7 +912,7 @@
     },
     {
       "path": "docs/specifications/SD/shipment.md",
-      "sha256": "cabd932c98d427ed84770ec982449a45867f4de765096d7e79e16c0815a53a78"
+      "sha256": "9dabb6ab6a663698e9beab7d673ad7018e0f176d3fad3d27ba1ba8177e37717c"
     },
     {
       "path": "GEMINI.md",

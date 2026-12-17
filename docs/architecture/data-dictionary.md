@@ -46,6 +46,8 @@
 
 - 공지사항([공지사항](notice-board.md)): `bc_notice.title` → `Title200`(BC-BR-652), `bc_notice_comment.body` → `Comment1000`(BC-BR-655). 컬럼 타입은 `text`지만 길이 검사는 사전 도메인으로 한다. 글 본문 `bc_notice.body`는 길이 제한이 없어 사전에 넣지 않는다.
 
+- 확정 상태 열([문서 상태](document-state.md) 1장): 네 헤더 테이블(`sd_sales_order`·`sd_shipment`·`mm_goods_receipt`·`mm_supplier_invoice`)의 `confirm_status`(필드 `confirmStatus`)·`confirmed_by`(`confirmedBy`)를 사전에 넣는다. `confirm_status`는 다른 Minor 코드 열과 같은 코드 도메인, `confirmed_by`는 그 테이블 `updated_by`와 같은 도메인이다. `confirmed_at`(`confirmedAt`, `timestamptz`)은 길이·소수 자릿수가 없어 사전에 넣지 않는다 (감사 열 `created_at`·`updated_at`과 같다). 세 열 모두 서버가 채우고 입력 검증 대상이 아니다.
+
 - 도메인 이름은 PascalCase다. 같은 뜻의 필드는 같은 도메인을 쓴다 (예: 모든 품목 코드 열 → `ItemCode`).
 - 사전 항목의 키는 **컬럼**(`<테이블>.<컬럼>`)이다. 같은 필드 이름이 테이블마다 다른 길이를 가질 수 있다 (예: 품목 `memo2`·`memo3` 50자 — MM-BR-825, 고객 `memo2`·`memo3` 200자 — SD-BR-314). 이때 큰 값 하나로 합치지 않고 테이블마다 자기 길이의 도메인을 쓴다: `bc_item.memo2`·`bc_item.memo3` → 50자 도메인(예: `Text50`), 고객 `memo2`·`memo3` → 200자 도메인(예: `Memo200`). 품목 메모를 200자 도메인에 묶고 문서 규칙 묶음에서 50으로 덮어쓰지 않는다 — `fields.json`이 50자 도메인을 가리켜야 한다. 문서 규칙 묶음(`DocumentRules`)과 화면 정의 대조 테스트는 필드 이름만이 아니라 그 문서·화면이 저장하는 테이블의 컬럼으로 사전 값을 찾는다.
 - 길이 기본값은 기존 시스템 스키마의 길이다. 테이블별 초기 값은 [테이블 정의](database-tables.md) 모듈별 파일의 "AS IS 크기" 열이다. 열이 비어 있는 문자 컬럼(새 컬럼 등)은 업무 규칙의 길이, 없으면 도메인 `Text100`(100자)을 쓴다. 업무 규칙·엔티티 최대 길이·Tester 시나리오가 길이를 정한 컬럼은 그 길이가 AS IS 크기보다 우선한다 (예: `bc_item.item_name`·`bc_item.item_name2` — AS IS 50자지만 MM-BR-825·MM-TS-016이 100자 → `Text100`).
