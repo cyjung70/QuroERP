@@ -71,6 +71,20 @@ public partial class PurchaseRequestServiceTests(AuthSchemaFixture db)
             .Should().ContainSingle(s => s.Id == pr.Id && s.LineCount == 2);
     }
 
+    [DatabaseFact, Trait("Id", "MM-UT-551"), Trait("Rule", "MM-BR-551")]
+    public async Task Update_ByAnotherUser_KeepsTheStoredRequester()
+    {
+        var m = await MastersAsync();
+        var other = await MastersAsync();
+        var pr = await Requests.CreateAsync(Request(m, Line(m, m.Item, 5m)), m.User, "kim", None);
+
+        var changed = await Requests.UpdateAsync(
+            pr.Id, Request(m, pr.UpdatedAt, Line(m, m.Item, 6m, id: pr.Lines[0].Id)), other.User, other.UserId, None);
+
+        (changed.RequesterId, changed.RequesterName, changed.UpdatedBy, changed.Lines[0].Qty)
+            .Should().Be((m.User, m.UserId, other.UserId, 6m));
+    }
+
     [DatabaseFact, Trait("Id", "MM-UC-031-T01"), Trait("Id", "MM-UT-553"), Trait("Id", "MM-UT-554"), Trait("Id", "MM-UT-555")]
     public async Task TwoRequestLines_GoToOneOrder_AndTheRequestsFollowTheOrderedQuantity()
     {
@@ -352,9 +366,6 @@ public partial class PurchaseRequestServiceTests(AuthSchemaFixture db)
 
         public Task<IReadOnlyList<PurchaseRequestLineRow>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             inner.FindLinesAsync(id, companyId, transaction, cancellationToken);
-
-        public Task<bool> UserExistsAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            inner.UserExistsAsync(appUserId, companyId, transaction, cancellationToken);
 
         public Task<IReadOnlyDictionary<long, string>> FindItemTypesAsync(
             IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>

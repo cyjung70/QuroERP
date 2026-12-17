@@ -97,12 +97,11 @@ public sealed class PurchaseRequestHeader
     };
 
     /// <summary>
-    /// The header and every kept line in screen order: lines left out are deleted and lines without an id are added. A new request
-    /// sends no requester, so the API takes the signed-in user (MM-BR-551); a saved one keeps its requester.
+    /// The header and every kept line in screen order: lines left out are deleted and lines without an id are added. The requester is
+    /// never sent: the API takes the signed-in user for a new request and keeps the stored one on a change (MM-BR-551).
     /// </summary>
     public SavePurchaseRequestRequest ToRequest(bool isNew, IEnumerable<PurchaseRequestLine> lines) => new()
     {
-        RequesterId = isNew ? null : RequesterId,
         RequestDt = RequestDt ?? default,
         NeedDt = NeedDt,
         Remarks = string.IsNullOrWhiteSpace(Remarks) ? null : Remarks.Trim(),

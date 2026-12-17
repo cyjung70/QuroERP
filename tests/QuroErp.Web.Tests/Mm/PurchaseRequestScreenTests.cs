@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Text.Json;
 using Bunit;
 using Bunit.TestDoubles;
 using FluentAssertions;
@@ -140,9 +141,11 @@ public class PurchaseRequestScreenTests : BunitContext
 
         page.WaitForAssertion(() => _api.Created.Should().ContainSingle());
         var request = _api.Created[0];
-        (request.RequesterId, request.RequestDt, request.NeedDt, request.Remarks, request.UpdatedAt).Should().Be(
-            ((long?)null, DateOnly.FromDateTime(DateTime.Today), (DateOnly?)DateOnly.FromDateTime(DateTime.Today.AddDays(7)), "Restock",
+        (request.RequestDt, request.NeedDt, request.Remarks, request.UpdatedAt).Should().Be(
+            (DateOnly.FromDateTime(DateTime.Today), (DateOnly?)DateOnly.FromDateTime(DateTime.Today.AddDays(7)), "Restock",
                 (DateTimeOffset?)null));
+        JsonSerializer.Serialize(request, JsonSerializerOptions.Web).Should().NotContainEquivalentOf("requester",
+            "the API takes the signed-in user as the requester (MM-BR-551)");
         request.Lines.Should().ContainSingle().Which.Should().Be(
             new SavePurchaseRequestLineRequest { Id = null, ItemId = 11, Qty = 5m, WarehouseId = 1, VendorId = 701 });
         page.WaitForAssertion(() => page.Find("[data-testid=purchase-request-doc-no]").TextContent.Should().Be(Number));
@@ -221,7 +224,9 @@ public class PurchaseRequestScreenTests : BunitContext
 
         page.WaitForAssertion(() => _api.Updated.Should().ContainSingle());
         var request = _api.Updated[0];
-        (request.RequesterId, request.UpdatedAt).Should().Be(((long?)7, (DateTimeOffset?)AuditTimes.Updated));
+        request.UpdatedAt.Should().Be(AuditTimes.Updated);
+        JsonSerializer.Serialize(request, JsonSerializerOptions.Web).Should().NotContainEquivalentOf("requester",
+            "a change keeps the stored requester (MM-BR-551)");
         request.Lines.Select(l => (l.Id, l.ItemId, l.Qty, l.WarehouseId, l.VendorId)).Should().Equal(
             (9801L, 11L, 5m, 1L, 701L), (9802L, 14L, 3m, 3L, (long?)null));
     }
