@@ -26,13 +26,13 @@
     "TASK-CORE-111"
   ],
   "acceptance": [
-    "`QuroLineGrid`·`QuroListGrid`·`QuroMultiGrid`: `OnCellValueChanged`에서 그 칸의 자릿수·코드값 규칙을 실행해 `SetCellMark(Error, 리소스 키)`, 고치면 지운다. 값은 남긴다. 코드 확인은 찾기 API `codes` 조건으로 한 번에 (validation.md 3장, BC-BR-682)",
+    "`QuroLineGrid`·`QuroListGrid`·`QuroMultiGrid`: `OnCellValueChanged`에서 그 칸의 자릿수·코드값 규칙을 실행해 `SetCellMark(Error, 리소스 키)`, 고치면 지운다. 값은 남긴다. 셀 표시 키는 인자가 없다: 길이·자릿수 `quro.validation.maxLength`·`quro.validation.scale`, 코드 `Validation.CodeNotFound`. 칸 하나의 코드 확인은 열 코드도움(`LookupFor`)으로 같은 코드가 있는지, 저장·붙여 넣기는 찾기 API `codes` 조건으로 한 번에 (validation.md 3장, BC-BR-682)",
     "폼 입력 컴포넌트: 포커스를 잃을 때 같은 규칙, `Invalid`면 `danger-tint` 바탕 + `danger` 테두리 + 툴팁. 메시지 창 없음 (entry-frame.md 3장)",
     "저장 버튼: 모든 규칙 실행, 오류가 있으면 API를 부르지 않고 메시지 줄 `Common.FixMarkedCells`(오류 칸 수), 첫 오류 칸 포커스. API 400 `errors`도 칸 표시로 옮긴다",
-    "그리드 필수 칸 노란색은 QuroGrid G1 전까지 열 `CellStyle` 우회, `// TODO(QuroGrid-G1)` (review-grid.md 6장)",
+    "그리드 필수 칸 노란색은 QuroGrid G1 전까지 우회, `// TODO(QuroGrid-G1)`: 코드로 만든 열은 `CellStyle`, 화면 정의(.toon) 열은 `CellStyle`을 받지 못하므로 앱 CSS (review-grid.md 6장)",
     "수주·출하·입고·공급자 송장 화면의 Razor 길이 숫자(`MaxLength=\"50\"` 등)를 지우고 사전 값을 쓴다",
     "bUnit: 길이 초과 셀 빨간 표시·값 유지, 없는 코드 표시, 저장 차단 메시지 줄, 메시지 창 없음"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

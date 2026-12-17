@@ -168,7 +168,7 @@
     },
     {
       "path": "docs/architecture/qurogrid-integration.md",
-      "sha256": "ede0a5f9f728f9f6e9ee53434be6671b34c853a4667e205dea68d532bd89f172"
+      "sha256": "13dbb6adee8a95311ee1805ff6f18e7586404617c5eeb0218df15e4a0dce2c8a"
     },
     {
       "path": "docs/architecture/reports.md",
@@ -176,7 +176,7 @@
     },
     {
       "path": "docs/architecture/review-grid.md",
-      "sha256": "bca32ca81b6a371b92e8c42fb0a0da236cb213710e22ba2497ed8b5b9f68f504"
+      "sha256": "55cf407d1bcd10b24713458c9e72d55f95691638ca2f2f74a49a415bf6981d53"
     },
     {
       "path": "docs/architecture/screen-templates.md",
@@ -204,7 +204,7 @@
     },
     {
       "path": "docs/architecture/validation.md",
-      "sha256": "4e507f0c885c51534ab58b31a5033353cf928e6aec20997d45d0b6f82829581b"
+      "sha256": "cdde2690512a740115f942808544eb52a48d2ad6af2a25f4ccbbbd98def15218"
     },
     {
       "path": "docs/business-rules/BC/auth.md",
@@ -1628,7 +1628,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-118.json",
-      "sha256": "ee86fa91f668066bf791265990ac56e9904d8827a57b621280186d1bf7272ca6"
+      "sha256": "fe14bbf41a07a564d47b008dcca0cecd82ef5d6b0f7535a5593c17863d004154"
     },
     {
       "path": "harness/tasks/TASK-CORE-119.json",
