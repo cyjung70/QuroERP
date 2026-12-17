@@ -24,7 +24,8 @@
   "dependsOn": [
     "TASK-TESTER-001",
     "TASK-TESTER-030",
-    "TASK-CORE-117"
+    "TASK-CORE-117",
+    "TASK-CORE-136"
   ],
   "acceptance": [
     "tests/api/BC/test_notice.py: BC-TS-012 단계 1~10. 두 번째 회사는 BC-TS-009(TASK-TESTER-030)의 회사 만들기 fixture를 쓴다",
