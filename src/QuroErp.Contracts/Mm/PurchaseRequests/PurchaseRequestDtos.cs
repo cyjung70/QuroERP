@@ -63,14 +63,13 @@ public sealed record PurchaseRequestLineDto(
     decimal RemainingQty);
 
 /// <summary>
-/// New or changed purchase request (MM-BR-551). RequesterId defaults to the signed-in user. Lines are the whole list in screen order:
-/// lines left out are deleted, lines without Id are added. UpdatedAt is required on PUT. Status and ordered quantities are not
-/// input: purchase orders set them (MM-BR-553, MM-BR-555).
+/// New or changed purchase request (MM-BR-551). There is no requester input: a new request's requester is the signed-in user who
+/// saves it and a change keeps the stored requester. Lines are the whole list in screen order: lines left out are deleted, lines
+/// without Id are added. UpdatedAt is required on PUT. Status and ordered quantities are not input: purchase orders set them
+/// (MM-BR-553, MM-BR-555).
 /// </summary>
 public sealed record SavePurchaseRequestRequest
 {
-    public long? RequesterId { get; init; }
-
     public DateOnly RequestDt { get; init; }
 
     public DateOnly? NeedDt { get; init; }

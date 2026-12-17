@@ -43,9 +43,6 @@ public interface IPurchaseRequestRepository
     /// <summary>Lines in seq order.</summary>
     Task<IReadOnlyList<PurchaseRequestLineRow>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    /// <summary>True when the user exists in the company.</summary>
-    Task<bool> UserExistsAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
-
     /// <summary>bc_item.type of the items that exist.</summary>
     Task<IReadOnlyDictionary<long, string>> FindItemTypesAsync(
         IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
