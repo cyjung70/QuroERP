@@ -61,7 +61,7 @@
 
 @if (_ready)
 {
-    <QuroHeaderDetail @ref="_frame" THeader="ShipmentHeader" TLine="ShipmentLine" Title="@L["Sd.Shipment.Title"]"
+    <QuroHeaderDetail @ref="_frame" Rules="QuroErp.Validation.DocumentRules.ShipmentRules.Set" THeader="ShipmentHeader" TLine="ShipmentLine" Title="@L["Sd.Shipment.Title"]"
                       TestId="shipment" Path="@L["Sd.Shipment.Path"]" PolicyScreen="Sd.Shipment" ReadOnly="!_canEdit"
                       FindKeywordLabel="@L["Sd.Shipment.ShipNo"]"
                       DocumentNo="s => s.ShipNo" Audit="s => s.ToAudit()"

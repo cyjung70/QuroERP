@@ -21,6 +21,18 @@ public class DocumentRuleSetTests
         WarehouseRules.Set.LineRule("warehouseName")!.Domain!.Length.Should().Be(100);
     }
 
+    [Fact, Trait("Id", "BC-UT-682")]
+    public void CheckField_RunsTheLengthAndDecimalRuleOfOneCell_WithoutCase()
+    {
+        GoodsReceiptRules.Set.CheckField(header: true, "RefNo", new string('r', 21))
+            .Should().Be(new ValidationError(0, "refNo", ValidationCodes.MaxLength, [20]));
+        GoodsReceiptRules.Set.CheckField(header: true, "refNo", new string('r', 20)).Should().BeNull();
+        SalesOrderRules.Set.CheckField(header: false, "soQty", 1.234m)
+            .Should().Be(new ValidationError(1, "soQty", DocumentRuleSet.AppliedScaleCode, ["soQty", 2]));
+        SalesOrderRules.Set.CheckField(header: false, "itemCd", "NOPE").Should().BeNull("a field without a rule is not checked");
+        SalesOrderRules.Set.CheckField(header: false, "itemId", "NOPE").Should().BeNull("codes need ValidateAsync");
+    }
+
     [Fact, Trait("Id", "BC-UT-681"), Trait("Id", "BC-UT-683")]
     public async Task ValidateAsync_ReturnsEveryCellError_InRowOrder_AndAsksTheCodesOnce()
     {

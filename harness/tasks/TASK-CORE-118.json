@@ -34,5 +34,5 @@
     "bUnit: 길이 초과 셀 빨간 표시·값 유지, 없는 코드 표시, 저장 차단 메시지 줄, 메시지 창 없음"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

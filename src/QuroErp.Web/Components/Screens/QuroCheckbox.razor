@@ -6,7 +6,7 @@
 @if (Drawn)
 {
     @* The label sits where other fields have theirs; the box is centered in an area as high as a text box (entry-frame.md 3) *@
-    <div class="@FieldClass("quro-checkbox")">
+    <div title="@ErrorTitle" class="@FieldClass("quro-checkbox")">
         @FieldLabel(false)
         <div class="quro-checkbox-box">
             <input id="@InputId" type="checkbox" checked="@Current" disabled="@IsLocked" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy"

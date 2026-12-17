@@ -109,8 +109,19 @@ public abstract class QuroInputBase<TValue> : ComponentBase, IQuroField, IDispos
 
     bool IQuroField.IsExcluded => IsPolicyHidden;
 
-    /// <summary>The field has a validation error (<see cref="Error"/>).</summary>
-    public bool HasError => !string.IsNullOrEmpty(Error);
+    /// <summary>
+    /// The error shown: <see cref="Error"/> from the screen, else the shared rule error of the bound column the frame keeps
+    /// (validation.md 3: checked when the user leaves the field, red only, no message box).
+    /// </summary>
+    protected string? ShownError => !string.IsNullOrEmpty(Error) ? Error
+        : Bound && Form!.ErrorOf(Field) is { } error ? CellRules.TextOf(error, Localizer)
+        : null;
+
+    /// <summary>The field has a validation error (<see cref="Error"/> or a rule error of its column).</summary>
+    public bool HasError => !string.IsNullOrEmpty(ShownError);
+
+    /// <summary>The tooltip of a field with an error: its reason (validation.md 1).</summary>
+    protected string? ErrorTitle => HasError ? ShownError : null;
 
     /// <summary>
     /// The one state class of the field (ui-components.md 1): error &gt; required &gt; default; a locked field is read-only
@@ -168,7 +179,7 @@ public abstract class QuroInputBase<TValue> : ComponentBase, IQuroField, IDispos
         builder.AddAttribute(1, "id", HelpId);
         builder.AddAttribute(2, "class", "q-field__help");
         builder.AddAttribute(3, "data-testid", TestId is null ? null : TestId + "-help");
-        builder.AddContent(4, HasError ? Error : Help);
+        builder.AddContent(4, HasError ? ShownError : Help);
         builder.CloseElement();
     };
 

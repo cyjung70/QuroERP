@@ -6,7 +6,7 @@
     @if (Bound && Rows <= 1)
     {
         @* Quro.UI text box on the data set column; the test id is on the field until the package takes one (TODO(QuroGrid-R3)) *@
-        <div class="@FieldClass()" data-testid="@TestId">
+        <div title="@ErrorTitle" class="@FieldClass()" data-testid="@TestId">
             @FieldLabel(IsRequiredNow)
             <div class="q-field__box">
                 @Form!.Data!.TextBox(Field!, CharType, MaxLength, Password, IsLocked)
@@ -17,7 +17,7 @@
     }
     else
     {
-        <div class="@FieldClass()">
+        <div title="@ErrorTitle" class="@FieldClass()">
             @FieldLabel(IsRequiredNow)
             <div class="q-field__box">
                 @if (Rows > 1)

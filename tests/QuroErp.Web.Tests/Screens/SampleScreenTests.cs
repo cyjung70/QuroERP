@@ -382,7 +382,8 @@ public class SampleScreenTests : ScreenContext
         lines.Text(0, "amount").Should().Be("13.60");
         lines.Rows[1].QuerySelector("[data-field=itemCode]")!.GetAttribute("aria-invalid").Should().Be("true");
         page.Find("[data-testid=po-entry-toolbar-save]").Click();
-        page.Find("[data-testid=po-entry-message]").TextContent.Should().Be("없는 코드입니다.");
+        // A code the lookup did not find is a red cell: save names how many there are (validation.md 1)
+        page.Find("[data-testid=po-entry-message]").TextContent.Should().Be("빨간색으로 표시한 칸 1개를 고친 뒤 저장하세요.");
         PoStore.FindPo("PO2610000001")!.Value.Lines[0].ItemCode.Should().Be("COMIX010");
     }
 

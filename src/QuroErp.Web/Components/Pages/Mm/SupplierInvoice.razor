@@ -39,7 +39,7 @@
 
 @if (_ready)
 {
-    <QuroHeaderDetail @ref="_frame" THeader="SupplierInvoiceHeader" TLine="SupplierInvoiceLine" Title="@L["Mm.SupplierInvoice.Title"]"
+    <QuroHeaderDetail @ref="_frame" Rules="QuroErp.Validation.DocumentRules.SupplierInvoiceRules.Set" THeader="SupplierInvoiceHeader" TLine="SupplierInvoiceLine" Title="@L["Mm.SupplierInvoice.Title"]"
                       TestId="supplier-invoice" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
                       FindKeywordLabel="@L["Mm.SupplierInvoice.InvoiceNo"]"
                       DocumentNo="i => i.InvoiceNo" Audit="i => i.ToAudit()"
@@ -82,7 +82,7 @@
                 <button type="button" aria-label="@L["Mm.SupplierInvoice.FindVendor"]" disabled="@(!CanChangeVendor(invoice))"
                         data-testid="supplier-invoice-header-vendor-lookup" @onclick="() => _vendorLookupOpen = true">…</button>
             </div>
-            <QuroText Label="@L["Mm.SupplierInvoice.RefNo"]" Field="RefNo" Required MaxLength="50" TextCase="TextCase.Upper"
+            <QuroText Label="@L["Mm.SupplierInvoice.RefNo"]" Field="RefNo" Required TextCase="TextCase.Upper"
                       TestId="supplier-invoice-header-ref-no" />
             <QuroDate Label="@L["Mm.SupplierInvoice.InvoiceDt"]" Field="InvoiceDt" Required
                       LockMode="@(invoice.HasSavedLines ? LockMode.Always : LockMode.None)" TestId="supplier-invoice-header-invoice-dt" />
