@@ -367,9 +367,6 @@ public partial class PurchaseRequestServiceTests(AuthSchemaFixture db)
         public Task<IReadOnlyList<PurchaseRequestLineRow>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             inner.FindLinesAsync(id, companyId, transaction, cancellationToken);
 
-        public Task<bool> UserExistsAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-            inner.UserExistsAsync(appUserId, companyId, transaction, cancellationToken);
-
         public Task<IReadOnlyDictionary<long, string>> FindItemTypesAsync(
             IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
             inner.FindItemTypesAsync(itemIds, companyId, transaction, cancellationToken);

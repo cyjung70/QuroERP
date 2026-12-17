@@ -112,6 +112,10 @@ public sealed class InMemoryPurchaseRequestRepository : IPurchaseRequestReposito
         IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public Task LockRequestsAsync(
+        IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
     public Task<IReadOnlyList<PurchaseRequestOrderLink>> FindOrderLinksAsync(
         IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
