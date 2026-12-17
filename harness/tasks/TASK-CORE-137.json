@@ -1,0 +1,39 @@
+{
+  "id": "TASK-CORE-137",
+  "project": "core",
+  "release": "1.1",
+  "title": "세금 문서 저장 요청의 세액 직접 입력을 400 BC-E-545로 막기",
+  "module": "CORE",
+  "layer": [
+    "Contracts",
+    "Validation",
+    "Application",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/business-rules/BC/tax.md",
+    "docs/architecture/api.md",
+    "docs/architecture/validation.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-135"
+  ],
+  "acceptance": [
+    "세금이 있는 문서의 저장 요청(신규·수정) 헤더와 줄에 선택 필드 `taxAmt`(nullable)를 둔다: 견적, 수주, 출하, 매출 송장, 대변 메모, 발주, 입고, 공급자 송장. 지금은 요청 계약에 없어서 보내도 버려지고 201이 된다",
+    "`taxAmt`가 null이 아니면(값이 계산값과 같아도) 저장하지 않고 400 ProblemDetails `code` = `BC-E-545`를 돌려준다 (BC-BR-545). 검사는 `QuroErp.Validation` 문서 규칙 묶음에 두어 API와 화면이 같이 쓴다. 칸 오류 목록(`errors[]`)이 함께 나는 요청이면 `BC-E-545`도 `errors[]`에 `column` `taxAmt`·`row`(줄이면)로 넣는다",
+    "세액은 지금처럼 서버가 세금 코드·금액으로 계산한다(BC-BR-541~545). 응답 DTO의 `taxAmt`(조회·저장 결과)는 그대로다. 화면의 세액 칸은 이미 읽기 전용이라 바뀌지 않는다",
+    "메시지 리소스 `BC-E-545` `en`·`ko`를 더한다 (ko: 세액은 직접 입력할 수 없습니다. 세금 코드와 금액으로 계산합니다 / en: The tax amount cannot be entered. It is calculated from the tax code and amounts)",
+    "Validation·API 테스트(BC-UT-545): 매출 송장 줄 `taxAmt` 1.00 → 400 BC-E-545·송장 없음 / 헤더 `taxAmt` → 400 / `taxAmt` 없음 → 201·세액 계산값 / 발주 줄 `taxAmt` → 400 (MM 쪽 한 건)",
+    "Tester SD-TS-006 단계 6은 이 태스크 뒤에 통과한다. Tester 코드는 이 태스크의 완료 조건이 아니다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
