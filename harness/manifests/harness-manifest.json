@@ -240,7 +240,7 @@
     },
     {
       "path": "docs/business-rules/BC/tax.md",
-      "sha256": "455b3cb2244a97c029608bc031198c6b87b39b637c45eab0446b6c328dc21ad2"
+      "sha256": "c5f5cca3bbad91f5ba3826754cc2cbfdcb9d0522e8c8177ce46d601f092a8faa"
     },
     {
       "path": "docs/business-rules/BC/user.md",
@@ -388,7 +388,7 @@
     },
     {
       "path": "docs/business-rules/SD/sales-invoice.md",
-      "sha256": "eea4af587bbab35d583dd899a36bff88a3058a1a304302e60912b49e538e9ee2"
+      "sha256": "0c2691ac88cedb34126caf73192da807af15dbbaf9f954bb1ce40e007bce6207"
     },
     {
       "path": "docs/business-rules/SD/sales-order.md",
@@ -888,7 +888,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-invoice.md",
-      "sha256": "d36774dcb53a64738bbd3344f625b198e9223a070407ae3de3bbc5601328dd07"
+      "sha256": "da4413d088e83814e63d2d698d4733550aba13727bc0968edc07e2b2eab46889"
     },
     {
       "path": "docs/specifications/SD/sales-order-barcode-upload.md",
@@ -912,7 +912,7 @@
     },
     {
       "path": "docs/specifications/SD/shipment.md",
-      "sha256": "ef5ce0b7ec432eb2ea02d27c4626412104e1e4c16796d785691ead7f7cc841dc"
+      "sha256": "cabd932c98d427ed84770ec982449a45867f4de765096d7e79e16c0815a53a78"
     },
     {
       "path": "GEMINI.md",
@@ -1696,7 +1696,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-135.json",
-      "sha256": "1e51858d5788fd4a90ae78dc63ba38895e09bbb83c50612be18613f112ecb479"
+      "sha256": "8602d7e0f397fe4e1416e548559fb7d1da9460eb5a12b188cd0754480f8cbb51"
     },
     {
       "path": "harness/tasks/TASK-CORE-136.json",
@@ -1705,6 +1705,10 @@
     {
       "path": "harness/tasks/TASK-CORE-137.json",
       "sha256": "673db4d9652e0960aa5680b64305d3a85a25b8a99216493fe504298e190f705f"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-138.json",
+      "sha256": "361afe6e02db78b4f3734447d285574cafaeb3bb22da058e2b376f670adddf4e"
     },
     {
       "path": "harness/tasks/TASK-MM-001.json",
@@ -2504,7 +2508,7 @@
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-006.md",
-      "sha256": "4f546aefc594d61bb78f27ca27feb76f44d8afa29bc29208034ceee959378f43"
+      "sha256": "4f3d0e716634bf15e0b1bc494addab1083a7ae8acd2f6f4c2fddfa53b9049cee"
     },
     {
       "path": "tester/docs/scenarios/SD/SD-TS-007.md",
@@ -2713,6 +2717,10 @@
     {
       "path": "tester/harness/tasks/TASK-TESTER-035.json",
       "sha256": "b7b6f663dfe4628f81c2c3f9b7d6ded841c1a6e32ca70e2ba56426bd11f5089e"
+    },
+    {
+      "path": "tester/harness/tasks/TASK-TESTER-036.json",
+      "sha256": "ef758965dd2c885f157bea7d9d4e5c77e6222ef83877f32a52e960975023b286"
     },
     {
       "path": "tester/src/.gitkeep",
