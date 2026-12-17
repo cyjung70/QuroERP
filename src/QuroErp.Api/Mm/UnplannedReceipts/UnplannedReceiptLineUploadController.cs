@@ -21,8 +21,8 @@ public sealed class UnplannedReceiptLineUploadController(UnplannedReceiptLineUpl
 
     /// <summary>
     /// Lines of a UTF-8 "item code,qty,amount" file with the header warehouse (MM-BR-209~211), or the error rows. Nothing is
-    /// saved. 422 MM-E-209 for a file over 1 MB or 1,000 lines, Common-E-005 without a warehouse, MM-E-710 for the consignment
-    /// warehouse; 404 Common-E-006 for a warehouse that does not exist or is not in use.
+    /// saved. 400 MM-E-209 for a file over 1 MB or 1,000 lines; 422 Common-E-005 without a warehouse, MM-E-710 for the
+    /// consignment warehouse; 404 Common-E-006 for a warehouse that does not exist or is not in use.
     /// </summary>
     [HttpPost(UnplannedReceiptRoutes.Base + "/" + UnplannedReceiptRoutes.LineUploads), Authorize(Policy = Screen)]
     [RequestSizeLimit(2 * UnplannedReceiptLineFile.MaxBytes + 64 * 1024)]

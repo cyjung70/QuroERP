@@ -261,6 +261,7 @@ public sealed class ShipmentService(
     /// </exception>
     /// <exception cref="ConfirmationRequiredException">SD-W-309 until confirmCreditLimit is true (SD-BR-309).</exception>
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
+    /// <exception cref="RowErrorsException">400 Validation.Required for an empty ship-to zip code (item 14, BC-BR-683).</exception>
     public async Task<ShipmentDto> CreateAsync(SaveShipmentRequest request, string user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -295,6 +296,7 @@ public sealed class ShipmentService(
     /// <exception cref="ConfirmationRequiredException">SD-W-309 as on <see cref="CreateAsync"/>.</exception>
     /// <exception cref="ConcurrencyException">updatedAt is missing or differs, the shipment is void, or a line id is not one of this shipment.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
+    /// <exception cref="RowErrorsException">400 as on <see cref="CreateAsync"/>.</exception>
     public async Task<ShipmentDto> UpdateAsync(long id, SaveShipmentRequest request, string user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -566,10 +568,18 @@ public sealed class ShipmentService(
         ShipmentRules.EnsureRemaining(lines, deleted, orderLines);
         ShipmentRules.EnsureUnshipped(lines, deleted, invoiceLines, ShipmentStatus.Void);
 
+        var salesOrderId = stored?.SalesOrderId ?? lines.Select(l => l.SalesOrderLineId).OfType<long>()
+            .Select(id => orderLines.GetValueOrDefault(id)?.SalesOrderId).FirstOrDefault(id => id is not null);
+        var shipTo = ShipTo(request);
+        if (stored is null && shipTo == EmptyShipTo)
+        {
+            shipTo = await DefaultShipToAsync(salesOrderId, customer, transaction, cancellationToken);
+        }
+        // Item 14: a shipment without a ship-to zip code is not saved, so its invoice always has one (validation.md 4)
+        ThrowIfInvalid(ShipmentRules.CheckHeader(shipTo.ShipZipCode), shipTo.ShipZipCode);
         var header = new ShipmentHeader(
-            request.CustomerId, stored?.SalesOrderId ?? lines.Select(l => l.SalesOrderLineId).OfType<long>()
-                .Select(id => orderLines.GetValueOrDefault(id)?.SalesOrderId).FirstOrDefault(id => id is not null),
-            shipDt, warehouseId, currencyCode, exchangeRate, billingFlow, Clean(request.ShipVia), ShipTo(request), Clean(request.Remarks));
+            request.CustomerId, salesOrderId, shipDt, warehouseId, currencyCode, exchangeRate, billingFlow, Clean(request.ShipVia), shipTo,
+            Clean(request.Remarks));
         // BC-BR-550: the invoice a shipment makes takes its orders' VAT included flag; a saved shipment keeps its invoice's
         var orderFlags = await shipments.FindOrderTaxIncludedAsync(
             [.. orderSources.Select(o => o.SalesOrderId).Append(header.SalesOrderId ?? 0).Where(id => id > 0).Distinct()],
@@ -932,9 +942,46 @@ public sealed class ShipmentService(
     private static Dictionary<long, decimal> Sum(IEnumerable<(long Key, decimal Qty)> changes) =>
         changes.GroupBy(c => c.Key).Select(g => (g.Key, Qty: g.Sum(c => c.Qty))).Where(x => x.Qty != 0).ToDictionary(x => x.Key, x => x.Qty);
 
+    private static readonly ShipmentShipTo EmptyShipTo = new(null, null, null, null, null, null, null, null);
+
     private static ShipmentShipTo ShipTo(SaveShipmentRequest r) => new(
         Clean(r.ShipName), Clean(r.ShipAddr1), Clean(r.ShipAddr2), Clean(r.ShipCity), Clean(r.ShipState)?.ToUpperInvariant(), Clean(r.ShipZipCode),
         Clean(r.ShipCountry), Clean(r.ShipPhone));
+
+    // Item 14 default for a new shipment whose ship-to is all empty: its order's ship-to, else the customer's (shipment.md)
+    private async Task<ShipmentShipTo> DefaultShipToAsync(
+        long? salesOrderId, CustomerRow customer, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        var order = salesOrderId is { } id
+            ? await orders.FindAsync(id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
+            : null;
+        if (order is not null)
+        {
+            var o = order.ShipTo;
+            return new ShipmentShipTo(
+                Clean(o.ShipName), Clean(o.ShipAddr1), Clean(o.ShipAddr2), Clean(o.ShipCity), Clean(o.ShipState), Clean(o.ShipZipCode),
+                Clean(o.ShipCountry), Clean(o.ShipPhone));
+        }
+        var c = customer.Fields;
+        return new ShipmentShipTo(
+            Clean(c.ShipName), Clean(c.ShipAddr1), Clean(c.ShipAddr2), Clean(c.ShipCity), Clean(c.ShipState)?.ToUpperInvariant(),
+            Clean(c.ShipZipCode), Clean(c.ShipCountry), Clean(c.ShipPhone));
+    }
+
+    // BC-BR-683: every field error at once in "errors"; the problem code and args are those of the first error
+    private static void ThrowIfInvalid(ValidationResult errors, string? shipZipCode)
+    {
+        if (errors.IsValid)
+        {
+            return;
+        }
+        var first = errors.Errors[0];
+        throw new RowErrorsException(
+            first.Code,
+            [.. errors.Errors.Select(e => (object)new ShipmentFieldErrorDto(
+                e.Row, e.Field, e.Field == FieldRules.ShipmentDocumentRules.ShipZipCodeField ? shipZipCode : null, e.Code, e.Args))],
+            [.. first.Args]);
+    }
 
     private static ShipmentLineInput Input(SaveShipmentLineRequest line, long defaultWarehouseId, long defaultTaxCodeId) => new(
         line.Id, line.ItemId, Clean(line.ItemName), line.WarehouseId ?? defaultWarehouseId, line.ShipQty, line.ShipPrc ?? 0m,

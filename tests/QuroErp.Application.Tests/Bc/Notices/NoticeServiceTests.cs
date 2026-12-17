@@ -28,7 +28,7 @@ public class NoticeServiceTests
     [Fact, Trait("Id", "BC-UT-651"), Trait("Rule", "BC-BR-651")]
     public async Task Create_ByAnyUser_SavesWithTheSignedInAuthorAndCompany_AndCanEdit()
     {
-        var notice = await _service.CreateAsync(new(" Hello ", "Body", false), Me, false, "kim", None);
+        var notice = await _service.CreateAsync(new(" Hello ", "Body"), Me, "kim", None);
 
         notice.Should().BeEquivalentTo(new { Title = "Hello", Body = "Body", AuthorUserId = Me, Pinned = false, CanEdit = true, Version = 1 });
         _repository.Notices.Should().ContainSingle().Which.CompanyId.Should().Be(1);
@@ -73,7 +73,7 @@ public class NoticeServiceTests
     [Fact, Trait("Id", "BC-UT-652"), Trait("Rule", "BC-BR-652")]
     public async Task Create_MissingTitleAndBody_Throws400WithBothFieldErrors_AndSavesNothing()
     {
-        var act = () => _service.CreateAsync(new("  ", null, false), Me, false, "kim", None);
+        var act = () => _service.CreateAsync(new("  ", null), Me, "kim", None);
 
         var error = (await act.Should().ThrowAsync<RowErrorsException>()).Which;
         error.Code.Should().Be("Validation.Required");
@@ -92,7 +92,7 @@ public class NoticeServiceTests
         var id = _repository.Add(Me);
         var title = new string('a', 201);
 
-        var act = () => _service.UpdateAsync(id, new(title, "b", false, 1), Me, false, "kim", None);
+        var act = () => _service.UpdateAsync(id, new(title, "b", 1), Me, "kim", None);
 
         var error = (await act.Should().ThrowAsync<RowErrorsException>()).Which;
         error.Code.Should().Be("Validation.MaxLength");
@@ -105,7 +105,7 @@ public class NoticeServiceTests
     {
         var id = _repository.Add(Other);
 
-        var update = () => _service.UpdateAsync(id, new("New", "New", false, 1), Me, true, "kim", None);
+        var update = () => _service.UpdateAsync(id, new("New", "New", 1), Me, "kim", None);
         var delete = () => _service.DeleteAsync(id, 1, Me, None);
 
         (await update.Should().ThrowAsync<ForbiddenException>()).Which.Code.Should().Be("BC-E-651");
@@ -118,7 +118,7 @@ public class NoticeServiceTests
     {
         var id = _repository.Add(Me);
 
-        var saved = await _service.UpdateAsync(id, new(" New ", "Text", false, 1), Me, false, "kim", None);
+        var saved = await _service.UpdateAsync(id, new(" New ", "Text", 1), Me, "kim", None);
 
         saved.Should().BeEquivalentTo(new { Title = "New", Body = "Text", Version = 2, CanEdit = true });
     }
@@ -136,24 +136,52 @@ public class NoticeServiceTests
     }
 
     [Fact, Trait("Id", "BC-UT-654"), Trait("Rule", "BC-BR-654")]
-    public async Task Create_Pinned_WithoutTheCompanyMenu_Throws403CommonE007_AndWithIt_Saves()
+    public async Task Pin_ByAFullAccessUserWhoIsNotTheAuthor_PinsAndRaisesTheVersion()
     {
-        var act = () => _service.CreateAsync(new("T", "B", true), Me, false, "kim", None);
+        var id = _repository.Add(Other);
 
-        (await act.Should().ThrowAsync<ForbiddenException>()).Which.Code.Should().Be("Common-E-007");
-        _repository.Notices.Should().BeEmpty();
-        (await _service.CreateAsync(new("T", "B", true), Me, true, "kim", None)).Pinned.Should().BeTrue();
+        var pinned = await _service.PinAsync(id, new(true, 1), Me, true, "kim", None);
+        var unpinned = await _service.PinAsync(id, new(false, 2), Me, true, "kim", None);
+
+        pinned.Should().BeEquivalentTo(new { Pinned = true, Version = 2, CanEdit = false });
+        unpinned.Should().BeEquivalentTo(new { Pinned = false, Version = 3 });
     }
 
     [Fact, Trait("Id", "BC-UT-654"), Trait("Rule", "BC-BR-654")]
-    public async Task Update_PinnedNoticeWithoutTheCompanyMenu_KeepingTheFlag_Saves_ChangingIt_Throws403()
+    public async Task Pin_ByTheAuthorWithoutFullAccess_Throws403CommonE007_AndKeepsTheFlag()
     {
+        var id = _repository.Add(Me);
+
+        var act = () => _service.PinAsync(id, new(true, 1), Me, false, "kim", None);
+
+        (await act.Should().ThrowAsync<ForbiddenException>()).Which.Code.Should().Be("Common-E-007");
+        _repository.Notices.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Pinned = false, Version = 1 });
+    }
+
+    [Fact, Trait("Id", "BC-UT-654"), Trait("Rule", "BC-BR-654"), Trait("Rule", "BC-BR-656")]
+    public async Task Pin_StaleVersion_Throws409_AndANoticeOfAnotherCompany_Throws404()
+    {
+        var mine = _repository.Add(Me);
+        var foreign = _repository.Add(Other, companyId: 2);
+
+        var stale = () => _service.PinAsync(mine, new(true, 9), Me, true, "kim", None);
+        var elsewhere = () => _service.PinAsync(foreign, new(true, 1), Me, true, "kim", None);
+
+        await stale.Should().ThrowAsync<ConcurrencyException>();
+        (await elsewhere.Should().ThrowAsync<NotFoundException>()).Which.Code.Should().Be("Common-E-006");
+        _repository.Notices.Should().OnlyContain(n => !n.Pinned);
+    }
+
+    [Fact, Trait("Id", "BC-UT-654"), Trait("Rule", "BC-BR-654")]
+    public async Task CreateAndUpdate_NeverChangeThePinnedFlag()
+    {
+        var created = await _service.CreateAsync(new("T", "B"), Me, "kim", None);
         var id = _repository.Add(Me, pinned: true);
 
-        (await _service.UpdateAsync(id, new("T2", "B", true, 1), Me, false, "kim", None)).Pinned.Should().BeTrue();
-        var unpin = () => _service.UpdateAsync(id, new("T3", "B", false, 2), Me, false, "kim", None);
+        var updated = await _service.UpdateAsync(id, new("T2", "B", 1), Me, "kim", None);
 
-        (await unpin.Should().ThrowAsync<ForbiddenException>()).Which.Code.Should().Be("Common-E-007");
+        created.Pinned.Should().BeFalse("a new notice is pinned only through the pin request");
+        (updated.Pinned, updated.Title, updated.Version).Should().Be((true, "T2", 2));
     }
 
     [Fact, Trait("Id", "BC-UT-655"), Trait("Rule", "BC-BR-655")]
@@ -192,9 +220,9 @@ public class NoticeServiceTests
     {
         var id = _repository.Add(Me);
         var comment = await _service.AddCommentAsync(id, new("c"), Me, "kim", None);
-        await _service.UpdateAsync(id, new("T2", "B", false, 1), Me, false, "kim", None);
+        await _service.UpdateAsync(id, new("T2", "B", 1), Me, "kim", None);
 
-        var update = () => _service.UpdateAsync(id, new("T3", "B", false, 1), Me, false, "kim", None);
+        var update = () => _service.UpdateAsync(id, new("T3", "B", 1), Me, "kim", None);
         var delete = () => _service.DeleteAsync(id, 1, Me, None);
         var updateComment = () => _service.UpdateCommentAsync(comment.Id, new("x", 9), Me, "kim", None);
         var deleteComment = () => _service.DeleteCommentAsync(comment.Id, 9, Me, None);
@@ -249,24 +277,32 @@ public class NoticeServiceTests
                 .OrderBy(c => c.Id).Select(ToRow).ToList());
 
         public Task<long> InsertAsync(
-            NoticeContent content, bool pinned, long authorUserId, string createdBy, long companyId, IDbTransaction transaction,
+            NoticeContent content, long authorUserId, string createdBy, long companyId, IDbTransaction transaction,
             CancellationToken cancellationToken)
         {
             var id = ++_nextId;
-            Notices.Add(new(id, companyId, content.Title, content.Body, authorUserId, pinned, 1));
+            Notices.Add(new(id, companyId, content.Title, content.Body, authorUserId, false, 1));
             return Task.FromResult(id);
         }
 
         public Task<bool> UpdateAsync(
-            long id, NoticeContent content, bool pinned, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
-            CancellationToken cancellationToken)
+            long id, NoticeContent content, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
+            CancellationToken cancellationToken) =>
+            Change(id, companyId, expectedVersion, n => n with { Title = content.Title, Body = content.Body });
+
+        public Task<bool> UpdatePinAsync(
+            long id, bool pinned, int expectedVersion, string updatedBy, long companyId, IDbTransaction transaction,
+            CancellationToken cancellationToken) =>
+            Change(id, companyId, expectedVersion, n => n with { Pinned = pinned });
+
+        private Task<bool> Change(long id, long companyId, int expectedVersion, Func<StoredNotice, StoredNotice> change)
         {
             var index = Notices.FindIndex(n => n.Id == id && n.CompanyId == companyId && n.Version == expectedVersion);
             if (index < 0)
             {
                 return Task.FromResult(false);
             }
-            Notices[index] = Notices[index] with { Title = content.Title, Body = content.Body, Pinned = pinned, Version = expectedVersion + 1 };
+            Notices[index] = change(Notices[index]) with { Version = expectedVersion + 1 };
             return Task.FromResult(true);
         }
 

@@ -28,6 +28,13 @@ public sealed class PurchaseRequestLinks(IPurchaseRequestRepository requests, IC
         long? purchaseOrderId, long vendorId, IReadOnlyList<PurchaseOrderLinkLine> lines, IReadOnlyList<PurchaseOrderLinkLine> before,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
+        // The recalculation after the save locks the requests the order linked before too; taking them all now, in one id-ordered
+        // lock, keeps two saves from locking in opposite orders (no deadlock)
+        var all = lines.Concat(before).Select(l => l.PurchaseRequestLineId).OfType<long>().Distinct().ToList();
+        if (all.Count > 0)
+        {
+            await requests.LockRequestsAsync(all, companyContext.CompanyId, transaction, cancellationToken);
+        }
         var linked = lines.Where(l => l.PurchaseRequestLineId is not null).GroupBy(l => l.PurchaseRequestLineId!.Value).ToList();
         if (linked.Count == 0)
         {
@@ -53,7 +60,8 @@ public sealed class PurchaseRequestLinks(IPurchaseRequestRepository requests, IC
 
     /// <summary>
     /// MM-BR-555 and MM-BR-553 after the order's lines changed: the ordered quantity of every request line the order linked before
-    /// or links now, and the status of their requests (a closed request stays closed).
+    /// or links now, and the status of their requests (a closed request stays closed). The requests are locked (id order) before the
+    /// links are read, so a link another order saves at the same time is counted: its transaction holds the same lock.
     /// </summary>
     public async Task RecalculateAsync(IEnumerable<long?> requestLineIds, IDbTransaction transaction, CancellationToken cancellationToken)
     {
@@ -62,6 +70,7 @@ public sealed class PurchaseRequestLinks(IPurchaseRequestRepository requests, IC
         {
             return;
         }
+        await requests.LockRequestsAsync(ids, companyContext.CompanyId, transaction, cancellationToken);
         var links = await requests.FindOrderLinksAsync(ids, companyContext.CompanyId, transaction, cancellationToken);
         await requests.SetOrderedQtyAsync(
             ids.ToDictionary(id => id, id => PurchaseRequestRules.OrderedQty(links.Where(l => l.RequestLineId == id))),

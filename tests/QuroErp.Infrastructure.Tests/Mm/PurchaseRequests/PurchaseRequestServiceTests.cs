@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.RegularExpressions;
 using Dapper;
 using FluentAssertions;
@@ -41,11 +42,13 @@ public partial class PurchaseRequestServiceTests(AuthSchemaFixture db)
             db.Company),
         db.Get<IUnitOfWorkFactory>(), db.Company);
 
-    private PurchaseOrderService Orders => new(
+    private PurchaseOrderService Orders => OrdersWith(db.Get<IPurchaseRequestRepository>());
+
+    private PurchaseOrderService OrdersWith(IPurchaseRequestRepository requests) => new(
         db.Get<IPurchaseOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
         db.Get<IWarehouseRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company,
-        new PurchaseRequestLinks(db.Get<IPurchaseRequestRepository>(), db.Company));
+        new PurchaseRequestLinks(requests, db.Company));
 
     [DatabaseFact, Trait("Id", "MM-UT-551"), Trait("Id", "MM-UT-552"), Trait("Rule", "MM-BR-551"), Trait("Rule", "MM-BR-552")]
     public async Task Create_NumbersAnOpenRequest_ForTheSignedInUser_AndChecksTheEntry()
@@ -173,6 +176,38 @@ public partial class PurchaseRequestServiceTests(AuthSchemaFixture db)
         (afterCancel.Status, afterCancel.Lines[0].OrderedQty).Should().Be((PurchaseRequestStatus.Closed, 0m));
         afterCancel.UpdatedAt.Should().Be(closed.UpdatedAt, "the recalculation does not make the request screen stale");
         reopened.Status.Should().Be(PurchaseRequestStatus.Open);
+    }
+
+    [DatabaseFact, Trait("Id", "MM-UT-555"), Trait("Rule", "MM-BR-555"), Trait("Rule", "MM-BR-553")]
+    public async Task ASaveAndACancelAtTheSameTime_LeaveTheOrderedQuantityOfTheLinesNotCancelled()
+    {
+        var m = await MastersAsync();
+        for (var round = 0; round < 5; round++)
+        {
+            var pr = await Requests.CreateAsync(Request(m, Line(m, m.Item, 10m)), m.User, "kim", None);
+            var line = pr.Lines[0].Id;
+            var draftA = await Orders.CreateAsync(PoRequest(m, PoLine(m, 2m, line)), "kim", None);
+            var a = await Orders.ApproveAsync(draftA.Id, draftA.UpdatedAt, "lee", None);
+            var b = await Orders.CreateAsync(PoRequest(m, PoLine(m, 3m, line)), "kim", None);
+
+            // A's cancel waits a moment after reading the links; B's save, which links R once more, starts in that moment. Each runs
+            // on its own connection. Without the request lock A would write a quantity that misses B's new line.
+            var gated = new LinksReadGate(db.Get<IPurchaseRequestRepository>());
+            var cancel = Task.Run(() => OrdersWith(gated).CancelAsync(a.Id, a.UpdatedAt, "lee", None));
+            await gated.Read.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            var save = Task.Run(() => Orders.UpdateAsync(b.Id, PoRequest(m, b.UpdatedAt, ToRequest(b.Lines[0]), PoLine(m, 4m, line)), "kim", None));
+            await Task.WhenAll(cancel, save);
+
+            await using var connection = new NpgsqlConnection(db.ConnectionString);
+            var notCancelled = await connection.ExecuteScalarAsync<decimal>(
+                """
+                SELECT coalesce(sum(l.po_qty), 0) FROM mm_purchase_order_line l JOIN mm_purchase_order p ON p.id = l.purchase_order_id
+                WHERE l.purchase_request_line_id = @Line AND p.status <> 'CN'
+                """,
+                new { Line = line });
+            var after = await Requests.GetAsync(pr.Id, None);
+            (notCancelled, after.Lines[0].OrderedQty, after.Status).Should().Be((7m, 7m, PurchaseRequestStatus.Ordered), $"round {round}");
+        }
     }
 
     [DatabaseFact, Trait("Id", "MM-UT-556"), Trait("Rule", "MM-BR-556")]
@@ -304,6 +339,87 @@ public partial class PurchaseRequestServiceTests(AuthSchemaFixture db)
             """,
             new { Key = key });
         return new Masters(ids.Vendor, ids.Item, ids.Service, ids.Warehouse, ids.User, "pr-" + key.ToLowerInvariant());
+    }
+
+    // The real repository; after the first read of the order links it tells Read and waits half a second before going on
+    private sealed class LinksReadGate(IPurchaseRequestRepository inner) : IPurchaseRequestRepository
+    {
+        public TaskCompletionSource Read { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<IReadOnlyList<PurchaseRequestOrderLink>> FindOrderLinksAsync(
+            IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        {
+            var links = await inner.FindOrderLinksAsync(requestLineIds, companyId, transaction, cancellationToken);
+            if (Read.TrySetResult())
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+            }
+            return links;
+        }
+
+        public Task<IReadOnlyList<PurchaseRequestRow>> SearchAsync(
+            PurchaseRequestSearchQuery query, int limit, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.SearchAsync(query, limit, companyId, transaction, cancellationToken);
+
+        public Task<PurchaseRequestRow?> FindAsync(long id, bool forUpdate, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.FindAsync(id, forUpdate, companyId, transaction, cancellationToken);
+
+        public Task<IReadOnlyList<PurchaseRequestLineRow>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.FindLinesAsync(id, companyId, transaction, cancellationToken);
+
+        public Task<bool> UserExistsAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.UserExistsAsync(appUserId, companyId, transaction, cancellationToken);
+
+        public Task<IReadOnlyDictionary<long, string>> FindItemTypesAsync(
+            IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.FindItemTypesAsync(itemIds, companyId, transaction, cancellationToken);
+
+        public Task<IReadOnlySet<long>> FindUsableWarehousesAsync(
+            IReadOnlyCollection<long> warehouseIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.FindUsableWarehousesAsync(warehouseIds, companyId, transaction, cancellationToken);
+
+        public Task<IReadOnlySet<long>> FindVendorsAsync(
+            IReadOnlyCollection<long> vendorIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.FindVendorsAsync(vendorIds, companyId, transaction, cancellationToken);
+
+        public Task<long> InsertAsync(
+            string requestNo, PurchaseRequestWrite request, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.InsertAsync(requestNo, request, user, companyId, transaction, cancellationToken);
+
+        public Task<bool> UpdateAsync(
+            long id, PurchaseRequestWrite request, DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction,
+            CancellationToken cancellationToken) =>
+            inner.UpdateAsync(id, request, updatedAt, user, companyId, transaction, cancellationToken);
+
+        public Task<bool> SetStatusAsync(
+            long id, string status, DateTimeOffset updatedAt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.SetStatusAsync(id, status, updatedAt, user, companyId, transaction, cancellationToken);
+
+        public Task<bool> DeleteAsync(long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.DeleteAsync(id, updatedAt, companyId, transaction, cancellationToken);
+
+        public Task<IReadOnlyList<OpenPurchaseRequestLineRow>> FindOpenLinesAsync(
+            long vendorId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.FindOpenLinesAsync(vendorId, companyId, transaction, cancellationToken);
+
+        public Task<IReadOnlyList<PurchaseRequestLinkTarget>> LockLinkTargetsAsync(
+            IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.LockLinkTargetsAsync(requestLineIds, companyId, transaction, cancellationToken);
+
+        public Task LockRequestsAsync(
+            IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.LockRequestsAsync(requestLineIds, companyId, transaction, cancellationToken);
+
+        public Task SetOrderedQtyAsync(
+            IReadOnlyDictionary<long, decimal> orderedQtys, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.SetOrderedQtyAsync(orderedQtys, companyId, transaction, cancellationToken);
+
+        public Task<IReadOnlyList<PurchaseRequestStatusInput>> FindStatusInputsAsync(
+            IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.FindStatusInputsAsync(requestLineIds, companyId, transaction, cancellationToken);
+
+        public Task RecalculateStatusAsync(long id, string status, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+            inner.RecalculateStatusAsync(id, status, companyId, transaction, cancellationToken);
     }
 
     [GeneratedRegex(@"^PR2612\d{6}$")]

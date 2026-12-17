@@ -73,14 +73,4 @@ public class NoticeRulesTests
         NoticeRules.IsAuthor(7, 7).Should().BeTrue();
         NoticeRules.IsAuthor(7, 8).Should().BeFalse();
     }
-
-    [Theory, Trait("Id", "BC-UT-654"), Trait("Rule", "BC-BR-654")]
-    [InlineData(false, false, false)]
-    [InlineData(true, true, false)]
-    [InlineData(false, true, true)]
-    [InlineData(true, false, true)]
-    public void ChangesPin_OnlyWhenTheFlagDiffers(bool current, bool requested, bool expected)
-    {
-        NoticeRules.ChangesPin(current, requested).Should().Be(expected);
-    }
 }

@@ -56,10 +56,9 @@ public static class NoticeRules
         return (errors.IsValid ? body : null, errors);
     }
 
-    /// <summary>BC-BR-653, BC-BR-655: true when the signed-in user wrote the notice or comment.</summary>
+    /// <summary>
+    /// BC-BR-653, BC-BR-655: true when the signed-in user wrote the notice or comment. Pinning is not an author change: it needs Full
+    /// Access on the company menu instead (BC-BR-654).
+    /// </summary>
     public static bool IsAuthor(long authorUserId, long appUserId) => authorUserId == appUserId;
-
-    /// <summary>BC-BR-654: a request that sets the pinned flag to another value than the stored one needs the company menu.</summary>
-    /// <param name="current">The stored flag; false for a new notice.</param>
-    public static bool ChangesPin(bool current, bool requested) => current != requested;
 }

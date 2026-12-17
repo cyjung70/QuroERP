@@ -90,6 +90,13 @@ public interface IPurchaseRequestRepository
     Task<IReadOnlyList<PurchaseRequestLinkTarget>> LockLinkTargetsAsync(
         IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Locks the request headers of the request lines in id order until the transaction ends (MM-BR-555), the same lock as
+    /// <see cref="LockLinkTargetsAsync"/>; locking again in the same transaction changes nothing.
+    /// </summary>
+    Task LockRequestsAsync(
+        IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
     /// <summary>Every purchase order line linked to the request lines, with its order's status (MM-BR-555).</summary>
     Task<IReadOnlyList<PurchaseRequestOrderLink>> FindOrderLinksAsync(
         IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);

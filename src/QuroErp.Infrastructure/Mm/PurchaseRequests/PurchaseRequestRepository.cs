@@ -258,10 +258,15 @@ internal sealed class PurchaseRequestRepository : IPurchaseRequestRepository
         IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var args = new { Ids = requestLineIds.ToArray() };
-        await transaction.Connection!.ExecuteAsync(CompanySql.Command(LockRequests, companyId, args, transaction, cancellationToken));
+        await LockRequestsAsync(requestLineIds, companyId, transaction, cancellationToken);
         return (await transaction.Connection!.QueryAsync<PurchaseRequestLinkTarget>(CompanySql.Command(
             SelectLinkTargets, companyId, args, transaction, cancellationToken))).AsList();
     }
+
+    public Task LockRequestsAsync(
+        IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            LockRequests, companyId, new { Ids = requestLineIds.ToArray() }, transaction, cancellationToken));
 
     public async Task<IReadOnlyList<PurchaseRequestOrderLink>> FindOrderLinksAsync(
         IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
