@@ -69,7 +69,7 @@ public sealed class UnplannedReceiptApiClient(HttpClient http, AccessTokenProvid
     /// lines (MM-BR-209, MM-BR-210). Nothing is saved (MM-BR-211).
     /// </summary>
     /// <exception cref="ApiProblemException">
-    /// 422 MM-E-209 for a file over 1 MB or 1,000 lines, Common-E-005 without a warehouse, MM-E-710 for the consignment warehouse;
+    /// 400 MM-E-209 for a file over 1 MB or 1,000 lines; 422 Common-E-005 without a warehouse, MM-E-710 for the consignment warehouse;
     /// 404 Common-E-006 for a warehouse that does not exist or is not in use; 403 without Full Access on the unplanned receipt screen.
     /// </exception>
     public async Task<UnplannedReceiptLineUploadResult> UploadLinesAsync(
