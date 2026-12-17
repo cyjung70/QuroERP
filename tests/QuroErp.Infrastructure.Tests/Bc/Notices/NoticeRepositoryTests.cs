@@ -38,15 +38,16 @@ public class NoticeRepositoryTests(AuthSchemaFixture db)
             new { Other = other }, uow.Transaction);
         await connection.ExecuteAsync("DELETE FROM bc_notice WHERE company_id = @Company", new { Company = company }, uow.Transaction);
 
-        var old = await repository.InsertAsync(new("Old", "b"), false, a, "a", company, uow.Transaction, None);
-        var pinned = await repository.InsertAsync(new("Pinned", "b"), true, b, "b", company, uow.Transaction, None);
-        var newer = await repository.InsertAsync(new("Newer", "b"), false, a, "a", company, uow.Transaction, None);
+        var old = await repository.InsertAsync(new("Old", "b"), a, "a", company, uow.Transaction, None);
+        var pinned = await repository.InsertAsync(new("Pinned", "b"), b, "b", company, uow.Transaction, None);
+        await repository.UpdatePinAsync(pinned, true, 1, "admin", company, uow.Transaction, None);
+        var newer = await repository.InsertAsync(new("Newer", "b"), a, "a", company, uow.Transaction, None);
         await connection.ExecuteAsync(
             "UPDATE bc_notice SET created_at = created_at - interval '1 day' WHERE company_id = @Company AND id IN (@Old, @Pinned)",
             new { Company = company, Old = old, Pinned = pinned }, uow.Transaction);
         await repository.InsertCommentAsync(newer, "c1", b, "b", company, uow.Transaction, None);
         await repository.InsertCommentAsync(newer, "c2", a, "a", company, uow.Transaction, None);
-        var foreign = await repository.InsertAsync(new("Foreign", "b"), true, otherUser, "o", other, uow.Transaction, None);
+        var foreign = await repository.InsertAsync(new("Foreign", "b"), otherUser, "o", other, uow.Transaction, None);
 
         var list = await repository.ListAsync(0, 10, company, uow.Transaction, None);
         var page2 = await repository.ListAsync(1, 1, company, uow.Transaction, None);
@@ -60,28 +61,31 @@ public class NoticeRepositoryTests(AuthSchemaFixture db)
         foreignFromHere.Should().BeNull();
     }
 
-    [DatabaseFact, Trait("Id", "BC-UT-656"), Trait("Rule", "BC-BR-653"), Trait("Rule", "BC-BR-656")]
-    public async Task UpdateAndDelete_NeedTheVersion_AndDeletingANoticeDeletesItsComments()
+    [DatabaseFact, Trait("Id", "BC-UT-656"), Trait("Rule", "BC-BR-653"), Trait("Rule", "BC-BR-654"), Trait("Rule", "BC-BR-656")]
+    public async Task PinUpdateAndDelete_NeedTheVersion_UpdateKeepsThePin_AndDeletingANoticeDeletesItsComments()
     {
         await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
         var repository = db.Get<INoticeRepository>();
         var (company, a, b) = await SeedAsync(uow);
 
-        var id = await repository.InsertAsync(new NoticeContent("T", "B"), false, a, "a", company, uow.Transaction, None);
+        var id = await repository.InsertAsync(new NoticeContent("T", "B"), a, "a", company, uow.Transaction, None);
         var commentId = await repository.InsertCommentAsync(id, "c", b, "b", company, uow.Transaction, None);
-        var stale = await repository.UpdateAsync(id, new("T2", "B2"), true, 2, "a", company, uow.Transaction, None);
-        var updated = await repository.UpdateAsync(id, new("T2", "B2"), true, 1, "a2", company, uow.Transaction, None);
+        var stalePin = await repository.UpdatePinAsync(id, true, 2, "admin", company, uow.Transaction, None);
+        var pinned = await repository.UpdatePinAsync(id, true, 1, "admin", company, uow.Transaction, None);
+        var stale = await repository.UpdateAsync(id, new("T2", "B2"), 1, "a", company, uow.Transaction, None);
+        var updated = await repository.UpdateAsync(id, new("T2", "B2"), 2, "a2", company, uow.Transaction, None);
         var notice = await repository.FindAsync(id, true, company, uow.Transaction, None);
         var commentStale = await repository.UpdateCommentAsync(commentId, "x", 5, "b", company, uow.Transaction, None);
         var commentUpdated = await repository.UpdateCommentAsync(commentId, "c2", 1, "b2", company, uow.Transaction, None);
         var comments = await repository.ListCommentsAsync(id, company, uow.Transaction, None);
-        var staleDelete = await repository.DeleteAsync(id, 1, company, uow.Transaction, None);
-        var deleted = await repository.DeleteAsync(id, 2, company, uow.Transaction, None);
+        var staleDelete = await repository.DeleteAsync(id, 2, company, uow.Transaction, None);
+        var deleted = await repository.DeleteAsync(id, 3, company, uow.Transaction, None);
         var left = await uow.Transaction.Connection!.ExecuteScalarAsync<long>(
             "SELECT count(*) FROM bc_notice_comment WHERE company_id = @Company AND id = @Id", new { Company = company, Id = commentId }, uow.Transaction);
 
-        (stale, updated, commentStale, commentUpdated, staleDelete, deleted).Should().Be((false, true, false, true, false, true));
-        notice.Should().BeEquivalentTo(new { Title = "T2", Body = "B2", Pinned = true, Version = 2, AuthorUserId = a, AuthorName = "Notice A", UpdatedBy = "a2" });
+        (stalePin, pinned, stale, updated).Should().Be((false, true, false, true));
+        (commentStale, commentUpdated, staleDelete, deleted).Should().Be((false, true, false, true));
+        notice.Should().BeEquivalentTo(new { Title = "T2", Body = "B2", Pinned = true, Version = 3, AuthorUserId = a, AuthorName = "Notice A", UpdatedBy = "a2" });
         comments.Should().ContainSingle().Which.Should().BeEquivalentTo(
             new { Id = commentId, NoticeId = id, Body = "c2", Version = 2, AuthorUserId = b, AuthorName = "it-notice-b", UpdatedBy = "b2" });
         left.Should().Be(0);
@@ -94,7 +98,7 @@ public class NoticeRepositoryTests(AuthSchemaFixture db)
         var repository = db.Get<INoticeRepository>();
         var (company, a, _) = await SeedAsync(uow);
         var other = await uow.Transaction.Connection!.ExecuteScalarAsync<long>(OtherCompany, transaction: uow.Transaction);
-        var id = await repository.InsertAsync(new("T", "B"), false, a, "a", company, uow.Transaction, None);
+        var id = await repository.InsertAsync(new("T", "B"), a, "a", company, uow.Transaction, None);
         var commentId = await repository.InsertCommentAsync(id, "c", a, "a", company, uow.Transaction, None);
 
         (await repository.FindCommentAsync(commentId, false, other, uow.Transaction, None)).Should().BeNull();
