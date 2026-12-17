@@ -71,10 +71,11 @@ public partial class MigrationTests(MigratedSchemaFixture db)
                    WHERE t.minor_id = n.id AND t.lang_code IN ('ko', 'en')) < 2
             """);
 
-        Query<long>("SELECT count(*) FROM sys_code_major").Single().Should().Be(24);
+        // 0803 adds CONFIRM_STATUS with DR and CF (TASK-CORE-112)
+        Query<long>("SELECT count(*) FROM sys_code_major").Single().Should().Be(25);
         // 0508 adds ITEM_TYPE KIT (TASK-CORE-069); 0509 adds MOVEMENT_TYPE LT, BI, DA and DR (TASK-CORE-068); 0732 adds the five
         // AP_PAYMENT_METHOD codes (TASK-MM-030); 0736 adds the five AR_PAYMENT_METHOD codes (TASK-SD-035)
-        Query<long>("SELECT count(*) FROM sys_code_minor").Single().Should().Be(142);
+        Query<long>("SELECT count(*) FROM sys_code_minor").Single().Should().Be(144);
         majorsWithout.Should().BeEmpty();
         minorsWithout.Should().BeEmpty();
     }
