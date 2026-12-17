@@ -48,7 +48,7 @@
 
 @if (_ready)
 {
-    <QuroHeaderDetail @ref="_frame" THeader="SalesOrderHeader" TLine="SalesOrderLine" Title="@L["Sd.SalesOrder.Title"]"
+    <QuroHeaderDetail @ref="_frame" Rules="QuroErp.Validation.DocumentRules.SalesOrderRules.Set" THeader="SalesOrderHeader" TLine="SalesOrderLine" Title="@L["Sd.SalesOrder.Title"]"
                       TestId="sales-order" Path="@L["Sd.SalesOrder.Path"]" PolicyScreen="Sd.SalesOrder" ReadOnly="!_canEdit"
                       FindKeywordLabel="@L["Sd.SalesOrder.SoNo"]"
                       DocumentNo="so => so.SoNo" Audit="so => so.ToAudit()"

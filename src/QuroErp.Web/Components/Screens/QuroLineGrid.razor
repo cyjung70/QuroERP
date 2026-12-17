@@ -7,12 +7,15 @@
 @using Quro.Grid
 @using Quro.Grid.Data
 @using Quro.Grid.Definition
+@using ValidationError = QuroErp.Validation.ValidationError
+@using QuroErp.Validation.DocumentRules
 @using QuroErp.Web.Common
 @inject IStringLocalizer<SharedResource> L
 @inject IServiceProvider ScopeServices
 
 @* The package rows take no test id or row index yet: the id is on this element and rows are found by data-row (TODO(QuroGrid-R3)) *@
-@* Cell colors of an editable grid; the required columns get their color from this grid's style (TODO(QuroGrid-R5)) *@
+@* Cell colors of an editable grid; the required columns get their color from this grid's style (TODO(QuroGrid-R5)).
+   The definition columns take no CellStyle, so the style stands in for the required-cell color (review-grid.md 6, TODO(QuroGrid-G1)) *@
 <div class="@(CanEdit ? "quro-grid-host quro-grid-entry" : "quro-grid-host")" id="@_hostId" data-testid="@TestId">
     @if (CanEdit && GridColors.RequiredStyle(_hostId, _applied) is { } requiredStyle)
     {
@@ -62,6 +65,14 @@
     private bool _pasting;
     private readonly List<(int RowKey, string Field)> _pasted = [];
     private Popup? _popup;
+    private GridRuleMarks<TLine> _marks = default!;
+
+    /// <summary>
+    /// The shared rules of the document (validation.md 3); its line rules check a cell when the user leaves it and every editable
+    /// cell before save. Errors are red marks only and the value stays. Null checks nothing.
+    /// </summary>
+    [Parameter]
+    public DocumentRuleSet? Rules { get; set; }
 
     [Parameter, EditorRequired]
     public QuroDataSet<TLine> Data { get; set; } = default!;
@@ -162,6 +173,7 @@
 
     protected override void OnInitialized()
     {
+        _marks = new GridRuleMarks<TLine>(() => Data, L);
         if (Policies is not null)
         {
             Policies.Changed += OnPolicyChanged;
@@ -170,6 +182,7 @@
 
     protected override void OnParametersSet()
     {
+        _marks.Rules = Rules;
         if (!ReferenceEquals(_prepared, Definition))
         {
             _prepared = Definition;
@@ -287,9 +300,14 @@
         await AfterChangeAsync([(args.RowKey, args.Field)]);
     }
 
-    // Lookup rules first (they fill inputs of the calculations), then the calculations of every changed field
+    // The shared length and decimal rules first (validation.md 3), then the lookup rules (they fill inputs of the calculations and mark
+    // codes they did not find), then the calculations of every changed field
     private async Task AfterChangeAsync(IReadOnlyList<(int RowKey, string Field)> changes)
     {
+        foreach (var (rowKey, field) in changes)
+        {
+            _marks.Check(rowKey, field);
+        }
         var filled = new List<(int RowKey, string Field)>();
         foreach (var rule in _lookups)
         {
@@ -423,6 +441,40 @@
     {
         public TaskCompletionSource<LookupRow?> Picked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
+
+    /// <summary>
+    /// Runs the shared rules on every editable cell of the lines not marked deleted (locked lines and cells are left out) and returns
+    /// the cells with an error mark (rule, code not found or 400 error), in row order. Save waits until there are none.
+    /// </summary>
+    public IReadOnlyList<(int RowKey, string Field)> CheckAllCells()
+    {
+        var marked = _marks.CheckAll(CellRules.EditableColumns(_applied ?? Definition),
+            (rowKey, field) => CellsLocked(Data.GetItem(rowKey)) || IsCellLocked?.Invoke(Data.GetItem(rowKey), field) == true);
+        _grid?.Refresh();
+        return marked;
+    }
+
+    /// <summary>
+    /// Puts the cell errors of a 400 response on the lines (validation.md 4): row n is the n-th line of <paramref name="rowKeys"/>,
+    /// the order the request sent them. Returns the number of cells marked; an error naming no column of this grid is left out.
+    /// </summary>
+    public int MarkErrors(IEnumerable<ValidationError> errors, IReadOnlyList<int> rowKeys)
+    {
+        var placed = 0;
+        foreach (var error in errors.Where(e => e.Row >= 1 && e.Row <= rowKeys.Count))
+        {
+            if (ColumnOf(error.Field) is { } column)
+            {
+                _marks.Mark(rowKeys[error.Row - 1], column.Id, error);
+                placed++;
+            }
+        }
+        _grid?.Refresh();
+        return placed;
+    }
+
+    /// <summary>Forgets the rule marks after the frame loads or starts a document (its rows carry no marks).</summary>
+    public void ResetMarks() => _marks.Reset();
 
     /// <summary>
     /// Draws every row again after the frame loads a document. Load numbers the rows from 1 again and the package grid redraws a row

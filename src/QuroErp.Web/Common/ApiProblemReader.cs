@@ -36,7 +36,8 @@ public static class ApiProblemReader
                 ? a.EnumerateArray().Select(ArgText).ToList()
                 : [];
             var confirmField = root.TryGetProperty("confirmField", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString() : null;
-            return new ApiProblem(status, code, args, confirmField);
+            var errors = root.TryGetProperty("errors", out var e) && e.ValueKind == JsonValueKind.Array ? FieldErrors(e) : null;
+            return new ApiProblem(status, code, args, confirmField, errors);
         }
         catch (JsonException)
         {
@@ -48,6 +49,27 @@ public static class ApiProblemReader
     private static bool IsJson(MediaTypeHeaderValue? contentType) =>
         contentType?.MediaType is { } mediaType
         && (mediaType == "application/json" || mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase));
+
+    // Cell errors (validation.md 4): { row, column, value, reason, args }. Upload row errors have another shape and are left out
+    private static List<FieldErrorDto>? FieldErrors(JsonElement errors)
+    {
+        var list = new List<FieldErrorDto>();
+        foreach (var error in errors.EnumerateArray())
+        {
+            if (error.ValueKind == JsonValueKind.Object
+                && error.TryGetProperty("row", out var row) && row.ValueKind == JsonValueKind.Number && row.TryGetInt32(out var rowNo)
+                && error.TryGetProperty("column", out var column) && column.ValueKind == JsonValueKind.String
+                && error.TryGetProperty("reason", out var reason) && reason.ValueKind == JsonValueKind.String)
+            {
+                var value = error.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+                List<object> args = error.TryGetProperty("args", out var a) && a.ValueKind == JsonValueKind.Array
+                    ? [.. a.EnumerateArray().Select(ArgText)]
+                    : [];
+                list.Add(new FieldErrorDto(rowNo, column.GetString()!, value, reason.GetString()!, args));
+            }
+        }
+        return list.Count == 0 ? null : list;
+    }
 
     private static string ArgText(JsonElement arg) =>
         arg.ValueKind == JsonValueKind.String ? arg.GetString() ?? "" : arg.GetRawText();

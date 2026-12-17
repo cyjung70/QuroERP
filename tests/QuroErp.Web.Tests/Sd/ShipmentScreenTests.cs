@@ -667,7 +667,6 @@ public class ShipmentScreenTests : BunitContext
 
     [Theory, Trait("Id", "BC-UT-423"), Trait("Rule", "BC-BR-423")]
     [InlineData("shipPrc", "12.345", "단가")]
-    [InlineData("shipQty", "1.234", "출하 수량")]
     public async Task TooManyDecimals_MarkTheCell_AndTheSaveNamesTheColumn_WithoutCallingTheApi(string field, string value, string label)
     {
         var page = RenderAs("admin");

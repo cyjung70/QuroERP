@@ -109,6 +109,7 @@
   <data name="Samples.Status.IP" xml:space="preserve"><value>In progress</value></data>
   <data name="Samples.Status.CL" xml:space="preserve"><value>Completed</value></data>
   <data name="Common.CodeNotFound" xml:space="preserve"><value>The code does not exist.</value></data>
+  <data name="Common.FixMarkedCells" xml:space="preserve"><value>Fix the {0} cells marked in red, then save.</value></data>
   <data name="Common.SelectPartnerFirst" xml:space="preserve"><value>Select the partner first.</value></data>
   <data name="Common.PasteSkipped" xml:space="preserve"><value>{0} cell(s) were not pasted (read-only or not a valid value).</value></data>
   <data name="Common.Select" xml:space="preserve"><value>Select</value></data>

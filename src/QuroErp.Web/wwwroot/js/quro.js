@@ -401,6 +401,17 @@ window.quroEntryShortcuts = (frame, root) => {
     return { dispose: () => document.removeEventListener("keydown", onKeyDown) };
 };
 
+// Save refused for marked cells (validation.md 1): focus the first field with an error, else the first marked grid cell, in the
+// order they are drawn. The marks are drawn before this runs (the frame calls it after its render).
+window.quroFocusFirstError = (root) => {
+    if (!root) return;
+    const target = root.querySelector(
+        ".q-field--error input:not([type=hidden]), .q-field--error textarea, .q-field--error select, .q-field--error [tabindex], .quro-body-cell.quro-mark-error");
+    if (!target) return;
+    target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    target.focus?.({ preventScroll: true });
+};
+
 // Row double-click on a list grid (screens.md "팝업"). Only a body row counts, so a header or empty space does nothing.
 // TODO(QuroGrid-request): replace with a public row double-click event of the package.
 window.quroListRowDoubleClick = (host, list) => {

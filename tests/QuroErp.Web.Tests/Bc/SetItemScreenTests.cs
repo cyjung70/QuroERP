@@ -158,7 +158,7 @@ public class SetItemScreenTests : BunitContext
             Grid(page).Rows[i].QuerySelector("[data-field=itemCd]")!.GetAttribute("aria-invalid") == "true");
         Grid(page).Rows[2].QuerySelector("[data-field=itemCd]")!.GetAttribute("aria-invalid").Should().BeNull();
         page.Find("[data-testid=set-item-toolbar-save]").Click();
-        page.WaitForAssertion(() => page.Find("[data-testid=set-item-message]").TextContent.Should().Be("없는 코드입니다."));
+        page.WaitForAssertion(() => page.Find("[data-testid=set-item-message]").TextContent.Should().Be("빨간색으로 표시한 칸 4개를 고친 뒤 저장하세요."));
         _api.Saved.Should().BeEmpty();
     }
 
