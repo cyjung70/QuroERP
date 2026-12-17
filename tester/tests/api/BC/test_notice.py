@@ -80,7 +80,8 @@ def _users(
 
 
 def _write(client: ApiClient, title: str) -> httpx.Response:
-    return client.post(NOTICES, json={"title": title, "body": BODY, "pinned": False})
+    """A new notice is never pinned; pinning has its own request (BC-BR-654)."""
+    return client.post(NOTICES, json={"title": title, "body": BODY})
 
 
 def _read(client: ApiClient, notice_id: int) -> dict[str, Any]:
@@ -88,15 +89,19 @@ def _read(client: ApiClient, notice_id: int) -> dict[str, Any]:
 
 
 def _change(client: ApiClient, notice: dict[str, Any], **changes: Any) -> httpx.Response:
-    """PUT with only the fields of the update request; the values and version are the ones read unless given."""
+    """PUT with only the fields of the update request: title, body and version (BC-BR-653), as read unless given."""
     request = {
         "title": notice["title"],
         "body": notice["body"],
-        "pinned": notice["pinned"],
         "version": notice["version"],
     }
     request.update(changes)
     return client.put(f"{NOTICES}/{notice['id']}", json=request)
+
+
+def _pin(client: ApiClient, notice: dict[str, Any], pinned: bool) -> httpx.Response:
+    """PUT .../pin: the pinned flag alone, with the version read (BC-BR-654, notice-board.md 3)."""
+    return client.put(f"{NOTICES}/{notice['id']}/pin", json={"pinned": pinned, "version": notice["version"]})
 
 
 def _delete(client: ApiClient, notice: dict[str, Any]) -> httpx.Response:
@@ -138,7 +143,7 @@ def test_notice_written_commented_changed_pinned_and_deleted(api, user_client, d
     assert _one(db, NOTICE_SQL, notice["id"])[0] == changed_title
 
     # 8: admin A, with Full Access on the company menu, pins it; it comes first in the list (BC-BR-654)
-    pinned = expect(_change(api, _read(api, notice["id"]), pinned=True), 200)
+    pinned = expect(_pin(api, _read(api, notice["id"]), True), 200)
     assert pinned["pinned"] is True
     assert _one(db, NOTICE_SQL, notice["id"])[1] is True
     listed = expect(api.get(NOTICES, params={"page": 1, "pageSize": 1}), 200)
@@ -184,7 +189,7 @@ def test_notice_refused_for_long_title_other_user_old_version_pin_and_other_comp
     assert _one(db, NOTICE_SQL, notice["id"])[0] == changed_title
 
     # 7: the author without Full Access on the company menu cannot pin (BC-BR-654)
-    expect_problem(_change(u1, _read(u1, notice["id"]), pinned=True), 403, FORBIDDEN)
+    expect_problem(_pin(u1, _read(u1, notice["id"]), True), 403, FORBIDDEN)
     assert _one(db, NOTICE_SQL, notice["id"])[1] is False
 
     # 9: company B's admin does not find company A's notice (BC-BR-651)
