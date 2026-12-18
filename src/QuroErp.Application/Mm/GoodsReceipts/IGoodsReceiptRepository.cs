@@ -9,7 +9,7 @@ namespace QuroErp.Application.Mm.GoodsReceipts;
 
 /// <summary>mm_goods_receipt row with the vendor name.</summary>
 public sealed record GoodsReceiptRow(
-    long Id, string GrNo, long VendorId, string? VendorName, DateOnly GrDt, long WarehouseId, string? RefNo, string? Remarks,
+    long Id, string GrNo, long VendorId, string? VendorName, DateOnly? GrDt, long WarehouseId, string? RefNo, string? Remarks,
     string CurrencyCode, decimal ExchangeRate, decimal SupplyAmt, decimal TaxAmt, decimal TotGrAmt, decimal TotBaseAmt,
     DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false,
     string ConfirmStatus = DocumentConfirmStatus.Confirmed);
@@ -38,7 +38,7 @@ public sealed record ReceiptLotWrite(long LotId, LotAttributes Attributes, long?
 
 /// <summary>A row of the receipt list with the line quantities its status is computed from (MM-BR-105).</summary>
 public sealed record GoodsReceiptSummaryRow(
-    long Id, string GrNo, DateOnly GrDt, long VendorId, string? VendorName, string CurrencyCode, decimal TotGrAmt, bool AnyInvoiced,
+    long Id, string GrNo, DateOnly? GrDt, long VendorId, string? VendorName, string CurrencyCode, decimal TotGrAmt, bool AnyInvoiced,
     bool AllInvoiced, string ConfirmStatus);
 
 /// <summary>A PO scanned on the PDA (MM-BR-920): its vendor and status, and the code of the scanned item (null when unknown).</summary>

@@ -33,7 +33,8 @@ public partial class GoodsReceiptServiceTests
         // The movements: 3 received; the edit adds 2 and leaves the kept line as it is; the delete takes back all 5
         events.Select(e => (e.MovementQty, e.MovementAmount)).Should().Equal((3m, 300m), (0m, 0m), (2m, 100m), (-5m, -400m));
         events.Select(e => e.CreatedBy).Should().Equal("kim", "lee", "lee", "park");
-        events.Select(e => e.EventDt).Should().Equal(gr.GrDt, gr.GrDt, gr.GrDt, Today < gr.GrDt ? gr.GrDt : Today);
+        var grDt = gr.GrDt!.Value;
+        events.Select(e => e.EventDt).Should().Equal(grDt, grDt, grDt, Today < grDt ? grDt : Today);
     }
 
     // posting-events.md 5.1: a receipt line from an order is a GOODS line whose source is the receipt itself, not the order

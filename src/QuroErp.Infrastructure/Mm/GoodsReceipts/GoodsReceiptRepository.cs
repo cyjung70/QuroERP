@@ -17,9 +17,11 @@ namespace QuroErp.Infrastructure.Mm.GoodsReceipts;
 /// </summary>
 internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
 {
-    // Migrated rows may lack a vendor, date or amounts; they read as zero
+    // Migrated rows may lack a vendor, date or amounts; they read as zero, and a missing date as the creation day. A draft's empty
+    // receipt date stays empty until its confirmation (BC-BR-604)
     private const string HeaderColumns = """
-        g.id, g.gr_no, coalesce(g.vendor_id, 0) AS vendor_id, v.v_name AS vendor_name, coalesce(g.gr_dt, g.created_at::date) AS gr_dt,
+        g.id, g.gr_no, coalesce(g.vendor_id, 0) AS vendor_id, v.v_name AS vendor_name,
+        CASE WHEN g.confirm_status = 'DR' THEN g.gr_dt ELSE coalesce(g.gr_dt, g.created_at::date) END AS gr_dt,
         g.warehouse_id, g.ref_no, g.remarks, g.currency_code, g.exchange_rate, g.supply_amt, g.tax_amt,
         coalesce(g.tot_gr_amt, 0) AS tot_gr_amt, g.tot_base_amt, g.updated_at, g.created_at, g.created_by, g.updated_by, g.tax_included,
         g.confirm_status
@@ -27,7 +29,8 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
 
     // Only item receipts; expense receipts (type EXPENSE) are not part of the MVP
     private const string Search = """
-        SELECT g.id, g.gr_no, coalesce(g.gr_dt, g.created_at::date) AS gr_dt, coalesce(g.vendor_id, 0) AS vendor_id, v.v_name AS vendor_name,
+        SELECT g.id, g.gr_no, CASE WHEN g.confirm_status = 'DR' THEN g.gr_dt ELSE coalesce(g.gr_dt, g.created_at::date) END AS gr_dt,
+               coalesce(g.vendor_id, 0) AS vendor_id, v.v_name AS vendor_name,
                g.currency_code, coalesce(g.tot_gr_amt, 0) AS tot_gr_amt,
                EXISTS (SELECT 1 FROM mm_goods_receipt_line l
                        WHERE l.company_id = g.company_id AND l.goods_receipt_id = g.id AND l.invoiced_qty <> 0) AS any_invoiced,
@@ -502,7 +505,7 @@ internal sealed class GoodsReceiptRepository : IGoodsReceiptRepository
 
     // Npgsql reads timestamptz as a UTC DateTime; Dapper does not convert it to DateTimeOffset for constructor binding
     private sealed record Row(
-        long Id, string GrNo, long VendorId, string? VendorName, DateOnly GrDt, long WarehouseId, string? RefNo, string? Remarks,
+        long Id, string GrNo, long VendorId, string? VendorName, DateOnly? GrDt, long WarehouseId, string? RefNo, string? Remarks,
         string CurrencyCode, decimal ExchangeRate, decimal SupplyAmt, decimal TaxAmt, decimal TotGrAmt, decimal TotBaseAmt,
         DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded, string ConfirmStatus)
     {
