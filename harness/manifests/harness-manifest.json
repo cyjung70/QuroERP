@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/architecture/app-shell.md",
-      "sha256": "8df8f61a062cf8df2728f7e01f63d5d6b90e18024dfaf28c88f7e05a75e113ba"
+      "sha256": "76624cfe8c3a4179b4be82798b15a71b0c16e32d488999660991fac22ffae696"
     },
     {
       "path": "docs/architecture/codes.md",
@@ -176,7 +176,7 @@
     },
     {
       "path": "docs/architecture/review-grid.md",
-      "sha256": "55cf407d1bcd10b24713458c9e72d55f95691638ca2f2f74a49a415bf6981d53"
+      "sha256": "a5863dcdd9252820908ceafa6150f59b44755a308331cbfabeaa4d8ae72511b1"
     },
     {
       "path": "docs/architecture/screen-templates.md",
