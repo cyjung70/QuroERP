@@ -169,7 +169,7 @@ jobs:
       QURO_API_URL: http://localhost:5058
       QURO_WEB_URL: http://localhost:5218
       QURO_LANGS: ko,en
-      QURO_AUTH_RATE_LIMIT: "60"
+      QURO_AUTH_RATE_LIMIT: "120"
       # Nightly runs every layer but migration; a pull request runs api and scenario (run_tests.py adds "and not migration")
       QURO_SCOPE: ${{ github.event_name == 'pull_request' && 'api or scenario' || '' }}
       COMPOSE_FILE: docker-compose.test.yml

@@ -69,7 +69,7 @@ ONHAND_AFTER_DELETE = Decimal(15)
 
 @dataclass(frozen=True)
 class CountData:
-    """The scenario's prerequisite data: items I, SV, S, receipts U1 (D2) and U2 (D0), and the dates."""
+    """The scenario's prerequisite data: items I, SV, Kit K, receipts U1 (D2) and U2 (D0), and the dates."""
 
     d0: dt.date
     d1: dt.date

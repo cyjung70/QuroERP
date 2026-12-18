@@ -74,7 +74,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
     if not langs:
         raise SettingsError("QURO_LANGS has no language")
 
-    rate_limit = get("QURO_AUTH_RATE_LIMIT") or "60"
+    rate_limit = get("QURO_AUTH_RATE_LIMIT") or "120"
     if not rate_limit.isdigit() or int(rate_limit) < 1:
         raise SettingsError("QURO_AUTH_RATE_LIMIT must be a positive whole number")
 
