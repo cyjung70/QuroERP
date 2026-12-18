@@ -8,7 +8,16 @@ public static class DocumentConfirmRoutes
 {
     /// <summary>POST {Base}/{id}/confirm with the document's confirm request; POST {Base}/confirm with <see cref="ConfirmDocumentsRequest"/>.</summary>
     public const string Confirm = "confirm";
+
+    /// <summary>POST {Base}/{id}/unconfirm with <see cref="UnconfirmDocumentRequest"/> (document-state.md 4). There is no bulk unconfirm.</summary>
+    public const string Unconfirm = "unconfirm";
 }
+
+/// <summary>
+/// Takes one confirmed document back to a draft (document-state.md 4, BC-BR-607, BC-BR-608): POST {Base}/{id}/unconfirm. Version is
+/// the updatedAt the document was read with; another value is 409 Common-E-004.
+/// </summary>
+public sealed record UnconfirmDocumentRequest(DateTimeOffset Version);
 
 /// <summary>
 /// Bulk confirmation (document-state.md 3, BC-BR-606): each document is confirmed in its own transaction, so one that fails leaves

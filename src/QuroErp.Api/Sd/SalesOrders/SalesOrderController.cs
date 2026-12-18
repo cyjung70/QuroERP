@@ -68,6 +68,15 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
     public Task<ConfirmDocumentsResponse> ConfirmMany(ConfirmDocumentsRequest request, CancellationToken cancellationToken) =>
         service.ConfirmManyAsync(request, User.Identity!.Name!, cancellationToken);
 
+    /// <summary>
+    /// 200 with the order as a draft again (document-state.md 4, BC-BR-607, BC-BR-608): its stock, quantities and balance are taken
+    /// back, a reversal posting event is written and it becomes DR in one transaction. 409 BC-E-602 for a draft, Common-E-004 for
+    /// another version; 422 BC-E-603 (args: next document type, number) with the shipment (drafts included) or invoice that follows it; MM-E-002 for a closed month. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost("{id:long}/" + DocumentConfirmRoutes.Unconfirm), Authorize(Policy = Screen)]
+    public Task<SalesOrderDto> Unconfirm(long id, UnconfirmDocumentRequest request, CancellationToken cancellationToken) =>
+        service.UnconfirmAsync(id, request, User.Identity!.Name!, cancellationToken);
+
     /// <summary>204. 422 SD-E-003 when it is not SO or has a shipment or invoice.</summary>
     [HttpDelete("{id:long}"), Authorize(Policy = Screen)]
     public async Task<IActionResult> Delete(long id, [FromQuery] DateTimeOffset updatedAt, CancellationToken cancellationToken)

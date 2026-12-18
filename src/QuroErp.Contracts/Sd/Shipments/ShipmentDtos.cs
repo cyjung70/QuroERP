@@ -84,7 +84,8 @@ public sealed record ShipmentDto(
     string? UpdatedBy = null,
     bool InvoiceHasPayments = false,
     bool TaxIncluded = false,
-    string ConfirmStatus = "CF")
+    string ConfirmStatus = "CF",
+    bool CanUnconfirm = false)
 {
     /// <summary>
     /// Warnings of the save that did not stop it, e.g. BC-W-525 (arg: state) when a new direct line was taxed with the customer's

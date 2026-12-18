@@ -55,7 +55,8 @@ public sealed record GoodsReceiptDto(
     string? CreatedBy = null,
     string? UpdatedBy = null,
     bool TaxIncluded = false,
-    string ConfirmStatus = "CF");
+    string ConfirmStatus = "CF",
+    bool CanUnconfirm = false);
 
 /// <summary>
 /// One receipt line. GrAmt = round(GrQty × GrPrc); SupplyAmt and TaxAmt are the estimate the supplier invoice starts from

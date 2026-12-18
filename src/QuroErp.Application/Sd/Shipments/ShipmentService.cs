@@ -479,6 +479,60 @@ public sealed class ShipmentService(
         DocumentConfirmation.ConfirmManyAsync(
             request, (item, answer) => ConfirmAsync(item.Id, new ConfirmShipmentRequest(item.Version, answer), user, cancellationToken));
 
+    /// <summary>
+    /// Takes a confirmed shipment back to a draft (document-state.md 4, BC-BR-607, BC-BR-608): one transaction returns its stock and
+    /// Pallets on the shipment's own dates, gives back the order qty (and the shipped qty of BILL_THEN_SHIP invoice lines), voids its
+    /// SHIP_AND_BILL invoice and lets go of it, writes the reversal events and sets it DR with confirmed_at and confirmed_by cleared.
+    /// The shipment and its lines stay and can be changed again; its confirmation makes a new invoice.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-602 for a draft.</exception>
+    /// <exception cref="DomainException">
+    /// BC-E-603 with the sales invoice that bills it; MM-E-002 when the shipment date's month is closed; SD-E-561 while a sales
+    /// return of it is open; SD-E-104 when its SHIP_AND_BILL invoice has a receipt or credit applied; the inventory checks of a reversal.
+    /// </exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt, or the shipment is void.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<ShipmentDto> UnconfirmAsync(long id, UnconfirmDocumentRequest request, string user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var transaction = uow.Transaction;
+        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        await confirmations.EnsureUnconfirmableAsync(
+            ConfirmableDocument.Shipment, id, row.ConfirmStatus, row.ShipNo, row.ShipDt, companyContext.CompanyId, transaction, cancellationToken);
+        var lines = (await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken)).Select(l => l.ToStored()).ToList();
+        await EnsureNotReturnedAsync(row, transaction, cancellationToken);
+        await EnsureInvoiceOpenAsync(row, transaction, cancellationToken);
+        // Invoices before orders, as a save locks them (SD-BR-177)
+        await LockInvoiceLinesAsync(lines.Select(l => l.SalesInvoiceLineId), transaction, cancellationToken);
+        var orderLines = await LockOrderLinesAsync(lines.Select(l => l.SalesOrderLineId), transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
+        var invoiceBefore = await InvoiceEventAsync(PostingEventTypes.SalesInvoiceVoided, before, row.ShipDt, transaction, cancellationToken);
+
+        // BC-BR-608: the issues are reversed on their own dates, as an edit deletes lines, so the stock is as if never confirmed
+        var reversed = await ReverseOnOriginalDatesAsync(row.ShipNo, row, lines, user, transaction, cancellationToken);
+        await inventory.ReverseOnOriginalDatesAsync(reversed, ReversalSide.Increases, user, transaction, cancellationToken);
+        await TakeBackQtyAsync(row.BillingFlow, [], lines, orderLines, user, transaction, cancellationToken);
+        if (row.BillingFlow == Customer.ShipAndBill && row.SalesInvoiceId is { } invoiceId)
+        {
+            await shipments.VoidInvoiceAsync(invoiceId, user, companyContext.CompanyId, transaction, cancellationToken);
+            await shipments.DetachInvoiceAsync(id, invoiceId, user, companyContext.CompanyId, transaction, cancellationToken);
+        }
+        if (!await confirmations.MarkDraftAsync(ConfirmableDocument.Shipment, id, user, companyContext.CompanyId, transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        var reversals = inventory.TakeWritten(transaction).Reversals;
+        await posting.PublishAllAsync(
+            [
+                ShipmentPosting.Event(PostingEventTypes.GoodsIssueReversed, before, PostingEvents.ReversalDt(reversals, row.ShipDt), reversals),
+                invoiceBefore,
+            ], user, transaction, cancellationToken);
+        var dto = await ReadAsync(id, transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
+    }
+
     // BC-BR-605: the draft's saved values as a screen would send them for a new shipment, checked as a confirmed save. A tax code the
     // draft left empty takes its default
     private async Task<PreparedSave> PrepareConfirmAsync(
@@ -499,7 +553,7 @@ public sealed class ShipmentService(
     }
 
     /// <summary>BC-E-602: the shipment is a draft, so it has nothing to void or take back (document-state.md 5). Arg: ship_no.</summary>
-    public const string DraftCode = "BC-E-602";
+    public const string DraftCode = DocumentConfirmStatus.DraftCode;
 
     // BC-BR-602, BC-BR-604: a draft takes its changes with the draft checks and writes only itself
     private async Task<ShipmentDto> UpdateDraftAsync(
@@ -1071,6 +1125,8 @@ public sealed class ShipmentService(
             ? await shipments.FindInvoiceAsync(invoiceId, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
             : null;
         var components = await ComponentsAsync(r.ShipNo, lines, transaction, cancellationToken);
+        var canUnconfirm = r.Status != ShipmentStatus.Void && await confirmations.CanUnconfirmAsync(
+            ConfirmableDocument.Shipment, r.Id, r.ConfirmStatus, r.ShipDt, companyContext.CompanyId, transaction, cancellationToken);
         return new ShipmentDto(
             r.Id, r.ShipNo, r.Status, r.BillingFlow, r.CustomerId, r.CustomerName, r.SalesOrderId, r.SoNo, r.ShipDt, r.WarehouseId, r.CurrencyCode,
             r.ExchangeRate, r.ShipVia, s.ShipName, s.ShipAddr1, s.ShipAddr2, s.ShipCity, s.ShipState, s.ShipZipCode, s.ShipCountry, s.ShipPhone,
@@ -1080,7 +1136,7 @@ public sealed class ShipmentService(
                 l.DcRate, l.TaxCodeId, l.BilledQty, l.OnhandQty, l.SalesOrderLineId, l.SoNo, l.SoSeq, l.SalesInvoiceLineId, l.DnNo, l.DnSeq,
                 l.RemainingQty, l.LocationId, l.LocationCode, l.PalletId, l.PalletNo, l.ShowComponents, components.GetValueOrDefault(l.Seq)))],
             r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy,
-            invoice is not null && !ShipmentRules.IsInvoiceOpen(invoice.TotDnAmt, invoice.BalAmt), r.TaxIncluded, r.ConfirmStatus);
+            invoice is not null && !ShipmentRules.IsInvoiceOpen(invoice.TotDnAmt, invoice.BalAmt), r.TaxIncluded, r.ConfirmStatus, canUnconfirm);
     }
 
     // SD-BR-517, SD-BR-518: the rows under a Kit or Set line. A Kit line shows the components its save issued with their

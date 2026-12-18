@@ -272,6 +272,16 @@ internal sealed class ShipmentRepository : IShipmentRepository
         UPDATE sd_shipment_line SET billed_qty = 0, updated_at = now(), updated_by = @User WHERE company_id = @CompanyId AND shipment_id = @Id
         """;
 
+    private const string DetachInvoiceLines = """
+        UPDATE sd_sales_invoice_line SET shipment_line_id = NULL, sales_order_line_id = NULL, updated_at = now(), updated_by = @User
+        WHERE company_id = @CompanyId AND sales_invoice_id = @SalesInvoiceId
+        """;
+
+    private const string DetachInvoiceHeader = """
+        UPDATE sd_shipment SET status = 'OP', sales_invoice_id = NULL, updated_at = now(), updated_by = @User
+        WHERE company_id = @CompanyId AND id = @Id AND sales_invoice_id = @SalesInvoiceId
+        """;
+
     private const string AddOrderShipQty = """
         UPDATE sd_sales_order_line SET ship_qty = ship_qty + @Qty, updated_at = now(), updated_by = @User
         WHERE company_id = @CompanyId AND id = @Id
@@ -753,6 +763,16 @@ internal sealed class ShipmentRepository : IShipmentRepository
             InvoiceParameters(header, user, new { Id = salesInvoiceId, totals.SupplyAmt, totals.TaxAmt, totals.TotDnAmt, totals.TotBaseAmt }),
             transaction,
             cancellationToken));
+    }
+
+    public async Task DetachInvoiceAsync(
+        long id, long salesInvoiceId, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        var connection = transaction.Connection!;
+        var parameters = new { Id = id, SalesInvoiceId = salesInvoiceId, User = user };
+        await connection.ExecuteAsync(CompanySql.Command(DetachInvoiceLines, companyId, parameters, transaction, cancellationToken));
+        await connection.ExecuteAsync(CompanySql.Command(VoidLines, companyId, parameters, transaction, cancellationToken));
+        await connection.ExecuteAsync(CompanySql.Command(DetachInvoiceHeader, companyId, parameters, transaction, cancellationToken));
     }
 
     public async Task VoidInvoiceAsync(
