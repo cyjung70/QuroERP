@@ -26,6 +26,18 @@ public static class DocumentValidation
     }
 
     /// <summary>
+    /// The required fields of the rule set on the header (row 0) and its lines (rows 1..n), for a save that is not a draft: a draft
+    /// leaves them to its confirmation (BC-BR-604).
+    /// </summary>
+    /// <exception cref="FieldErrorsException">400 Validation.Required for every empty required cell (BC-BR-683).</exception>
+    public static void EnsureRequired<TLine>(DocumentRuleSet rules, object header, IEnumerable<TLine>? lines)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        FieldErrorsException.ThrowIfInvalid(
+            rules.Validate(FieldValues.Of(header), [.. (lines ?? []).Select(l => FieldValues.Of(l))], FieldChecks.Required));
+    }
+
+    /// <summary>
     /// Refuses the fields the request must not carry, such as the tax amount (BC-BR-545), on the header (row 0) and its lines (rows
     /// 1..n), for a save whose other field rules are not in a shared set yet.
     /// </summary>

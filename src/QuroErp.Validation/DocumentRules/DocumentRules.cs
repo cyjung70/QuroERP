@@ -37,9 +37,13 @@ public static class ShipmentRules
 /// <summary>Goods receipt fields (mm_goods_receipt, mm_goods_receipt_line): lengths, decimals and the line item.</summary>
 public static class GoodsReceiptRules
 {
+    /// <summary>The receipt date: required, but a draft may leave it empty until its confirmation (BC-BR-604).</summary>
+    public const string GrDtField = "grDt";
+
     public static DocumentRuleSet Set { get; } = DocumentRuleSet.Create("goodsReceipt")
         .HeaderTable("mm_goods_receipt")
         .LineTable("mm_goods_receipt_line")
+        .HeaderRequired(GrDtField)
         .LineCode(CodeFields.ItemId)
         .TaxAmountNotEntered()
         .Build();

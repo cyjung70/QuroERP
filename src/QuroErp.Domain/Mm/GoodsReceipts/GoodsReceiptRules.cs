@@ -13,10 +13,11 @@ namespace QuroErp.Domain.Mm.GoodsReceipts;
 
 /// <summary>
 /// Header fields of a goods receipt. WarehouseId is the line default (MM-BR-703); the rate is the document currency's value in
-/// base currency (BC-BR-412). TaxIncluded: prices and line amounts include VAT (BC-BR-549, BC-BR-544).
+/// base currency (BC-BR-412). TaxIncluded: prices and line amounts include VAT (BC-BR-549, BC-BR-544). GrDt is empty only on a
+/// draft, which has no stock movement yet (BC-BR-604).
 /// </summary>
 public sealed record GoodsReceiptHeader(
-    long VendorId, DateOnly GrDt, long WarehouseId, string? RefNo, string? Remarks, string CurrencyCode, decimal ExchangeRate,
+    long VendorId, DateOnly? GrDt, long WarehouseId, string? RefNo, string? Remarks, string CurrencyCode, decimal ExchangeRate,
     bool TaxIncluded = false);
 
 /// <summary>
@@ -193,17 +194,17 @@ public static class GoodsReceiptRules
     }
 
     /// <summary>
-    /// MM-BR-116: the vendor is fixed after the first save. MM-BR-117: no date change while lines are saved. MM-BR-161: no
-    /// currency change while lines are saved.
+    /// MM-BR-116: the vendor is fixed after the first save. MM-BR-117: no date change while lines are saved, except on a draft,
+    /// whose lines have no stock on that date yet (BC-BR-604). MM-BR-161: no currency change while lines are saved.
     /// </summary>
     /// <exception cref="DomainException">MM-E-116, MM-E-117, MM-E-161.</exception>
-    public static void EnsureHeaderChange(GoodsReceiptHeader stored, int storedLineCount, GoodsReceiptHeader header)
+    public static void EnsureHeaderChange(GoodsReceiptHeader stored, int storedLineCount, GoodsReceiptHeader header, bool draft = false)
     {
         if (header.VendorId != stored.VendorId)
         {
             throw new DomainException(VendorChangedCode);
         }
-        if (storedLineCount > 0 && header.GrDt != stored.GrDt)
+        if (!draft && storedLineCount > 0 && header.GrDt != stored.GrDt)
         {
             throw new DomainException(DateChangedCode);
         }

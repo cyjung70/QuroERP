@@ -286,6 +286,20 @@ public class GoodsReceiptRulesTests
         CodeOf(() => GoodsReceiptRules.EnsureHeaderChange(stored, 1, changed with { CurrencyCode = "KRW" })).Should().Be(GoodsReceiptRules.CurrencyCode);
     }
 
+    [Fact, Trait("Id", "BC-UT-604"), Trait("Rule", "BC-BR-604"), Trait("Rule", "MM-BR-117")]
+    public void DraftHeader_TakesAReceiptDate_WhileItHasLines_ButKeepsItsVendorAndCurrency()
+    {
+        var stored = Header() with { GrDt = null };
+
+        GoodsReceiptRules.EnsureHeaderChange(stored, 1, stored with { GrDt = GrDt }, draft: true);
+        GoodsReceiptRules.EnsureHeaderChange(Header(), 1, Header() with { GrDt = GrDt.AddDays(1) }, draft: true);
+        CodeOf(() => GoodsReceiptRules.EnsureHeaderChange(stored, 1, stored with { GrDt = GrDt })).Should().Be(GoodsReceiptRules.DateChangedCode);
+        CodeOf(() => GoodsReceiptRules.EnsureHeaderChange(stored, 0, stored with { VendorId = 10 }, draft: true))
+            .Should().Be(GoodsReceiptRules.VendorChangedCode);
+        CodeOf(() => GoodsReceiptRules.EnsureHeaderChange(stored, 1, stored with { CurrencyCode = "KRW" }, draft: true))
+            .Should().Be(GoodsReceiptRules.CurrencyCode);
+    }
+
     [Theory, Trait("Id", "MM-UT-105"), Trait("Rule", "MM-BR-105")]
     [InlineData(0, 0, 0, "VO")]
     [InlineData(100, 0, 0, "OP")]

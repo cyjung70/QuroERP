@@ -1,4 +1,6 @@
 using FluentAssertions;
+using QuroErp.Contracts.Common;
+using QuroErp.Contracts.Mm.GoodsReceipts;
 using QuroErp.Domain.Common;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 using QuroErp.Infrastructure.Tests.Common.Posting;
@@ -39,6 +41,42 @@ public partial class GoodsReceiptServiceTests
         // A screen save is confirmed and receives as before
         var confirmed = await Service.CreateAsync(Request(m, Direct(m.Item, 2m)), "kim", None);
         confirmed.ConfirmStatus.Should().Be("CF");
+        (await OnHandAsync(m.Item, m.Main)).Should().Be(2m);
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-604"), Trait("Id", "BC-TS-011"), Trait("Rule", "BC-BR-604"), Trait("Rule", "BC-BR-606")]
+    public async Task DraftReceipt_WithoutAReceiptDate_Saves_AndItsConfirmationAsksForTheDate()
+    {
+        await ModesAsync("DENY", "DENY");
+        var m = await MastersAsync();
+
+        // A screen save without the receipt date is a required cell error on grDt; nothing is saved
+        var refused = () => Service.CreateAsync(Request(m, Direct(m.Item, 2m)) with { GrDt = null }, "kim", None);
+        var error = (await refused.Should().ThrowAsync<FieldErrorsException>()).Which;
+        error.Errors.Select(e => (e.Row, e.Field, e.Code)).Should().Equal((0, "grDt", "Validation.Required"));
+
+        // A draft saves without it, numbered in the month of the company's today
+        var draft = await Service.CreateAsync(Request(m, Direct(m.Item, 2m)) with { GrDt = null, Draft = true }, "kim", None);
+        draft.ConfirmStatus.Should().Be("DR");
+        draft.GrDt.Should().BeNull();
+        draft.GrNo.Should().StartWith($"GR{Today:yyMM}");
+        (await Service.SearchAsync(new(draft.GrNo, m.Vendor, null, null), None))
+            .Should().ContainSingle(s => s.Id == draft.Id && s.GrDt == null);
+
+        // Its confirmation fails on the date as one result of a bulk confirm, and it stays a draft with no stock (BC-BR-606)
+        var response = await Service.ConfirmManyAsync(new ConfirmDocumentsRequest([new(draft.Id, draft.UpdatedAt)]), "lee", None);
+        var result = response.Results.Single();
+        result.Ok.Should().BeFalse();
+        result.Errors!.Select(e => (e.Row, e.Column, e.Reason)).Should().Equal((0, "grDt", "Validation.Required"));
+        (await Service.GetAsync(draft.Id, None)).ConfirmStatus.Should().Be("DR");
+        (await OnHandAsync(m.Item, m.Main)).Should().Be(0m);
+
+        // With the date it is confirmed
+        var dated = await Service.UpdateAsync(draft.Id, Request(m, draft.UpdatedAt, Direct(m.Item, 2m)) with { Draft = null }, "lee", None);
+        dated.GrDt.Should().Be(GrDt);
+        var confirmed = await Service.ConfirmAsync(draft.Id, new ConfirmGoodsReceiptRequest(dated.UpdatedAt), "lee", None);
+        confirmed.ConfirmStatus.Should().Be("CF");
+        confirmed.GrDt.Should().Be(GrDt);
         (await OnHandAsync(m.Item, m.Main)).Should().Be(2m);
     }
 }

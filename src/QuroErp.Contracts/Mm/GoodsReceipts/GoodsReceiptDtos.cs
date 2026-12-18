@@ -24,7 +24,7 @@ public sealed record GoodsReceiptSearchQuery(string? GrNo, long? VendorId, DateO
 
 /// <param name="Status">OP, PA, CL or VO, computed from the line quantities (MM-BR-105).</param>
 public sealed record GoodsReceiptSummaryDto(
-    long Id, string GrNo, string Status, DateOnly GrDt, long VendorId, string? VendorName, string CurrencyCode, decimal TotGrAmt, string ConfirmStatus = "CF");
+    long Id, string GrNo, string Status, DateOnly? GrDt, long VendorId, string? VendorName, string CurrencyCode, decimal TotGrAmt, string ConfirmStatus = "CF");
 
 /// <summary>
 /// One goods receipt. Amounts are computed by the server: SupplyAmt + TaxAmt = TotGrAmt (MM-BR-112, MM-BR-162), TotBaseAmt in
@@ -39,7 +39,7 @@ public sealed record GoodsReceiptDto(
     string Status,
     long VendorId,
     string? VendorName,
-    DateOnly GrDt,
+    DateOnly? GrDt,
     long WarehouseId,
     string? RefNo,
     string? Remarks,
@@ -110,13 +110,15 @@ public sealed record GoodsReceiptLineDto(
 /// <param name="Lines">Every line to keep, unchanged and with its Id, and the new lines without an Id. A saved line left out is
 /// deleted; a changed saved line is refused (MM-BR-107). Lot attributes of saved lines may change, also on an invoiced receipt
 /// (MM-BR-364).</param>
+/// <param name="GrDt">Required, except on a draft (BC-BR-604): an empty receipt date is checked when the draft is confirmed
+/// (400 Validation.Required on grDt), and a draft without one is numbered in the month of the company's today.</param>
 /// <param name="UpdatedAt">Required on PUT: the value from the last GET (409 when it differs).</param>
 /// <param name="ConfirmOverReceipt">The answer to MM-W-102 in WARN mode: true saves the over-receipt (MM-BR-102).</param>
 /// <param name="TaxIncluded">VAT included (KR only; true from a US company is 400 BC-E-549). Null keeps the saved value, else the
 /// orders', vendor's or company default (BC-BR-550). It cannot change once a line is saved (409 BC-E-551).</param>
 public sealed record SaveGoodsReceiptRequest(
     long VendorId,
-    DateOnly GrDt,
+    DateOnly? GrDt,
     long? WarehouseId,
     string? RefNo,
     string? Remarks,

@@ -139,7 +139,8 @@ public sealed class GoodsReceiptService(
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
-        var grNo = await numbers.NextAsync(DocumentNumberFormat.GoodsReceipt, request.GrDt, user, transaction, cancellationToken);
+        // document-state.md 2: the number is given at creation; a draft without a receipt date takes the company's today
+        var grNo = await numbers.NextAsync(DocumentNumberFormat.GoodsReceipt, request.GrDt ?? clock.Today(), user, transaction, cancellationToken);
         var id = await receipts.InsertAsync(
             grNo, businessPlaceId, save.Write, user, companyContext.CompanyId, transaction, cancellationToken, confirmStatus);
         if (draft)
@@ -153,7 +154,7 @@ public sealed class GoodsReceiptService(
         var dto = await ReadAsync(id, transaction, cancellationToken);
         var moved = inventory.TakeWritten(transaction);
         await posting.PublishAllAsync(
-            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptPosted, dto, dto.GrDt, moved.Posted)], user, transaction, cancellationToken);
+            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptPosted, dto, Dated(dto.GrDt), moved.Posted)], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -201,7 +202,7 @@ public sealed class GoodsReceiptService(
         var before = await ReadAsync(id, transaction, cancellationToken);
         var save = await PrepareAsync(request, row, lines, draft: false, user, transaction, cancellationToken);
         // MM-BR-601: an edit closes the Pallets of its deleted lines on the receipt's own date
-        await ReleaseDeletedLinesAsync(row.GrNo, save, row.GrDt, transaction, user, cancellationToken);
+        await ReleaseDeletedLinesAsync(row.GrNo, save, Dated(row.GrDt), transaction, user, cancellationToken);
         if (!await receipts.UpdateAsync(
                 id, save.Write, [.. save.Deleted.Select(l => l.Id)], row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
         {
@@ -213,8 +214,8 @@ public sealed class GoodsReceiptService(
         var moved = inventory.TakeWritten(transaction);
         await posting.PublishAllAsync(
             [
-                GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptReversed, before, PostingEvents.ReversalDt(moved.Reversals, before.GrDt), moved.Reversals),
-                GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptPosted, dto, dto.GrDt, moved.Posted),
+                GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptReversed, before, PostingEvents.ReversalDt(moved.Reversals, Dated(before.GrDt)), moved.Reversals),
+                GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptPosted, dto, Dated(dto.GrDt), moved.Posted),
             ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -258,7 +259,7 @@ public sealed class GoodsReceiptService(
         }
         var moved = inventory.TakeWritten(transaction);
         await posting.PublishAllAsync(
-            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptReversed, before, PostingEvents.ReversalDt(moved.Reversals, before.GrDt), moved.Reversals)],
+            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptReversed, before, PostingEvents.ReversalDt(moved.Reversals, Dated(before.GrDt)), moved.Reversals)],
             user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
@@ -308,7 +309,7 @@ public sealed class GoodsReceiptService(
         // posting-events.md 5: the event is written when the receipt is confirmed
         var moved = inventory.TakeWritten(transaction);
         await posting.PublishAllAsync(
-            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptPosted, dto, dto.GrDt, moved.Posted)], user, transaction, cancellationToken);
+            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptPosted, dto, Dated(dto.GrDt), moved.Posted)], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
@@ -345,13 +346,13 @@ public sealed class GoodsReceiptService(
         DocumentConfirmation.EnsureConfirmed(row.ConfirmStatus, row.GrNo);
         EnsureVersion(row, request.Version);
         await confirmations.EnsureUnconfirmableAsync(
-            ConfirmableDocument.GoodsReceipt, id, row.ConfirmStatus, row.GrNo, row.GrDt, companyContext.CompanyId, transaction, cancellationToken);
+            ConfirmableDocument.GoodsReceipt, id, row.ConfirmStatus, row.GrNo, Dated(row.GrDt), companyContext.CompanyId, transaction, cancellationToken);
         var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var before = await ReadAsync(id, transaction, cancellationToken);
         var poLines = await LockPoLinesAsync(lines.Select(l => l.PurchaseOrderLineId), transaction, cancellationToken);
         // Every line is taken back as a deleted line of an edit, but the lines stay: the draft keeps them
         var save = new PreparedSave(new GoodsReceiptWrite(Header(row), new(0, 0, 0, 0), []), [], lines, poLines, BaseCurrencyCode: "");
-        await ReleaseDeletedLinesAsync(row.GrNo, save, row.GrDt, transaction, user, cancellationToken);
+        await ReleaseDeletedLinesAsync(row.GrNo, save, Dated(row.GrDt), transaction, user, cancellationToken);
         // edit: the reversals are dated the receipt's own dates, so the stock is as if it was never confirmed (BC-BR-608)
         await ApplyAsync(id, row.GrNo, save, edit: true, user, transaction, cancellationToken);
         if (!await confirmations.MarkDraftAsync(ConfirmableDocument.GoodsReceipt, id, user, companyContext.CompanyId, transaction, cancellationToken))
@@ -361,7 +362,7 @@ public sealed class GoodsReceiptService(
         // posting-events.md: the confirmed receipt is reversed
         var moved = inventory.TakeWritten(transaction);
         await posting.PublishAllAsync(
-            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptReversed, before, PostingEvents.ReversalDt(moved.Reversals, before.GrDt), moved.Reversals)],
+            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptReversed, before, PostingEvents.ReversalDt(moved.Reversals, Dated(before.GrDt)), moved.Reversals)],
             user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
@@ -405,6 +406,13 @@ public sealed class GoodsReceiptService(
         SaveGoodsReceiptRequest request, GoodsReceiptRow? stored, IReadOnlyList<GoodsReceiptLineRow> storedLines, bool draft, string user,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
+        // BC-BR-604: the receipt date is required, but a draft may leave it empty until its confirmation; the rates and tax rates of
+        // such a draft are those of the company's today
+        if (!draft)
+        {
+            DocumentValidation.EnsureRequired(FieldRules.GoodsReceiptRules.Set, request, request.Lines);
+        }
+        var asOf = request.GrDt ?? clock.Today();
         var vendor = await receipts.FindVendorAsync(request.VendorId, companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new DomainException(GoodsReceiptRules.NotFoundCode, request.VendorId);
         var company = await localization.FindCompanyAsync(companyContext.CompanyId, transaction, cancellationToken);
@@ -435,7 +443,7 @@ public sealed class GoodsReceiptService(
         var poLines = await LockPoLinesAsync(
             addedRequests.Select(l => l.PurchaseOrderLineId).Concat(deleted.Select(l => l.PurchaseOrderLineId)), transaction, cancellationToken);
         var (currencyCode, exchangeRate) = await CurrencyAsync(
-            request, stored, kept.Count, vendor, baseCurrency,
+            request, asOf, stored, kept.Count, vendor, baseCurrency,
             addedRequests.Select(l => l.PurchaseOrderLineId).OfType<long>().Select(id => poLines.GetValueOrDefault(id)).OfType<ReceiptPoLine>(),
             transaction, cancellationToken);
         var warehouseId = request.WarehouseId ?? stored?.WarehouseId
@@ -460,7 +468,7 @@ public sealed class GoodsReceiptService(
             exchangeRate, taxIncluded);
         if (stored is not null)
         {
-            GoodsReceiptRules.EnsureHeaderChange(Header(stored), storedLines.Count, header);
+            GoodsReceiptRules.EnsureHeaderChange(Header(stored), storedLines.Count, header, draft);
             // Saved lines keep their posted stock cost (MM-BR-107, MM-BR-164), so the flag changes only while no line is saved (BC-BR-551)
             if (storedLines.Count > 0 && TaxIncludedRules.ChangeLocked(stored.TaxIncluded, taxIncluded, cleared: true))
             {
@@ -477,7 +485,7 @@ public sealed class GoodsReceiptService(
         var masters = new GoodsReceiptMasters(
             await receipts.FindItemTypesAsync([.. added.Select(l => l.ItemId).Distinct()], companyContext.CompanyId, transaction, cancellationToken),
             await receipts.FindUsableWarehousesAsync(warehouseIds, companyContext.CompanyId, transaction, cancellationToken),
-            await TaxCodesAsync(kept.Select(l => l.TaxCodeId).Concat(added.Select(l => l.TaxCodeId)), header.GrDt, transaction, cancellationToken),
+            await TaxCodesAsync(kept.Select(l => l.TaxCodeId).Concat(added.Select(l => l.TaxCodeId)), asOf, transaction, cancellationToken),
             poLines,
             await receipts.FindLotManagedItemsAsync(
                 [.. kept.Select(l => l.ItemId).Concat(added.Select(l => l.ItemId)).Distinct()], companyContext.CompanyId, transaction, cancellationToken));
@@ -496,7 +504,7 @@ public sealed class GoodsReceiptService(
     // MM-BR-161: the PO's currency and rate; else the request's, the saved receipt's or the vendor's currency and the
     // receipt date's rate (BC-BR-412)
     private async Task<(string CurrencyCode, decimal ExchangeRate)> CurrencyAsync(
-        SaveGoodsReceiptRequest request, GoodsReceiptRow? stored, int keptCount, GoodsReceiptVendorRow vendor, string baseCurrency,
+        SaveGoodsReceiptRequest request, DateOnly asOf, GoodsReceiptRow? stored, int keptCount, GoodsReceiptVendorRow vendor, string baseCurrency,
         IEnumerable<ReceiptPoLine> poLines, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var requestedCurrency = Clean(request.CurrencyCode)?.ToUpperInvariant();
@@ -512,7 +520,7 @@ public sealed class GoodsReceiptService(
         }
         if (rate == 0m)
         {
-            var latest = currency == baseCurrency ? null : await exchangeRates.FindLatestAsync(currency, request.GrDt, companyContext.CompanyId, transaction, cancellationToken);
+            var latest = currency == baseCurrency ? null : await exchangeRates.FindLatestAsync(currency, asOf, companyContext.CompanyId, transaction, cancellationToken);
             rate = ExchangeRateRules.DefaultRate(currency, baseCurrency, latest) ?? throw new DomainException(GoodsReceiptRules.CurrencyCode, currency, 0m);
         }
         return (currency, rate);
@@ -613,11 +621,17 @@ public sealed class GoodsReceiptService(
         await receipts.UnlinkLotsAsync(lineIds, companyContext.CompanyId, transaction, cancellationToken);
     }
 
+    // BC-BR-604: only a draft may have no receipt date, and a draft moves no stock and writes no posting event, so every receipt
+    // that does has one
+    private static DateOnly Dated(DateOnly? grDt) =>
+        grDt ?? throw new InvalidOperationException("A goods receipt that is not a draft has a receipt date (BC-BR-604).");
+
     // MM-BR-601: a delete is reversed on the day it is made, never before the receipt itself
     private DateOnly ReversalDt(GoodsReceiptHeader header)
     {
         var today = clock.Today();
-        return today < header.GrDt ? header.GrDt : today;
+        var grDt = Dated(header.GrDt);
+        return today < grDt ? grDt : today;
     }
 
     // The side effects of a save in the receipt's transaction: stock (MM-BR-111, MM-BR-601), Lots and their attributes
@@ -649,7 +663,7 @@ public sealed class GoodsReceiptService(
             // Service items have no stock; the inventory service skips them (MM-BR-008). A lot-managed item gets a new Lot (MM-BR-353)
             var posted = await inventory.PostAsync(
                 [.. save.Added.Select(l => new StockMovementRequest(
-                    MovementType.GoodsReceipt, header.GrDt, l.ItemId, l.WarehouseId, l.GrQty, l.StockPrice, grNo, l.Seq,
+                    MovementType.GoodsReceipt, Dated(header.GrDt), l.ItemId, l.WarehouseId, l.GrQty, l.StockPrice, grNo, l.Seq,
                     LocationId: l.LocationId))],
                 user, transaction, cancellationToken);
             var movements = posted.Where(m => m.LotId is not null && m.RefSeq is not null).ToDictionary(m => m.RefSeq!.Value);
@@ -661,7 +675,7 @@ public sealed class GoodsReceiptService(
                 var added = save.Added.Where(l => movements.ContainsKey(l.Seq)).ToList();
                 lotWrites.AddRange(added.Select(l => new ReceiptLotWrite(
                     movements[l.Seq].LotId!.Value, l.Lot ?? LotAttributes.None, lineIds[l.Seq])));
-                await CreatePalletsAsync(grNo, header.GrDt, added, movements, lineIds, user, transaction, cancellationToken);
+                await CreatePalletsAsync(grNo, Dated(header.GrDt), added, movements, lineIds, user, transaction, cancellationToken);
             }
             // MM-BR-110: prices in the base currency only; a foreign price has no standard price to replace (as MM-BR-016)
             if (header.CurrencyCode == save.BaseCurrencyCode)
@@ -731,7 +745,7 @@ public sealed class GoodsReceiptService(
         var palletNos = await pallets.FindNumbersByReceiptAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var status = GoodsReceiptRules.StatusOf(r.TotGrAmt, [.. lines.Select(l => (l.GrQty, l.InvoicedQty, l.ReturnedQty))]);
         var canUnconfirm = await confirmations.CanUnconfirmAsync(
-            ConfirmableDocument.GoodsReceipt, r.Id, r.ConfirmStatus, r.GrDt, companyContext.CompanyId, transaction, cancellationToken);
+            ConfirmableDocument.GoodsReceipt, r.Id, r.ConfirmStatus, r.GrDt ?? clock.Today(), companyContext.CompanyId, transaction, cancellationToken);
         return new GoodsReceiptDto(
             r.Id, r.GrNo, status, r.VendorId, r.VendorName, r.GrDt, r.WarehouseId, r.RefNo, r.Remarks, r.CurrencyCode, r.ExchangeRate,
             r.SupplyAmt, r.TaxAmt, r.TotGrAmt, r.TotBaseAmt,
