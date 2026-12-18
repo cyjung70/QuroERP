@@ -5,7 +5,9 @@ using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Codes;
+using QuroErp.Application.Common.DocumentConfirm;
 using QuroErp.Application.Common.DocumentNumbers;
+using QuroErp.Contracts.Common;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.Quotations;
@@ -48,7 +50,8 @@ public sealed class SalesOrderService(
     ICompanyContext companyContext,
     IQuotationRepository quotations,
     IBusinessClock clock,
-    ICodeExistence codeExistence)
+    ICodeExistence codeExistence,
+    IDocumentConfirmRepository confirmations)
 {
     /// <summary>The sales order, customer or item does not exist. Arg: id or code.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -154,6 +157,63 @@ public sealed class SalesOrderService(
         await uow.CommitAsync(cancellationToken);
         return dto;
     }
+
+    /// <summary>
+    /// Confirms a draft order (document-state.md 3, BC-BR-605). Its saved values go through every check of a screen save (required
+    /// values, decimals, quotation remaining qty, credit limit), then one transaction writes its lines again as a new order's, sets it CF
+    /// with confirmed_at and confirmed_by and counts its quotation lines' converted qty (SD-BR-658). A sales order has no stock or
+    /// posting event (posting-events.md 5). The ship-to and price level questions of a screen save are not asked: confirming changes no
+    /// customer or price level. The number stays; the lines get new ids. A failed check changes nothing.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-601 for a confirmed order.</exception>
+    /// <exception cref="DomainException">The checks of <see cref="CreateAsync(SaveSalesOrderRequest, string, CancellationToken)"/>.</exception>
+    /// <exception cref="ConfirmationRequiredException">SD-W-309 until confirmCreditLimit is true (SD-BR-309).</exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<SalesOrderDto> ConfirmAsync(long id, ConfirmSalesOrderRequest request, string user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var row = await LockAsync(id, request.Version, uow.Transaction, cancellationToken);
+        DocumentConfirmation.EnsureDraft(row.ConfirmStatus, row.SoNo);
+        var storedLines = await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        // BC-BR-605: the draft's saved values as a screen would send them for a new order, checked as a confirmed save. An empty
+        // discount code stays empty instead of taking the customer's; an empty tax code takes its default
+        var s = row.ShipTo;
+        var confirm = new SaveSalesOrderRequest(
+            row.CustomerId, row.SoDt, row.ExpShipDt, row.DueDt, row.CurrencyCode, row.ExchangeRate, row.BillingFlow, row.Rep, row.Terms,
+            row.ShipVia, s.FreightCharge, s.ShipName, s.ShipAddr1, s.ShipAddr2, s.ShipCity, s.ShipState, s.ShipZipCode, s.ShipCountry,
+            s.ShipPhone, s.ShipFax, row.Remarks,
+            [.. storedLines.OrderBy(l => l.Seq).Select(l => new SaveSalesOrderLineRequest(
+                null, l.ItemId, l.ItemName, l.SoQty, l.SoPrc, l.DcCd ?? string.Empty, l.TaxCodeId > 0 ? l.TaxCodeId : null, l.QuotationLineId))],
+            row.UpdatedAt, UpdateCustomerShipTo: false, UpdatePriceLevel: false, request.ConfirmCreditLimit, row.TaxIncluded);
+        await codeExistence.EnsureValidAsync(FieldRules.SalesOrderRules.Set, confirm, confirm.Lines, cancellationToken);
+        await EnsureCodesAsync(confirm, cancellationToken);
+        var write = await PrepareAsync(confirm, stored: null, storedLines: [], draft: false, user, uow.Transaction, cancellationToken);
+        // The draft lines are written again as the new lines of the confirmed order
+        if (!await orders.UpdateAsync(id, write, row.UpdatedAt, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        if (!await confirmations.MarkConfirmedAsync(ConfirmableDocument.SalesOrder, id, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        // SD-BR-658: the converted qty counts confirmed orders only, so it is counted once the order is CF
+        await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, storedLines), companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
+    }
+
+    /// <summary>
+    /// Confirms several draft orders, each in its own transaction (BC-BR-606): one that fails stays a draft and the others are
+    /// confirmed. Without confirmWarnings an order with a warning to answer stays a draft and returns it.
+    /// </summary>
+    /// <exception cref="BadRequestException">400 BC-E-605 above 200 items.</exception>
+    public Task<ConfirmDocumentsResponse> ConfirmManyAsync(ConfirmDocumentsRequest request, string user, CancellationToken cancellationToken) =>
+        DocumentConfirmation.ConfirmManyAsync(
+            request, (item, answer) => ConfirmAsync(item.Id, new ConfirmSalesOrderRequest(item.Version, answer), user, cancellationToken));
 
     /// <exception cref="DomainException">SD-E-003 when the order is not SO or has a shipment or invoice.</exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row.</exception>

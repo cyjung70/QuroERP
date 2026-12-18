@@ -266,3 +266,9 @@ public sealed record UnshippedInvoiceLineDto(
 /// header), the field name, the value sent, the resource key and the values of its placeholders.
 /// </summary>
 public sealed record ShipmentFieldErrorDto(int Row, string Column, string? Value, string Reason, IReadOnlyList<object> Args);
+
+/// <summary>
+/// Confirms one draft shipment (document-state.md 3, BC-BR-605): POST {Base}/{id}/confirm. Version is the updatedAt the shipment was
+/// read with. ConfirmCreditLimit answers SD-W-309 (SD-BR-309).
+/// </summary>
+public sealed record ConfirmShipmentRequest(DateTimeOffset Version, bool? ConfirmCreditLimit = null);

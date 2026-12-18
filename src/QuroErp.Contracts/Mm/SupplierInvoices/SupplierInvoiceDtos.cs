@@ -174,3 +174,9 @@ public sealed record OpenReceiptLineDto(
     bool Deductible,
     string CurrencyCode,
     decimal ExchangeRate);
+
+/// <summary>
+/// Confirms one draft invoice (document-state.md 3, BC-BR-605): POST {Base}/{id}/confirm. Version is the updatedAt the invoice was
+/// read with. ConfirmPriceDifference answers MM-W-754 (MM-BR-754).
+/// </summary>
+public sealed record ConfirmSupplierInvoiceRequest(DateTimeOffset Version, bool? ConfirmPriceDifference = null);

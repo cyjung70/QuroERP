@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuroErp.Contracts.Common;
 using QuroErp.Api.Common.Auth;
 using QuroErp.Application.Mm.PurchaseOrders;
 using QuroErp.Application.Sd.SalesOrders;
@@ -48,6 +49,24 @@ public sealed class SalesOrderController(SalesOrderService service, SalesOrderPr
     [HttpPut("{id:long}"), Authorize(Policy = Screen)]
     public Task<SalesOrderDto> Update(long id, SaveSalesOrderRequest request, CancellationToken cancellationToken) =>
         service.UpdateAsync(id, request, User.Identity!.Name!, AppUserId(), cancellationToken);
+
+    /// <summary>
+    /// 200 with the confirmed order (document-state.md 3, BC-BR-605): the draft goes through every check of a screen save, then
+    /// counts its quotation lines' converted qty, writes no posting event (a sales order has none) and becomes CF in one transaction. 409 BC-E-601 when it is confirmed already, Common-E-004 for another
+    /// version; the checks of a new order with their codes; 422 SD-W-309 with confirmField confirmCreditLimit. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost("{id:long}/" + DocumentConfirmRoutes.Confirm), Authorize(Policy = Screen)]
+    public Task<SalesOrderDto> Confirm(long id, ConfirmSalesOrderRequest request, CancellationToken cancellationToken) =>
+        service.ConfirmAsync(id, request, User.Identity!.Name!, cancellationToken);
+
+    /// <summary>
+    /// 200 with one result per item (BC-BR-606): each order is confirmed in its own transaction, so one that fails stays a draft and
+    /// the others are confirmed. Without confirmWarnings a order with a warning to answer stays a draft and returns it in warnings.
+    /// 400 BC-E-605 above 200 items. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost(DocumentConfirmRoutes.Confirm), Authorize(Policy = Screen)]
+    public Task<ConfirmDocumentsResponse> ConfirmMany(ConfirmDocumentsRequest request, CancellationToken cancellationToken) =>
+        service.ConfirmManyAsync(request, User.Identity!.Name!, cancellationToken);
 
     /// <summary>204. 422 SD-E-003 when it is not SO or has a shipment or invoice.</summary>
     [HttpDelete("{id:long}"), Authorize(Policy = Screen)]
