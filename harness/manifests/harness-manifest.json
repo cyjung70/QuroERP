@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/architecture/app-shell.md",
-      "sha256": "8df8f61a062cf8df2728f7e01f63d5d6b90e18024dfaf28c88f7e05a75e113ba"
+      "sha256": "76624cfe8c3a4179b4be82798b15a71b0c16e32d488999660991fac22ffae696"
     },
     {
       "path": "docs/architecture/codes.md",
@@ -176,7 +176,7 @@
     },
     {
       "path": "docs/architecture/review-grid.md",
-      "sha256": "55cf407d1bcd10b24713458c9e72d55f95691638ca2f2f74a49a415bf6981d53"
+      "sha256": "a5863dcdd9252820908ceafa6150f59b44755a308331cbfabeaa4d8ae72511b1"
     },
     {
       "path": "docs/architecture/screen-templates.md",
@@ -408,7 +408,7 @@
     },
     {
       "path": "docs/business-rules/SD/shipment.md",
-      "sha256": "b6e0a525ef068660cf44f9766c557f962770efeafe133b07fe4f2e4b7a7dee45"
+      "sha256": "1cfb9940322c32c4f7bb89c3fe5df95dd655a3cde5b0d713f721ecdae2c6e732"
     },
     {
       "path": "docs/glossary.md",
@@ -2348,11 +2348,11 @@
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-010.md",
-      "sha256": "fcfa2d4c850c90f294fb4e314a4469fe9f86b25178559249e6dbaf29a951c00a"
+      "sha256": "41c37ac14579b17d8e41e46304eb7576a97292ff9481c90b12436a11508432a9"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-011.md",
-      "sha256": "be71300f48e1d7f6e1e73098a581ba5e2ad9df72283116aed7eb635f3198bddf"
+      "sha256": "1e5f23d15670b2b79da0c038f45f087e9c0a4973e45201b2bd509c87eb6c823d"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-012.md",
