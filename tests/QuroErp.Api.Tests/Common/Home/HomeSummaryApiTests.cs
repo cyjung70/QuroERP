@@ -34,6 +34,7 @@ public class HomeSummaryApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         summary.NegativeStock.Should().Be(2);
         summary.ApOpenInvoices.Should().Be(new HomeApOpenInvoicesDto(2, 335_050m));
         summary.Steps.Should().Be(new HomeStepCountsDto(1, 4, 0, 2, 15, 7, 120));
+        summary.PendingConfirm.Should().Be(new HomePendingConfirmDto(12, 3, 7, 2));
     }
 
     [Fact, Trait("Id", "CORE-039-AT-02")]
@@ -56,7 +57,10 @@ public class HomeSummaryApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var json = await client.GetFromJsonAsync<JsonElement>(HomeRoutes.Summary);
 
         json.EnumerateObject().Select(p => p.Name).Should().Equal(
-            "baseCurrencyCode", "periodFrom", "periodTo", "salesOrderBaseAmt", "openSalesOrders", "negativeStock", "apOpenInvoices", "steps");
+            "baseCurrencyCode", "periodFrom", "periodTo", "salesOrderBaseAmt", "openSalesOrders", "negativeStock", "apOpenInvoices", "steps",
+            "pendingConfirm");
+        json.GetProperty("pendingConfirm").EnumerateObject().Select(p => p.Name).Should().Equal(
+            "salesOrders", "shipments", "goodsReceipts", "supplierInvoices");
         json.GetProperty("openSalesOrders").GetProperty("SO").GetInt32().Should().Be(12);
         json.GetProperty("openSalesOrders").GetProperty("RE").GetInt32().Should().Be(3);
         json.GetProperty("apOpenInvoices").GetProperty("count").GetInt32().Should().Be(2);
@@ -76,6 +80,7 @@ public class HomeSummaryApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         summary.NegativeStock.Should().BeNull();
         summary.ApOpenInvoices.Should().BeNull();
         summary.Steps.Should().Be(new HomeStepCountsDto(null, null, null, null, null, null, null));
+        summary.PendingConfirm.Should().Be(new HomePendingConfirmDto(null, null, null, null));
         summary.BaseCurrencyCode.Should().Be("KRW");
     }
 
@@ -93,6 +98,19 @@ public class HomeSummaryApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         summary.OpenSalesOrders.Should().BeNull();
         summary.ApOpenInvoices.Should().BeNull();
         summary.Steps.Should().Be(new HomeStepCountsDto(null, null, null, null, null, null, 120));
+        summary.PendingConfirm.Should().Be(new HomePendingConfirmDto(null, null, null, null));
+    }
+
+    [Fact, Trait("Id", "BC-UT-611")]
+    public async Task PendingConfirm_ShowsOnlyTheDocumentsWhoseScreenTheRoleHas()
+    {
+        await using var fresh = new ApiFactory();
+        fresh.Roles.ExtraGrants.Add(("manager", new RoleMenuGrant(ScreenPaths.SalesOrder, false)));
+        fresh.Roles.ExtraGrants.Add(("manager", new RoleMenuGrant(ScreenPaths.GoodsReceipt, true)));
+
+        var summary = await fresh.NonAdmin().GetFromJsonAsync<HomeSummaryDto>(HomeRoutes.Summary);
+
+        summary!.PendingConfirm.Should().Be(new HomePendingConfirmDto(12, null, 7, null));
     }
 
     [Fact, Trait("Id", "CORE-039-AT-06")]

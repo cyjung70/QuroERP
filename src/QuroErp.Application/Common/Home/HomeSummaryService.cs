@@ -42,10 +42,16 @@ public interface IHomeSummaryRepository
 
     /// <summary>The sales invoices (type IV) with status OP or PA.</summary>
     Task<int> CountSalesInvoicesToCollectAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>The draft (confirm status DR) sales orders, shipments, goods receipts and supplier invoices (BC-BR-611).</summary>
+    Task<HomeDraftDocumentCounts> CountDraftDocumentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }
 
+/// <summary>Draft (confirm status DR) documents per document type.</summary>
+public sealed record HomeDraftDocumentCounts(int SalesOrders, int Shipments, int GoodsReceipts, int SupplierInvoices);
+
 /// <summary>
-/// The home KPI cards and step counts (app-shell.md 7.1, 7.2). Computed on every request, no cache. Each value is read only
+/// The home KPI cards, step counts and draft counts (app-shell.md 7.1, 7.2, 8.1). Computed on every request, no cache. Each value is read only
 /// when the caller's role has the menu of its screen (BC-BR-214); otherwise it is null.
 /// </summary>
 public sealed class HomeSummaryService(
@@ -98,6 +104,16 @@ public sealed class HomeSummaryService(
             Can(ScreenPaths.Shipment) ? openOrders!.So + openOrders.Re : null,
             Can(ScreenPaths.SalesInvoice) ? await repository.CountShipmentsToBillAsync(companyId, tx, cancellationToken) : null,
             Can(ScreenPaths.ArReceipt) ? await repository.CountSalesInvoicesToCollectAsync(companyId, tx, cancellationToken) : null);
+
+        // BC-BR-611: each draft count follows the menu of its document screen (the review grid has the same permission)
+        var drafts = Can(ScreenPaths.SalesOrder) || Can(ScreenPaths.Shipment) || Can(ScreenPaths.GoodsReceipt) || Can(ScreenPaths.SupplierInvoice)
+            ? await repository.CountDraftDocumentsAsync(companyId, tx, cancellationToken)
+            : null;
+        var pendingConfirm = new HomePendingConfirmDto(
+            Can(ScreenPaths.SalesOrder) ? drafts!.SalesOrders : null,
+            Can(ScreenPaths.Shipment) ? drafts!.Shipments : null,
+            Can(ScreenPaths.GoodsReceipt) ? drafts!.GoodsReceipts : null,
+            Can(ScreenPaths.SupplierInvoice) ? drafts!.SupplierInvoices : null);
         await uow.CommitAsync(cancellationToken);
 
         return new HomeSummaryDto(
@@ -107,7 +123,8 @@ public sealed class HomeSummaryService(
             Can(ScreenPaths.SupplierInvoice)
                 ? new HomeApOpenInvoicesDto(openInvoices!.Count, HomeSummaryRules.OpenInvoiceBaseAmount(openInvoices, baseCurrency, rounder))
                 : null,
-            steps);
+            steps,
+            pendingConfirm);
     }
 
     // The screens of the summary the role may read (read or Full Access), looked up before the summary's own transaction

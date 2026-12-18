@@ -18,6 +18,8 @@ public static class HomeRoutes
 /// <param name="OpenSalesOrders">Open sales orders by status (/sd/sales-order).</param>
 /// <param name="NegativeStock">Item and warehouse pairs whose on-hand quantity is below zero (/mm/report-item-list).</param>
 /// <param name="ApOpenInvoices">Supplier invoices waiting for payment (/mm/supplier-invoice).</param>
+/// <param name="Steps">Documents waiting at each process step (confirmed documents only, BC-BR-602).</param>
+/// <param name="PendingConfirm">Draft documents waiting for confirmation (app-shell.md 8.1, BC-BR-611).</param>
 public sealed record HomeSummaryDto(
     string BaseCurrencyCode,
     DateOnly PeriodFrom,
@@ -26,7 +28,18 @@ public sealed record HomeSummaryDto(
     HomeOpenSalesOrdersDto? OpenSalesOrders,
     int? NegativeStock,
     HomeApOpenInvoicesDto? ApOpenInvoices,
-    HomeStepCountsDto Steps);
+    HomeStepCountsDto Steps,
+    HomePendingConfirmDto PendingConfirm);
+
+/// <summary>
+/// Draft (confirm status DR) documents per business (app-shell.md 8.1, BC-BR-611), each null when the document's screen menu is
+/// not assigned to the caller's role; the home then hides that cell.
+/// </summary>
+/// <param name="SalesOrders">Draft sales orders (/sd/sales-order).</param>
+/// <param name="Shipments">Draft shipments (/sd/shipment).</param>
+/// <param name="GoodsReceipts">Draft goods receipts (/mm/goods-receipt).</param>
+/// <param name="SupplierInvoices">Draft supplier invoices and debit memos (/mm/supplier-invoice).</param>
+public sealed record HomePendingConfirmDto(int? SalesOrders, int? Shipments, int? GoodsReceipts, int? SupplierInvoices);
 
 /// <summary>Open sales orders by status: SO entered, RE shipping in progress.</summary>
 public sealed record HomeOpenSalesOrdersDto([property: JsonPropertyName("SO")] int So, [property: JsonPropertyName("RE")] int Re);
