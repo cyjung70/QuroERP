@@ -266,6 +266,13 @@ public interface IShipmentRepository
         IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
+    /// BC-BR-608: a SHIP_AND_BILL shipment taken back to a draft lets go of its voided invoice, so its confirmation makes a new one:
+    /// the invoice lines no longer point at the shipment and order lines, the shipment lines are not billed and the header is OP
+    /// without an invoice.
+    /// </summary>
+    Task DetachInvoiceAsync(long id, long salesInvoiceId, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Voids the SHIP_AND_BILL invoice: line qty and amounts 0, header VO with total and balance 0 (SD-BR-113, SD-BR-169).
     /// </summary>
     Task VoidInvoiceAsync(long salesInvoiceId, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);

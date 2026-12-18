@@ -215,6 +215,39 @@ public sealed class SalesOrderService(
         DocumentConfirmation.ConfirmManyAsync(
             request, (item, answer) => ConfirmAsync(item.Id, new ConfirmSalesOrderRequest(item.Version, answer), user, cancellationToken));
 
+    /// <summary>
+    /// Takes a confirmed order back to a draft (document-state.md 4, BC-BR-607, BC-BR-608): one transaction sets it DR with
+    /// confirmed_at and confirmed_by cleared and gives its quotation lines' converted qty back (SD-BR-658 counts confirmed orders
+    /// only). A sales order has no stock, balance or posting event to reverse (posting-events.md 5). The order and its lines stay and
+    /// can be changed again.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-602 for a draft.</exception>
+    /// <exception cref="DomainException">
+    /// BC-E-603 with the shipment (not void, drafts included) or invoice that follows it; MM-E-002 when the order date's inventory
+    /// month is closed.
+    /// </exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<SalesOrderDto> UnconfirmAsync(long id, UnconfirmDocumentRequest request, string user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var row = await LockAsync(id, request.Version, uow.Transaction, cancellationToken);
+        await confirmations.EnsureUnconfirmableAsync(
+            ConfirmableDocument.SalesOrder, id, row.ConfirmStatus, row.SoNo, row.SoDt, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var linked = LinkedIds([], await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken));
+        await quotations.LockSourceLinesAsync(linked, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        if (!await confirmations.MarkDraftAsync(ConfirmableDocument.SalesOrder, id, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        // SD-BR-658: the converted qty counts confirmed orders only, so the quotation lines get this order's qty back
+        await quotations.RecalculateConvertedQtyAsync(linked, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
+    }
+
     /// <exception cref="DomainException">SD-E-003 when the order is not SO or has a shipment or invoice.</exception>
     /// <exception cref="ConcurrencyException">updatedAt differs from the stored row.</exception>
     /// <exception cref="NotFoundException">Common-E-006.</exception>
@@ -676,6 +709,8 @@ public sealed class SalesOrderService(
         var r = await orders.FindAsync(id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         var lines = await orders.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var locked = await orders.HasShipmentOrInvoiceAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var canUnconfirm = await confirmations.CanUnconfirmAsync(
+            ConfirmableDocument.SalesOrder, r.Id, r.ConfirmStatus, r.SoDt, companyContext.CompanyId, transaction, cancellationToken);
         var s = r.ShipTo;
         return new SalesOrderDto(
             r.Id, r.SoNo, r.Status, r.CustomerId, r.CustomerName, r.SoDt, r.ExpShipDt, r.DueDt, r.CurrencyCode, r.ExchangeRate, r.BillingFlow, locked,
@@ -684,7 +719,7 @@ public sealed class SalesOrderService(
             [.. lines.Select(l => new SalesOrderLineDto(
                 l.Id, l.Seq, l.ItemId, l.ItemCd, l.ItemName, l.SoQty, l.SoPrc, l.SoAmt, l.DcCd, l.DcRate, l.StdPrc, l.TaxCodeId, l.SupplyAmt,
                 l.TaxAmt, l.ShipQty, l.DnQty, l.InvNo, l.Unit, l.QuotationLineId))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus, canUnconfirm);
     }
 
     // BC-BR-549, BC-BR-550: the sent flag, else the saved order's, else its quotations' (company default when they differ), else the

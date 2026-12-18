@@ -288,6 +288,52 @@ public sealed class SupplierInvoiceService(
         DocumentConfirmation.ConfirmManyAsync(
             request, (item, answer) => ConfirmAsync(item.Id, new ConfirmSupplierInvoiceRequest(item.Version, answer), user, cancellationToken));
 
+    /// <summary>
+    /// Takes a confirmed invoice back to a draft (document-state.md 4, BC-BR-607, BC-BR-608): one transaction gives back the receipt
+    /// lines' invoiced qty, reverses its price variances on their own dates, writes the reversal event and sets it DR with
+    /// confirmed_at and confirmed_by cleared, so its balance no longer counts. The invoice and its lines stay and can be changed again.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-602 for a draft.</exception>
+    /// <exception cref="DomainException">
+    /// BC-E-603 with the payment that clears it (and so applies a Debit Memo to it); MM-E-002 when the invoice date's month is
+    /// closed; MM-E-762 for a Debit Memo, which its vendor return makes.
+    /// </exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<SupplierInvoiceDto> UnconfirmAsync(
+        long id, UnconfirmDocumentRequest request, string user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var transaction = uow.Transaction;
+        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        await confirmations.EnsureUnconfirmableAsync(
+            ConfirmableDocument.SupplierInvoice, id, row.ConfirmStatus, row.InvoiceNo, row.InvoiceDt, companyContext.CompanyId, transaction,
+            cancellationToken);
+        SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
+        var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
+        // Lock the receipts before giving their qty back, as a save does
+        await invoices.LockReceiptLinesAsync(
+            [.. lines.Select(l => l.GoodsReceiptLineId).OfType<long>().Distinct()], companyContext.CompanyId, transaction, cancellationToken);
+        // Every line is taken back as a deleted line of an edit, on its own date; the lines stay for the draft
+        var save = new PreparedSave(
+            new SupplierInvoiceWrite(Header(row), new(0, 0, 0, 0), 0, row.Status, []), [], lines, new Dictionary<long, InvoiceReceiptLine>());
+        await ApplyAsync(row.InvoiceNo, save, edit: true, user, transaction, cancellationToken);
+        if (!await confirmations.MarkDraftAsync(ConfirmableDocument.SupplierInvoice, id, user, companyContext.CompanyId, transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        var reversals = inventory.TakeWritten(transaction).Reversals;
+        await posting.PublishAllAsync(
+            [SupplierInvoicePosting.Event(
+                PostingEventTypes.SupplierInvoiceReversed, before, PostingEvents.ReversalDt(reversals, before.InvoiceDt), reversals)],
+            user, transaction, cancellationToken);
+        var dto = await ReadAsync(id, transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
+    }
+
     private async Task<SupplierInvoiceRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var row = await invoices.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
@@ -496,6 +542,8 @@ public sealed class SupplierInvoiceService(
     {
         var r = await invoices.FindAsync(id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var canUnconfirm = r.Type != SupplierInvoiceType.DebitMemo && await confirmations.CanUnconfirmAsync(
+            ConfirmableDocument.SupplierInvoice, r.Id, r.ConfirmStatus, r.InvoiceDt, companyContext.CompanyId, transaction, cancellationToken);
         return new SupplierInvoiceDto(
             r.Id, r.InvoiceNo, r.Type, r.Status, r.VendorId, r.VendorName, r.RefNo, r.InvoiceDt, r.DueDt, r.Terms, r.CurrencyCode,
             r.ExchangeRate, r.TaxInvoiceReceived, r.Remarks, r.SupplyAmt, r.TaxAmt, r.TotAmt, r.TotBaseAmt, r.ClsAmt, r.BalAmt,
@@ -503,7 +551,7 @@ public sealed class SupplierInvoiceService(
             [.. lines.Select(l => new SupplierInvoiceLineDto(
                 l.Id, l.Seq, l.GoodsReceiptLineId, l.GrNo, l.GrSeq, l.ItemId, l.ItemCd, l.ItemName, l.Unit, l.GrQty, l.GrPrc, l.Qty, l.Prc,
                 l.TaxCodeId, l.TaxCode, l.SupplyAmt, l.TaxAmt, l.Deductible, l.PvAmt))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus, canUnconfirm);
     }
 
     private static SupplierInvoiceHeader Header(SupplierInvoiceRow row) =>

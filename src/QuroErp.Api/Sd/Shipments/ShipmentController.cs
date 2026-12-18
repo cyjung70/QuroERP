@@ -83,6 +83,15 @@ public sealed class ShipmentController(ShipmentService service, ShipmentPrintSer
         service.ConfirmManyAsync(request, User.Identity!.Name!, cancellationToken);
 
     /// <summary>
+    /// 200 with the shipment as a draft again (document-state.md 4, BC-BR-607, BC-BR-608): its stock, quantities and balance are taken
+    /// back, a reversal posting event is written and it becomes DR in one transaction. 409 BC-E-602 for a draft, Common-E-004 for
+    /// another version; 422 BC-E-603 (args: next document type, number) with the sales invoice that bills it; MM-E-002 for a closed month; SD-E-561, SD-E-104; the stock checks of the reversal. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost("{id:long}/" + DocumentConfirmRoutes.Unconfirm), Authorize(Policy = Screen)]
+    public Task<ShipmentDto> Unconfirm(long id, UnconfirmDocumentRequest request, CancellationToken cancellationToken) =>
+        service.UnconfirmAsync(id, request, User.Identity!.Name!, cancellationToken);
+
+    /// <summary>
     /// Orders with lines left to ship (SD-BR-172): of the customer, or the order with soNo for the PDA (MM-BR-921). itemId keeps the
     /// order's lines of a scanned item. 400 Common-E-005 without customerId or soNo; 422 MM-E-923 for an unknown order, one with
     /// nothing left to ship or an item with no line left on it (MM-BR-923), SD-E-172 for a closed (CL) order, SD-E-174 for a

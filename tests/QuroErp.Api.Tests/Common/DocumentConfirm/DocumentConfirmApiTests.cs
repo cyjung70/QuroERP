@@ -47,6 +47,23 @@ public class DocumentConfirmApiTests(ApiFactory factory) : IClassFixture<ApiFact
     }
 
     [Theory, Trait("Id", "BC-UT-609"), Trait("Rule", "BC-BR-609")]
+    [MemberData(nameof(Documents))]
+    public async Task Unconfirm_WithReadAccessOnly_Is403CommonE007_AndWithoutSignIn_401(string route, string screenPath)
+    {
+        await using var readOnly = new ApiFactory();
+        readOnly.Roles.ExtraGrants.Add(("manager", new RoleMenuGrant(screenPath, false)));
+
+        using var forbidden = await readOnly.NonAdmin().PostAsJsonAsync(
+            $"{route}/1/{DocumentConfirmRoutes.Unconfirm}", new UnconfirmDocumentRequest(Version));
+        using var anonymous = await factory.CreateClient().PostAsJsonAsync(
+            $"{route}/1/{DocumentConfirmRoutes.Unconfirm}", new UnconfirmDocumentRequest(Version));
+
+        forbidden.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await forbidden.ReadProblemAsync()).GetProperty("code").GetString().Should().Be(ProblemCodes.Forbidden);
+        anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory, Trait("Id", "BC-UT-609"), Trait("Rule", "BC-BR-609")]
     [InlineData(SalesOrderRoutes.Base)]
     [InlineData(ShipmentRoutes.Base)]
     [InlineData(GoodsReceiptRoutes.Base)]
