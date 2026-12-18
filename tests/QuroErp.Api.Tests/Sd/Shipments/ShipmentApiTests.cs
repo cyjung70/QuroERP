@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using FluentAssertions;
 using QuroErp.Contracts.Sd.Shipments;
 
@@ -68,5 +69,19 @@ public class ShipmentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.ReadProblemAsync()).GetProperty("code").GetString().Should().Be("Common-E-005");
+    }
+
+    [Fact, Trait("Id", "BC-UT-525"), Trait("Rule", "BC-BR-525")]
+    public void SaveResponse_CarriesWarnings_AsTheSalesInvoiceDoes()
+    {
+        var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var dto = JsonSerializer.Deserialize<ShipmentDto>(
+            """{"id":1,"shipNo":"SH0000001","lines":[],"warnings":[{"code":"BC-W-525","args":["TX"]}]}""", web)!;
+
+        using var body = JsonDocument.Parse(JsonSerializer.Serialize(dto, web));
+
+        var warning = body.RootElement.GetProperty("warnings").EnumerateArray().Should().ContainSingle().Subject;
+        (warning.GetProperty("code").GetString(), warning.GetProperty("args")[0].GetString()).Should().Be(("BC-W-525", "TX"));
+        JsonSerializer.Serialize(dto with { Warnings = [] }, web).Should().Contain("\"warnings\":[]", "no warning is an empty list");
     }
 }

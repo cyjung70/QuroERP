@@ -307,10 +307,10 @@ internal sealed class ShipmentRepository : IShipmentRepository
         INSERT INTO sd_sales_invoice (company_id, dn_no, customer_id, sales_order_id, dn_dt, ship_dt, due_dt, tot_dn_amt, bal_amt, remarks,
                                       terms, type, rep, ship_via, freight_charge, ship_name, ship_addr1, ship_addr2, ship_city, ship_state,
                                       ship_zip_code, ship_country, ship_phone, status, currency_code, exchange_rate, supply_amt, tax_amt, tot_base_amt,
-                                      warehouse_id, business_place_id, billing_flow, tax_included, created_by, updated_by)
+                                      warehouse_id, business_place_id, billing_flow, tax_included, tax_exemption_cert_no, created_by, updated_by)
         VALUES (@CompanyId, @DnNo, @CustomerId, @SalesOrderId, @DnDt, @DnDt, @DueDt, 0, 0, @Remarks, @Terms, @Type, @Rep, @ShipVia, @FreightCharge,
                 @ShipName, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipZipCode, @ShipCountry, @ShipPhone, 'OP', @CurrencyCode,
-                @ExchangeRate, 0, 0, 0, @WarehouseId, @BusinessPlaceId, 'SHIP_AND_BILL', @TaxIncluded, @User, @User)
+                @ExchangeRate, 0, 0, 0, @WarehouseId, @BusinessPlaceId, 'SHIP_AND_BILL', @TaxIncluded, @TaxExemptionCertNo, @User, @User)
         RETURNING id
         """;
 
@@ -342,7 +342,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
             ship_addr1 = @ShipAddr1, ship_addr2 = @ShipAddr2, ship_city = @ShipCity, ship_state = @ShipState, ship_zip_code = @ShipZipCode,
             ship_country = @ShipCountry, ship_phone = @ShipPhone, remarks = @Remarks, warehouse_id = @WarehouseId, sales_order_id = @SalesOrderId,
             supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_dn_amt = @TotDnAmt, bal_amt = @TotDnAmt, tot_base_amt = @TotBaseAmt, status = 'OP',
-            updated_at = now(), updated_by = @User
+            tax_exemption_cert_no = coalesce(@TaxExemptionCertNo, tax_exemption_cert_no), updated_at = now(), updated_by = @User
         WHERE company_id = @CompanyId AND id = @Id
         """;
 
@@ -900,6 +900,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
             h.WarehouseId,
             h.Remarks,
             h.TaxIncluded,
+            h.TaxExemptionCertNo,
             User = user,
         });
         parameters.AddDynamicParams(keys);

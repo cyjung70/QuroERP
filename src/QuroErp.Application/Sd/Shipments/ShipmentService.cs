@@ -686,7 +686,7 @@ public sealed class ShipmentService(
             shipTo = await DefaultShipToAsync(salesOrderId, customer, transaction, cancellationToken);
         }
         var shipDt = stored?.ShipDt ?? request.ShipDt;
-        var (directTaxCodes, warnings) = await DirectLineTaxCodesAsync(
+        var (directTaxCodes, warnings, certificateNo) = await DirectLineTaxCodesAsync(
             [.. addedRequests.Where(l => l.TaxCodeId is null && l.SalesOrderLineId is null && l.SalesInvoiceLineId is null).Select(l => l.ItemId)
                 .Distinct()],
             customer, company?.CountryCode, shipTo.ShipState, shipDt, transaction, cancellationToken);
@@ -744,20 +744,20 @@ public sealed class ShipmentService(
         }
         return new PreparedSave(
             header, lines, kept, deleted, orderLines, invoiceLines, rates, settings, rounder, itemCodes, Clean(customer.Fields.Terms), Clean(customer.Fields.Rep),
-            taxIncluded, warnings);
+            taxIncluded, warnings, certificateNo);
     }
 
     // BC-BR-542, SD-BR-173: a direct line without a tax code takes the country's exempt code for an item that is not taxable
     // (US taxable = false, KR vat_kind = EXEMPT), else the customer's default tax code, as on a sales order line. BC-BR-525: on a
     // US shipment the ship-to state's valid exemption certificate gives the exempt code; only expired ones keep the customer's
-    // code and warn BC-W-525 once for the state
-    private async Task<(IReadOnlyDictionary<long, long> TaxCodes, IReadOnlyList<ApiWarning> Warnings)> DirectLineTaxCodesAsync(
+    // code and warn BC-W-525 once for the state. Order lines keep their order line's tax code and never come here
+    private async Task<(IReadOnlyDictionary<long, long> TaxCodes, IReadOnlyList<ApiWarning> Warnings, string? CertificateNo)> DirectLineTaxCodesAsync(
         IReadOnlyCollection<long> itemIds, CustomerRow customer, string? countryCode, string? shipState, DateOnly shipDt,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
         if (itemIds.Count == 0)
         {
-            return (new Dictionary<long, long>(), []);
+            return (new Dictionary<long, long>(), [], null);
         }
         var isKr = countryCode == CountryProfiles.Kr;
         var items = await orders.FindItemsByIdAsync(itemIds, null, companyContext.CompanyId, transaction, cancellationToken);
@@ -776,7 +776,11 @@ public sealed class ShipmentService(
         IReadOnlyList<ApiWarning> warnings = shipState is not null && defaults.Values.Any(d => d.Warning is not null)
             ? [new ApiWarning(TaxExemptionDefault.ExpiredWarning, [shipState])]
             : [];
-        return (defaults.ToDictionary(d => d.Key, d => d.Value.TaxCodeId ?? 0), warnings);
+        // SD-BR-133: the invoice keeps the certificate a line was exempted by, as an invoice entered directly does
+        var certificateNo = exemption is { Exempt: true } && exemptCodeId is { } exempt && defaults.Values.Any(d => d.TaxCodeId == exempt)
+            ? exemption.CertificateNo
+            : null;
+        return (defaults.ToDictionary(d => d.Key, d => d.Value.TaxCodeId ?? 0), warnings, certificateNo);
     }
 
     // SD-BR-170: a saved shipment keeps its currency; the order or invoice gives it; a direct shipment takes the request's or the
@@ -1022,7 +1026,7 @@ public sealed class ShipmentService(
         var rep = Clean(terms?.Rep) ?? save.CustomerRep;
         var invoiceHeader = new ShipmentInvoiceHeader(
             h.CustomerId, h.SalesOrderId, h.ShipDt, terms?.DueDt ?? SalesOrderDefaults.DueDate(termsCode, h.ShipDt), termsCode, rep, h.ShipVia,
-            terms?.FreightCharge, h.ShipTo, h.CurrencyCode, h.ExchangeRate, h.WarehouseId, h.Remarks, save.TaxIncluded);
+            terms?.FreightCharge, h.ShipTo, h.CurrencyCode, h.ExchangeRate, h.WarehouseId, h.Remarks, save.TaxIncluded, save.ExemptionCertNo);
         if (invoiceId is null)
         {
             // BC-BR-321: a shipment's invoice belongs to the shipment's business place
@@ -1168,5 +1172,5 @@ public sealed class ShipmentService(
         ShipmentHeader Header, IReadOnlyList<ShipmentLine> Added, IReadOnlyList<StoredShipmentLine> Kept, IReadOnlyList<StoredShipmentLine> Deleted,
         IReadOnlyDictionary<long, ShipmentOrderLine> OrderLines, IReadOnlyDictionary<long, ShipmentInvoiceLine> InvoiceLines,
         IReadOnlyDictionary<long, TaxCodeRate> Rates, ShipmentSettings Settings, IAmountRounder Rounder, IReadOnlyDictionary<long, string> ItemCodes,
-        string? CustomerTerms, string? CustomerRep, bool TaxIncluded, IReadOnlyList<ApiWarning> Warnings);
+        string? CustomerTerms, string? CustomerRep, bool TaxIncluded, IReadOnlyList<ApiWarning> Warnings, string? ExemptionCertNo);
 }
