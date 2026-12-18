@@ -1,4 +1,5 @@
 using System.Globalization;
+using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Web.Auth;
 using QuroErp.Web.Common;
@@ -62,6 +63,37 @@ public sealed class ShipmentApiClient(HttpClient http, AccessTokenProvider token
         using var message = new HttpRequestMessage(HttpMethod.Post, $"{ShipmentUri(id)}/{ShipmentRoutes.Void}")
         {
             Content = JsonContent.Create(new VoidShipmentRequest(updatedAt)),
+        };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await ReadAsync(response, cancellationToken);
+    }
+
+    /// <summary>Confirms one draft shipment (document-state.md 3, BC-BR-605) and returns it confirmed.</summary>
+    /// <exception cref="ApiProblemException">409 BC-E-601 or Common-E-004; the shipment's own checks; 422 SD-W-309 with confirmField confirmCreditLimit.</exception>
+    public async Task<ShipmentDto> ConfirmAsync(long id, ConfirmShipmentRequest request, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{ShipmentUri(id)}/{DocumentConfirmRoutes.Confirm}") { Content = JsonContent.Create(request) };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await ReadAsync(response, cancellationToken);
+    }
+
+    /// <summary>Confirms several drafts, each in its own transaction, with one result per shipment (BC-BR-606).</summary>
+    /// <exception cref="ApiProblemException">400 BC-E-605 for more than 200 shipments.</exception>
+    public async Task<ConfirmDocumentsResponse> ConfirmManyAsync(ConfirmDocumentsRequest request, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{ShipmentRoutes.Base}/{DocumentConfirmRoutes.Confirm}") { Content = JsonContent.Create(request) };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<ConfirmDocumentsResponse>(cancellationToken)
+            ?? throw new InvalidOperationException("Shipment API returned an empty body.");
+    }
+
+    /// <summary>Takes a confirmed shipment back to a draft (document-state.md 4, BC-BR-607, BC-BR-608).</summary>
+    /// <exception cref="ApiProblemException">409 BC-E-602 or Common-E-004; 422 BC-E-603 when a next document exists.</exception>
+    public async Task<ShipmentDto> UnconfirmAsync(long id, DateTimeOffset version, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{ShipmentUri(id)}/{DocumentConfirmRoutes.Unconfirm}")
+        {
+            Content = JsonContent.Create(new UnconfirmDocumentRequest(version)),
         };
         using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
         return await ReadAsync(response, cancellationToken);

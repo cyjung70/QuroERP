@@ -3108,4 +3108,26 @@
   <data name="Validation.MaxLength" xml:space="preserve"><value>Up to {0} characters.</value></data>
   <data name="Validation.Scale" xml:space="preserve"><value>Up to {0} decimal places.</value></data>
   <data name="Validation.CodeNotFound" xml:space="preserve"><value>Code not found.</value></data>
+  <data name="Menu.G3SD18" xml:space="preserve"><value>Sales Order Review</value></data>
+  <data name="Menu.G3SD19" xml:space="preserve"><value>Shipment Review</value></data>
+  <data name="Sd.SalesOrderReview.Title" xml:space="preserve"><value>Sales Order Review</value></data>
+  <data name="Sd.ShipmentReview.Title" xml:space="preserve"><value>Shipment Review</value></data>
+  <data name="Common.ConfirmStatus.DR" xml:space="preserve"><value>Draft</value></data>
+  <data name="Common.ConfirmStatus.CF" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="Common.ConfirmWithWarnings" xml:space="preserve"><value>{0} document(s) have warnings. Confirm them anyway?</value></data>
+  <data name="Common.ConfirmPartial" xml:space="preserve"><value>Confirmed {0}, failed {1}. Check the marked rows.</value></data>
+  <data name="Common.ConfirmUnconfirm" xml:space="preserve"><value>Take back the confirmation of {0}? The document becomes a draft again.</value></data>
+  <data name="Common.Review.Confirm" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Common.Review.Unconfirm" xml:space="preserve"><value>Unconfirm</value></data>
+  <data name="Common.Review.ConfirmStatus" xml:space="preserve"><value>Confirm status</value></data>
+  <data name="Common.Review.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Common.Review.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Common.Review.Lines" xml:space="preserve"><value>Lines of {0}</value></data>
+  <data name="Common.Review.Confirmed" xml:space="preserve"><value>Confirmed {0} document(s).</value></data>
+  <data name="Common.Review.Unconfirmed" xml:space="preserve"><value>{0} is a draft again.</value></data>
+  <data name="Common.Review.NothingChecked" xml:space="preserve"><value>Check the drafts to confirm.</value></data>
+  <data name="Common.Review.LineErrors" xml:space="preserve"><value>{0} line cell(s) have errors.</value></data>
+  <data name="Common.Review.UnconfirmSelectOne" xml:space="preserve"><value>Select one confirmed document.</value></data>
+  <data name="Common.Review.UnconfirmDraft" xml:space="preserve"><value>The document is a draft, not confirmed.</value></data>
+  <data name="Common.Review.UnconfirmBlocked" xml:space="preserve"><value>A next document exists or the inventory month is closed. Take back the last step first.</value></data>
 </root>

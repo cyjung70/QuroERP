@@ -1,0 +1,593 @@
+@* Review grid of drafts (review-grid.md, screen type MM): the documents above (check, confirm status chip, header fields edited
+   in the cell), the lines of the selected document below, and the command bar search · save · confirm (checked rows) ·
+   unconfirm (selected row) · Excel. Rules stay on the server (BC-BR-601~611): the buttons only follow the read's values. *@
+@typeparam TDoc where TDoc : ReviewDocument
+@typeparam TLine where TLine : class
+@inherits QuroScreenBase
+@using System.Reflection
+@using Quro.Grid
+@using Quro.Grid.Data
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Common.Codes
+@using QuroErp.Web.Common
+@inject IJSRuntime JS
+@inject IServiceProvider ScopeServices
+@inject IScreenAccess ScreenAccess
+
+<QuroScreenFrame Title="@Title" Path="@Path" TestId="@TestId" IsDirty="IsDirty" OnBeforeInternalNavigation="GuardNavigationAsync"
+                 OnSearch="SearchAsync" SearchContent="Conditions" OnResetSearch="ResetSearch" Error="@Error" Notice="@Notice">
+    <Toolbar>
+        <QuroToolbar TestId="@TestId" Busy="Busy" OnSearch="SearchAsync" OnSave="SaveAsync" CanSave="_canWrite" OnExport="ExportAsync"
+                     ExtraCommands="StatusCommands" />
+    </Toolbar>
+    <ChildContent>
+        <div class="quro-review">
+            @* The package rows take no test id yet: the id is on this element and rows are found by data-row (TODO(QuroGrid-R3)) *@
+            <div class="quro-grid-host quro-grid-entry" data-testid="@Id("grid")">
+                <QuroGrid @ref="_docGrid" TItem="TDoc" DataSet="_docs" Localizer="L" Culture="CompanyDateFormat.CultureOf(ScopeServices)"
+                          ConfirmLeave="false" RowReadOnly="IsDocLocked" OnCellValueChanging="CancelLockedEdit"
+                          OnCellValueChanged="DocChanged" OnRowAdded="TakeOutDoc" OnRowDeleting="CancelDocDelete">
+                    @* Screen-state check column on a row property until the grid has one (TODO(QuroGrid-G4)) *@
+                    <Quro.Grid.QuroColumn Field="@SelectedField" HeaderKey="Common.Select" Type="CellType.Check" Width="50" />
+                    @* Confirm status chip as a Label column with a tone until the grid draws chips (TODO(QuroGrid-G3)) *@
+                    <Quro.Grid.QuroColumn Field="@StatusField" HeaderKey="Common.Review.ConfirmStatus" Type="CellType.Label" Width="70"
+                                          Compute="StatusText" CellStyle="StatusTone" />
+                    @* The number opens the document's own screen (SM) through the grid's link, which asks about unsaved changes first *@
+                    <Quro.Grid.QuroColumn Field="@nameof(ReviewDocument.DocNo)" HeaderKey="@DocNoLabel" Type="CellType.Link"
+                                          Href="@(DocumentPath + "/{DocNo}")" Width="130" />
+                    <Quro.Grid.QuroColumn Field="@nameof(ReviewDocument.DocDt)" HeaderKey="@DocDtLabel" Type="CellType.Date" ReadOnly="true" Width="100" />
+                    <Quro.Grid.QuroColumn Field="@nameof(ReviewDocument.PartnerName)" HeaderKey="@PartnerLabel" ReadOnly="true" Width="180" />
+                    <Quro.Grid.QuroColumn Field="@nameof(ReviewDocument.CurrencyCode)" HeaderKey="Common.Review.Currency" ReadOnly="true" Width="60" />
+                    <Quro.Grid.QuroColumn Field="@nameof(ReviewDocument.TotalAmt)" HeaderKey="Common.Review.Total" Type="CellType.Number"
+                                          Format="N2" ReadOnly="true" Width="110" />
+                    @HeaderColumns
+                </QuroGrid>
+            </div>
+            @if (_current is { } doc && _lines.TryGetValue(doc.Id, out var lines))
+            {
+                <h2 class="quro-review-lines-title" data-testid="@Id("line-title")">@L["Common.Review.Lines", doc.DocNo]</h2>
+                <div class="quro-grid-host quro-grid-entry" data-testid="@Id("line-grid")">
+                    <QuroGrid @key="doc.Id" TItem="TLine" DataSet="lines" Localizer="L" Culture="CompanyDateFormat.CultureOf(ScopeServices)"
+                              ConfirmLeave="false" RowReadOnly="_ => !CanEdit(doc)" OnCellValueChanging="args => args.Cancel |= !CanEdit(doc)"
+                              OnCellValueChanged="args => LineChanged(lines, args)" OnRowAdded="args => lines.DeleteRow(args.RowKey)"
+                              OnRowDeleting="args => args.Cancel = true">
+                        @LineColumns
+                    </QuroGrid>
+                </div>
+            }
+        </div>
+    </ChildContent>
+</QuroScreenFrame>
+
+@code {
+    /// <summary>Field of the check column, for <c>Toggle</c> in tests.</summary>
+    public const string SelectedField = nameof(ReviewDocument.Selected);
+
+    /// <summary>Field of the confirm status chip column.</summary>
+    public const string StatusField = "confirmStatusChip";
+
+    private readonly QuroDataSet<TDoc> _docs = new();
+    private readonly Dictionary<long, QuroDataSet<TLine>> _lines = [];
+    private readonly HashSet<long> _edited = [];
+    private readonly HashSet<long> _cellErrors = [];
+    private readonly Dictionary<long, IReadOnlyList<FieldErrorDto>> _lineErrors = [];
+    private QuroGrid<TDoc>? _docGrid;
+    private TDoc? _current;
+    private bool _canWrite;
+    private DateOnly? _fromDt;
+    private DateOnly? _toDt;
+    private string? _partner;
+    private string? _confirmStatus = ReviewConfirmStatus.Draft;
+    private IReadOnlyList<CodeItemDto> _statusOptions = [];
+
+    /// <summary>
+    /// Path of the document's own screen, e.g. <c>/sd/sales-order</c>: the number links to <c>{path}/{number}</c>, and its write
+    /// access is the review screen's (review-grid.md 1, BC-BR-609).
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string DocumentPath { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string DocNoLabel { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string DocDtLabel { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string PartnerLabel { get; set; } = "";
+
+    /// <summary>The documents of the conditions, without their read (number, date, partner, currency, total, confirm status).</summary>
+    [Parameter, EditorRequired]
+    public Func<ReviewSearch, Task<IReadOnlyList<TDoc>>> Search { get; set; } = default!;
+
+    /// <summary>Reads one document: the screen keeps the read on the row and returns its lines.</summary>
+    [Parameter, EditorRequired]
+    public Func<TDoc, Task<IReadOnlyList<TLine>>> Read { get; set; } = default!;
+
+    /// <summary>
+    /// Saves one draft with its header fields and the lines (null when its lines were not changed here). The screen keeps the saved
+    /// document on the row and returns its lines.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public Func<TDoc, IReadOnlyList<TLine>?, Task<IReadOnlyList<TLine>>> Save { get; set; } = default!;
+
+    /// <summary>The bulk confirm API (document-state.md 3): one result per document.</summary>
+    [Parameter, EditorRequired]
+    public Func<IReadOnlyList<ConfirmDocumentItem>, bool, Task<ConfirmDocumentsResponse>> ConfirmMany { get; set; } = default!;
+
+    /// <summary>The unconfirm API (document-state.md 4). The screen keeps the returned document on the row and returns its lines.</summary>
+    [Parameter, EditorRequired]
+    public Func<TDoc, Task<IReadOnlyList<TLine>>> Unconfirm { get; set; } = default!;
+
+    /// <summary>The editable header fields of the document (package columns after the fixed ones).</summary>
+    [Parameter]
+    public RenderFragment? HeaderColumns { get; set; }
+
+    /// <summary>The line columns (package columns).</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment LineColumns { get; set; } = default!;
+
+    /// <summary>There are header or line changes not saved. Checking rows is screen state and does not count.</summary>
+    public override bool IsDirty => _edited.Count > 0 || _lines.Values.Any(l => l.HasChanges);
+
+    /// <summary>The document rows, for tests and the screen.</summary>
+    public QuroDataSet<TDoc> Documents => _docs;
+
+    /// <summary>The selected document row, whose lines show below.</summary>
+    public TDoc? Current => _current;
+
+    private bool CanEdit(TDoc doc) => _canWrite && doc.IsDraft;
+
+    private bool IsDocLocked(object item) => !CanEdit((TDoc)item);
+
+    private string? UnconfirmReason => ReviewUnconfirm.ReasonKey(_current) is { } key ? L[key].Value : null;
+
+    private bool CanUnconfirmNow => _canWrite && UnconfirmReason is null;
+
+    private RenderFragment StatusCommands =>
+        @<text>
+            <button type="button" disabled="@(!_canWrite)" data-testid="@Id("toolbar-confirm")" @onclick="ConfirmCheckedAsync">
+                @L["Common.Review.Confirm"]
+            </button>
+            @* A disabled button tells why on hover (review-grid.md 5) *@
+            <span title="@(_canWrite ? UnconfirmReason : null)" data-testid="@Id("toolbar-unconfirm-reason")">
+                <button type="button" disabled="@(!CanUnconfirmNow)" title="@(_canWrite ? UnconfirmReason : null)"
+                        data-testid="@Id("toolbar-unconfirm")" @onclick="UnconfirmAsync">
+                    @L["Common.Review.Unconfirm"]
+                </button>
+            </span>
+        </text>;
+
+    private RenderFragment Conditions =>
+        @<text>
+            <QuroDateRange Label="@DocDtLabel" @bind-From="_fromDt" @bind-To="_toDt" TestId="@Id("search-period")" />
+            <QuroText Label="@PartnerLabel" @bind-Value="_partner" TestId="@Id("search-partner")" />
+            <QuroSelect Label="@L["Common.Review.ConfirmStatus"]" @bind-Value="_confirmStatus" Options="_statusOptions"
+                        TestId="@Id("search-confirm-status")" />
+        </text>;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _statusOptions =
+        [
+            new(ReviewConfirmStatus.Draft, L[ReviewConfirmStatus.LabelKey(ReviewConfirmStatus.Draft)]),
+            new(ReviewConfirmStatus.Confirmed, L[ReviewConfirmStatus.LabelKey(ReviewConfirmStatus.Confirmed)]),
+        ];
+        _docs.CurrentRowChanged += (_, _) => _ = InvokeAsync(CurrentChangedAsync);
+        _canWrite = await ScreenAccess.CanWriteAsync(DocumentPath);
+        // The home's waiting count opens the screen with the default conditions and the drafts at once (app-shell.md 8.1)
+        await RunAsync(LoadAsync);
+    }
+
+    private void ResetSearch()
+    {
+        _fromDt = null;
+        _toDt = null;
+        _partner = null;
+        _confirmStatus = ReviewConfirmStatus.Draft;
+    }
+
+    /// <summary>Searches as the toolbar does, after confirming unsaved changes.</summary>
+    public async Task SearchAsync()
+    {
+        if (await ConfirmDiscardAsync())
+        {
+            await RunAsync(LoadAsync);
+        }
+        StateHasChanged();
+    }
+
+    private async Task LoadAsync()
+    {
+        var rows = await Search(new ReviewSearch(_fromDt, _toDt, string.IsNullOrWhiteSpace(_partner) ? null : _partner.Trim(),
+            string.IsNullOrEmpty(_confirmStatus) ? null : _confirmStatus));
+        _lines.Clear();
+        _edited.Clear();
+        _cellErrors.Clear();
+        _lineErrors.Clear();
+        _current = null;
+        _docs.Load(rows);
+        Redraw();
+        if (rows.Count == 0)
+        {
+            Notice = L["Common.NoData"];
+        }
+        else
+        {
+            await CurrentChangedAsync();
+        }
+    }
+
+    // The selected row's read gives its version, canUnconfirm, header fields and lines; it is read once until it changes
+    private async Task CurrentChangedAsync()
+    {
+        var doc = _docs.CurrentRowKey is { } key ? _docs.GetItem(key) : null;
+        if (ReferenceEquals(doc, _current) && (doc is null || _lines.ContainsKey(doc.Id)))
+        {
+            return;
+        }
+        _current = doc;
+        StateHasChanged();
+        if (doc is not null && !_lines.ContainsKey(doc.Id))
+        {
+            await ReadAsync(doc);
+        }
+        StateHasChanged();
+    }
+
+    private async Task ReadAsync(TDoc doc)
+    {
+        try
+        {
+            ShowLines(doc, await Read(doc));
+        }
+        catch (ApiProblemException e)
+        {
+            Error = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            Error = Messages.Get(UnavailableCode);
+        }
+    }
+
+    // A header field the user changed stays as typed until it is saved
+    private void ShowLines(TDoc doc, IReadOnlyList<TLine> lines)
+    {
+        if (!_edited.Contains(doc.Id))
+        {
+            doc.ApplyDetail();
+        }
+        var set = new QuroDataSet<TLine>();
+        set.Load(lines);
+        _lines[doc.Id] = set;
+        if (_lineErrors.Remove(doc.Id, out var errors))
+        {
+            MarkLines(set, errors);
+        }
+        Redraw();
+    }
+
+    private void CancelLockedEdit(CellValueChangingArgs<TDoc> args) => args.Cancel |= !CanEdit(args.Item);
+
+    private void DocChanged(CellValueChangedArgs<TDoc> args)
+    {
+        if (args.Field == SelectedField)
+        {
+            return;
+        }
+        var doc = _docs.GetItem(args.RowKey);
+        _edited.Add(doc.Id);
+        _docs.SetCellMark(args.RowKey, args.Field, null!);
+    }
+
+    private void LineChanged(QuroDataSet<TLine> lines, CellValueChangedArgs<TLine> args) => lines.SetCellMark(args.RowKey, args.Field, null!);
+
+    // The package cannot cancel adding a row, so a row added to the documents is taken out again (TODO(QuroGrid-R4))
+    private void TakeOutDoc(RowAddedArgs<TDoc> args) => _docs.DeleteRow(args.RowKey);
+
+    private void CancelDocDelete(RowDeletingArgs<TDoc> args) => args.Cancel = true;
+
+    private object? StatusText(object item) => L[ReviewConfirmStatus.LabelKey(((TDoc)item).ConfirmStatus)].Value;
+
+    private static CellTone StatusTone(object item, object? value) =>
+        ((TDoc)item).IsDraft ? CellTone.Highlight : CellTone.Success;
+
+    private IEnumerable<int> DocKeys => _docs.RowKeys;
+
+    private int? KeyOf(long id) => DocKeys.Cast<int?>().FirstOrDefault(k => _docs.GetItem(k!.Value).Id == id);
+
+    // Load numbers the rows again and the grid redraws a row only when its key, revision or place changes; applying its own
+    // layout again redraws every row, e.g. after a read changed a row's values (TODO(QuroGrid-request))
+    private void Redraw() => _docGrid?.ApplyLayout(_docGrid.GetLayout());
+
+    private async Task SaveAsync()
+    {
+        if (!_canWrite)
+        {
+            return;
+        }
+        var dirty = DocKeys.Select(_docs.GetItem)
+            .Where(d => _edited.Contains(d.Id) || (_lines.TryGetValue(d.Id, out var l) && l.HasChanges)).ToList();
+        if (dirty.Count == 0)
+        {
+            Error = null;
+            Notice = L["Common.NoChanges"];
+            return;
+        }
+        await RunAsync(async () =>
+        {
+            foreach (var doc in dirty)
+            {
+                try
+                {
+                    var changedLines = _lines.TryGetValue(doc.Id, out var set) && set.HasChanges ? Items(set) : null;
+                    var lines = await Save(doc, changedLines);
+                    _edited.Remove(doc.Id);
+                    _cellErrors.Remove(doc.Id);
+                    ClearRowMarks(doc);
+                    ShowLines(doc, lines);
+                }
+                catch (ApiProblemException e)
+                {
+                    // The cell errors go on their cells (validation.md 4); the message names the document
+                    MarkErrors(doc, e.Problem.Errors);
+                    Error = $"{doc.DocNo}: {Messages.Get(e.Problem)}";
+                    Redraw();
+                    return;
+                }
+            }
+            Notice = L["Common.Saved"];
+        });
+    }
+
+    private static List<TLine> Items(QuroDataSet<TLine> set) =>
+        [.. set.RowKeys.Where(k => set.GetState(k) != RowState.Deleted).Select(set.GetItem)];
+
+    /// <summary>
+    /// Bulk confirmation (review-grid.md 4): the checked drafts without cell errors go with confirmWarnings false; the documents
+    /// left only with warnings are asked about once (Common.ConfirmWithWarnings) and sent again with true. Each row shows its result:
+    /// a confirmed row its chip and no check, a failed row its errors, and one message line counts both (Common.ConfirmPartial).
+    /// </summary>
+    public async Task ConfirmCheckedAsync()
+    {
+        if (!_canWrite || !await DiscardBeforeStatusAsync())
+        {
+            return;
+        }
+        var checkedDocs = DocKeys.Select(_docs.GetItem).Where(d => d.Selected && d.IsDraft).ToList();
+        if (checkedDocs.Count == 0)
+        {
+            Error = null;
+            Notice = L["Common.Review.NothingChecked"];
+            return;
+        }
+        // A row with cell errors is not confirmed while they stay (review-grid.md 3)
+        var blocked = checkedDocs.Where(d => _cellErrors.Contains(d.Id)).ToList();
+        var sent = checkedDocs.Except(blocked).ToList();
+        var confirmed = 0;
+        var failed = blocked.Count;
+        await RunAsync(async () =>
+        {
+            foreach (var doc in sent)
+            {
+                ClearRowMarks(doc);
+                if (!doc.DetailLoaded)
+                {
+                    await Read(doc);
+                }
+            }
+            var outcome = await SendAsync(sent, confirmWarnings: false);
+            confirmed += outcome.Confirmed.Count;
+            failed += outcome.Failed.Count;
+            if (outcome.Warned.Count > 0)
+            {
+                if (await Confirm.ConfirmAsync(L["Common.ConfirmWithWarnings", outcome.Warned.Count]))
+                {
+                    var again = await SendAsync([.. sent.Where(d => outcome.Warned.Any(w => w.Id == d.Id))], confirmWarnings: true);
+                    confirmed += again.Confirmed.Count;
+                    failed += again.Failed.Count + again.Warned.Count;
+                }
+                else
+                {
+                    failed += outcome.Warned.Count;
+                }
+            }
+        });
+        if (Error is null)
+        {
+            if (failed > 0)
+            {
+                Error = L["Common.ConfirmPartial", confirmed, failed];
+            }
+            else
+            {
+                Notice = L["Common.Review.Confirmed", confirmed];
+            }
+        }
+        Redraw();
+        await CurrentReadAgainAsync();
+    }
+
+    private async Task<ReviewConfirmOutcome> SendAsync(IReadOnlyList<TDoc> docs, bool confirmWarnings)
+    {
+        if (docs.Count == 0)
+        {
+            return new ReviewConfirmOutcome();
+        }
+        var response = await ConfirmMany([.. docs.Select(d => new ConfirmDocumentItem(d.Id, d.Version!.Value))], confirmWarnings);
+        var outcome = ReviewConfirmOutcome.Of(response.Results);
+        foreach (var id in outcome.Confirmed)
+        {
+            if (KeyOf(id) is { } key)
+            {
+                // Confirmed: the chip, no check, and the row stays where it is; its version and line ids changed (document-state.md 3)
+                var doc = _docs.GetItem(key);
+                _docs.SetValue(key, SelectedField, false);
+                doc.ConfirmStatus = ReviewConfirmStatus.Confirmed;
+                doc.ForgetDetail();
+                _lines.Remove(id);
+            }
+        }
+        foreach (var result in outcome.Failed)
+        {
+            MarkResult(result);
+        }
+        foreach (var result in outcome.Warned.Where(_ => confirmWarnings))
+        {
+            MarkResult(result);
+        }
+        return outcome;
+    }
+
+    // The reason goes on the number (a rule of the document); the cell errors on their cells, and block the row until it is saved
+    private void MarkResult(ConfirmDocumentResult result)
+    {
+        if (KeyOf(result.Id) is not { } key)
+        {
+            return;
+        }
+        var doc = _docs.GetItem(key);
+        var reason = result.Code is null ? null : Messages.Get(result.Code, [.. (result.Args ?? [])]);
+        if (reason is not null)
+        {
+            _docs.SetCellMark(key, nameof(ReviewDocument.DocNo), new CellMark(CellMarkLevel.Error, reason));
+        }
+        if (result.Errors is { Count: > 0 } errors)
+        {
+            _cellErrors.Add(doc.Id);
+            MarkErrors(doc, errors);
+        }
+    }
+
+    private void MarkErrors(TDoc doc, IReadOnlyList<FieldErrorDto>? errors)
+    {
+        if (errors is not { Count: > 0 } || KeyOf(doc.Id) is not { } key)
+        {
+            return;
+        }
+        foreach (var error in errors.Where(e => e.Row == 0))
+        {
+            var field = FieldOf(typeof(TDoc), error.Column) ?? nameof(ReviewDocument.DocNo);
+            _docs.SetCellMark(key, field, MarkOf(error));
+        }
+        var lineErrors = errors.Where(e => e.Row > 0).ToList();
+        if (lineErrors.Count == 0)
+        {
+            return;
+        }
+        if (!errors.Any(e => e.Row == 0))
+        {
+            _docs.SetCellMark(key, nameof(ReviewDocument.DocNo), new CellMark(CellMarkLevel.Error, L["Common.Review.LineErrors", lineErrors.Count]));
+        }
+        // Line rows are numbered from 1 in the order the document has them; lines not read yet get theirs when they are
+        if (_lines.TryGetValue(doc.Id, out var set))
+        {
+            MarkLines(set, lineErrors);
+        }
+        else
+        {
+            _lineErrors[doc.Id] = lineErrors;
+        }
+    }
+
+    private void MarkLines(QuroDataSet<TLine> set, IReadOnlyList<FieldErrorDto> errors)
+    {
+        var keys = set.RowKeys.ToList();
+        foreach (var error in errors.Where(e => e.Row >= 1 && e.Row <= keys.Count))
+        {
+            if (FieldOf(typeof(TLine), error.Column) is { } field)
+            {
+                set.SetCellMark(keys[error.Row - 1], field, MarkOf(error));
+            }
+        }
+    }
+
+    private CellMark MarkOf(FieldErrorDto error) =>
+        CellRules.MarkOf(new QuroErp.Validation.ValidationError(error.Row, error.Column, error.Reason, error.Args) { Value = error.Value }, L);
+
+    // The error's column is the camelCase field; the grid's field is the row property
+    private static string? FieldOf(Type row, string column) =>
+        row.GetProperty(column, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase)?.Name;
+
+    private void ClearRowMarks(TDoc doc)
+    {
+        if (KeyOf(doc.Id) is { } key)
+        {
+            foreach (var column in _docs.Columns)
+            {
+                if (_docs.GetCellMark(key, column.Name) is not null)
+                {
+                    _docs.SetCellMark(key, column.Name, null!);
+                }
+            }
+        }
+        _cellErrors.Remove(doc.Id);
+        _lineErrors.Remove(doc.Id);
+    }
+
+    /// <summary>
+    /// Unconfirm of the selected confirmed document (review-grid.md 5): asked first (Common.ConfirmUnconfirm); the document is a
+    /// draft again and can be changed here.
+    /// </summary>
+    public async Task UnconfirmAsync()
+    {
+        if (_current is not { } doc || !CanUnconfirmNow || !await DiscardBeforeStatusAsync())
+        {
+            return;
+        }
+        if (!await Confirm.ConfirmAsync(L["Common.ConfirmUnconfirm", doc.DocNo]))
+        {
+            return;
+        }
+        await RunAsync(async () =>
+        {
+            var lines = await Unconfirm(doc);
+            ShowLines(doc, lines);
+            Notice = L["Common.Review.Unconfirmed", doc.DocNo];
+        });
+        Redraw();
+    }
+
+    // Confirm and unconfirm do not save: unsaved changes are asked about first and dropped (review-grid.md 1)
+    private async Task<bool> DiscardBeforeStatusAsync()
+    {
+        if (!IsDirty)
+        {
+            return true;
+        }
+        if (!await Confirm.ConfirmAsync(L["Common.ConfirmUnsaved"]))
+        {
+            return false;
+        }
+        foreach (var doc in DocKeys.Select(_docs.GetItem).Where(d => _edited.Contains(d.Id) && d.DetailLoaded))
+        {
+            doc.ApplyDetail();
+        }
+        _edited.Clear();
+        foreach (var id in _lines.Where(l => l.Value.HasChanges).Select(l => l.Key).ToList())
+        {
+            _lines.Remove(id);
+        }
+        Redraw();
+        await CurrentReadAgainAsync();
+        return true;
+    }
+
+    private async Task CurrentReadAgainAsync()
+    {
+        if (_current is { } doc && !_lines.ContainsKey(doc.Id))
+        {
+            await ReadAsync(doc);
+        }
+        StateHasChanged();
+    }
+
+    private async Task ExportAsync()
+    {
+        string[] titles = [L["Common.Review.ConfirmStatus"], L[DocNoLabel], L[DocDtLabel], L[PartnerLabel], L["Common.Review.Currency"], L["Common.Review.Total"]];
+        var rows = DocKeys.Select(_docs.GetItem).Select(d =>
+            (IReadOnlyList<object?>)[L[ReviewConfirmStatus.LabelKey(d.ConfirmStatus)].Value, d.DocNo, d.DocDt, d.PartnerName, d.CurrencyCode, d.TotalAmt]);
+        await RunAsync(() => QuroExcel.DownloadAsync(JS, $"{Title}.xlsx", QuroExcel.Create(Title, titles, rows)));
+    }
+}

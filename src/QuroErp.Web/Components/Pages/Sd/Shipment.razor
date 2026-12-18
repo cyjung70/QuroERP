@@ -87,6 +87,18 @@
         <StatusChip Context="s">
             <QuroStatusChip Code="@(s.Status ?? "")" Kind="ShipmentStatus.ChipOf(s.Status)" Text="@StatusText(s.Status)" />
         </StatusChip>
+        <StatusCommands Context="s">
+            @* A draft from the API is confirmed here, a confirmed shipment taken back while nothing billed it (screens.md "상태 동작", BC-BR-605~610) *@
+            @if (s.ConfirmStatus == ReviewConfirmStatus.Draft)
+            {
+                <button type="button" disabled="@(!_canEdit)" data-testid="shipment-toolbar-confirm" @onclick="ConfirmDocumentAsync">@L["Common.Review.Confirm"]</button>
+            }
+            else
+            {
+                <button type="button" disabled="@(!_canEdit || !s.IsSaved || !s.CanUnconfirm)" title="@UnconfirmReason(s)"
+                        data-testid="shipment-toolbar-unconfirm" @onclick="UnconfirmDocumentAsync">@L["Common.Review.Unconfirm"]</button>
+            }
+        </StatusCommands>
         <RowCommands Context="s">
             @* SD-BR-172, SD-BR-175: the lines of an order or bill-first invoice are added to the grid, not saved *@
             <button type="button" disabled="@(!CanImport(s))" data-testid="shipment-line-import-order"
@@ -410,6 +422,36 @@
     private Task VoidAsync() => _frame!.RunStatusAsync(
         async s => Document(await Api.VoidAsync(s.Id, s.UpdatedAt!.Value, CancellationToken.None)),
         L["Sd.Shipment.ConfirmVoid"]);
+
+    // BC-BR-605: the draft goes through every check of a save and issues its stock; going over the credit limit is asked once (SD-BR-309)
+    private Task ConfirmDocumentAsync() => _frame!.RunStatusAsync(async s =>
+    {
+        bool? confirmCreditLimit = null;
+        while (true)
+        {
+            try
+            {
+                return Document(await Api.ConfirmAsync(s.Id, new ConfirmShipmentRequest(s.UpdatedAt!.Value, confirmCreditLimit), CancellationToken.None));
+            }
+            catch (ApiProblemException e) when (e.Problem.ConfirmField == CreditLimitField && confirmCreditLimit is null)
+            {
+                if (!await Confirm.ConfirmAsync(Messages.Get(e.Problem)))
+                {
+                    throw;
+                }
+                confirmCreditLimit = true;
+            }
+        }
+    });
+
+    // BC-BR-607, BC-BR-608: asked first; the shipment is a draft again and its stock is back
+    private Task UnconfirmDocumentAsync() => _frame!.RunStatusAsync(
+        async s => Document(await Api.UnconfirmAsync(s.Id, s.UpdatedAt!.Value, CancellationToken.None)),
+        L["Common.ConfirmUnconfirm", _frame.Header.ShipNo ?? ""]);
+
+    // A disabled unconfirm tells why on hover (review-grid.md 5); the read's canUnconfirm decides (BC-BR-610)
+    private string? UnconfirmReason(ShipmentHeader s) =>
+        !s.IsSaved || s.CanUnconfirm ? null : L[ReviewUnconfirm.BlockedKey].Value;
 
     // Saved shipments only; the delivery note comes straight from the API
     private Task DeliveryNotePdfAsync() => _frame!.RunCommandAsync(async () =>

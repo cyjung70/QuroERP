@@ -77,6 +77,18 @@
         <StatusChip Context="so">
             <QuroStatusChip Code="@(so.Status ?? "")" Kind="SalesOrderStatus.ChipOf(so.Status)" Text="@StatusText(so.Status)" />
         </StatusChip>
+        <StatusCommands Context="so">
+            @* A draft from the API is confirmed here, a confirmed order taken back while no next document exists (screens.md "상태 동작", BC-BR-605~610) *@
+            @if (so.ConfirmStatus == ReviewConfirmStatus.Draft)
+            {
+                <button type="button" disabled="@(!_canEdit)" data-testid="sales-order-toolbar-confirm" @onclick="ConfirmDocumentAsync">@L["Common.Review.Confirm"]</button>
+            }
+            else
+            {
+                <button type="button" disabled="@(!_canEdit || !so.IsSaved || !so.CanUnconfirm)" title="@UnconfirmReason(so)"
+                        data-testid="sales-order-toolbar-unconfirm" @onclick="UnconfirmDocumentAsync">@L["Common.Review.Unconfirm"]</button>
+            }
+        </StatusCommands>
         <RowCommands Context="so">
             @* SD-BR-657, SD-BR-658: open quotation lines of the customer and currency, split up to the qty left; a customer comes first *@
             <button type="button" disabled="@(!CanImportQuotation(so))" data-testid="sales-order-line-import-quotation"
@@ -493,6 +505,37 @@
     }
 
     private Task DeleteAsync(SalesOrderHeader so) => Api.DeleteAsync(so.Id, so.UpdatedAt!.Value, CancellationToken.None);
+
+    // BC-BR-605: the draft goes through every check of a save; going over the credit limit is asked once and no stops it (SD-BR-309)
+    private Task ConfirmDocumentAsync() => _frame!.RunStatusAsync(async so =>
+    {
+        bool? confirmCreditLimit = null;
+        while (true)
+        {
+            try
+            {
+                return await DocumentAsync(await Api.ConfirmAsync(
+                    so.Id, new ConfirmSalesOrderRequest(so.UpdatedAt!.Value, confirmCreditLimit), CancellationToken.None));
+            }
+            catch (ApiProblemException e) when (e.Problem.ConfirmField == SalesOrderSaveAnswers.CreditLimitField && confirmCreditLimit is null)
+            {
+                if (!await Confirm.ConfirmAsync(Messages.Get(e.Problem)))
+                {
+                    throw;
+                }
+                confirmCreditLimit = true;
+            }
+        }
+    });
+
+    // BC-BR-607, BC-BR-608: asked first; the order is a draft again
+    private Task UnconfirmDocumentAsync() => _frame!.RunStatusAsync(
+        async so => await DocumentAsync(await Api.UnconfirmAsync(so.Id, so.UpdatedAt!.Value, CancellationToken.None)),
+        L["Common.ConfirmUnconfirm", _frame.Header.SoNo ?? ""]);
+
+    // A disabled unconfirm tells why on hover (review-grid.md 5); the read's canUnconfirm decides (BC-BR-610)
+    private string? UnconfirmReason(SalesOrderHeader so) =>
+        !so.IsSaved || so.CanUnconfirm ? null : L[ReviewUnconfirm.BlockedKey].Value;
 
     // Saved orders only; the files come straight from the API
     private Task SalesOrderPdfAsync() => DownloadAsync(so => Api.SalesOrderPdfAsync(so.Id, so.SoNo!, CancellationToken.None));
