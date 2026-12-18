@@ -43,5 +43,5 @@
     "uv run pytest -m \"scenario or api\" -k document_confirm 통과, uv run ruff check 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
