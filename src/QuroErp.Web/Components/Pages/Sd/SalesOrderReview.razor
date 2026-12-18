@@ -1,0 +1,84 @@
+@page "/sd/sales-order-review"
+@rendermode InteractiveServer
+@using Quro.Grid
+@using QuroErp.Contracts.Common
+@using QuroErp.Contracts.Sd.SalesOrders
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Sd.Models
+@using QuroErp.Web.Sd.SalesOrders
+@inject SalesOrderApiClient Api
+@inject IQuroConfirm Confirm
+@inject ProblemMessages Messages
+@inject IStringLocalizer<SharedResource> L
+
+@* Review grid of sales orders (review-grid.md, document-state.md): drafts made by the API with draft: true are checked, fixed in
+   the cells and confirmed together. Permission is the sales order screen's (BC-BR-609). *@
+
+<PageTitle>@L["Sd.SalesOrderReview.Title"]</PageTitle>
+
+<QuroReviewGrid TDoc="SalesOrderReviewRow" TLine="SalesOrderLine" Title="@L["Sd.SalesOrderReview.Title"]" Path="@L["Menu.G3SD"]"
+                TestId="sales-order-review" DocumentPath="@DocumentPath" DocNoLabel="@L["Sd.SalesOrder.SoNo"]"
+                DocDtLabel="@L["Sd.SalesOrder.SoDt"]" PartnerLabel="@L["Sd.SalesOrder.CustomerId"]"
+                Search="SearchAsync" Read="ReadAsync" Save="SaveAsync" ConfirmMany="ConfirmManyAsync" Unconfirm="UnconfirmAsync">
+    <HeaderColumns>
+        <Quro.Grid.QuroColumn Field="@nameof(SalesOrderReviewRow.ExpShipDt)" HeaderKey="Sd.SalesOrder.ExpShipDt" Type="CellType.Date" Width="110" />
+        <Quro.Grid.QuroColumn Field="@nameof(SalesOrderReviewRow.Remarks)" HeaderKey="Sd.SalesOrder.Remarks" Width="220" />
+    </HeaderColumns>
+    <LineColumns>
+        <Quro.Grid.QuroColumn Field="@nameof(SalesOrderLine.Seq)" HeaderKey="Sd.SalesOrder.Seq" Type="CellType.Number" ReadOnly="true" Width="50" />
+        <Quro.Grid.QuroColumn Field="@nameof(SalesOrderLine.ItemCd)" HeaderKey="Sd.SalesOrder.ItemCd" ReadOnly="true" Width="130" />
+        <Quro.Grid.QuroColumn Field="@nameof(SalesOrderLine.ItemName)" HeaderKey="Sd.SalesOrder.ItemName" ReadOnly="true" Width="200" />
+        <Quro.Grid.QuroColumn Field="@nameof(SalesOrderLine.SoQty)" HeaderKey="Sd.SalesOrder.SoQty" Type="CellType.Number" Format="N2" Width="90" />
+        <Quro.Grid.QuroColumn Field="@nameof(SalesOrderLine.SoPrc)" HeaderKey="Sd.SalesOrder.SoPrc" Type="CellType.Number" Format="N2" Width="100" />
+        <Quro.Grid.QuroColumn Field="@nameof(SalesOrderLine.SoAmt)" HeaderKey="Sd.SalesOrder.SoAmt" Type="CellType.Number" Format="N2" ReadOnly="true" Width="110" />
+    </LineColumns>
+</QuroReviewGrid>
+
+@code {
+    private const string DocumentPath = "/sd/sales-order";
+
+    // The list has no confirm status condition, so the newest orders of the other conditions are read and the status is picked here
+    private async Task<IReadOnlyList<SalesOrderReviewRow>> SearchAsync(ReviewSearch search)
+    {
+        var orders = await Api.SearchAsync(
+            new SalesOrderSearchQuery(null, null, null, search.FromDt, search.ToDt, search.PartnerName), CancellationToken.None);
+        return [.. orders.Where(o => search.ConfirmStatus is null || o.ConfirmStatus == search.ConfirmStatus).Select(SalesOrderReviewRow.From)];
+    }
+
+    private async Task<IReadOnlyList<SalesOrderLine>> ReadAsync(SalesOrderReviewRow row)
+    {
+        row.Keep(await Api.GetAsync(row.Id, CancellationToken.None));
+        return row.Lines();
+    }
+
+    // Going over the credit limit is asked once, as on the order screen (SD-BR-309); no stops the save
+    private async Task<IReadOnlyList<SalesOrderLine>> SaveAsync(SalesOrderReviewRow row, IReadOnlyList<SalesOrderLine>? lines)
+    {
+        bool? confirmCreditLimit = null;
+        while (true)
+        {
+            try
+            {
+                row.Keep(await Api.UpdateAsync(row.Id, row.ToRequest(lines, confirmCreditLimit), CancellationToken.None));
+                return row.Lines();
+            }
+            catch (ApiProblemException e) when (e.Problem.ConfirmField == SalesOrderSaveAnswers.CreditLimitField && confirmCreditLimit is null)
+            {
+                if (!await Confirm.ConfirmAsync(Messages.Get(e.Problem)))
+                {
+                    throw;
+                }
+                confirmCreditLimit = true;
+            }
+        }
+    }
+
+    private Task<ConfirmDocumentsResponse> ConfirmManyAsync(IReadOnlyList<ConfirmDocumentItem> items, bool confirmWarnings) =>
+        Api.ConfirmManyAsync(new ConfirmDocumentsRequest(items, confirmWarnings), CancellationToken.None);
+
+    private async Task<IReadOnlyList<SalesOrderLine>> UnconfirmAsync(SalesOrderReviewRow row)
+    {
+        row.Keep(await Api.UnconfirmAsync(row.Id, row.Version!.Value, CancellationToken.None));
+        return row.Lines();
+    }
+}
