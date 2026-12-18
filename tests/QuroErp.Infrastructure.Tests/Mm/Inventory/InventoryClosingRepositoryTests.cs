@@ -7,6 +7,7 @@ using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Contracts.Mm.Inventory;
 using QuroErp.Infrastructure.Tests.Common.Auth;
+using QuroErp.Infrastructure.Tests.Common.Posting;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Tests.Mm.Inventory;
@@ -34,7 +35,8 @@ public class InventoryClosingRepositoryTests(AuthSchemaFixture db)
 
     private InventoryClosingService Service => new(
         db.Get<IInventoryClosingRepository>(), db.Get<IInventorySettingRepository>(),
-        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company);
+        new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company,
+        db.Publisher());
 
     // October: 10 at 10 in the main warehouse, 4 issued, 10 at 13 in the second, 2 moved back to the main one; November: 6 issued
     [DatabaseFact, Trait("Id", "MM-UC-008-T01"), Trait("Id", "MM-UC-008-T02"), Trait("Id", "MM-UT-418"), Trait("Id", "MM-UT-421"),

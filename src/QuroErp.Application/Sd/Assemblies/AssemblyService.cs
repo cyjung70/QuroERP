@@ -314,7 +314,8 @@ public sealed class AssemblyService(
     private static PostingEvent? Event(string eventType, long id, string assemblyNo, DateOnly eventDt, IReadOnlyList<GoodsMovement> movements) =>
         movements.Count == 0
             ? null
-            : new(eventType, DocumentNumberFormat.Assembly.Prefix, id, assemblyNo, eventDt, PostingPayload.OfMovements(movements));
+            : new(eventType, DocumentNumberFormat.Assembly.Prefix, id, assemblyNo, eventDt,
+                PostingPayload.OfMovements(movements, new PostingSource(DocumentNumberFormat.Assembly.Prefix, id, assemblyNo)));
 
     private static (long SetItemId, decimal Qty, long WarehouseId) Required(long? setItemId, decimal? qty, long? warehouseId)
     {

@@ -12,7 +12,7 @@ internal sealed class CodeMajorRepository : ICodeMajorRepository
                m.updated_at
         FROM sys_code_major m
         WHERE m.company_id = @CompanyId AND (@Prefix::varchar IS NULL OR starts_with(m.major_code, @Prefix))
-        ORDER BY m.major_code
+        ORDER BY m.major_code COLLATE "C"
         """;
 
     private const string Lock = Select + "\nFOR UPDATE OF m";

@@ -13,9 +13,25 @@ public interface IPostingEventPublisher
     Task PublishAsync(PostingEvent postingEvent, string user, IDbTransaction transaction, CancellationToken cancellationToken);
 }
 
-/// <summary>The Community publisher: one sys_outbox_event row per event, in the signed-in company.</summary>
-public sealed class OutboxPostingEventPublisher(IOutboxEventRepository outbox, ICompanyContext company) : IPostingEventPublisher
+/// <summary>
+/// The Community publisher: one sys_outbox_event row per event, in the signed-in company. Before writing it finishes the lines
+/// (posting-events.md 5.1): SERVICE items, source headers, partner and base currency amounts.
+/// </summary>
+public sealed class OutboxPostingEventPublisher(
+    IOutboxEventRepository outbox, IPostingReferenceRepository references, ICompanyContext company) : IPostingEventPublisher
 {
-    public Task PublishAsync(PostingEvent postingEvent, string user, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        outbox.InsertAsync(postingEvent, user, company.CompanyId, transaction, cancellationToken);
+    public async Task PublishAsync(PostingEvent postingEvent, string user, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(postingEvent);
+        var companyId = company.CompanyId;
+        var read = await references.ReadAsync(PostingLines.Query(postingEvent.Payload), companyId, transaction, cancellationToken);
+        await outbox.InsertAsync(
+            postingEvent with { Payload = PostingLines.Complete(postingEvent.Payload, read) }, user, companyId, transaction, cancellationToken);
+    }
+}
+
+/// <summary>What the publisher reads to finish the payload lines, in the company and the caller's transaction.</summary>
+public interface IPostingReferenceRepository
+{
+    Task<PostingReferences> ReadAsync(PostingReferenceQuery query, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 }

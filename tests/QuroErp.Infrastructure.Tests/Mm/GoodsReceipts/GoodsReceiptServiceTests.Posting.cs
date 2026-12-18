@@ -35,4 +35,20 @@ public partial class GoodsReceiptServiceTests
         events.Select(e => e.CreatedBy).Should().Equal("kim", "lee", "lee", "park");
         events.Select(e => e.EventDt).Should().Equal(gr.GrDt, gr.GrDt, gr.GrDt, Today < gr.GrDt ? gr.GrDt : Today);
     }
+
+    // posting-events.md 5.1: a receipt line from an order is a GOODS line whose source is the receipt itself, not the order
+    [DatabaseFact, Trait("Id", "CORE-115-T01")]
+    public async Task Events_ALineFromAnOrder_IsAGoodsLineOfTheReceiptItself()
+    {
+        await ModesAsync("DENY", "DENY");
+        var m = await MastersAsync();
+        var po = await ApprovedPoAsync(m, (m.Item, 10m, 100m, m.Vat10));
+        var gr = await Service.CreateAsync(Request(m, PoLine(po.Lines[0], 4m, m.Vat10)), "kim", None);
+
+        var line = (await db.OutboxAsync("GR", gr.Id)).Single().Lines(PostingTxItems.Goods).Single();
+
+        line.Source().Should().Be(("GR", gr.Id, gr.GrNo, gr.Lines[0].Id));
+        (line.Long("partnerId"), line.Long("itemId"), line.Long("warehouseId"), line.Decimal("amt"), line.Decimal("baseAmt")).Should().Be(
+            ((long?)m.Vendor, (long?)m.Item, (long?)gr.Lines[0].WarehouseId, (decimal?)gr.Lines[0].GrAmt, (decimal?)gr.Lines[0].GrAmt));
+    }
 }

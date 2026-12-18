@@ -25,7 +25,28 @@ public partial class SupplierInvoiceServiceTests
             PostingEventTypes.SupplierInvoiceReversed);
         events.Select(e => (e.Decimal("totalAmt"), e.Decimal("taxAmt"), e.Decimal("totalBaseAmt"))).Distinct().Should().Equal(
             ((decimal?)invoice.TotAmt, (decimal?)invoice.TaxAmt, (decimal?)invoice.TotBaseAmt));
-        events[0].Array("lines").Single().GetProperty("qty").GetDecimal().Should().Be(4m);
+        events[0].Lines(PostingTxItems.Goods).Single().GetProperty("qty").GetDecimal().Should().Be(4m);
         events.Should().OnlyContain(e => e.DocNo == invoice.InvoiceNo && e.EventDt == invoice.InvoiceDt);
+    }
+
+    // posting-events.md 5.1: an invoice line's source is the goods receipt it bills; its tax is a TAX line of the invoice with the tax
+    // base and whether it is deductible
+    [DatabaseFact, Trait("Id", "CORE-115-T02")]
+    public async Task Events_TheLineSourceIsTheGoodsReceipt_AndTheTaxIsOneTaxLinePerTaxCode()
+    {
+        var m = await MastersAsync();
+        var gr = await ReceiveAsync(m, (m.Item, 10m));
+        var invoice = await Service.CreateAsync(Request(m, "source", Match(gr.Lines[0], 4m)), "kim", None);
+
+        var posted = (await db.OutboxAsync("VI", invoice.Id)).Single();
+
+        var goods = posted.Lines(PostingTxItems.Goods).Single();
+        goods.Source().Should().Be(("GR", gr.Id, gr.GrNo, gr.Lines[0].Id));
+        (goods.Long("partnerId"), goods.Long("itemId"), goods.Decimal("amt"), goods.Decimal("baseAmt"))
+            .Should().Be(((long?)m.Vendor, (long?)m.Item, (decimal?)invoice.Lines[0].SupplyAmt, (decimal?)invoice.Lines[0].SupplyAmt));
+        var tax = posted.Lines(PostingTxItems.Tax).Single();
+        tax.Source().Should().Be(("VI", invoice.Id, invoice.InvoiceNo, (long?)null));
+        (tax.Long("taxCodeId"), tax.Decimal("taxBaseAmt"), tax.Decimal("amt"), tax.GetProperty("deductible").GetBoolean()).Should().Be(
+            ((long?)invoice.Lines[0].TaxCodeId, (decimal?)invoice.SupplyAmt, (decimal?)invoice.TaxAmt, invoice.Lines[0].Deductible));
     }
 }

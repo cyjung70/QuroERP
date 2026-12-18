@@ -35,6 +35,9 @@ public sealed record PeriodAverage(decimal Prc, decimal Amt);
 public sealed record ClosingCalculation(
     IReadOnlyList<MonthlyInventoryRow> Rows, IReadOnlyDictionary<long, PeriodAverage> PeriodAverages, IReadOnlyList<CostAdjustmentLineValues> Lines);
 
+/// <summary>The month total average adjustment of one item + warehouse: the change of its stock value, signed (base currency).</summary>
+public sealed record StockAdjustment(long ItemId, long WarehouseId, decimal Amt);
+
 /// <summary>A stock reconciliation difference (MM-BR-605): an item + warehouse, or an item over all warehouses (empty warehouse code).</summary>
 public sealed record StockReconciliationDiff(string ItemCd, string WarehouseCode, decimal OnHandQty, decimal LedgerQty);
 
@@ -243,6 +246,40 @@ public static class MonthlyClosing
             warehouses[itemId] = result[index].WarehouseId;
         }
         return (result, warehouses);
+    }
+
+    /// <summary>
+    /// The month total average adjustment of every item + warehouse (posting-events.md 5.1, MonthClosed): how much the closing changes
+    /// the stock value, signed. It is Σ (month average amount − amount) of the warehouse's movements (a price receipt adds nothing,
+    /// transfers move the change between warehouses), plus the difference (computed − edited adjustment) of an edited line in the
+    /// warehouse that took it (MM-BR-421). Over an item the amounts add up to −(its adjustment). Zero amounts are left out.
+    /// </summary>
+    /// <param name="movements">The month's movements.</param>
+    /// <param name="averages">The month average of every movement (<see cref="ClosingCalculation.PeriodAverages"/>).</param>
+    /// <param name="diffWarehouses">The warehouse that took the difference of every edited item (<see cref="ApplyAdjustments"/>).</param>
+    /// <param name="edited">Item id, computed adjustment and edited adjustment of every line.</param>
+    public static IReadOnlyList<StockAdjustment> StockAdjustments(
+        IReadOnlyList<ClosingMovement> movements, IReadOnlyDictionary<long, PeriodAverage> averages,
+        IReadOnlyDictionary<long, long> diffWarehouses, IEnumerable<(long ItemId, decimal CalcAdjustAmt, decimal AdjustAmt)> edited)
+    {
+        ArgumentNullException.ThrowIfNull(movements);
+        ArgumentNullException.ThrowIfNull(averages);
+        ArgumentNullException.ThrowIfNull(diffWarehouses);
+        ArgumentNullException.ThrowIfNull(edited);
+        var amounts = new Dictionary<(long ItemId, long WarehouseId), decimal>();
+        foreach (var m in movements.Where(m => averages.ContainsKey(m.Id)))
+        {
+            amounts[(m.ItemId, m.WarehouseId)] = amounts.GetValueOrDefault((m.ItemId, m.WarehouseId)) + averages[m.Id].Amt - m.Amount;
+        }
+        foreach (var (itemId, calc, adjust) in edited.Where(e => e.CalcAdjustAmt != e.AdjustAmt))
+        {
+            if (diffWarehouses.TryGetValue(itemId, out var warehouseId))
+            {
+                amounts[(itemId, warehouseId)] = amounts.GetValueOrDefault((itemId, warehouseId)) + calc - adjust;
+            }
+        }
+        return [.. amounts.Where(a => a.Value != 0).OrderBy(a => a.Key.ItemId).ThenBy(a => a.Key.WarehouseId)
+            .Select(a => new StockAdjustment(a.Key.ItemId, a.Key.WarehouseId, a.Value))];
     }
 
     /// <summary>MM-BR-420, MM-BR-421: an adjustment amount can be edited only when the setting allows it and the item ends above zero.</summary>

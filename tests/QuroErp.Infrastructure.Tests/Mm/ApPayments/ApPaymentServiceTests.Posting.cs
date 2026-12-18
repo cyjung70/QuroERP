@@ -22,7 +22,7 @@ public partial class ApPaymentServiceTests
         events.Select(e => (e.EventType, e.Decimal("totalAmt"))).Should().Equal(
             (PostingEventTypes.PaymentPosted, 30m), (PostingEventTypes.PaymentReversed, 30m), (PostingEventTypes.PaymentPosted, 20m),
             (PostingEventTypes.PaymentReversed, 20m));
-        events.Select(e => e.Array("lines").Single()).Select(l => (l.GetProperty("documentId").GetInt64(), l.GetProperty("amt").GetDecimal()))
+        events.Select(e => e.Lines(PostingTxItems.Settlement).Single()).Select(l => (l.GetProperty("documentId").GetInt64(), l.GetProperty("amt").GetDecimal()))
             .Should().Equal((invoice, 30m), (invoice, 30m), (invoice, 20m), (invoice, 20m));
         events.Should().OnlyContain(e => e.DocNo == payment.ClsApNo && e.Json.GetProperty("partnerId").GetInt64() == vendor);
     }

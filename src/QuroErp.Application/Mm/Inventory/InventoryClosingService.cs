@@ -3,6 +3,7 @@ using QuroErp.Application.Common;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Contracts.Mm.Inventory;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
@@ -21,7 +22,8 @@ public sealed class InventoryClosingService(
     DocumentNumberService numbers,
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
-    ICompanyContext company)
+    ICompanyContext company,
+    IPostingEventPublisher posting)
 {
     public const string InvalidCode = "Common-E-002";
     public const string NotFoundCode = "Common-E-006";
@@ -59,7 +61,7 @@ public sealed class InventoryClosingService(
         var tx = uow.Transaction;
         var row = await CompanyAsync(closing.LockCompanyAsync, companyId, tx, cancellationToken);
         var target = await TargetAsync(row, month, companyId, tx, cancellationToken);
-        var calculation = await ComputeAsync(row, target, companyId, tx, cancellationToken);
+        var (calculation, _) = await ComputeAsync(row, target, companyId, tx, cancellationToken);
 
         await closing.DeleteDraftsAsync(companyId, tx, cancellationToken);
         var adjustNo = await numbers.NextAsync(DocumentNumberFormat.CostAdjustment, MonthlyClosing.FirstDay(target), user, tx, cancellationToken);
@@ -91,7 +93,7 @@ public sealed class InventoryClosingService(
             throw new ConflictException(MonthlyClosing.NotDraftCode);
         }
 
-        var calculation = await ComputeAsync(row, target, companyId, tx, cancellationToken);
+        var (calculation, movements) = await ComputeAsync(row, target, companyId, tx, cancellationToken);
         var lines = await closing.GetLinesAsync(document.Id, companyId, tx, cancellationToken);
         if (!MonthlyClosing.SameLines([.. lines.Select(l => l.Values)], calculation.Lines))
         {
@@ -109,6 +111,11 @@ public sealed class InventoryClosingService(
         await ReplayAsync(starts, MonthlyClosing.FirstDay(MonthlyClosing.Next(target)), user, companyId, tx, cancellationToken);
         await closing.SetCloseYearMonthAsync(MonthlyClosing.Next(target), user, companyId, tx, cancellationToken);
         await closing.ConfirmAsync(document.Id, diffWarehouses, user, companyId, tx, cancellationToken);
+        // posting-events.md 5.1: the month average adjustment of every item + warehouse
+        var adjustments = MonthlyClosing.StockAdjustments(
+            movements, calculation.PeriodAverages, diffWarehouses, lines.Select(l => (l.ItemId, l.CalcAdjustAmt, l.AdjustAmt)));
+        await posting.PublishAsync(
+            MonthEvent(PostingEventTypes.MonthClosed, document.Id, document.AdjustNo, target, adjustments, 1), user, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new CloseInventoryResult(MonthlyClosing.Display(target), document.AdjustNo);
     }
@@ -139,6 +146,7 @@ public sealed class InventoryClosingService(
         IReadOnlyList<ClosingOpening> before = earlierClosed
             ? await closing.GetMonthRowsAsync(MonthlyClosing.Previous(last), companyId, tx, cancellationToken)
             : [];
+        var reopened = await ReopenedEventAsync(row, last, before, companyId, tx, cancellationToken);
         var prices = earlierClosed
             ? await closing.GetPreviousPricesAsync(last, companyId, tx, cancellationToken)
             : new Dictionary<long, decimal>();
@@ -155,6 +163,10 @@ public sealed class InventoryClosingService(
         await closing.CancelConfirmedAsync(last, user, companyId, tx, cancellationToken);
         await closing.DeleteDraftsAsync(companyId, tx, cancellationToken);
         await closing.SetCloseYearMonthAsync(earlierClosed ? last : null, user, companyId, tx, cancellationToken);
+        if (reopened is not null)
+        {
+            await posting.PublishAsync(reopened, user, tx, cancellationToken);
+        }
         await uow.CommitAsync(cancellationToken);
         return new CancelClosingResult(MonthlyClosing.Display(last));
     }
@@ -247,8 +259,50 @@ public sealed class InventoryClosingService(
         return target;
     }
 
-    // MM-BR-402, MM-BR-408, MM-BR-409~412, MM-BR-407, MM-BR-417: the checks and the computed month. Nothing is written
-    private async Task<ClosingCalculation> ComputeAsync(
+    // posting-events.md 5.1: MonthReopened takes back the month's MonthClosed lines with the opposite sign. The month is computed
+    // again as it was closed (the same openings, prices and movements) and the confirmed document's edits applied again; null when
+    // the month has no confirmed cost adjustment
+    private async Task<PostingEvent?> ReopenedEventAsync(
+        ClosingCompanyRow row, string month, IReadOnlyList<ClosingOpening> openings, long companyId, IDbTransaction tx,
+        CancellationToken cancellationToken)
+    {
+        var confirmed = await closing.SearchAsync(month, CostAdjustmentStatus.Confirmed, companyId, tx, cancellationToken);
+        if (confirmed.Count == 0)
+        {
+            return null;
+        }
+        var document = confirmed[0];
+        var prices = await closing.GetPreviousPricesAsync(month, companyId, tx, cancellationToken);
+        var movements = await closing.GetMovementsAsync(
+            MonthlyClosing.FirstDay(month), MonthlyClosing.LastDay(month), companyId, tx, cancellationToken);
+        var calculation = MonthlyClosing.Calculate(openings, movements, prices, row.PriceDecimals, row.AmountDecimals);
+        var edited = (await closing.GetLinesAsync(document.Id, companyId, tx, cancellationToken))
+            .Select(l => (l.ItemId, l.CalcAdjustAmt, l.AdjustAmt)).ToList();
+        var (_, diffWarehouses) = MonthlyClosing.ApplyAdjustments(calculation.Rows, edited);
+        var adjustments = MonthlyClosing.StockAdjustments(movements, calculation.PeriodAverages, diffWarehouses, edited);
+        return MonthEvent(PostingEventTypes.MonthReopened, document.Id, document.AdjustNo, month, adjustments, -1);
+    }
+
+    // MonthClosed / MonthReopened of the month's cost adjustment (doc_type CA), dated the month's last day: one STOCK line per item +
+    // warehouse in the base currency, the reopening with the opposite sign
+    private static PostingEvent MonthEvent(
+        string eventType, long id, string adjustNo, string month, IReadOnlyList<StockAdjustment> adjustments, int sign)
+    {
+        var self = new PostingSource(DocumentNumberFormat.CostAdjustment.Prefix, id, adjustNo);
+        return new(eventType, self.DocType, id, adjustNo, MonthlyClosing.LastDay(month), new PostingPayload(
+            null, null, null, null, null, null, null,
+            [.. adjustments.Select((a, i) => new PostingLine(i + 1, a.ItemId, null, null, null, sign * a.Amt)
+            {
+                TxItem = PostingTxItems.Stock,
+                WarehouseId = a.WarehouseId,
+                BaseAmt = sign * a.Amt,
+            }.From(self))],
+            []));
+    }
+
+    // MM-BR-402, MM-BR-408, MM-BR-409~412, MM-BR-407, MM-BR-417: the checks and the computed month with its movements. Nothing is
+    // written
+    private async Task<(ClosingCalculation Calculation, IReadOnlyList<ClosingMovement> Movements)> ComputeAsync(
         ClosingCompanyRow row, string target, long companyId, IDbTransaction tx, CancellationToken cancellationToken)
     {
         MonthlyClosing.EnsurePastMonth(target, clock.Today());
@@ -262,7 +316,7 @@ public sealed class InventoryClosingService(
             MonthlyClosing.FirstDay(target), MonthlyClosing.LastDay(target), companyId, tx, cancellationToken);
         var calculation = MonthlyClosing.Calculate(openings, movements, prices, row.PriceDecimals, row.AmountDecimals);
         MonthlyClosing.EnsureNoNegativeEnding(calculation.Rows);
-        return calculation;
+        return (calculation, movements);
     }
 
     // MM-BR-413: the later moving averages of the items, and their bc_item value and cost, from the given start

@@ -32,7 +32,11 @@ public partial class SalesInvoiceServiceTests
         // The consignment moves: out of the line warehouse and into the consignment one, each pair netting to 0
         events.Where(e => e.EventType.StartsWith("StockTransfer", StringComparison.Ordinal))
             .Select(e => (e.Array("movements").Count, e.MovementQty)).Should().OnlyContain(x => x.Count == 2 && x.MovementQty == 0m);
-        events[0].Array("lines").Single().GetProperty("qty").GetDecimal().Should().Be(6m);
-        events[4].Array("lines").Single().GetProperty("qty").GetDecimal().Should().Be(4m);
+        events[0].Lines(PostingTxItems.Goods).Single().GetProperty("qty").GetDecimal().Should().Be(6m);
+        events[4].Lines(PostingTxItems.Goods).Single().GetProperty("qty").GetDecimal().Should().Be(4m);
+        // posting-events.md 5.1: an invoice line without a shipment is its own source; the tax is one TAX line per tax code
+        events[0].Lines(PostingTxItems.Goods).Single().Source().Should().Be(("DN", inv.Id, inv.DnNo, inv.Lines[0].Id));
+        events[0].Lines(PostingTxItems.Tax).Select(l => (l.Long("taxCodeId"), l.Decimal("taxBaseAmt"), l.Decimal("amt"))).Should().Equal(
+            ((long?)inv.Lines[0].TaxCodeId, (decimal?)inv.SupplyAmt, (decimal?)inv.TaxAmt));
     }
 }
