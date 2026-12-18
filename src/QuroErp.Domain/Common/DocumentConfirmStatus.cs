@@ -22,11 +22,20 @@ public static class DocumentConfirmStatus
     /// <summary>The next document picks a draft (BC-BR-603). Arg: document number of the draft. 422.</summary>
     public const string DraftPickedCode = "BC-E-604";
 
+    /// <summary>A bulk confirmation sends more documents than <see cref="BatchLimit"/> (BC-BR-606). Arg: the limit. 400.</summary>
+    public const string BatchLimitCode = "BC-E-605";
+
+    /// <summary>Most documents one bulk confirmation takes (BC-BR-606).</summary>
+    public const int BatchLimit = 200;
+
     /// <summary>The status a create saves: draft when the request asks for it, else confirmed (BC-BR-601).</summary>
     public static string OfCreate(bool? draft) => draft == true ? Draft : Confirmed;
 
     /// <summary>True for a draft.</summary>
     public static bool IsDraft(string? confirmStatus) => confirmStatus == Draft;
+
+    /// <summary>BC-BR-606: true when one bulk confirmation may take this many documents.</summary>
+    public static bool WithinBatchLimit(int count) => count <= BatchLimit;
 
     /// <summary>
     /// BC-BR-603: the next document cannot pick a draft. <paramref name="picked"/> is the number and confirm status of every source
