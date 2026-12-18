@@ -408,7 +408,7 @@
     },
     {
       "path": "docs/business-rules/SD/shipment.md",
-      "sha256": "b6e0a525ef068660cf44f9766c557f962770efeafe133b07fe4f2e4b7a7dee45"
+      "sha256": "1cfb9940322c32c4f7bb89c3fe5df95dd655a3cde5b0d713f721ecdae2c6e732"
     },
     {
       "path": "docs/glossary.md",
@@ -2348,11 +2348,11 @@
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-010.md",
-      "sha256": "fcfa2d4c850c90f294fb4e314a4469fe9f86b25178559249e6dbaf29a951c00a"
+      "sha256": "41c37ac14579b17d8e41e46304eb7576a97292ff9481c90b12436a11508432a9"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-011.md",
-      "sha256": "be71300f48e1d7f6e1e73098a581ba5e2ad9df72283116aed7eb635f3198bddf"
+      "sha256": "1e5f23d15670b2b79da0c038f45f087e9c0a4973e45201b2bd509c87eb6c823d"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-012.md",
