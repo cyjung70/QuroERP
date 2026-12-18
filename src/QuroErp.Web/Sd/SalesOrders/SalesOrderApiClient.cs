@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Http.Headers;
+using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Web.Auth;
 using QuroErp.Web.Common;
@@ -61,6 +62,37 @@ public sealed class SalesOrderApiClient(HttpClient http, AccessTokenProvider tok
     {
         var uri = $"{OrderUri(id)}?updatedAt={System.Uri.EscapeDataString(updatedAt.ToString("O", CultureInfo.InvariantCulture))}";
         using var response = await http.SendAuthorizedAsync(tokens, new HttpRequestMessage(HttpMethod.Delete, uri), cancellationToken);
+    }
+
+    /// <summary>Confirms one draft order (document-state.md 3, BC-BR-605) and returns it confirmed.</summary>
+    /// <exception cref="ApiProblemException">409 BC-E-601 or Common-E-004; the order's own checks; 422 SD-W-309 with confirmField confirmCreditLimit.</exception>
+    public async Task<SalesOrderDto> ConfirmAsync(long id, ConfirmSalesOrderRequest request, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{OrderUri(id)}/{DocumentConfirmRoutes.Confirm}") { Content = JsonContent.Create(request) };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await ReadAsync(response, cancellationToken);
+    }
+
+    /// <summary>Confirms several drafts, each in its own transaction, with one result per order (BC-BR-606).</summary>
+    /// <exception cref="ApiProblemException">400 BC-E-605 for more than 200 orders.</exception>
+    public async Task<ConfirmDocumentsResponse> ConfirmManyAsync(ConfirmDocumentsRequest request, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{SalesOrderRoutes.Base}/{DocumentConfirmRoutes.Confirm}") { Content = JsonContent.Create(request) };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<ConfirmDocumentsResponse>(cancellationToken)
+            ?? throw new InvalidOperationException("Sales order API returned an empty body.");
+    }
+
+    /// <summary>Takes a confirmed order back to a draft (document-state.md 4, BC-BR-607, BC-BR-608).</summary>
+    /// <exception cref="ApiProblemException">409 BC-E-602 or Common-E-004; 422 BC-E-603 when a next document exists.</exception>
+    public async Task<SalesOrderDto> UnconfirmAsync(long id, DateTimeOffset version, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{OrderUri(id)}/{DocumentConfirmRoutes.Unconfirm}")
+        {
+            Content = JsonContent.Create(new UnconfirmDocumentRequest(version)),
+        };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await ReadAsync(response, cancellationToken);
     }
 
     /// <summary>The values of a new line for the item (SD-BR-016, 033, 401, 405).</summary>
