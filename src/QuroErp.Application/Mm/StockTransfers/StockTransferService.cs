@@ -200,7 +200,8 @@ public sealed class StockTransferService(
 
     // posting-events.md: a transfer moves stock at cost in the base currency; the movements are its amounts
     private static PostingEvent Event(string eventType, long id, string transferNo, DateOnly eventDt, IReadOnlyList<GoodsMovement> movements) =>
-        new(eventType, DocumentNumberFormat.StockTransfer.Prefix, id, transferNo, eventDt, PostingPayload.OfMovements(movements));
+        new(eventType, DocumentNumberFormat.StockTransfer.Prefix, id, transferNo, eventDt,
+            PostingPayload.OfMovements(movements, new PostingSource(DocumentNumberFormat.StockTransfer.Prefix, id, transferNo)));
 
     private async Task<StockTransferRow> LockAsync(
         long id, DateTimeOffset updatedAt, IDbTransaction tx, CancellationToken cancellationToken)

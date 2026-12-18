@@ -185,7 +185,7 @@ public sealed class StockCountService(
             : posting.PublishAllAsync(
                 [new PostingEvent(
                     PostingEventTypes.InventoryAdjusted, DocumentNumberFormat.StockCount.Prefix, id, ctNo, eventDt,
-                    PostingPayload.OfMovements(movements))],
+                    PostingPayload.OfMovements(movements, new PostingSource(DocumentNumberFormat.StockCount.Prefix, id, ctNo)))],
                 user, tx, cancellationToken);
 
     private async Task<StockCountRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction tx, CancellationToken cancellationToken)

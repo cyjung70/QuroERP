@@ -23,7 +23,13 @@ public partial class ShipmentServiceTests
         issue.Select(e => (e.EventType, e.EventDt, e.MovementQty, e.MovementAmount)).Should().Equal(
             (PostingEventTypes.GoodsIssuePosted, ShipDt, -2m, -100m), (PostingEventTypes.GoodsIssueReversed, Today, 2m, 100m));
         issue[0].Array("lines").Single().GetProperty("prc").GetDecimal().Should().Be(120m);
-        issue[0].Array("lines").Single().TryGetProperty("amt", out _).Should().BeFalse("a shipment line stores no amount");
+        // posting-events.md 5.1: a shipment stores no amount, so its line is a STOCK line at the cost its movements moved; a direct line
+        // is its own source. The invoice the shipment made bills the shipment line
+        var line = issue[0].Lines(PostingTxItems.Stock).Single();
+        (line.Decimal("amt"), line.Decimal("baseAmt"), line.Long("warehouseId")).Should().Be(((decimal?)-100m, (decimal?)-100m, (long?)m.Main));
+        line.Source().Should().Be(("SH", sh.Id, sh.ShipNo, sh.Lines[0].Id));
+        issue[1].Lines(PostingTxItems.Stock).Single().Decimal("amt").Should().Be(100m);
+        invoice[0].Lines(PostingTxItems.Goods).Single().Source().Should().Be(("SH", sh.Id, sh.ShipNo, sh.Lines[0].Id));
         invoice.Select(e => (e.EventType, e.EventDt, e.Decimal("totalAmt"), e.DocNo)).Should().Equal(
             (PostingEventTypes.SalesInvoicePosted, ShipDt, 240m, sh.SalesInvoiceNo!),
             (PostingEventTypes.SalesInvoiceVoided, Today, 240m, sh.SalesInvoiceNo!));

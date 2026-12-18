@@ -2,10 +2,12 @@ using System.Data;
 using FluentAssertions;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.DocumentNumbers;
+using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Tests.Common;
 using QuroErp.Application.Tests.Common.Auth;
 using QuroErp.Application.Tests.Common.DocumentNumbers;
+using QuroErp.Application.Tests.Common.Posting;
 using QuroErp.Contracts.Mm.Inventory;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
@@ -30,9 +32,10 @@ public class InventoryClosingServiceTests
     private readonly FakeBusinessClock _clock = new() { TodayValue = new DateOnly(2026, 12, 10) };
     private readonly FakeUnitOfWorkFactory _unitOfWork = new();
     private readonly FixedCompanyContext _company = new(7);
+    private readonly RecordingPostingPublisher _posting = new();
 
     private InventoryClosingService Service => new(
-        _closing, _settings, new DocumentNumberService(_numbers, _company), _clock, _unitOfWork, _company);
+        _closing, _settings, new DocumentNumberService(_numbers, _company), _clock, _unitOfWork, _company, _posting);
 
     // 10 at 10 in W1, 4 issued at 10, 10 at 13 in W2 (cost 190 / 16 = 11.875), 2 moved W2 → W1 at 11.875; in November 6 issued at 11.875
     private FakeInventoryClosingRepository.Movement Seed()
@@ -226,6 +229,48 @@ public class InventoryClosingServiceTests
         // 16 for 180: 11.25
         November.Should().BeEquivalentTo(new { Prc = 11.25m, Amount = -67.5m });
         _closing.ItemCosts[A].Should().Be((112.5m, 11.25m));
+    }
+
+    // posting-events.md 5.1: W1 issued 4 at 10 (-40) valued at 11.5 (-46) and took 2 from W2 at 11.875 valued at 11.5, so W1 changes
+    // by -6 - 0.75 and W2 by +0.75; together -6, the item's adjustment
+    [Fact, Trait("Id", "CORE-115-T05")]
+    public async Task Close_WritesMonthClosed_WithTheMonthAverageAdjustmentOfEveryItemAndWarehouse_AsStockLines()
+    {
+        Seed();
+
+        var closed = await CloseAsync();
+
+        var e = _posting.Events.Should().ContainSingle().Subject;
+        e.Should().BeEquivalentTo(new
+        {
+            EventType = PostingEventTypes.MonthClosed,
+            DocType = "CA",
+            DocNo = closed.AdjustNo,
+            EventDt = new DateOnly(2026, 10, 31),
+        });
+        e.Payload.Lines.Select(l => (l.ItemId, l.WarehouseId, l.Amt, l.BaseAmt, l.TxItem, l.SourceDocType, l.SourceDocNo)).Should().Equal(
+            (A, W1, -6.75m, -6.75m, "STOCK", "CA", closed.AdjustNo),
+            (A, W2, 0.75m, 0.75m, "STOCK", "CA", closed.AdjustNo));
+    }
+
+    [Fact, Trait("Id", "CORE-115-T05")]
+    public async Task Close_AnEditedAdjustment_AddsItsDifferenceToTheWarehouseThatTookIt_AndCancelWritesTheOppositeLines()
+    {
+        Seed();
+        _settings.AllowEdit = true;
+        var draft = await Calculate();
+        var line = (await Service.GetCostAdjustmentAsync(draft.CostAdjustmentId, None)).Lines[0];
+        await Service.UpdateLineAsync(
+            draft.CostAdjustmentId, line.LineId, new UpdateCostAdjustmentLineRequest(10m, "freight", line.UpdatedAt), "kim", None);
+        await Service.CloseAsync(new CloseInventoryRequest("2026-10", draft.CostAdjustmentId), "lee", None);
+
+        await Service.CancelAsync(new CancelClosingRequest("2026-10"), "park", None);
+
+        _posting.Events.Select(e => e.EventType).Should().Equal(PostingEventTypes.MonthClosed, PostingEventTypes.MonthReopened);
+        // W1 keeps 4 less (73 instead of 77): -10.75; over the item -10, the edited adjustment
+        _posting.Events[0].Payload.Lines.Select(l => (l.WarehouseId, l.Amt)).Should().Equal((W1, -10.75m), (W2, 0.75m));
+        _posting.Events[1].Should().BeEquivalentTo(new { DocId = draft.CostAdjustmentId, EventDt = new DateOnly(2026, 10, 31) });
+        _posting.Events[1].Payload.Lines.Select(l => (l.WarehouseId, l.Amt, l.BaseAmt)).Should().Equal((W1, 10.75m, 10.75m), (W2, -0.75m, -0.75m));
     }
 
     [Fact, Trait("Id", "MM-UT-419"), Trait("Rule", "MM-BR-419")]

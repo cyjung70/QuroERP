@@ -116,8 +116,8 @@ public sealed class CreditApplicationService(
             // posting-events.md: the application as it was is reversed, then the application as saved is posted
             await posting.PublishAllAsync(
                 [
-                    CreditApplicationPosting.Event(PostingEventTypes.ClearingReversed, before),
-                    CreditApplicationPosting.Event(PostingEventTypes.ClearingPosted, dto),
+                    CreditApplicationPosting.Event(PostingEventTypes.ClearingReversed, before, invoice.ExchangeRate),
+                    CreditApplicationPosting.Event(PostingEventTypes.ClearingPosted, dto, invoice.ExchangeRate),
                 ], user, transaction, cancellationToken);
         }
         await uow.CommitAsync(cancellationToken);

@@ -46,7 +46,9 @@ public class OutboxEventRepositoryTests(AuthSchemaFixture db) : IClassFixture<Au
         var json = (await db.OutboxAsync("CR", -3)).Single().Json;
 
         json.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["partnerId", "currencyCode", "exchangeRate", "totalAmt", "lines", "movements"], "jsonb keeps keys in its own order");
-        json.GetProperty("lines")[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(["seq", "documentId", "amt", "dcAmt"]);
+        json.GetProperty("lines")[0].EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(
+            ["seq", "documentId", "amt", "dcAmt", "sourceLineId", "partnerId", "baseAmt"],
+            "a line without a source line still names it (null); the publisher adds the payload's partner and the base amount");
         json.GetProperty("totalAmt").GetDecimal().Should().Be(12.5m);
     }
 }

@@ -302,11 +302,22 @@ public sealed class VendorReturnService(
             r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
     }
 
-    // posting-events.md: a vendor return is a stock issue at cost (doc_type VR); its Debit Memo writes its own invoice events
+    // posting-events.md: a vendor return is a stock issue at cost (doc_type VR); its Debit Memo writes its own invoice events.
+    // Each line is a STOCK line at the cost its movements moved, whose source is the goods receipt line it returns (5.1)
     private static PostingEvent ReturnEvent(string eventType, VendorReturnDto dto, DateOnly eventDt, IReadOnlyList<GoodsMovement> movements) =>
         new(eventType, DocumentNumberFormat.VendorReturn.Prefix, dto.VendorReturnId, dto.ReturnNo, eventDt, new PostingPayload(
             dto.VendorId, null, null, null, null, null, null,
-            [.. dto.Lines.Select(l => new PostingLine(l.Seq, l.ItemId, null, l.ReturnQty, l.CostPrc, null))],
+            [.. dto.Lines.Select(l =>
+            {
+                var cost = PostingLines.StockAmount(movements, l.Seq);
+                return new PostingLine(l.Seq, l.ItemId, null, l.ReturnQty, l.CostPrc, cost)
+                {
+                    TxItem = PostingTxItems.Stock,
+                    PartnerId = dto.VendorId,
+                    WarehouseId = l.WarehouseId,
+                    BaseAmt = cost,
+                }.From(new PostingSource(DocumentNumberFormat.GoodsReceipt.Prefix, null, null, l.GoodsReceiptLineId));
+            })],
             PostingMovement.Of(movements)));
 
     // Company settings for amounts (BC-BR-424, BC-BR-543) and the decimals of quantities and unit prices (BC-BR-425), as on the

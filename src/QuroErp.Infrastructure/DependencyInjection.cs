@@ -143,6 +143,7 @@ public static class DependencyInjection
         services.AddSingleton<IUnitOfWorkFactory, UnitOfWorkFactory>();
         services.AddSingleton<ICompanyReferenceRepository, CompanyReferenceRepository>();
         services.AddSingleton<IOutboxEventRepository, OutboxEventRepository>();
+        services.AddSingleton<IPostingReferenceRepository, PostingReferenceRepository>();
         services.AddSingleton<ISalesInvoicePostingRepository, SalesInvoicePostingRepository>();
         services.AddSingleton<IAppUserRepository, AppUserRepository>();
         services.AddSingleton<IUserLoginLogRepository, UserLoginLogRepository>();
