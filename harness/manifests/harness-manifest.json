@@ -120,7 +120,7 @@
     },
     {
       "path": "docs/architecture/document-state.md",
-      "sha256": "6332c0103411fe39d9040aed16367bee029be935752221267f0c6fdb08bde4ef"
+      "sha256": "41eabea035ab6be294dbf4d2ab92c3befc98aeb032be3eccb1f8b2d8779b11d4"
     },
     {
       "path": "docs/architecture/entry-frame.md",
@@ -160,7 +160,7 @@
     },
     {
       "path": "docs/architecture/posting-events.md",
-      "sha256": "058178b34ce555f149661a60f0342bae44350cf030a25f20ddc18a4cda6e1672"
+      "sha256": "7d992a0fb299c5565bbfd43a7ddaf5c2057500e99f8df127cb83a06213fa52a5"
     },
     {
       "path": "docs/architecture/print-documents.md",
@@ -216,7 +216,7 @@
     },
     {
       "path": "docs/business-rules/BC/document-confirm.md",
-      "sha256": "e4888dd828f2a23b887b39ecdfe2087d6858569c670e7f3478525105a6033314"
+      "sha256": "cb0c2748a7eee7dd29317b9c683ddcb6dffb4820a11e96638115e75ef5547454"
     },
     {
       "path": "docs/business-rules/BC/localization.md",
@@ -1612,11 +1612,11 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-114.json",
-      "sha256": "08df385560a0608cfe08a753d2846ba009710c2f37162e88273f7d9fe978dbd7"
+      "sha256": "8d153ff42837c68a2bebaeae5becea5c99255485b8e63d6497a6086b396f5944"
     },
     {
       "path": "harness/tasks/TASK-CORE-115.json",
-      "sha256": "4e29e117c6f47c33e73b7bce9c738d53a437bf8ca33c93c4a0b5cc4a5cd829be"
+      "sha256": "ef2c42046d5636939b40e172bb6c533b4b6d7de7a09e6a4c7b30bc1a92281815"
     },
     {
       "path": "harness/tasks/TASK-CORE-116.json",
