@@ -30,5 +30,8 @@ public partial class SalesOrderServiceTests
 
         var again = () => Service.ConfirmAsync(complete.Id, new ConfirmSalesOrderRequest(confirmed.UpdatedAt), "lee", None);
         (await again.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(DocumentConfirmStatus.AlreadyConfirmedCode);
+        // BC-TS-010: the same request again, with its old version, is told the status before the version
+        var sameRequest = () => Service.ConfirmAsync(complete.Id, new ConfirmSalesOrderRequest(complete.UpdatedAt), "lee", None);
+        (await sameRequest.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(DocumentConfirmStatus.AlreadyConfirmedCode);
     }
 }

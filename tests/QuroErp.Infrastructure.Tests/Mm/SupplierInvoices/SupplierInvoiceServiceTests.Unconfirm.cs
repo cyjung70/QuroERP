@@ -37,6 +37,9 @@ public partial class SupplierInvoiceServiceTests
             .Should().Equal(PostingEventTypes.SupplierInvoicePosted, PostingEventTypes.SupplierInvoiceReversed);
         var again = () => Service.UnconfirmAsync(invoice.Id, new UnconfirmDocumentRequest(draft.UpdatedAt), "lee", None);
         (await again.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(DocumentConfirmStatus.DraftCode);
+        // BC-TS-010: the same request again, with its old version, is told the status before the version
+        var sameRequest = () => Service.UnconfirmAsync(invoice.Id, new UnconfirmDocumentRequest(invoice.UpdatedAt), "lee", None);
+        (await sameRequest.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(DocumentConfirmStatus.DraftCode);
 
         // BC-BR-607: the draft invoice still follows the receipt; once it is deleted the receipt is unconfirmed
         receipt = await Receipts.GetAsync(gr.Id, None);

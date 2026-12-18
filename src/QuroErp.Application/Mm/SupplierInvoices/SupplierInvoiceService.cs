@@ -247,8 +247,10 @@ public sealed class SupplierInvoiceService(
         ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
-        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        // BC-BR-605: the status comes before the version, so the same request again is 409 BC-E-601 (BC-TS-010)
+        var row = await LockedAsync(id, transaction, cancellationToken);
         DocumentConfirmation.EnsureDraft(row.ConfirmStatus, row.InvoiceNo);
+        EnsureVersion(row, request.Version);
         var storedLines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         // BC-BR-605: the draft's saved values as a screen would send them for a new invoice, checked as a confirmed save
         var confirm = new SaveSupplierInvoiceRequest(
@@ -306,7 +308,10 @@ public sealed class SupplierInvoiceService(
         ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
-        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        // BC-BR-608: the status comes before the version, so the same request again is 409 BC-E-602 (BC-TS-010)
+        var row = await LockedAsync(id, transaction, cancellationToken);
+        DocumentConfirmation.EnsureConfirmed(row.ConfirmStatus, row.InvoiceNo);
+        EnsureVersion(row, request.Version);
         await confirmations.EnsureUnconfirmableAsync(
             ConfirmableDocument.SupplierInvoice, id, row.ConfirmStatus, row.InvoiceNo, row.InvoiceDt, companyContext.CompanyId, transaction,
             cancellationToken);
@@ -334,10 +339,26 @@ public sealed class SupplierInvoiceService(
         return dto;
     }
 
-    private async Task<SupplierInvoiceRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+    private async Task<SupplierInvoiceRow> LockAsync(
+        long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await invoices.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
+        var row = await LockedAsync(id, transaction, cancellationToken);
+        EnsureVersion(row, updatedAt);
+        return row;
+    }
+
+    // The header locked for update, whatever its version; 404 when it is not this company's
+    private async Task<SupplierInvoiceRow> LockedAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        return await invoices.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+    }
+
+    private static void EnsureVersion(SupplierInvoiceRow row, DateTimeOffset updatedAt)
+    {
+        if (!(row.UpdatedAt == updatedAt))
+        {
+            throw new ConcurrencyException();
+        }
     }
 
     // MM-BR-764: one vendor invoice number per vendor among invoices that are not void. A draft without one is checked when it is

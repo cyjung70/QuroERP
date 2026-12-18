@@ -442,8 +442,10 @@ public sealed class ShipmentService(
         ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
-        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        // BC-BR-605: the status comes before the version, so the same request again is 409 BC-E-601 (BC-TS-010)
+        var row = await LockedAsync(id, transaction, cancellationToken);
         DocumentConfirmation.EnsureDraft(row.ConfirmStatus, row.ShipNo);
+        EnsureVersion(row, request.Version);
         var storedLines = await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var save = await PrepareConfirmAsync(row, storedLines, request.ConfirmCreditLimit, user, transaction, cancellationToken);
         var businessPlaceId = await confirmations.FindBusinessPlaceIdAsync(
@@ -497,7 +499,10 @@ public sealed class ShipmentService(
         ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
-        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        // BC-BR-608: the status comes before the version, so the same request again is 409 BC-E-602 (BC-TS-010)
+        var row = await LockedAsync(id, transaction, cancellationToken);
+        DocumentConfirmation.EnsureConfirmed(row.ConfirmStatus, row.ShipNo);
+        EnsureVersion(row, request.Version);
         await confirmations.EnsureUnconfirmableAsync(
             ConfirmableDocument.Shipment, id, row.ConfirmStatus, row.ShipNo, row.ShipDt, companyContext.CompanyId, transaction, cancellationToken);
         var lines = (await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken)).Select(l => l.ToStored()).ToList();
@@ -589,9 +594,24 @@ public sealed class ShipmentService(
     private async Task<ShipmentRow> LockAsync(
         long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await shipments.FindAsync(
+        var row = await LockedAsync(id, transaction, cancellationToken);
+        EnsureVersion(row, updatedAt);
+        return row;
+    }
+
+    // The header locked for update, whatever its version; 404 when it is not this company's
+    private async Task<ShipmentRow> LockedAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        return await shipments.FindAsync(
             id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        return row.UpdatedAt == updatedAt && row.Status != ShipmentStatus.Void ? row : throw new ConcurrencyException();
+    }
+
+    private static void EnsureVersion(ShipmentRow row, DateTimeOffset updatedAt)
+    {
+        if (!(row.UpdatedAt == updatedAt && row.Status != ShipmentStatus.Void))
+        {
+            throw new ConcurrencyException();
+        }
     }
 
     // SD-BR-561: the sales returns of the shipment are voided first; they hold its stock, qty and Credit Memo
