@@ -68,7 +68,8 @@ def locked_documents(api: ApiClient, run_id: str, base_codes: dict[str, list[str
     assert po["status"] == "RE"
 
     h = expect(create_goods_receipt(api, vendor["id"], today, main, [receipt_line(item["id"], 1, 5, main)]), 201)
-    expect(create_supplier_invoice(api, vendor["id"], today, [(h["lines"][0]["id"], 1, 5)]), 201)
+    # The vendor's invoice number is required (MM-BR-751)
+    expect(create_supplier_invoice(api, vendor["id"], today, [(h["lines"][0]["id"], 1, 5)], ref_no=f"{key}S"), 201)
     h = get_goods_receipt(api, h["id"])
     return {"po": po, "g": g, "h": h}
 

@@ -1,6 +1,6 @@
 """SD sales reports agree: the open sales order report counts orders without a shipment and leaves out shipments
 without an order, a closing shows the qty it gave up as lost sales, and the sales by rep, by customer and by item class
-of one day add up to the same amount, Set items and the invoice's own sales rep included.
+of one day add up to the same amount, Kit items and the invoice's own sales rep included.
 
 Scenario SD-TS-011 (tester/docs/scenarios/SD/). Serial: the sales order closing closes every order of the company in
 its period, and the rep and item class reports are read as differences to values saved before the data is made.
@@ -40,7 +40,9 @@ PERIOD_SALES_BY_CLASS = "/api/sd/reports/period-sales-by-class"
 SALES_BY_CUSTOMER = "/api/sd/reports/sales-by-customer"
 SALES_BY_CLASS = "/api/sd/reports/sales-by-class"
 SALES_ORDER_CLOSING = "/api/sd/sales-order-closing"
-ASSEMBLIES = "/api/sd/assemblies"
+
+# Kit item S = I x 2: no stock of its own, the shipment takes its components out (MM-BR-007, SD-BR-512)
+KIT_COMPONENT_QTY = 2
 
 # Expected amounts of the scenario document ("기대 결과")
 OPEN_SO_AMT, OPEN_SHIPPED_AMT, OPEN_REMAIN_AMT = 220, 70, 150
@@ -189,15 +191,14 @@ def test_open_and_lost_orders_and_sales_reports_agree(api, db, sd, run_id, base_
     class_before = _class_total(_report(api, SALES_BY_CLASS, year=d0.year))
     period_class_before = _period_total(_report(api, PERIOD_SALES_BY_CLASS, yyyy=d0.year))
 
-    # Data: customer K of rep R1; items I (20 in at 5), SV and Set S = I x 2 (one assembled), three orders
+    # Data: customer K of rep R1; items I (20 in at 5), SV and Kit S = I x 2 (no stock of its own, shipped as I),
+    # three orders
     k = create_customer(api, f"{prefix} K", sd.no_tax_id, rep=r1)
     item = new_item("I", "INVENTORY")
     service = new_item("SV", "SERVICE")
-    set_item = new_item("S", "SET")
-    save_set_components(api, set_item["itemCd"], [(item["itemCd"], 2)])
+    kit_item = new_item("S", "KIT")
+    save_set_components(api, kit_item["itemCd"], [(item["itemCd"], KIT_COMPONENT_QTY)])
     receive((item["id"], 20, 5))
-    assembly = {"setItemId": set_item["id"], "qty": 1, "assemblyDt": d0.isoformat(), "warehouseId": main}
-    expect(api.post(ASSEMBLIES, json=assembly), 201)
     i, sv = item["id"], service["id"]
     so1 = expect(create_sales_order(api, k["id"], d0, [(i, 10, 10), (sv, 1, 50)], sd.no_tax_id), 201)
     so2 = expect(create_sales_order(api, k["id"], d0, [(i, 2, 10)], sd.no_tax_id), 201)
@@ -205,7 +206,7 @@ def test_open_and_lost_orders_and_sales_reports_agree(api, db, sd, run_id, base_
     assert [dec(so["totSoAmt"]) for so in (so1, so2, so3)] == [150, 20, 50]
     h1 = expect(create_order_shipment(api, k["id"], d0, main, [(so1["lines"][0], 4)]), 201)
     h3 = expect(create_order_shipment(api, k["id"], d0, main, [(so3["lines"][0], 3)]), 201)
-    h2 = expect(create_direct_shipment(api, k["id"], d0, main, set_item["id"], 1, 70, sd.no_tax_id), 201)
+    h2 = expect(create_direct_shipment(api, k["id"], d0, main, kit_item["id"], 1, 70, sd.no_tax_id), 201)
     invoice_ids = [h["salesInvoiceId"] for h in (h1, h2, h3)]
     assert all(invoice_ids), "SHIP_AND_BILL makes the invoice with the shipment"
 
@@ -280,7 +281,7 @@ def test_open_and_lost_orders_and_sales_reports_agree(api, db, sd, run_id, base_
         ]
         assert [(r["type"], dec(r["amount"])) for r in rows] == [("IV", SALES_AMT)]
 
-        # 9. Both item class reports grow by the same 140, the Set item S's 70 included
+        # 9. Both item class reports grow by the same 140, the Kit item S's 70 included
         assert _class_total(_report(api, SALES_BY_CLASS, year=d0.year)) - class_before == SALES_AMT
         assert _period_total(_report(api, PERIOD_SALES_BY_CLASS, yyyy=d0.year)) - period_class_before == SALES_AMT
 

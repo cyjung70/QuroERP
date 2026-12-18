@@ -112,7 +112,7 @@ services:
       Jwt__SigningKey: ${QURO_TEST_JWT_SIGNING_KEY:?QURO_TEST_JWT_SIGNING_KEY is required}
       Kestrel__Endpoints__Http__Url: http://+:8080
       # The same value as the Tester's QURO_AUTH_RATE_LIMIT
-      Auth__RateLimit__PerMinute: ${QURO_AUTH_RATE_LIMIT:-60}
+      Auth__RateLimit__PerMinute: ${QURO_AUTH_RATE_LIMIT:-120}
     ports:
       - "${QURO_API_PORT:-5058}:8080"
     healthcheck:
