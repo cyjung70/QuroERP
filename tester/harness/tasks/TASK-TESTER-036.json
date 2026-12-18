@@ -28,5 +28,5 @@
     "로컬에서 uv run pytest -m scenario -k us_sales_tax 통과(TASK-CORE-138 머지 뒤), uv run ruff check 통과, ruff format --check 통과"
   ],
   "estimateHours": 1,
-  "status": "todo"
+  "status": "done"
 }
