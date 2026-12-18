@@ -48,7 +48,7 @@ FORBIDDEN = "Common-E-007"
 NEGATIVE_STOCK = "MM-E-001"
 
 # mm_goods_receipt.ref_no "AS IS 크기" (docs/architecture/database-tables/MM.md)
-REF_NO_MAX = 18
+REF_NO_MAX = 20
 # An item id no item has
 MISSING_ITEM_ID = 999_999_999_999
 # Bulk confirm takes 200 documents at most (BC-BR-606)

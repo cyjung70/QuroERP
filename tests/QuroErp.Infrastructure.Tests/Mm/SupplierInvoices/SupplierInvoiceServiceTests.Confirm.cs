@@ -33,5 +33,8 @@ public partial class SupplierInvoiceServiceTests
 
         var again = () => Service.ConfirmAsync(withRef.Id, new ConfirmSupplierInvoiceRequest(confirmed.UpdatedAt), "lee", None);
         (await again.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(DocumentConfirmStatus.AlreadyConfirmedCode);
+        // BC-TS-010: the same request again, with its old version, is told the status before the version
+        var sameRequest = () => Service.ConfirmAsync(withRef.Id, new ConfirmSupplierInvoiceRequest(withRef.UpdatedAt), "lee", None);
+        (await sameRequest.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(DocumentConfirmStatus.AlreadyConfirmedCode);
     }
 }

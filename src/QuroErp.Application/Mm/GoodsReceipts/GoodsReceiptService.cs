@@ -279,8 +279,10 @@ public sealed class GoodsReceiptService(
         ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
-        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        // BC-BR-605: the status comes before the version, so the same request again is 409 BC-E-601 (BC-TS-010)
+        var row = await LockedAsync(id, transaction, cancellationToken);
         DocumentConfirmation.EnsureDraft(row.ConfirmStatus, row.GrNo);
+        EnsureVersion(row, request.Version);
         var storedLines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         // BC-BR-605: the draft's saved values as a screen would send them for a new receipt, checked as a confirmed save
         var confirm = new SaveGoodsReceiptRequest(
@@ -338,7 +340,10 @@ public sealed class GoodsReceiptService(
         ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
-        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        // BC-BR-608: the status comes before the version, so the same request again is 409 BC-E-602 (BC-TS-010)
+        var row = await LockedAsync(id, transaction, cancellationToken);
+        DocumentConfirmation.EnsureConfirmed(row.ConfirmStatus, row.GrNo);
+        EnsureVersion(row, request.Version);
         await confirmations.EnsureUnconfirmableAsync(
             ConfirmableDocument.GoodsReceipt, id, row.ConfirmStatus, row.GrNo, row.GrDt, companyContext.CompanyId, transaction, cancellationToken);
         var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
@@ -366,8 +371,23 @@ public sealed class GoodsReceiptService(
     private async Task<GoodsReceiptRow> LockAsync(
         long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await receipts.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
+        var row = await LockedAsync(id, transaction, cancellationToken);
+        EnsureVersion(row, updatedAt);
+        return row;
+    }
+
+    // The header locked for update, whatever its version; 404 when it is not this company's
+    private async Task<GoodsReceiptRow> LockedAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        return await receipts.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+    }
+
+    private static void EnsureVersion(GoodsReceiptRow row, DateTimeOffset updatedAt)
+    {
+        if (!(row.UpdatedAt == updatedAt))
+        {
+            throw new ConcurrencyException();
+        }
     }
 
     private async Task<IReadOnlyDictionary<long, ReceiptPoLine>> LockPoLinesAsync(

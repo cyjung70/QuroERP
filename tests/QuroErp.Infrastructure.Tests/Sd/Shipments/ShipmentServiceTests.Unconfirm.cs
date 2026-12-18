@@ -73,6 +73,9 @@ public partial class ShipmentServiceTests
         // A draft is not unconfirmed again
         var again = () => Service.UnconfirmAsync(sh.Id, new UnconfirmDocumentRequest(draft.UpdatedAt), "lee", None);
         (await again.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(DocumentConfirmStatus.DraftCode);
+        // BC-TS-010: the same request again, with its old version, is told the status before the version
+        var sameRequest = () => Service.UnconfirmAsync(sh.Id, new UnconfirmDocumentRequest(sh.UpdatedAt), "lee", None);
+        (await sameRequest.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be(DocumentConfirmStatus.DraftCode);
 
         // BC-BR-607: the draft shipment still follows the order
         order = await Orders.GetAsync(so.Id, None);
