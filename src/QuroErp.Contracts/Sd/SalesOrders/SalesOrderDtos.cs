@@ -113,7 +113,8 @@ public sealed record SalesOrderDto(
     string? CreatedBy = null,
     string? UpdatedBy = null,
     bool TaxIncluded = false,
-    string ConfirmStatus = "CF");
+    string ConfirmStatus = "CF",
+    bool CanUnconfirm = false);
 
 /// <summary>
 /// One line. SoAmt = SoQty × SoPrc × (1 + DcRate / 100) (SD-BR-005); DcRate is a negative percentage from the discount code

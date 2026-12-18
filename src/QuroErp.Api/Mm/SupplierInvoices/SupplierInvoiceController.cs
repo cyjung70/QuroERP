@@ -66,6 +66,15 @@ public sealed class SupplierInvoiceController(SupplierInvoiceService service) : 
     public Task<ConfirmDocumentsResponse> ConfirmMany(ConfirmDocumentsRequest request, CancellationToken cancellationToken) =>
         service.ConfirmManyAsync(request, User.Identity!.Name!, cancellationToken);
 
+    /// <summary>
+    /// 200 with the invoice as a draft again (document-state.md 4, BC-BR-607, BC-BR-608): its stock, quantities and balance are taken
+    /// back, a reversal posting event is written and it becomes DR in one transaction. 409 BC-E-602 for a draft, Common-E-004 for
+    /// another version; 422 BC-E-603 (args: next document type, number) with the payment that clears it; MM-E-002 for a closed month; MM-E-762 for a Debit Memo. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost("{id:long}/" + DocumentConfirmRoutes.Unconfirm), Authorize(Policy = Screen)]
+    public Task<SupplierInvoiceDto> Unconfirm(long id, UnconfirmDocumentRequest request, CancellationToken cancellationToken) =>
+        service.UnconfirmAsync(id, request, User.Identity!.Name!, cancellationToken);
+
     /// <summary>204; invoiced qty and price variances are taken back. 422 MM-E-760 when paid, MM-E-762 for a Debit Memo.</summary>
     [HttpDelete("{id:long}"), Authorize(Policy = Screen)]
     public async Task<IActionResult> Delete(long id, [FromQuery] DateTimeOffset updatedAt, CancellationToken cancellationToken)

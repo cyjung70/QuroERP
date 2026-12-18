@@ -63,7 +63,8 @@ public sealed record SupplierInvoiceDto(
     string? CreatedBy = null,
     string? UpdatedBy = null,
     bool TaxIncluded = false,
-    string ConfirmStatus = "CF");
+    string ConfirmStatus = "CF",
+    bool CanUnconfirm = false);
 
 /// <summary>
 /// One invoice line and the receipt line it matches (GrNo, GrSeq, GrQty, GrPrc). PvAmt is the price variance posted to stock in

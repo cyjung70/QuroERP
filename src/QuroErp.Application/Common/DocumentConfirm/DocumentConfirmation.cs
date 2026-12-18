@@ -1,7 +1,9 @@
+using System.Data;
 using System.Globalization;
 using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Domain.Common;
+using QuroErp.Domain.Mm.Inventory;
 
 namespace QuroErp.Application.Common.DocumentConfirm;
 
@@ -22,6 +24,51 @@ public static class DocumentConfirmation
         {
             throw new ConflictException(DocumentConfirmStatus.AlreadyConfirmedCode, docNo);
         }
+    }
+
+    /// <summary>BC-BR-608: only a confirmed document is unconfirmed.</summary>
+    /// <exception cref="ConflictException">409 BC-E-602 with the document number for a draft.</exception>
+    public static void EnsureConfirmed(string confirmStatus, string docNo)
+    {
+        if (DocumentConfirmStatus.IsDraft(confirmStatus))
+        {
+            throw new ConflictException(DocumentConfirmStatus.DraftCode, docNo);
+        }
+    }
+
+    /// <summary>
+    /// The checks of an unconfirmation (document-state.md 4) on the locked header, before anything is written: a confirmed document
+    /// (BC-BR-608), no next-stage document, drafts included (BC-BR-607), and the inventory month of the document date open
+    /// (BC-BR-608). The stock checks of the reversal itself are the inventory's.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-602 for a draft.</exception>
+    /// <exception cref="DomainException">BC-E-603 with the next document's type and number; MM-E-002 for a closed month.</exception>
+    public static async Task EnsureUnconfirmableAsync(
+        this IDocumentConfirmRepository repository, ConfirmableDocument document, long id, string confirmStatus, string docNo,
+        DateOnly documentDt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        EnsureConfirmed(confirmStatus, docNo);
+        DocumentConfirmStatus.EnsureNoNextStage(
+            await repository.FindNextDocumentAsync(document, id, companyId, transaction, cancellationToken));
+        InventoryClosing.EnsureOpen(await repository.FindCloseYearMonthAsync(companyId, transaction, cancellationToken), documentDt);
+    }
+
+    /// <summary>
+    /// BC-BR-610: the canUnconfirm of a read, the same conditions as <see cref="EnsureUnconfirmableAsync"/>. A draft asks nothing more.
+    /// </summary>
+    public static async Task<bool> CanUnconfirmAsync(
+        this IDocumentConfirmRepository repository, ConfirmableDocument document, long id, string confirmStatus, DateOnly documentDt,
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(repository);
+        if (confirmStatus != DocumentConfirmStatus.Confirmed)
+        {
+            return false;
+        }
+        var next = await repository.FindNextDocumentAsync(document, id, companyId, transaction, cancellationToken);
+        var closeYearMonth = await repository.FindCloseYearMonthAsync(companyId, transaction, cancellationToken);
+        return DocumentConfirmStatus.CanUnconfirm(confirmStatus, next, documentDt, InventoryClosing.LastClosedMonthEnd(closeYearMonth));
     }
 
     /// <summary>

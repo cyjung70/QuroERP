@@ -583,6 +583,7 @@
   <data name="BC-E-322" xml:space="preserve"><value>Only a system admin can do this, because it applies to every company.</value></data>
   <data name="BC-E-601" xml:space="preserve"><value>Document '{0}' is already confirmed.</value></data>
   <data name="BC-E-602" xml:space="preserve"><value>Document '{0}' is a draft.</value></data>
+  <data name="BC-E-603" xml:space="preserve"><value>The next document {0} '{1}' exists. Take back the last step first.</value></data>
   <data name="BC-E-604" xml:space="preserve"><value>Document '{0}' is a draft and cannot be picked. Confirm it first.</value></data>
   <data name="BC-E-605" xml:space="preserve"><value>Confirm at most {0} documents at once.</value></data>
   <data name="BC-E-651" xml:space="preserve"><value>Only the author can change or delete this.</value></data>

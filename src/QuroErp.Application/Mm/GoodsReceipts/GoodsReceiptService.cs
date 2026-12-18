@@ -320,6 +320,49 @@ public sealed class GoodsReceiptService(
         DocumentConfirmation.ConfirmManyAsync(
             request, (item, answer) => ConfirmAsync(item.Id, new ConfirmGoodsReceiptRequest(item.Version, answer), user, cancellationToken));
 
+    /// <summary>
+    /// Takes a confirmed receipt back to a draft (document-state.md 4, BC-BR-607, BC-BR-608): one transaction closes its Pallets,
+    /// reverses its stock on the receipt's own dates, gives back the PO received qty, writes the reversal event and sets it DR with
+    /// confirmed_at and confirmed_by cleared. The receipt and its lines stay and can be changed again. The reversal takes stock out,
+    /// so it is checked like an issue (negative stock, MM-BR-602).
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-602 for a draft.</exception>
+    /// <exception cref="DomainException">
+    /// BC-E-603 with the supplier invoice or vendor return that follows it; MM-E-002 when the receipt date's month is closed;
+    /// MM-E-911 when a Pallet was moved, shipped, split, merged or adjusted; the inventory checks of a decrease (MM-E-001, 009, 010, 356).
+    /// </exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<GoodsReceiptDto> UnconfirmAsync(long id, UnconfirmDocumentRequest request, string user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var transaction = uow.Transaction;
+        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        await confirmations.EnsureUnconfirmableAsync(
+            ConfirmableDocument.GoodsReceipt, id, row.ConfirmStatus, row.GrNo, row.GrDt, companyContext.CompanyId, transaction, cancellationToken);
+        var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
+        var poLines = await LockPoLinesAsync(lines.Select(l => l.PurchaseOrderLineId), transaction, cancellationToken);
+        // Every line is taken back as a deleted line of an edit, but the lines stay: the draft keeps them
+        var save = new PreparedSave(new GoodsReceiptWrite(Header(row), new(0, 0, 0, 0), []), [], lines, poLines, BaseCurrencyCode: "");
+        await ReleaseDeletedLinesAsync(row.GrNo, save, row.GrDt, transaction, user, cancellationToken);
+        // edit: the reversals are dated the receipt's own dates, so the stock is as if it was never confirmed (BC-BR-608)
+        await ApplyAsync(id, row.GrNo, save, edit: true, user, transaction, cancellationToken);
+        if (!await confirmations.MarkDraftAsync(ConfirmableDocument.GoodsReceipt, id, user, companyContext.CompanyId, transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        // posting-events.md: the confirmed receipt is reversed
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptReversed, before, PostingEvents.ReversalDt(moved.Reversals, before.GrDt), moved.Reversals)],
+            user, transaction, cancellationToken);
+        var dto = await ReadAsync(id, transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
+    }
+
     private async Task<GoodsReceiptRow> LockAsync(
         long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
@@ -667,6 +710,8 @@ public sealed class GoodsReceiptService(
         var lines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var palletNos = await pallets.FindNumbersByReceiptAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var status = GoodsReceiptRules.StatusOf(r.TotGrAmt, [.. lines.Select(l => (l.GrQty, l.InvoicedQty, l.ReturnedQty))]);
+        var canUnconfirm = await confirmations.CanUnconfirmAsync(
+            ConfirmableDocument.GoodsReceipt, r.Id, r.ConfirmStatus, r.GrDt, companyContext.CompanyId, transaction, cancellationToken);
         return new GoodsReceiptDto(
             r.Id, r.GrNo, status, r.VendorId, r.VendorName, r.GrDt, r.WarehouseId, r.RefNo, r.Remarks, r.CurrencyCode, r.ExchangeRate,
             r.SupplyAmt, r.TaxAmt, r.TotGrAmt, r.TotBaseAmt,
@@ -675,7 +720,7 @@ public sealed class GoodsReceiptService(
                 l.GrAmt, l.TaxCodeId, l.TaxCode, l.SupplyAmt, l.TaxAmt, l.Deductible, l.PurchaseOrderLineId, l.PoNo, l.PoSeq, l.PoQty,
                 l.PoReceivedQty, l.InvoicedQty, l.ReturnedQty, l.LocationId, l.LocationCode, l.SupplierLotNo, l.MfgDt, l.ExpiryDt,
                 l.PalletQty, palletNos.GetValueOrDefault(l.Id) ?? []))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus, canUnconfirm);
     }
 
     private static GoodsReceiptHeader Header(GoodsReceiptRow row) =>
