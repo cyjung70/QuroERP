@@ -3,7 +3,9 @@ using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.DocumentConfirm;
 using QuroErp.Application.Common.DocumentNumbers;
+using QuroErp.Contracts.Common;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Mm.Inventory;
@@ -47,7 +49,8 @@ public sealed class GoodsReceiptService(
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
     IPostingEventPublisher posting,
-    ICodeExistence codeExistence)
+    ICodeExistence codeExistence,
+    IDocumentConfirmRepository confirmations)
 {
     /// <summary>The goods receipt does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -259,6 +262,63 @@ public sealed class GoodsReceiptService(
             user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// Confirms a draft receipt (document-state.md 3, BC-BR-605). Its saved values go through every check of a screen save (required
+    /// values, PO remaining qty, warehouses, stock, closed month), then one transaction writes its lines again as a new receipt's,
+    /// receives the stock with its Lots and Pallets, adds the PO received qty, sets the standard prices, writes the posting event and
+    /// sets it CF with confirmed_at and confirmed_by. The number stays; the lines get new ids. A failed check changes nothing.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-601 for a confirmed receipt.</exception>
+    /// <exception cref="DomainException">The checks of <see cref="CreateAsync"/>.</exception>
+    /// <exception cref="ConfirmationRequiredException">MM-W-102 in WARN mode until confirmOverReceipt is true (MM-BR-102).</exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<GoodsReceiptDto> ConfirmAsync(long id, ConfirmGoodsReceiptRequest request, string user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var transaction = uow.Transaction;
+        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        DocumentConfirmation.EnsureDraft(row.ConfirmStatus, row.GrNo);
+        var storedLines = await receipts.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        // BC-BR-605: the draft's saved values as a screen would send them for a new receipt, checked as a confirmed save
+        var confirm = new SaveGoodsReceiptRequest(
+            row.VendorId, row.GrDt, row.WarehouseId, row.RefNo, row.Remarks, row.CurrencyCode, row.ExchangeRate,
+            [.. storedLines.OrderBy(l => l.Seq).Select(l => new SaveGoodsReceiptLineRequest(
+                null, l.ItemId, l.ItemName, l.WarehouseId, l.GrQty, l.GrPrc, l.TaxCodeId > 0 ? l.TaxCodeId : null, l.Deductible,
+                l.PurchaseOrderLineId, l.LocationId, l.SupplierLotNo, l.MfgDt, l.ExpiryDt, l.PalletQty))],
+            row.UpdatedAt, request.ConfirmOverReceipt, row.TaxIncluded);
+        await codeExistence.EnsureValidAsync(FieldRules.GoodsReceiptRules.Set, confirm, confirm.Lines, cancellationToken);
+        var save = await PrepareAsync(confirm, stored: null, storedLines: [], draft: false, user, transaction, cancellationToken);
+        // The draft lines moved nothing; they are written again as the new lines of the confirmed receipt
+        if (!await receipts.UpdateAsync(
+                id, save.Write, [.. storedLines.Select(l => l.Id)], row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        await ApplyAsync(id, row.GrNo, save, edit: false, user, transaction, cancellationToken);
+        if (!await confirmations.MarkConfirmedAsync(ConfirmableDocument.GoodsReceipt, id, user, companyContext.CompanyId, transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        var dto = await ReadAsync(id, transaction, cancellationToken);
+        // posting-events.md 5: the event is written when the receipt is confirmed
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [GoodsReceiptPosting.Event(PostingEventTypes.GoodsReceiptPosted, dto, dto.GrDt, moved.Posted)], user, transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
+    }
+
+    /// <summary>
+    /// Confirms several draft receipts, each in its own transaction (BC-BR-606): one that fails stays a draft and the others are
+    /// confirmed. Without confirmWarnings a receipt with a warning to answer stays a draft and returns it.
+    /// </summary>
+    /// <exception cref="BadRequestException">400 BC-E-605 above 200 items.</exception>
+    public Task<ConfirmDocumentsResponse> ConfirmManyAsync(ConfirmDocumentsRequest request, string user, CancellationToken cancellationToken) =>
+        DocumentConfirmation.ConfirmManyAsync(
+            request, (item, answer) => ConfirmAsync(item.Id, new ConfirmGoodsReceiptRequest(item.Version, answer), user, cancellationToken));
 
     private async Task<GoodsReceiptRow> LockAsync(
         long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)

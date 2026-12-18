@@ -200,3 +200,9 @@ public sealed record OpenPoLineDto(
     string? VendorName = null,
     bool LotManaged = false,
     bool LocationManaged = false);
+
+/// <summary>
+/// Confirms one draft receipt (document-state.md 3, BC-BR-605): POST {Base}/{id}/confirm. Version is the updatedAt the receipt was
+/// read with. ConfirmOverReceipt answers MM-W-102 (MM-BR-102).
+/// </summary>
+public sealed record ConfirmGoodsReceiptRequest(DateTimeOffset Version, bool? ConfirmOverReceipt = null);

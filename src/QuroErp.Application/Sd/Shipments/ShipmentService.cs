@@ -5,6 +5,7 @@ using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Codes;
+using QuroErp.Application.Common.DocumentConfirm;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Common.Posting;
@@ -58,7 +59,8 @@ public sealed class ShipmentService(
     ICompanyContext companyContext,
     IPostingEventPublisher posting,
     ISalesInvoicePostingRepository postingDocuments,
-    ICodeExistence codeExistence)
+    ICodeExistence codeExistence,
+    IDocumentConfirmRepository confirmations)
 {
     /// <summary>The shipment does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -422,6 +424,78 @@ public sealed class ShipmentService(
             throw new ConcurrencyException();
         }
         await uow.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Confirms a draft shipment (document-state.md 3, BC-BR-605). Its saved values go through every check of a screen save (required
+    /// values, remaining qty, ship-to zip code, stock, closed month, credit limit), then one transaction writes its lines again as a new
+    /// shipment's, issues the stock, takes the order qty, makes the SHIP_AND_BILL invoice, writes the posting events and sets it CF with
+    /// confirmed_at and confirmed_by. The number stays; the lines get new ids. A failed check changes nothing.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-601 for a confirmed shipment.</exception>
+    /// <exception cref="DomainException">The checks of <see cref="CreateAsync"/>; BC-E-604 for a line of a draft order.</exception>
+    /// <exception cref="ConfirmationRequiredException">SD-W-309 until confirmCreditLimit is true (SD-BR-309).</exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt, or the shipment is void.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<ShipmentDto> ConfirmAsync(long id, ConfirmShipmentRequest request, string user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var transaction = uow.Transaction;
+        var row = await LockAsync(id, request.Version, transaction, cancellationToken);
+        DocumentConfirmation.EnsureDraft(row.ConfirmStatus, row.ShipNo);
+        var storedLines = await shipments.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var save = await PrepareConfirmAsync(row, storedLines, request.ConfirmCreditLimit, user, transaction, cancellationToken);
+        var businessPlaceId = await confirmations.FindBusinessPlaceIdAsync(
+            ConfirmableDocument.Shipment, id, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+        // The draft lines moved nothing; they are written again as the new lines of the confirmed shipment
+        var lineIds = await shipments.UpdateAsync(
+                id, save.Header, [.. storedLines.Select(l => l.Id)], save.Added, row.UpdatedAt, user, companyContext.CompanyId, transaction,
+                cancellationToken)
+            ?? throw new ConcurrencyException();
+        await ApplyAsync(id, row.ShipNo, row, businessPlaceId, save, lineIds, user, transaction, cancellationToken);
+        if (!await confirmations.MarkConfirmedAsync(ConfirmableDocument.Shipment, id, user, companyContext.CompanyId, transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        var dto = await ReadAsync(id, transaction, cancellationToken);
+        // posting-events.md 5: the events are written when the shipment is confirmed
+        var moved = inventory.TakeWritten(transaction);
+        await posting.PublishAllAsync(
+            [
+                ShipmentPosting.Event(PostingEventTypes.GoodsIssuePosted, dto, dto.ShipDt, moved.Posted),
+                await InvoiceEventAsync(PostingEventTypes.SalesInvoicePosted, dto, null, transaction, cancellationToken),
+            ], user, transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto with { Warnings = save.Warnings };
+    }
+
+    /// <summary>
+    /// Confirms several draft shipments, each in its own transaction (BC-BR-606): one that fails stays a draft and the others are
+    /// confirmed. Without confirmWarnings a shipment with a warning to answer stays a draft and returns it.
+    /// </summary>
+    /// <exception cref="BadRequestException">400 BC-E-605 above 200 items.</exception>
+    public Task<ConfirmDocumentsResponse> ConfirmManyAsync(ConfirmDocumentsRequest request, string user, CancellationToken cancellationToken) =>
+        DocumentConfirmation.ConfirmManyAsync(
+            request, (item, answer) => ConfirmAsync(item.Id, new ConfirmShipmentRequest(item.Version, answer), user, cancellationToken));
+
+    // BC-BR-605: the draft's saved values as a screen would send them for a new shipment, checked as a confirmed save. A tax code the
+    // draft left empty takes its default
+    private async Task<PreparedSave> PrepareConfirmAsync(
+        ShipmentRow row, IReadOnlyList<ShipmentLineRow> lines, bool? confirmCreditLimit, string user, IDbTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        var s = row.ShipTo;
+        var request = new SaveShipmentRequest(
+            row.CustomerId, row.ShipDt, row.WarehouseId, row.CurrencyCode, row.ExchangeRate, row.ShipVia, s.ShipName, s.ShipAddr1, s.ShipAddr2,
+            s.ShipCity, s.ShipState, s.ShipZipCode, s.ShipCountry, s.ShipPhone, row.Remarks,
+            [.. lines.OrderBy(l => l.Seq).Select(l => new SaveShipmentLineRequest(
+                null, l.ItemId, l.ItemName, l.WarehouseId, l.ShipQty, l.ShipPrc, l.TaxCodeId > 0 ? l.TaxCodeId : null, l.LotId, l.LotNo,
+                l.SalesOrderLineId, l.SalesInvoiceLineId, l.LocationId, l.PalletId))],
+            row.UpdatedAt, confirmCreditLimit);
+        await codeExistence.EnsureValidAsync(FieldRules.ShipmentRules.Set, request, request.Lines, cancellationToken);
+        await EnsureCodesAsync(request, cancellationToken);
+        return await PrepareAsync(request, row, storedLines: [], draft: false, user, transaction, cancellationToken);
     }
 
     /// <summary>BC-E-602: the shipment is a draft, so it has nothing to void or take back (document-state.md 5). Arg: ship_no.</summary>

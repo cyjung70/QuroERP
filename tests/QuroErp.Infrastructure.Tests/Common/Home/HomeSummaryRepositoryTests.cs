@@ -96,6 +96,69 @@ public class HomeSummaryRepositoryTests(AuthSchemaFixture db)
         watch.ElapsedMilliseconds.Should().BeLessThan(500);
     }
 
+    [DatabaseFact, Trait("Id", "BC-UT-611"), Trait("Id", "BC-UT-602")]
+    public async Task Drafts_AreCountedAsPendingConfirm_OnlyForTheCompany_AndNotInTheConfirmedCounts()
+    {
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        var tx = uow.Transaction;
+        var company = await SeedAsync(tx);
+        var other = await SeedAsync(tx);
+        // Without drafts every count is zero
+        (await Repository.CountDraftDocumentsAsync(company, tx, None)).Should().Be(new HomeDraftDocumentCounts(0, 0, 0, 0));
+
+        await SeedDraftsAsync(tx, company, salesOrders: 2);
+        await SeedDraftsAsync(tx, other, salesOrders: 3);
+
+        // Two draft sales orders and one draft of each other document; the other company's drafts are not counted
+        (await Repository.CountDraftDocumentsAsync(company, tx, None)).Should().Be(new HomeDraftDocumentCounts(2, 1, 1, 1));
+        (await Repository.CountDraftDocumentsAsync(other, tx, None)).Should().Be(new HomeDraftDocumentCounts(3, 1, 1, 1));
+        // BC-BR-602: the drafts (open, dated in the period, with quantities left) leave the KPIs and step counts unchanged
+        (await Repository.SumSalesOrderBaseAmtAsync(From, To, company, tx, None)).Should().Be(300.75m);
+        (await Repository.CountOpenSalesOrdersAsync(company, tx, None)).Should().Be(new HomeOpenSalesOrderCounts(2, 1));
+        (await Repository.CountReceiptsToInvoiceAsync(company, tx, None)).Should().Be(2);
+        (await Repository.CountShipmentsToBillAsync(company, tx, None)).Should().Be(2);
+        (await Repository.FindOpenSupplierInvoicesAsync(company, tx, None)).Should().HaveCount(2);
+    }
+
+    // Draft (confirm status DR) copies of the seeded open documents: the given number of sales orders and one shipment, goods
+    // receipt (with a line left to match) and supplier invoice
+    private static async Task SeedDraftsAsync(IDbTransaction tx, long company, int salesOrders)
+    {
+        await tx.Connection!.ExecuteAsync(
+            """
+            INSERT INTO sd_sales_order (company_id, so_no, status, customer_id, so_dt, currency_code, exchange_rate, tot_base_amt,
+                                        business_place_id, confirm_status, created_by, updated_by)
+            SELECT o.company_id, o.so_no || '-D' || n, 'SO', o.customer_id, DATE '2026-12-05', o.currency_code, 1, 999,
+                   o.business_place_id, 'DR', 't', 't'
+            FROM (SELECT * FROM sd_sales_order WHERE company_id = @company ORDER BY id LIMIT 1) o, generate_series(1, @salesOrders) n;
+
+            INSERT INTO sd_shipment (company_id, ship_no, status, billing_flow, customer_id, ship_dt, warehouse_id, currency_code,
+                                     exchange_rate, business_place_id, confirm_status, created_by, updated_by)
+            SELECT company_id, ship_no || '-D', 'OP', billing_flow, customer_id, ship_dt, warehouse_id, currency_code, 1,
+                   business_place_id, 'DR', 't', 't'
+            FROM sd_shipment WHERE company_id = @company ORDER BY id LIMIT 1;
+
+            WITH g AS (INSERT INTO mm_goods_receipt (company_id, gr_no, type, vendor_id, gr_dt, warehouse_id, currency_code, exchange_rate,
+                                                     business_place_id, confirm_status, created_by, updated_by)
+                       SELECT company_id, gr_no || '-D', 'ITEM', vendor_id, gr_dt, warehouse_id, currency_code, 1, business_place_id, 'DR',
+                              't', 't'
+                       FROM mm_goods_receipt WHERE company_id = @company ORDER BY id LIMIT 1
+                       RETURNING id)
+            INSERT INTO mm_goods_receipt_line (company_id, goods_receipt_id, seq, item_id, warehouse_id, location_id, lot_id,
+                                               gr_qty, gr_prc, gr_amt, tax_code_id, invoiced_qty, returned_qty, created_by, updated_by)
+            SELECT l.company_id, g.id, 1, l.item_id, l.warehouse_id, l.location_id, l.lot_id, 4, 1, 4, l.tax_code_id, 0, 0, 't', 't'
+            FROM g, (SELECT * FROM mm_goods_receipt_line WHERE company_id = @company ORDER BY id LIMIT 1) l;
+
+            INSERT INTO mm_supplier_invoice (company_id, invoice_no, type, status, vendor_id, business_place_id, ref_no, invoice_dt,
+                                             due_dt, currency_code, exchange_rate, tot_amt, tot_base_amt, bal_amt, confirm_status,
+                                             created_by, updated_by)
+            SELECT company_id, invoice_no || '-D', 'INV', 'OP', vendor_id, business_place_id, ref_no || '-D', invoice_dt, due_dt,
+                   currency_code, 1, 100, 100, 100, 'DR', 't', 't'
+            FROM mm_supplier_invoice WHERE company_id = @company ORDER BY id LIMIT 1;
+            """,
+            new { company, salesOrders }, tx);
+    }
+
     // A new KR company with its basic data (default warehouse and location, business place, NONE tax code) and documents of
     // every status; numbers are unique per run
     private static async Task<long> SeedAsync(IDbTransaction tx)

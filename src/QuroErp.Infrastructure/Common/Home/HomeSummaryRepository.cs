@@ -65,6 +65,18 @@ internal sealed class HomeSummaryRepository : IHomeSummaryRepository
         SELECT count(*)::int FROM sd_sales_invoice WHERE company_id = @CompanyId AND type = 'IV' AND status IN ('OP', 'PA')
         """;
 
+    // BC-BR-611: draft documents per type; the (company_id, confirm_status) indexes of Schema 0451 keep each count on the company's drafts
+    private const string CountDraftDocuments = """
+        SELECT (SELECT count(*) FROM sd_sales_order WHERE company_id = @CompanyId AND confirm_status = 'DR')::int AS salesorders,
+               (SELECT count(*) FROM sd_shipment WHERE company_id = @CompanyId AND confirm_status = 'DR')::int AS shipments,
+               (SELECT count(*) FROM mm_goods_receipt WHERE company_id = @CompanyId AND confirm_status = 'DR')::int AS goodsreceipts,
+               (SELECT count(*) FROM mm_supplier_invoice WHERE company_id = @CompanyId AND confirm_status = 'DR')::int AS supplierinvoices
+        """;
+
+    public Task<HomeDraftDocumentCounts> CountDraftDocumentsAsync(long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.QuerySingleAsync<HomeDraftDocumentCounts>(new CommandDefinition(
+            CountDraftDocuments, new { CompanyId = companyId }, transaction, cancellationToken: cancellationToken));
+
     public Task<decimal> SumSalesOrderBaseAmtAsync(
         DateOnly fromDt, DateOnly toDt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         transaction.Connection!.ExecuteScalarAsync<decimal>(new CommandDefinition(
