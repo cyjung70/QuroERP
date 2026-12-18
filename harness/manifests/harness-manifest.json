@@ -120,7 +120,7 @@
     },
     {
       "path": "docs/architecture/document-state.md",
-      "sha256": "6332c0103411fe39d9040aed16367bee029be935752221267f0c6fdb08bde4ef"
+      "sha256": "41eabea035ab6be294dbf4d2ab92c3befc98aeb032be3eccb1f8b2d8779b11d4"
     },
     {
       "path": "docs/architecture/entry-frame.md",
@@ -216,7 +216,7 @@
     },
     {
       "path": "docs/business-rules/BC/document-confirm.md",
-      "sha256": "e4888dd828f2a23b887b39ecdfe2087d6858569c670e7f3478525105a6033314"
+      "sha256": "cb0c2748a7eee7dd29317b9c683ddcb6dffb4820a11e96638115e75ef5547454"
     },
     {
       "path": "docs/business-rules/BC/localization.md",
@@ -1612,7 +1612,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-114.json",
-      "sha256": "08df385560a0608cfe08a753d2846ba009710c2f37162e88273f7d9fe978dbd7"
+      "sha256": "8d153ff42837c68a2bebaeae5becea5c99255485b8e63d6497a6086b396f5944"
     },
     {
       "path": "harness/tasks/TASK-CORE-115.json",
