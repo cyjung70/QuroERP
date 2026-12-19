@@ -30,7 +30,7 @@
     "TASK-CORE-027"
   ],
   "acceptance": [
-    "`GET /api/mm/onhand?itemId&warehouseId&page=` → `{ items, total }` (api.md 목록 표준). 행: 품목 코드·이름·단위, 창고 코드·이름, Location, Lot 번호·유효기한, 현재고(`mm_onhand.onhand_qty`). 현재고 0인 행은 뺀다 (mcp-server.md 3장)",
+    "`GET /api/mm/onhand?itemId&warehouseId&page=&size=` → `{ items, total }` (api.md 목록 표준). `itemId`·`warehouseId`는 둘 다 선택(비우면 전체), `size` 기본 50·최대 500. 행: 품목 코드·이름·단위, 창고 코드·이름, Location, Lot 번호·유효기한, 현재고(`mm_onhand.onhand_qty`). 현재고 0인 행만 빼고 음수 현재고 행은 돌려준다 (mcp-server.md 3장)",
     "로그인 회사의 `mm_onhand`만 읽는다(회사 격리). 화면 경로 정책 `Screen:/mm/report-inventory-statement` (권한 없으면 403 Common-E-007)",
     "기존 REST 계약은 바꾸지 않는다 (엔드포인트 추가만). QuroGame의 품목·창고 현재고 조회에도 쓴다",
     "API 테스트: 품목 1개·창고 2개 현재고 / Lot 관리 품목 Lot별 / 현재고 0 행 없음 / 다른 회사 품목 id → 빈 목록 / 재고 수불부 권한 없음 → 403",

@@ -54,7 +54,7 @@ QuroErp.Api (ASP.NET Core, Docker)
 
 - 코드로 찾는 도구는 목록 API로 id를 찾은 뒤 1건 조회 API를 부른다. 같은 코드가 없으면 "찾지 못함" 결과를 돌려준다 (오류 아님).
 - 품목 도구는 단가·원가를 돌려주지 않는다. 단가·금액은 주문 진행 도구만 돌려주고, 그 화면 권한이 있을 때만 REST API가 응답한다. 지금 REST API에는 칸 단위 단가 숨김이 없으므로 단가 보호는 **화면 권한 단위**다: 발주 화면 권한이 없는 영업 담당은 `purchase_order_status`가 거부되어 구매 단가를 받지 못한다 (BC-BR-693).
-- 현재고 조회 `GET /api/mm/onhand?itemId&warehouseId&page=`는 MCP를 위해 더하는 REST API다. 화면 경로 정책은 재고 수불부 `Screen:/mm/report-inventory-statement`이다. 키는 `mm_onhand`의 (품목, 창고, Location, Lot)이고 현재고 0인 행은 뺀다 ([재고](inventory.md)).
+- 현재고 조회 `GET /api/mm/onhand?itemId&warehouseId&page=&size=`는 MCP를 위해 더하는 REST API다. 화면 경로 정책은 재고 수불부 `Screen:/mm/report-inventory-statement`이다. 키는 `mm_onhand`의 (품목, 창고, Location, Lot)이다. `itemId`·`warehouseId`는 둘 다 선택이고(비우면 전체), 페이지 크기는 [API](api.md) 목록 표준대로 `size` 기본 50·최대 500이다. 현재고 0인 행만 빼고, 음수 현재고 행(마이너스 재고 허용 때)은 그대로 돌려준다 ([재고](inventory.md)).
 - 수주·발주 1건 조회 응답에 출고·청구·입고·송장 진행 수량이 없으면 줄 응답에 필드를 더한다 (`shippedQty`·`billedQty`, `receivedQty`·`invoicedQty`, 하위 호환).
 
 ### 결과 형식
@@ -69,16 +69,19 @@ QuroErp.Api (ASP.NET Core, Docker)
 | --- | --- |
 | 403 `Common-E-007` (화면 권한 없음) | 도구 오류(`isError: true`), 코드 `Common-E-007`과 지역화한 "권한 없음" 메시지. 데이터는 담지 않는다 |
 | 404 (없거나 다른 회사 id) | "찾지 못함" 결과. 다른 회사 데이터가 있는지 드러내지 않는다 |
-| 400 | 도구 오류, ProblemDetails `code`·`errors[]` 그대로 |
+| 400·409·422 | 도구 오류, ProblemDetails `code`·`errors[]` 그대로 |
 | 401 | MCP 엔드포인트가 먼저 401을 돌려준다 (4장). 도구 실행 중 토큰이 만료되면 도구 오류 `AUTH-006` |
+| 그 밖의 4xx, 또는 ProblemDetails `code`가 없는 4xx | 도구 오류 `Common-E-001` |
 | 5xx·시간 초과 | 도구 오류 `Common-E-001`. 내부 정보는 담지 않는다 |
+
+- REST 호출 시간 제한은 30초다 (`IQuroRestClient`의 `HttpClient.Timeout`). 넘으면 위 "시간 초과"다.
 
 ## 4. 인증·제한
 
 - 인증은 REST API와 같다: 내부 토큰(JWT Bearer) 또는 API 키(`X-Api-Key`) ([보안](security.md)). MCP 엔드포인트도 기본 정책(로그인, 비밀번호 변경 강제 아님)을 단다. 인증이 없거나 틀리면 MCP 처리 전에 401 `AUTH-006`이다.
 - JWT 수명은 `Jwt:Lifetime`(기본 30분)이다. MCP 클라이언트는 토큰을 다시 받지 않으므로 오래 쓰는 연결은 API 키를 쓴다 (API 키에 붙은 역할·회사로 검사).
 - OAuth 로그인 흐름(Claude 앱의 원격 커넥터처럼 사용자가 직접 로그인하는 클라이언트용)은 1단계에 없다. 2단계(1.2)에서 더한다 (9장).
-- 요청 수 제한: MCP 엔드포인트는 사용자(API 키 호출자는 키)당 분당 60회(설정 `Mcp:PermitPerMinute`)다. 넘으면 429 `BC-E-691`이다 (BC-BR-696). `/api/auth/*` 제한(BC-BR-003)과 따로 센다. 도구가 부르는 내부 REST 호출은 이 제한을 다시 받지 않는다.
+- 요청 수 제한: MCP 엔드포인트는 사용자(API 키 호출자는 키)당 분당 60회(설정 `Mcp:PermitPerMinute`)다. 넘으면 429 `BC-E-691`이다 (BC-BR-696). `/api/auth/*` 제한(BC-BR-003)과 따로 센다. 도구가 부르는 내부 REST 호출은 이 제한을 다시 받지 않는다. 인증이 없거나 틀린 `/mcp` 요청은 먼저 401을 받으므로 이 제한에 세지 않는다.
 - `client_type`: `/mcp`로 들어온 요청은 헤더·토큰 클레임과 관계없이 `AI`다. 도구의 내부 REST 호출도 `X-Client-Type: AI`를 붙여 `AI`로 남는다 (BC-BR-694, [로그인](login.md) "에디션·클라이언트 구분 코드"의 예외).
 
 ## 5. 로그
