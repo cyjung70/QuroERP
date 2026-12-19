@@ -32,6 +32,7 @@ using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Labels;
 using QuroErp.Application.Mm.Locations;
 using QuroErp.Application.Mm.Lots;
+using QuroErp.Application.Mm.OnHand;
 using QuroErp.Application.Mm.Pallets;
 using QuroErp.Application.Mm.GoodsReceipts;
 using QuroErp.Application.Mm.SupplierInvoices;
@@ -175,6 +176,7 @@ public static class DependencyInjection
         services.AddScoped<InventoryAgingService>();
         services.AddScoped<InventoryAgingPrintService>();
         services.AddScoped<ItemListService>();
+        services.AddScoped<OnHandService>();
         services.AddScoped<ItemListPrintService>();
         services.AddScoped<OpenSalesOrderService>();
         services.AddScoped<OpenSalesOrderPrintService>();

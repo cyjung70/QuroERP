@@ -101,6 +101,8 @@ public class ScreenPolicyCoverageTests
             // TASK-MM-022: the first report screen guards its reads with its menu (BC-BR-214)
             "InventoryStatementController.GetSummary", "InventoryStatementController.SummaryPdf", "InventoryStatementController.SummaryXlsx",
             "InventoryStatementController.GetDetail", "InventoryStatementController.DetailPdf", "InventoryStatementController.DetailXlsx",
+            // TASK-CORE-142: the on-hand search (MCP stock_on_hand) uses the inventory statement menu
+            "OnHandController.Search",
             // TASK-SD-011: the detail is a view of the open sales order screen, so it uses that screen's menu
             "OpenSalesOrderController.GetSummary", "OpenSalesOrderController.SummaryPdf", "OpenSalesOrderController.SummaryXlsx",
             "OpenSalesOrderController.GetDetail", "OpenSalesOrderController.DetailPdf", "OpenSalesOrderController.DetailXlsx",
