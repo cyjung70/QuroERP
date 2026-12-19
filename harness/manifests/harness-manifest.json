@@ -124,7 +124,7 @@
     },
     {
       "path": "docs/architecture/entry-frame.md",
-      "sha256": "65ff00915a0eb37ee56fac7270f028afc285e38f3c9f03b8165e81afb0757a17"
+      "sha256": "9d70bd9f4f3f4e5eaa6dd6e2c50029dbf405a19e09d6c29d40848983f6828d5f"
     },
     {
       "path": "docs/architecture/field-policy.md",
@@ -168,7 +168,7 @@
     },
     {
       "path": "docs/architecture/qurogrid-integration.md",
-      "sha256": "b966294874ae0f48b16497e2561d21e66de92b2f32dec311ed4005fa1541454a"
+      "sha256": "5e3fa033ced9ea774cdfd4456eb75818c53587905460adbba0202440d60a599a"
     },
     {
       "path": "docs/architecture/reports.md",
@@ -536,7 +536,7 @@
     },
     {
       "path": "docs/specifications/MM/ap-payment.md",
-      "sha256": "d4bcfd0384bfad74e29c53fe634a67a7adc0bb3661708bd5d0302526a5854cec"
+      "sha256": "410e623fe9a397244d3ec4221d6471d4d5518ffbac4ca103c94ff58cff90d69a"
     },
     {
       "path": "docs/specifications/MM/back-order-list.md",
@@ -544,7 +544,7 @@
     },
     {
       "path": "docs/specifications/MM/goods-receipt.md",
-      "sha256": "0b6a64a6457046da6c08abb1f0707db25d88e9cc762ef35c871ff4000b9a27d1"
+      "sha256": "109d2190ad47216f167ea23ed25cd12beedbab8f09ecc0c701de7ea5547abcdf"
     },
     {
       "path": "docs/specifications/MM/inventory-closing-cancel.md",
@@ -584,7 +584,7 @@
     },
     {
       "path": "docs/specifications/MM/purchase-order.md",
-      "sha256": "29161f91d701278dc243a5afb784b363acd10e8188d30a2109bcc3e8ae840a32"
+      "sha256": "ac26075044d02a0f0aa4c125e17a615d76ee1086888e6da3729336eb721cf3bf"
     },
     {
       "path": "docs/specifications/MM/purchase-request.md",
@@ -668,7 +668,7 @@
     },
     {
       "path": "docs/specifications/MM/supplier-invoice.md",
-      "sha256": "38f019de36e8f2c6c0ef61662d02cb548b1bb13dbf00e9cfd44ff3c8c8af9855"
+      "sha256": "944fb3ff71a42fa8ae744c96a9df55ab15a98ae7f9ae513273e7b7958c7e2325"
     },
     {
       "path": "docs/specifications/MM/unplanned-receipt-line-upload.md",
@@ -676,11 +676,11 @@
     },
     {
       "path": "docs/specifications/MM/unplanned-receipt.md",
-      "sha256": "7ba052db02916c72b2ac90b7c3038de4ea478d71dea88cb2554e7ad67b67375a"
+      "sha256": "7f35083773ca49667104a94038f57b970e69aeb00a5e5d8d94c5fddc040cfce3"
     },
     {
       "path": "docs/specifications/MM/vendor-return.md",
-      "sha256": "e41d15433956bd748b0e5e450c982e2d3ebd588125699a58b7943675bd4480e5"
+      "sha256": "5fa9964cba6e585156ad75455b0d01d6a85966dc864aacea8dce7c8a134ca771"
     },
     {
       "path": "docs/specifications/MM/vendor-upload.md",
@@ -696,7 +696,7 @@
     },
     {
       "path": "docs/specifications/SD/ar-receipt.md",
-      "sha256": "b510237cfb9b1cf3baf86618f45d92b16d7f9709fb5311de37a44893f3e645ae"
+      "sha256": "d88d6dc4f710f28fd2ef9a3f8869f2637601ac04b8db0d4d974b12b069e62e9a"
     },
     {
       "path": "docs/specifications/SD/assembly.md",
@@ -712,7 +712,7 @@
     },
     {
       "path": "docs/specifications/SD/credit-memo.md",
-      "sha256": "a9769df1b44db1559286341d1fe537d17edfefb4b71d02ff4a46961f9664dcfb"
+      "sha256": "5dfd1225a2227dfba0a094fbae63c090709e5b27595da369ad27c1603dbb7274"
     },
     {
       "path": "docs/specifications/SD/customer-upload.md",
@@ -732,7 +732,7 @@
     },
     {
       "path": "docs/specifications/SD/quotation.md",
-      "sha256": "6b82ab934139e12c1930dde6538f98c20f624c4919bec18f3b1f1b0a3fd995f2"
+      "sha256": "5a2d058ee37b87adeb71a7bf58fb910c444fcc4397dc783d1707b18f711fdef5"
     },
     {
       "path": "docs/specifications/SD/report-ar-aging-detail.md",
@@ -888,7 +888,7 @@
     },
     {
       "path": "docs/specifications/SD/sales-invoice.md",
-      "sha256": "da4413d088e83814e63d2d698d4733550aba13727bc0968edc07e2b2eab46889"
+      "sha256": "523636e6f26f94f3ae9c0a8e115d825b0d143dd7f782cdd3b85acaf70e31af66"
     },
     {
       "path": "docs/specifications/SD/sales-order-barcode-upload.md",
@@ -904,15 +904,15 @@
     },
     {
       "path": "docs/specifications/SD/sales-order.md",
-      "sha256": "4fa8fe2ea01174ddf8d5d889abfd182209b8ad6bce8ce477c0f3a6177cce54dc"
+      "sha256": "5023f48e25037f9e702dee7e515d0d377ca219b267d13c492689ed057b745a21"
     },
     {
       "path": "docs/specifications/SD/sales-return.md",
-      "sha256": "78b98986b9134a3b119464161dc30e2f33951646198bb92385b7f403be4d90e8"
+      "sha256": "b61a92fd9e6c69701e32944869fa8f3b0ad953d0874f9a9c057b029e5a7f1fbf"
     },
     {
       "path": "docs/specifications/SD/shipment.md",
-      "sha256": "9dabb6ab6a663698e9beab7d673ad7018e0f176d3fad3d27ba1ba8177e37717c"
+      "sha256": "658366e7465922927f82a166cdd55428e804d6bbff99c70337fe6a19a6f8e0f8"
     },
     {
       "path": "GEMINI.md",
