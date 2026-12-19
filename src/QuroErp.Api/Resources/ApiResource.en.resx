@@ -22,4 +22,7 @@
   <data name="AUTH-015" xml:space="preserve"><value>Current password is incorrect.</value></data>
   <data name="Auth.Field.CurrentPassword" xml:space="preserve"><value>current password</value></data>
   <data name="Auth.Field.NewPassword" xml:space="preserve"><value>new password</value></data>
+  <data name="BC-E-691" xml:space="preserve"><value>Too many MCP requests. Please try again in a minute.</value></data>
+  <data name="Common-E-001" xml:space="preserve"><value>The request could not be processed. Please try again later.</value></data>
+  <data name="Common-E-007" xml:space="preserve"><value>You do not have permission to do this. Ask your administrator for access.</value></data>
 </root>
