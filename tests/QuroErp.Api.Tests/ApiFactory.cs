@@ -44,6 +44,8 @@ using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Api.Tests.Mm.Vendors;
 using QuroErp.Api.Tests.Mm.Locations;
 using QuroErp.Api.Tests.Mm.Lots;
+using QuroErp.Api.Tests.Mm.OnHand;
+using QuroErp.Application.Mm.OnHand;
 using QuroErp.Api.Tests.Mm.Reports;
 using QuroErp.Application.Mm.Reports;
 using QuroErp.Api.Tests.Sd.Reports;
@@ -293,6 +295,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IVendorRepository>(Vendors);
             services.AddSingleton<ILocationRepository>(Locations);
             services.AddSingleton<ILotRepository>(new InMemoryLotRepository());
+            services.AddSingleton<IOnHandRepository>(new InMemoryOnHandRepository());
             services.AddSingleton<ILotTraceRepository>(new InMemoryLotTraceRepository());
             services.AddSingleton<IInventoryStatementRepository>(new InMemoryInventoryStatementRepository());
             services.AddSingleton<IItemTransactionRepository>(new InMemoryItemTransactionRepository());
