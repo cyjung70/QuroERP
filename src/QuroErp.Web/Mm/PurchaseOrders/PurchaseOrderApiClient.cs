@@ -1,5 +1,6 @@
 using System.Globalization;
 using QuroErp.Contracts.Mm.PurchaseOrders;
+using QuroErp.Contracts.Mm.PurchaseRequests;
 using QuroErp.Web.Auth;
 using QuroErp.Web.Common;
 
@@ -62,6 +63,17 @@ public sealed class PurchaseOrderApiClient(HttpClient http, AccessTokenProvider 
     {
         var uri = $"{OrderUri(id)}?updatedAt={Uri.EscapeDataString(updatedAt.ToString("O", CultureInfo.InvariantCulture))}";
         using var response = await http.SendAuthorizedAsync(tokens, new HttpRequestMessage(HttpMethod.Delete, uri), cancellationToken);
+    }
+
+    /// <summary>
+    /// Purchase request lines the order of this vendor can take ("요청 가져오기", MM-BR-554): requests that are not closed, a remaining
+    /// quantity above 0, and the vendor as the wished vendor or none.
+    /// </summary>
+    public async Task<IReadOnlyList<OpenPurchaseRequestLineDto>> OpenRequestLinesAsync(long vendorId, CancellationToken cancellationToken)
+    {
+        var uri = $"{PurchaseOrderRoutes.Base}/{PurchaseOrderRoutes.OpenRequestLines}?vendorId={vendorId.ToString(CultureInfo.InvariantCulture)}";
+        using var response = await http.SendAuthorizedAsync(tokens, new HttpRequestMessage(HttpMethod.Get, uri), cancellationToken);
+        return await response.Content.ReadFromJsonAsync<List<OpenPurchaseRequestLineDto>>(cancellationToken) ?? [];
     }
 
     /// <summary>DR → PO (MM-BR-020).</summary>

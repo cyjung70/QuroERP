@@ -3190,4 +3190,13 @@
   <data name="Mm.PurchaseOrder.SummaryReceived" xml:space="preserve"><value>입고</value></data>
   <data name="Mm.PurchaseOrder.SummaryAmount" xml:space="preserve"><value>금액</value></data>
   <data name="Mm.PurchaseOrder.ReceiptProgress" xml:space="preserve"><value>입고 / 발주</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest" xml:space="preserve"><value>요청 가져오기</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.RequestNo" xml:space="preserve"><value>요청 번호</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.NeedDt" xml:space="preserve"><value>필요일</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.WishedVendor" xml:space="preserve"><value>희망 공급자</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.RemainingQty" xml:space="preserve"><value>남은 수량</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.NoVendorOnly" xml:space="preserve"><value>희망 공급자 빈 줄만</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.None" xml:space="preserve"><value>가져올 요청 줄이 없습니다.</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.QtyRange" xml:space="preserve"><value>고른 줄의 수량은 0보다 크고 남은 수량 이하여야 합니다.</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.Import" xml:space="preserve"><value>가져오기</value></data>
 </root>

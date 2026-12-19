@@ -3190,4 +3190,13 @@
   <data name="Mm.PurchaseOrder.SummaryReceived" xml:space="preserve"><value>Received</value></data>
   <data name="Mm.PurchaseOrder.SummaryAmount" xml:space="preserve"><value>Amount</value></data>
   <data name="Mm.PurchaseOrder.ReceiptProgress" xml:space="preserve"><value>Received / ordered</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest" xml:space="preserve"><value>Import Requests</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.RequestNo" xml:space="preserve"><value>Request No.</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.NeedDt" xml:space="preserve"><value>Need Date</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.WishedVendor" xml:space="preserve"><value>Wished Vendor</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.RemainingQty" xml:space="preserve"><value>Remaining</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.NoVendorOnly" xml:space="preserve"><value>Lines without a wished vendor only</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.None" xml:space="preserve"><value>No request lines to import.</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.QtyRange" xml:space="preserve"><value>The quantity of a checked line must be above 0 and at most its remaining quantity.</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.Import" xml:space="preserve"><value>Import</value></data>
 </root>

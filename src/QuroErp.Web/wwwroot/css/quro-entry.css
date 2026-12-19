@@ -101,6 +101,7 @@
 .quro-line-import-rows th, .quro-line-import-rows td { padding: 4px 8px; border-bottom: 1px solid var(--q-line); text-align: left; }
 .quro-line-import-number { text-align: right; font-family: var(--q-font-mono); }
 .quro-line-import-qty { width: 120px; }
+.quro-line-import-filter { display: inline-flex; align-items: center; gap: 6px; }
 
 /* S screens: 12-column field grid, tabs, read-only sub-grid and radio cards (screen-templates.md 1) */
 .quro-form { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-items: end; align-content: start; }
