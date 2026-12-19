@@ -1,0 +1,231 @@
+@page "/bc/notice/new"
+@page "/bc/notice/{Id:long}"
+@rendermode InteractiveServer
+@using System.Net.Http
+@using QuroErp.Contracts.Bc.Notices
+@using QuroErp.Web.Bc.Notices
+@using QuroErp.Web.Common
+@inject NoticeApiClient Api
+@inject CompanyTime CompanyTime
+@inject NavigationManager Navigation
+@inject IServiceProvider ScopeServices
+@inject IQuroConfirm Confirm
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* One notice (notice-board.md 4), screen type S: title and body, then its comments (read only) and a comment input. Anybody
+   signed in writes a notice or a comment (BC-BR-651, BC-BR-655); change and delete are on only when the read says canEdit, the
+   server checks it again (BC-BR-653). The body and the comments are plain text: they are drawn as text, never as markup (BC-BR-652).
+   Pinning has no button here (BC-BR-654). A new notice stays on this screen once saved. *@
+
+<PageTitle>@L["Bc.Notice.Title"]</PageTitle>
+
+<QuroScreenFrame Title="@L["Bc.Notice.Title"]" TestId="notice" Error="@_error" Notice="@_message" IsDirty="IsDirty">
+    <Toolbar>
+        <QuroToolbar TestId="notice" Busy="_busy" OnSearch="ReloadAsync" OnNew="NewNotice" OnSave="SaveAsync" CanSave="CanEdit"
+                     OnDelete="DeleteAsync" CanDelete="@(_notice is not null && CanEdit)" />
+    </Toolbar>
+    <ChildContent>
+        @if (_ready)
+        {
+            <CascadingValue Value="_form" IsFixed="true">
+                <div class="quro-form" data-testid="notice-header">
+                    <QuroText Label="@L["Bc.Notice.Subject"]" @bind-Value="_title" Required MaxLength="TitleMaxLength" Span="4"
+                              LockMode="@(CanEdit ? LockMode.None : LockMode.Always)" TestId="notice-header-title" />
+                    <QuroText Label="@L["Bc.Notice.Body"]" @bind-Value="_body" Required Rows="12" Span="4"
+                              LockMode="@(CanEdit ? LockMode.None : LockMode.Always)" TestId="notice-header-body" />
+                </div>
+            </CascadingValue>
+            @if (_notice is { } notice)
+            {
+                <p class="quro-hint" data-testid="notice-author">
+                    @L["Bc.Notice.WrittenBy", notice.AuthorName, DateTimeText(notice.CreatedAt)]
+                    @if (!notice.CanEdit)
+                    {
+                        <span> · @L["BC-E-651"]</span>
+                    }
+                </p>
+                <section class="quro-panel notice-comments" data-testid="notice-comments" aria-labelledby="notice-comments-title">
+                    <h2 id="notice-comments-title">@L["Bc.Notice.Comments", notice.Comments.Count]</h2>
+                    @if (notice.Comments.Count == 0)
+                    {
+                        <p class="quro-hint" data-testid="notice-comments-empty">@L["Bc.Notice.NoComments"]</p>
+                    }
+                    else
+                    {
+                        <ul class="notice-comment-list">
+                            @foreach (var comment in notice.Comments)
+                            {
+                                <li class="notice-comment" data-testid="notice-comment">
+                                    <span class="notice-comment-meta">@comment.AuthorName · @DateTimeText(comment.CreatedAt)</span>
+                                    <p class="notice-comment-body" data-testid="notice-comment-body">@comment.Body</p>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <div class="notice-comment-input">
+                        <QuroText Label="@L["Bc.Notice.Comment"]" @bind-Value="_comment" Rows="3" MaxLength="CommentMaxLength" Span="4"
+                                  TestId="notice-comment-input" />
+                        <button type="button" disabled="@_busy" data-testid="notice-comment-add" @onclick="AddCommentAsync">@L["Bc.Notice.AddComment"]</button>
+                    </div>
+                </section>
+            }
+        }
+    </ChildContent>
+</QuroScreenFrame>
+
+@code {
+    private const string RequiredCode = "Common-E-005";
+    private const string UnavailableCode = "BC-E-003";
+
+    /// <summary>Domain Title200 (notice-board.md 1).</summary>
+    private const int TitleMaxLength = 200;
+
+    /// <summary>Domain Comment1000 (notice-board.md 1).</summary>
+    private const int CommentMaxLength = 1000;
+
+    private readonly QuroFormContext _form = new();
+    private NoticeDto? _notice;
+    private string? _title;
+    private string? _body;
+    private string? _comment;
+    private TimeZoneInfo _zone = TimeZoneInfo.Utc;
+    private bool _ready;
+    private bool _busy;
+    private string? _error;
+    private string? _message;
+
+    /// <summary>The notice to open; null writes a new one.</summary>
+    [Parameter]
+    public long? Id { get; set; }
+
+    /// <summary>A new notice, or one the signed-in user wrote (BC-BR-653).</summary>
+    private bool CanEdit => _notice?.CanEdit ?? true;
+
+    private bool IsDirty =>
+        (CanEdit && ((_title ?? "") != (_notice?.Title ?? "") || (_body ?? "") != (_notice?.Body ?? "")))
+        || !string.IsNullOrWhiteSpace(_comment);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _zone = await CompanyTime.GetZoneAsync(CancellationToken.None);
+        if (Id is { } id)
+        {
+            await RunAsync(async () => Show(await Api.GetAsync(id, CancellationToken.None)));
+        }
+        _ready = true;
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (_notice is not { } notice || (IsDirty && !await Confirm.ConfirmAsync(L["Common.ConfirmUnsaved"])))
+        {
+            return;
+        }
+        _comment = null;
+        await RunAsync(async () => Show(await Api.GetAsync(notice.Id, CancellationToken.None)));
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!CanEdit)
+        {
+            return;
+        }
+        if (_form.FirstMissing() is { } missing)
+        {
+            _error = Messages.Get(RequiredCode, missing.Label);
+            return;
+        }
+        await RunAsync(async () =>
+        {
+            Show(_notice is { } notice
+                ? await Api.UpdateAsync(notice.Id, new UpdateNoticeRequest(_title, _body, notice.Version), CancellationToken.None)
+                : await Api.CreateAsync(new CreateNoticeRequest(_title, _body), CancellationToken.None));
+            _message = L["Common.Saved"];
+        });
+    }
+
+    // BC-BR-653: the comments go with the notice; the list opens after
+    private async Task DeleteAsync()
+    {
+        if (_notice is not { CanEdit: true } notice || !await Confirm.ConfirmAsync(L["Bc.Notice.ConfirmDelete"]))
+        {
+            return;
+        }
+        var deleted = false;
+        await RunAsync(async () =>
+        {
+            await Api.DeleteAsync(notice.Id, notice.Version, CancellationToken.None);
+            deleted = true;
+        });
+        if (deleted)
+        {
+            Navigation.NavigateTo(NoticePaths.List);
+        }
+    }
+
+    // BC-BR-655: anybody writes a comment; the notice is read again with it
+    private async Task AddCommentAsync()
+    {
+        if (_notice is not { } notice)
+        {
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(_comment))
+        {
+            _error = Messages.Get(RequiredCode, L["Bc.Notice.Comment"]);
+            return;
+        }
+        await RunAsync(async () =>
+        {
+            await Api.AddCommentAsync(notice.Id, new CreateNoticeCommentRequest(_comment), CancellationToken.None);
+            _comment = null;
+            var read = await Api.GetAsync(notice.Id, CancellationToken.None);
+            // A title or body being changed stays as typed
+            _notice = read;
+            _message = L["Bc.Notice.CommentAdded"];
+        });
+    }
+
+    private async Task NewNotice()
+    {
+        if (IsDirty && !await Confirm.ConfirmAsync(L["Common.ConfirmUnsaved"]))
+        {
+            return;
+        }
+        Navigation.NavigateTo(NoticePaths.New);
+    }
+
+    private void Show(NoticeDto notice)
+    {
+        _notice = notice;
+        _title = notice.Title;
+        _body = notice.Body;
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        _message = null;
+        try
+        {
+            await action();
+        }
+        catch (ApiProblemException e)
+        {
+            _error = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _error = Messages.Get(UnavailableCode);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string DateTimeText(DateTimeOffset at) => CompanyTime.Format(at, _zone, CompanyDateFormat.CultureOf(ScopeServices));
+}

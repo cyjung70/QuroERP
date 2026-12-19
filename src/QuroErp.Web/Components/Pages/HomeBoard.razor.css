@@ -176,6 +176,88 @@ a.home-step {
     text-align: center;
 }
 
+/* Waiting for confirmation (app-shell.md 8.1): a count opens the review grid; 0 is grey and not a link */
+.home-pending-list,
+.home-notice-list {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-pending-list {
+    flex-wrap: wrap;
+}
+
+.home-pending-cell {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--q-line);
+    border-radius: var(--q-radius-panel);
+}
+
+.home-pending-name {
+    color: var(--q-ink);
+}
+
+.home-pending-count {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--q-brand);
+}
+
+.home-pending-zero {
+    color: var(--q-ink-muted);
+}
+
+/* Notices (app-shell.md 8.2): the latest five, pinned first; titles are text */
+.home-notice-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+}
+
+    .home-notice-head h2 {
+        flex: 1;
+    }
+
+.home-notice-list {
+    flex-direction: column;
+    gap: 0.375rem;
+}
+
+.home-notice-item {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.home-notice-title {
+    overflow: hidden;
+    color: var(--q-ink);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home-notice-meta,
+.home-notice-empty {
+    margin: 0;
+    color: var(--q-ink-muted);
+    white-space: nowrap;
+}
+
+.home-notice-pinned {
+    padding: 0 0.375rem;
+    border-radius: var(--q-radius-chip);
+    background: var(--q-brand-tint);
+    color: var(--q-brand);
+    font-size: 0.75rem;
+}
+
 @media (max-width: 767.98px) {
     .home-flow,
     .home-link-list {

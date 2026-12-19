@@ -1,4 +1,5 @@
 using System.Globalization;
+using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Mm.SupplierInvoices;
 using QuroErp.Web.Auth;
 using QuroErp.Web.Common;
@@ -75,6 +76,37 @@ public sealed class SupplierInvoiceApiClient(HttpClient http, AccessTokenProvide
     {
         var uri = $"{InvoiceUri(id)}?updatedAt={Uri.EscapeDataString(updatedAt.ToString("O", CultureInfo.InvariantCulture))}";
         using var response = await http.SendAuthorizedAsync(tokens, new HttpRequestMessage(HttpMethod.Delete, uri), cancellationToken);
+    }
+
+    /// <summary>Confirms one draft invoice (document-state.md 3, BC-BR-605) and returns it confirmed.</summary>
+    /// <exception cref="ApiProblemException">409 BC-E-601 or Common-E-004; the invoice's own checks; 422 MM-W-754 with confirmField confirmPriceDifference.</exception>
+    public async Task<SupplierInvoiceDto> ConfirmAsync(long id, ConfirmSupplierInvoiceRequest request, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{InvoiceUri(id)}/{DocumentConfirmRoutes.Confirm}") { Content = JsonContent.Create(request) };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await ReadAsync(response, cancellationToken);
+    }
+
+    /// <summary>Confirms several drafts, each in its own transaction, with one result per invoice (BC-BR-606).</summary>
+    /// <exception cref="ApiProblemException">400 BC-E-605 for more than 200 invoices.</exception>
+    public async Task<ConfirmDocumentsResponse> ConfirmManyAsync(ConfirmDocumentsRequest request, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{SupplierInvoiceRoutes.Base}/{DocumentConfirmRoutes.Confirm}") { Content = JsonContent.Create(request) };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<ConfirmDocumentsResponse>(cancellationToken)
+            ?? throw new InvalidOperationException("Supplier invoice API returned an empty body.");
+    }
+
+    /// <summary>Takes a confirmed invoice back to a draft (document-state.md 4, BC-BR-607, BC-BR-608).</summary>
+    /// <exception cref="ApiProblemException">409 BC-E-602 or Common-E-004; 422 BC-E-603 when a next document exists.</exception>
+    public async Task<SupplierInvoiceDto> UnconfirmAsync(long id, DateTimeOffset version, CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, $"{InvoiceUri(id)}/{DocumentConfirmRoutes.Unconfirm}")
+        {
+            Content = JsonContent.Create(new UnconfirmDocumentRequest(version)),
+        };
+        using var response = await http.SendAuthorizedAsync(tokens, message, cancellationToken);
+        return await ReadAsync(response, cancellationToken);
     }
 
     private static void Add(List<string> parameters, string name, string? value)

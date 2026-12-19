@@ -1,11 +1,17 @@
 @using System.Globalization
+@using QuroErp.Contracts.Bc.Notices
 @using QuroErp.Contracts.Common.Auth
 @using QuroErp.Contracts.Common.Home
+@using QuroErp.Web.Bc.Notices
+@using QuroErp.Web.Common
 @inject IStringLocalizer<SharedResource> L
+@inject IServiceProvider ScopeServices
 
 @* The home page body (app-shell.md 6, 7). A step is a link only when it is ready; otherwise it is grey: no permission (tooltip) or
    not built yet (badge). Phase 2 adds the KPI cards and the waiting count of each ready step from GET /api/home/summary; a value
-   the summary leaves null (no permission) hides its card or badge, and without a summary the board is phase 1 only. *@
+   the summary leaves null (no permission) hides its card or badge, and without a summary the board is phase 1 only. At the top
+   (app-shell.md 8) the drafts waiting for confirmation link to their review grids, and the latest notices open the notice board.
+   Notice titles are plain text, never markup (notice-board.md 1). *@
 <div class="home">
     <section class="home-welcome" data-testid="home-welcome">
         <h1>@L["Home.Welcome", UserName ?? ""]</h1>
@@ -14,6 +20,61 @@
             <p data-testid="home-last-login">@LastLogin</p>
         }
     </section>
+
+    @if (HomePending.Cells(Summary?.PendingConfirm) is { Count: > 0 } pendingCells)
+    {
+        <section class="quro-panel home-pending" data-testid="home-pending" aria-labelledby="home-pending-title">
+            <h2 id="home-pending-title">@L["Home.Pending.Label"]</h2>
+            <ul class="home-pending-list">
+                @foreach (var cell in pendingCells)
+                {
+                    <li class="home-pending-cell" data-testid="@cell.TestId">
+                        <span class="home-pending-name">@L[cell.ResourceKey]</span>
+                        @* A count opens the review grid; 0 is grey and not a link (app-shell.md 8.1) *@
+                        @if (cell.Count > 0)
+                        {
+                            <a class="home-pending-count" href="@cell.Path" data-testid="@($"{cell.TestId}-count")">@CountText(cell.Count)</a>
+                        }
+                        else
+                        {
+                            <span class="home-pending-count home-pending-zero" aria-disabled="true" data-testid="@($"{cell.TestId}-count")">@CountText(0)</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    @if (Notices is { } notices)
+    {
+        <section class="quro-panel home-notice" data-testid="home-notice" aria-labelledby="home-notice-title">
+            <div class="home-notice-head">
+                <h2 id="home-notice-title">@L["Home.Notice.Label"]</h2>
+                <a href="@NoticePaths.List" data-testid="home-notice-all">@L["Home.Notice.All"]</a>
+                <a class="home-notice-new" href="@NoticePaths.New" data-testid="home-notice-new">@L["Home.Notice.New"]</a>
+            </div>
+            @if (notices.Count == 0)
+            {
+                <p class="home-notice-empty" data-testid="home-notice-empty">@L["Home.Notice.Empty"]</p>
+            }
+            else
+            {
+                <ul class="home-notice-list">
+                    @foreach (var notice in notices.Take(MaxNotices))
+                    {
+                        <li class="home-notice-item" data-testid="home-notice-item">
+                            @if (notice.Pinned)
+                            {
+                                <span class="home-notice-pinned">@L["Home.Notice.Pinned"]</span>
+                            }
+                            <a class="home-notice-title" href="@NoticePaths.Of(notice.Id)" data-testid="@($"home-notice-title-{notice.Id}")">@notice.Title</a>
+                            <span class="home-notice-meta">@notice.AuthorName · @DateText(notice.CreatedAt) · @L["Home.Notice.Comments", notice.CommentCount]</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
 
     @if (Summary is { } summary && HasCards(summary))
     {
@@ -82,6 +143,20 @@
     /// <summary>Amount decimals of the base currency (the localization API); the summary already rounds to them.</summary>
     [Parameter]
     public int? AmountDecimals { get; set; }
+
+    /// <summary>The latest notices, pinned first (app-shell.md 8.2); null before they are read or when the API cannot be reached.</summary>
+    [Parameter]
+    public IReadOnlyList<NoticeListItemDto>? Notices { get; set; }
+
+    /// <summary>The company time zone the notice dates are shown in (BC-BR-318); UTC when it is not known.</summary>
+    [Parameter]
+    public TimeZoneInfo? TimeZone { get; set; }
+
+    /// <summary>Most notices the home shows (app-shell.md 8.2).</summary>
+    public const int MaxNotices = 5;
+
+    private string DateText(DateTimeOffset at) =>
+        DisplayCulture.FormatDate(TimeZoneInfo.ConvertTime(at, TimeZone ?? TimeZoneInfo.Utc).DateTime, CompanyDateFormat.CultureOf(ScopeServices));
 
     private static bool HasCards(HomeSummaryDto summary) =>
         summary.SalesOrderBaseAmt is not null || summary.OpenSalesOrders is not null || summary.NegativeStock is not null
