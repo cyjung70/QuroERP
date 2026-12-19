@@ -72,7 +72,7 @@
     },
     {
       "path": "docs/architecture/app-shell.md",
-      "sha256": "76624cfe8c3a4179b4be82798b15a71b0c16e32d488999660991fac22ffae696"
+      "sha256": "2bd53a44d8abc325c3c72215b85f3d90a8e0c54aa448a5f6ab7a97822c83c729"
     },
     {
       "path": "docs/architecture/codes.md",
@@ -124,7 +124,7 @@
     },
     {
       "path": "docs/architecture/entry-frame.md",
-      "sha256": "a587791cf8a2b596abd42a7bf53e7455d4383e0c90200129c0944b66abf38733"
+      "sha256": "65ff00915a0eb37ee56fac7270f028afc285e38f3c9f03b8165e81afb0757a17"
     },
     {
       "path": "docs/architecture/field-policy.md",
@@ -168,7 +168,7 @@
     },
     {
       "path": "docs/architecture/qurogrid-integration.md",
-      "sha256": "13dbb6adee8a95311ee1805ff6f18e7586404617c5eeb0218df15e4a0dce2c8a"
+      "sha256": "b966294874ae0f48b16497e2561d21e66de92b2f32dec311ed4005fa1541454a"
     },
     {
       "path": "docs/architecture/reports.md",
@@ -176,7 +176,7 @@
     },
     {
       "path": "docs/architecture/review-grid.md",
-      "sha256": "a5863dcdd9252820908ceafa6150f59b44755a308331cbfabeaa4d8ae72511b1"
+      "sha256": "05734c077a0de8878db6e4ca2f3ce1d1bad702d112596a979ff9ca8de8d0cc13"
     },
     {
       "path": "docs/architecture/screen-templates.md",
@@ -1640,7 +1640,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-121.json",
-      "sha256": "de8e41d17b5901642e972f8de3877e030ce60d3a126da416449858a6bfbb5321"
+      "sha256": "59453c88c765d31326ea4d5a350a74693479961c1c0cc6fe332b97ee9da75319"
     },
     {
       "path": "harness/tasks/TASK-CORE-122.json",
