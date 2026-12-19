@@ -69,16 +69,19 @@ QuroErp.Api (ASP.NET Core, Docker)
 | --- | --- |
 | 403 `Common-E-007` (화면 권한 없음) | 도구 오류(`isError: true`), 코드 `Common-E-007`과 지역화한 "권한 없음" 메시지. 데이터는 담지 않는다 |
 | 404 (없거나 다른 회사 id) | "찾지 못함" 결과. 다른 회사 데이터가 있는지 드러내지 않는다 |
-| 400 | 도구 오류, ProblemDetails `code`·`errors[]` 그대로 |
+| 400·409·422 | 도구 오류, ProblemDetails `code`·`errors[]` 그대로 |
 | 401 | MCP 엔드포인트가 먼저 401을 돌려준다 (4장). 도구 실행 중 토큰이 만료되면 도구 오류 `AUTH-006` |
+| 그 밖의 4xx, 또는 ProblemDetails `code`가 없는 4xx | 도구 오류 `Common-E-001` |
 | 5xx·시간 초과 | 도구 오류 `Common-E-001`. 내부 정보는 담지 않는다 |
+
+- REST 호출 시간 제한은 30초다 (`IQuroRestClient`의 `HttpClient.Timeout`). 넘으면 위 "시간 초과"다.
 
 ## 4. 인증·제한
 
 - 인증은 REST API와 같다: 내부 토큰(JWT Bearer) 또는 API 키(`X-Api-Key`) ([보안](security.md)). MCP 엔드포인트도 기본 정책(로그인, 비밀번호 변경 강제 아님)을 단다. 인증이 없거나 틀리면 MCP 처리 전에 401 `AUTH-006`이다.
 - JWT 수명은 `Jwt:Lifetime`(기본 30분)이다. MCP 클라이언트는 토큰을 다시 받지 않으므로 오래 쓰는 연결은 API 키를 쓴다 (API 키에 붙은 역할·회사로 검사).
 - OAuth 로그인 흐름(Claude 앱의 원격 커넥터처럼 사용자가 직접 로그인하는 클라이언트용)은 1단계에 없다. 2단계(1.2)에서 더한다 (9장).
-- 요청 수 제한: MCP 엔드포인트는 사용자(API 키 호출자는 키)당 분당 60회(설정 `Mcp:PermitPerMinute`)다. 넘으면 429 `BC-E-691`이다 (BC-BR-696). `/api/auth/*` 제한(BC-BR-003)과 따로 센다. 도구가 부르는 내부 REST 호출은 이 제한을 다시 받지 않는다.
+- 요청 수 제한: MCP 엔드포인트는 사용자(API 키 호출자는 키)당 분당 60회(설정 `Mcp:PermitPerMinute`)다. 넘으면 429 `BC-E-691`이다 (BC-BR-696). `/api/auth/*` 제한(BC-BR-003)과 따로 센다. 도구가 부르는 내부 REST 호출은 이 제한을 다시 받지 않는다. 인증이 없거나 틀린 `/mcp` 요청은 먼저 401을 받으므로 이 제한에 세지 않는다.
 - `client_type`: `/mcp`로 들어온 요청은 헤더·토큰 클레임과 관계없이 `AI`다. 도구의 내부 REST 호출도 `X-Client-Type: AI`를 붙여 `AI`로 남는다 (BC-BR-694, [로그인](login.md) "에디션·클라이언트 구분 코드"의 예외).
 
 ## 5. 로그
