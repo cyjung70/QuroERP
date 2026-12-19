@@ -60,15 +60,15 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "4b4712591c96c6b0772eb7a09f2ebe956512a24600b874bb6c1b4531ccd3e24d"
+      "sha256": "a0947660df1d060ac56653d13e77ccb4b28c737fab5f589bbc7b8c4c72eeeed8"
     },
     {
       "path": "CLAUDE.md",
-      "sha256": "f498ef510de390054edf43ebdd0be54fc61a7c3ccbb06aa2b5fcb56d95683945"
+      "sha256": "876117ba4821ed4a427b1e9dbf060a71afa0d339459c97cdcc97886e5c6c2cb4"
     },
     {
       "path": "docs/architecture/api.md",
-      "sha256": "16d2385ba7d727d9ae9f5274890177c10c502d98ed39da9f464bfdb05cf140c1"
+      "sha256": "e8dfe4e76748b0680bf28f18e4d44344ce3d63641148bc8870aff3c1bedfb362"
     },
     {
       "path": "docs/architecture/app-shell.md",
@@ -84,7 +84,7 @@
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
-      "sha256": "c463a078f1a452d25b20414bac5e3895825777a6f6dba6fcbba83df1459a2b74"
+      "sha256": "728da54f493ffa797d6a57c007c851e8a90660556bd341df8ab60ce4d54aa647"
     },
     {
       "path": "docs/architecture/database-tables/BC.md",
@@ -112,7 +112,7 @@
     },
     {
       "path": "docs/architecture/database-tables.md",
-      "sha256": "10fdc9b1bbb06dbebf6f18320a257d54e292a48f76c5a60f96c7dd2fd45761dc"
+      "sha256": "4290a6e4cc40b07a51179aaa9de809a2e8f589a9e432656daa95b8279325269c"
     },
     {
       "path": "docs/architecture/database.md",
@@ -132,7 +132,7 @@
     },
     {
       "path": "docs/architecture/i18n.md",
-      "sha256": "148b407c05ccfa21c40a1af0b566ea697e2197587bb19d3762f2aee315e33a1e"
+      "sha256": "5b211b1b5f5aaa3e5829b88eccc0af5ea771bdd4bc9fbc7b082da55802769009"
     },
     {
       "path": "docs/architecture/inventory.md",
@@ -148,7 +148,11 @@
     },
     {
       "path": "docs/architecture/login.md",
-      "sha256": "ccf9e344e48fd49031ffe2541501fb79db3aa6861c11bd873ed7ce774e062794"
+      "sha256": "1fbabed9420d54dcf2472b22e7d0a9b10116db0e1e87dfaa988016c1d41dddcc"
+    },
+    {
+      "path": "docs/architecture/mcp-server.md",
+      "sha256": "fbd1a8af1cdb22c7dad9dbc189574bd3afa45d4203921e40380015258de2b641"
     },
     {
       "path": "docs/architecture/notice-board.md",
@@ -188,7 +192,7 @@
     },
     {
       "path": "docs/architecture/security.md",
-      "sha256": "67afae5dc3adba44f373ea1e0ea5ec73dfed9b3a5ee8689e28a76ce8e697b1a5"
+      "sha256": "9617b595b1117b7972a46bbe7eb19afd7ea7b027772303e2b852297d60f6aa76"
     },
     {
       "path": "docs/architecture/subprojects.md",
@@ -221,6 +225,10 @@
     {
       "path": "docs/business-rules/BC/localization.md",
       "sha256": "6ce3e7949556a1cbc0c93aa645945219aadbf1785a7b8e1783393f2f13549d90"
+    },
+    {
+      "path": "docs/business-rules/BC/mcp.md",
+      "sha256": "0a3481cdfa905ce3626a106912c3c1bbe1a1a5166f7b6230983079eee3378e27"
     },
     {
       "path": "docs/business-rules/BC/menu-role.md",
@@ -412,11 +420,11 @@
     },
     {
       "path": "docs/glossary.md",
-      "sha256": "638980827117fa34b98a48a3227fdffc2413f366bfbfafdf689366bb213490a1"
+      "sha256": "bbff5a04d2425c631b4a63400fcd0946be1d38ce8ead81d41f57da96987a15a5"
     },
     {
       "path": "docs/INDEX.md",
-      "sha256": "e79f0769938f0e59196e83a66e689818615350c71c736185b354d7d3b4e6a123"
+      "sha256": "975d71f1f7b6ad9fa8a7ae4d9c40c13d3dfa9bc00007da08d61f13a2588df66d"
     },
     {
       "path": "docs/specifications/BC/alternate-item-group.md",
@@ -1711,6 +1719,62 @@
       "sha256": "361afe6e02db78b4f3734447d285574cafaeb3bb22da058e2b376f670adddf4e"
     },
     {
+      "path": "harness/tasks/TASK-CORE-139.json",
+      "sha256": "d5af52e07e9677da38ba27cbb246baa193432d3625a8d05c8bd8622e01e577c9"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-140.json",
+      "sha256": "31f5ef26729dab8f72c683f5a1de628e30e0d39a59252ff4ac35cdbfb8b6551b"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-141.json",
+      "sha256": "b37d2e96a7f4b18efa599b4749bf9798df14204d7a4910fa53ef251f5251bc2f"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-142.json",
+      "sha256": "2450bb48043f66c7cb86ff7c09d891f7f5d87f93238163fd29a5105736f52dd0"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-143.json",
+      "sha256": "5e519eedaab0cc8bd3d49216ab194a2dcdcda2f0dd098d6b510785836f0bf14e"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-144.json",
+      "sha256": "2c53f8336c46ebedb379cc897e433afc54eec1005f599b3c40afc91cc236a10f"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-145.json",
+      "sha256": "451c6cd31306389224dc0cfd373712c284dc424cd1176ca0464e77f463ca54e9"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-146.json",
+      "sha256": "1c33d29f9b0e613a2dcc9a301cb060d7a3e305a26d6a4cf6e7387e374812a64d"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-147.json",
+      "sha256": "e87361ce7fe908cbb0eb8e72c0f7b031fee8189afb6733f5df0cb7578ba6b40c"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-148.json",
+      "sha256": "04cc3225fbbab20dba4c6c86d3eb197ca00182f612e01a668c5f023576f20341"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-149.json",
+      "sha256": "6b3e19e9bc2a9fc4d4e88b164d1bb337ce82cd988a54670f70eb46c144e102bf"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-150.json",
+      "sha256": "dbe5abe4458370e3ff13287edeaa8f7943f30aaee282f1efb571befd6c9f0099"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-151.json",
+      "sha256": "b19dbdacd3578ac0c61b70accc889a8224ec16ade4e9b525a20f2abb063dd293"
+    },
+    {
+      "path": "harness/tasks/TASK-CORE-152.json",
+      "sha256": "6e56d69d98f2ebe9b11a62b4eb81f01c3414abe181dd24c102dd459fdcbcec3c"
+    },
+    {
       "path": "harness/tasks/TASK-MM-001.json",
       "sha256": "0d62ef2717409c7a0e368bb9c1e454fba8e84990494dae1dd7c698de4d376b4a"
     },
@@ -2268,7 +2332,7 @@
     },
     {
       "path": "scripts/validate-harness.ps1",
-      "sha256": "29f971180030b74a58e2f15865814289969e5b40e50aec962a956b4d86dbf476"
+      "sha256": "e8b51a9cb6f6d1aa0fc7660cc9d1e5bea630b28d7229723f1a812ec7513cf0c6"
     },
     {
       "path": "src/.gitkeep",
@@ -2288,7 +2352,7 @@
     },
     {
       "path": "tester/docs/INDEX.md",
-      "sha256": "c1fc3005eb0c1f5df8933d2eb4404be5958197e5db5fa5f2b058e84a5c9779f1"
+      "sha256": "85006f607d123d49a8bae046880c830bde9a200d0c9468ae0567e833e70d3101"
     },
     {
       "path": "tester/docs/qa/defects.md",
@@ -2357,6 +2421,14 @@
     {
       "path": "tester/docs/scenarios/BC/BC-TS-012.md",
       "sha256": "7d3f389753abe50ba27e440a1f5a7b6a6cd8ebdd7d51255e646a1e035227f594"
+    },
+    {
+      "path": "tester/docs/scenarios/BC/BC-TS-013.md",
+      "sha256": "937a440dcd904d87e6cf1423e91e2abbbf077944cddf5ae19ed4e3aab02f9a74"
+    },
+    {
+      "path": "tester/docs/scenarios/BC/BC-TS-014.md",
+      "sha256": "7bac6ad6fc655884593b98e958628ec9e4fa353b2d64ba403c60f69172e04225"
     },
     {
       "path": "tester/docs/scenarios/migration/.gitkeep",
@@ -2721,6 +2793,14 @@
     {
       "path": "tester/harness/tasks/TASK-TESTER-036.json",
       "sha256": "ef758965dd2c885f157bea7d9d4e5c77e6222ef83877f32a52e960975023b286"
+    },
+    {
+      "path": "tester/harness/tasks/TASK-TESTER-037.json",
+      "sha256": "8238c6fdea11862f28b65fa16c7557571d75193f2bb201de5d7a3bdff2bffe53"
+    },
+    {
+      "path": "tester/harness/tasks/TASK-TESTER-038.json",
+      "sha256": "0abdf9fe9d08a667d62bc40a49ffd2d9b2b9dd4c0e945e8ef231ccfe7b80fbe6"
     },
     {
       "path": "tester/src/.gitkeep",

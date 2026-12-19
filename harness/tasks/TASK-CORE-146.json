@@ -1,0 +1,43 @@
+{
+  "id": "TASK-CORE-146",
+  "project": "core",
+  "release": "1.2",
+  "title": "[1.2] OAuth 인가 서버: Api 안 OpenIddict, Dapper 저장소, Authorization Code + PKCE S256, refresh 회전",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md",
+    "docs/architecture/security.md",
+    "docs/architecture/database.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-139",
+    "TASK-CORE-016",
+    "TASK-BC-001"
+  ],
+  "acceptance": [
+    "시작 조건: Community 1.1이 끝나고 사람이 이 태스크 `status`를 `todo`로 바꿨다. `pending`이면 시작하지 않는다 (AGENTS.md 9장)",
+    "`QuroErp.Api`에 nuget.org OpenIddict 서버·검증 패키지(안정 버전)를 더한다. **EF Core 패키지를 쓰지 않는다**: 응용 프로그램·인가·토큰 저장소를 Dapper로 구현한다 (`sys_oauth_client`·`sys_oauth_authorization`·`sys_oauth_token`, mcp-server.md 9.1장). 범위 `erp.read`·`erp.draft`는 코드 고정",
+    "엔드포인트 `/connect/authorize`(passthrough, 로그인·동의는 TASK-CORE-147), `/connect/token`, `/connect/revoke`, `/.well-known/oauth-authorization-server`. 그랜트 `authorization_code`(PKCE `S256` 필수)·`refresh_token`만, refresh는 회전 (BC-BR-698)",
+    "access token: audience = 요청 `resource`(RFC 8707)가 `/mcp` 절대 주소일 때만 발급, 수명 `Mcp:OAuth:AccessTokenLifetime`(15분). refresh `Mcp:OAuth:RefreshTokenLifetime`(30일). 서명·암호화 키는 `Jwt:SigningKey`와 따로, 저장소 파일에 쓰지 않는다",
+    "토큰에 사용자·회사·토큰 버전(`ver`)·범위를 담는다. 토큰 버전이 바뀌거나 사용자가 잠기거나 사용 안 함이면 토큰 검증·refresh가 실패한다 (BC-BR-707)",
+    "마이그레이션: `sys_oauth_client`(설치 전체 공유, company_id 없음 — 회사는 로그인 때 정함), `sys_oauth_authorization`·`sys_oauth_token`(회사별). 토큰은 해시로만 저장한다",
+    "`Mcp:OAuth:Enabled` `false`면 OAuth 엔드포인트·메타데이터를 열지 않는다",
+    "테스트(BC-UT-698·707): PKCE 없음·`plain` → `invalid_request` / password 그랜트 → `unsupported_grant_type` / 정상 코드 교환 / 옛 refresh token → `invalid_grant` / 비밀번호 변경 뒤 refresh → `invalid_grant` / 아키텍처 테스트: EF Core 어셈블리 참조 없음",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "pending"
+}

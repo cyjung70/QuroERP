@@ -1,0 +1,45 @@
+{
+  "id": "TASK-TESTER-038",
+  "project": "tester",
+  "release": "1.2",
+  "title": "[1.2] MCP 2단계 시나리오 (BC-TS-014): OAuth PKCE 로그인, 임시 문서만 쓰기, 범위·권한 차단, 재시도 안전, 쓰기 감사",
+  "module": "BC",
+  "layer": [
+    "Tester"
+  ],
+  "scenarios": [
+    "tester/docs/scenarios/BC/BC-TS-014.md"
+  ],
+  "rules": [
+    "BC-BR-698",
+    "BC-BR-699",
+    "BC-BR-701",
+    "BC-BR-702",
+    "BC-BR-703",
+    "BC-BR-704",
+    "BC-BR-705",
+    "BC-BR-707"
+  ],
+  "skills": [
+    "quro-pytest"
+  ],
+  "dependsOn": [
+    "TASK-TESTER-037",
+    "TASK-CORE-147",
+    "TASK-CORE-148",
+    "TASK-CORE-150",
+    "TASK-CORE-151",
+    "TASK-CORE-152"
+  ],
+  "acceptance": [
+    "시작 조건: `status`가 `todo`다. `pending`이면 시작하지 않는다 (1.2 태스크)",
+    "`quro_tester`에 OAuth 테스트 도우미(PKCE S256 생성, 인가 요청, `POST /api/oauth/consent`로 동의, 코드 교환, refresh)를 두고 TASK-TESTER-037의 `/mcp` 클라이언트 도우미가 OAuth 토큰도 쓰게 한다",
+    "tests/api/BC/test_mcp_oauth.py: BC-TS-014 단계 1~14. 영업 사용자 S는 `user_client`를 쓴다",
+    "도구 오류는 코드(`BC-E-692`·`BC-E-693`·`Common-E-007`)로 검사하고 문구를 비교하지 않는다. 오류 단계는 error_lang으로 ko·en 두 번 실행한다",
+    "단계 14는 읽기 전용 DB 연결로 `sys_mcp_write_audit`를 SELECT한다 (쓰기 없음). `requestId`는 run_id로 만든 UUID",
+    "테스트마다 ts·br 마커와 api 마커",
+    "uv run pytest -m api -k mcp_oauth 통과, uv run ruff check 통과, ruff format --check 통과"
+  ],
+  "estimateHours": 3,
+  "status": "pending"
+}
