@@ -1,5 +1,6 @@
-@* Screen type SM: the entry frame (entry-frame.md) — title bar → command bar (File | Status | Output) →
-   4-column header + totals panel → line grid → audit. Header and lines are saved together (screens.md).
+@* Screen type SM: the entry frame (entry-frame.md 1) — title row → command bar (File | Status | Output … View | Delete) →
+   12-column header panel + totals panel with the audit → line panel (title row with view switch, row commands and line
+   summary; grid; legend). Header and lines are saved together (screens.md).
    There is no search area: Search (F3) opens a document search dialog.
    The header is a one-row data set under the Quro.UI input wrappers and the lines are the QuroGrid package over the
    screen's .toon grid (TASK-CORE-056, qurogrid-integration.md 10). *@
@@ -68,13 +69,14 @@
         <p class="quro-entry-message" role="status" data-level="info" data-testid="@Id("message")">@Notice</p>
     }
 
-    @* ② Command bar: fixed groups in a fixed order. Blocked commands are disabled, never hidden *@
+    @* ② Command bar (entry-frame.md 2): File | Status | Output on the left, then View and Delete apart on the right. Blocked
+       commands are disabled, never hidden *@
     <div class="quro-commandbar" role="toolbar" aria-label="@L["Common.Toolbar"]" data-testid="@Id("toolbar")">
         <div class="quro-commandbar-group" data-group="file">
-            <button type="button" disabled="@Busy" aria-keyshortcuts="F3" data-testid="@Id("toolbar-search")" @onclick="OpenFindAsync"><QuroCommandIcon Name="search" />@L["Common.Search"]</button>
+            <button type="button" class="quro-ghost" disabled="@Busy" aria-keyshortcuts="F3" data-testid="@Id("toolbar-search")" @onclick="OpenFindAsync"><QuroCommandIcon Name="search" />@L["Common.Search"]</button>
             <button type="button" disabled="@Busy" data-testid="@Id("toolbar-new")" @onclick="NewAsync"><QuroCommandIcon Name="new" />@L["Common.New"]</button>
             <button type="button" class="quro-primary" disabled="@(Busy || !CanSaveNow)" aria-keyshortcuts="Control+S"
-                    data-testid="@Id("toolbar-save")" @onclick="SaveAsync"><QuroCommandIcon Name="save" />@L["Common.Save"]</button>
+                    data-testid="@Id("toolbar-save")" @onclick="SaveAsync"><QuroCommandIcon Name="save" />@L["Common.Save"]<span class="q-kbd" aria-hidden="true">Ctrl+S</span></button>
         </div>
         @if (StatusCommands is not null)
         {
@@ -83,77 +85,117 @@
                 @StatusCommands(_header)
             </div>
         }
-        <span class="quro-commandbar-sep" aria-hidden="true"></span>
-        <div class="quro-commandbar-group" data-group="output">
-            @if (Delete is not null)
-            {
+        @if (OnPdf.HasDelegate || OnExport.HasDelegate || OutputCommands is not null)
+        {
+            <span class="quro-commandbar-sep" aria-hidden="true"></span>
+            <div class="quro-commandbar-group" data-group="output">
+                @if (OnPdf.HasDelegate)
+                {
+                    <button type="button" disabled="@(Busy || _form.IsNew)" data-testid="@Id("toolbar-pdf")" @onclick="OnPdf"><QuroCommandIcon Name="print" />@L["Common.Pdf"]</button>
+                }
+                @if (OnExport.HasDelegate)
+                {
+                    <button type="button" disabled="@(Busy || _form.IsNew || _lines.RowKeys.Count == 0)" data-testid="@Id("toolbar-export")" @onclick="OnExport"><QuroCommandIcon Name="excel" />@L["Common.ExportExcel"]</button>
+                }
+                @OutputCommands?.Invoke(_header)
+            </div>
+        }
+        <span class="quro-commandbar-spacer" aria-hidden="true"></span>
+        @* Admin "show all fields" (BC-BR-435): hidden fields read-only with a marker; nothing saved changes. Disabled for a user
+           who may not, and on a screen that hides nothing *@
+        <div class="quro-commandbar-group" data-group="view">
+            <button type="button" class="quro-ghost" aria-pressed="@(Policies.ShowAllFields ? "true" : "false")"
+                    disabled="@(Busy || !CanShowAllFields || !Policies.HasHidden)"
+                    data-testid="@Id("toolbar-show-all-fields")" @onclick="ToggleShowAllFields">@L["Common.ShowAllFields"]</button>
+        </div>
+        @if (Delete is not null)
+        {
+            @* Apart at the right end, so it is not pressed by mistake *@
+            <span class="quro-commandbar-sep" aria-hidden="true"></span>
+            <div class="quro-commandbar-group" data-group="delete">
                 <button type="button" class="quro-danger-text" disabled="@(Busy || _form.IsNew || CanDelete?.Invoke(_header) == false)"
                         data-testid="@Id("toolbar-delete")" @onclick="DeleteAsync"><QuroCommandIcon Name="delete" />@(DeleteText ?? L["Common.Delete"])</button>
-            }
-            @if (OnPdf.HasDelegate)
-            {
-                <button type="button" disabled="@(Busy || _form.IsNew)" data-testid="@Id("toolbar-pdf")" @onclick="OnPdf"><QuroCommandIcon Name="print" />@L["Common.Pdf"]</button>
-            }
-            @if (OnExport.HasDelegate)
-            {
-                <button type="button" disabled="@(Busy || _form.IsNew || _lines.RowKeys.Count == 0)" data-testid="@Id("toolbar-export")" @onclick="OnExport"><QuroCommandIcon Name="excel" />@L["Common.ExportExcel"]</button>
-            }
-            @OutputCommands?.Invoke(_header)
-        </div>
-        @if (CanShowAllFields)
-        {
-            @* Admin "show all fields" (BC-BR-435): hidden fields read-only with a marker; nothing saved changes *@
-            <span class="quro-commandbar-sep" aria-hidden="true"></span>
-            <div class="quro-commandbar-group" data-group="view">
-                <button type="button" aria-pressed="@(Policies.ShowAllFields ? "true" : "false")" disabled="@Busy"
-                        data-testid="@Id("toolbar-show-all-fields")" @onclick="ToggleShowAllFields">@L["Common.ShowAllFields"]</button>
             </div>
         }
     </div>
 
-    @* ③ Header panel (12-column field grid: the definition's spans, else Span 1·2·4 × 3) + totals panel (320px) *@
+    @* ③ Header panel (12-column field grid: the definition's spans, else Span 1·2·4 × 3) + totals panel (320px) with the audit
+       at its bottom (⑤, empty for a new document) *@
     <div class="quro-entry-top">
         <CascadingValue Value="_form" IsFixed="true">
-            <div class="quro-panel quro-entry-header" data-testid="@Id("header")">
-                @HeaderFields(_header)
-            </div>
+            <section class="q-panel quro-entry-header-panel" data-testid="@Id("header")">
+                @if (HeaderTitle is not null)
+                {
+                    <div class="q-panel__head"><h2 class="q-panel__title">@HeaderTitle</h2></div>
+                }
+                <div class="quro-entry-header">
+                    @HeaderFields(_header)
+                </div>
+            </section>
         </CascadingValue>
-        @if (Totals is not null)
-        {
-            <div class="quro-panel quro-entry-totals" data-testid="@Id("totals")">
-                @Totals(ActiveLines)
+        <section class="q-panel quro-entry-totals-panel">
+            <div class="q-panel__head"><h2 class="q-panel__title">@L["Common.Totals"]</h2></div>
+            <div class="quro-entry-totals" data-testid="@Id("totals")">
+                @Totals?.Invoke(ActiveLines)
             </div>
-        }
+            <QuroAuditFooter Audit="@(_form.IsNew ? null : Audit?.Invoke(_header))" TestId="@Id("audit")" />
+        </section>
     </div>
 
-    @* ④ Line panel *@
-    <div class="quro-panel quro-entry-lines">
-        <div class="quro-entry-lines-head">
-            <h2>@L["Common.Lines"]</h2>
-            <span data-testid="@Id("line-count")">@L["Common.LineCount", ActiveLines.Count]</span>
-            @* Row commands act on the current line (entry-frame.md 2). The hint follows, so the buttons stay put when it appears *@
-            <div class="quro-entry-line-commands" role="toolbar" aria-label="@L["Common.Lines"]" data-testid="@Id("line-commands")">
-                <button type="button" disabled="@(Busy || !CanSaveNow || !CanAddLine)" aria-keyshortcuts="Control+Insert"
-                        data-testid="@Id("line-add-row")" @onclick="AddLine"><QuroCommandIcon Name="add-row" />@L["Common.AddRow"]</button>
-                <button type="button" disabled="@(Busy || !CanMarkSelected)" aria-keyshortcuts="Control+Delete"
-                        aria-pressed="@(SelectedIsDeleted ? "true" : "false")"
-                        data-testid="@Id("line-mark-delete")" @onclick="MarkDelete"><QuroCommandIcon Name="mark-delete" />@L["Common.MarkDelete"]</button>
-                <button type="button" disabled="@(Busy || !CanRestoreSelected)" data-testid="@Id("line-restore-row")" @onclick="RestoreLine"><QuroCommandIcon Name="restore-line" />@L["Common.RestoreLine"]</button>
-                @RowCommands?.Invoke(_header)
-            </div>
-            @if (LinesHint?.Invoke(_header) is { } hint)
+    @* ④ Line panel: title, view switch, row commands (input view), hint, then the line summary on the right; the grid; the legend *@
+    <section class="q-panel quro-entry-lines">
+        <div class="q-panel__head quro-entry-lines-head">
+            <h2 class="q-panel__title">@(LinesTitle ?? L["Common.Lines"])</h2>
+            <QuroSegmented Options="ViewOptions" Value="@_view" ValueChanged="SetView" AriaLabel="@L["Common.View"]" TestId="@Id("line-view")" />
+            @if (IsInputView)
             {
-                <span class="quro-hint">@hint</span>
+                @* Row commands act on the current line (entry-frame.md 2). The hint follows, so the buttons stay put when it appears *@
+                <div class="quro-entry-line-commands" role="toolbar" aria-label="@L["Common.Lines"]" data-testid="@Id("line-commands")">
+                    <button type="button" disabled="@(Busy || !CanSaveNow || !CanAddLine)" aria-keyshortcuts="Control+Enter Control+Insert"
+                            data-testid="@Id("line-add-row")" @onclick="AddLine"><QuroCommandIcon Name="add-row" />@L["Common.AddRow"]<span class="q-kbd" aria-hidden="true">Ctrl+Enter</span></button>
+                    <button type="button" disabled="@(Busy || !CanMarkSelected)" aria-keyshortcuts="Control+Delete"
+                            aria-pressed="@(SelectedIsDeleted ? "true" : "false")"
+                            data-testid="@Id("line-mark-delete")" @onclick="MarkDelete"><QuroCommandIcon Name="mark-delete" />@L["Common.MarkDelete"]</button>
+                    <button type="button" disabled="@(Busy || !CanRestoreSelected)" data-testid="@Id("line-restore-row")" @onclick="RestoreLine"><QuroCommandIcon Name="restore-line" />@L["Common.RestoreLine"]</button>
+                    @RowCommands?.Invoke(_header)
+                </div>
+                @if (LinesHint?.Invoke(_header) is { } hint)
+                {
+                    <span class="quro-hint">@hint</span>
+                }
             }
+            <dl class="q-stat" data-testid="@Id("line-summary")">
+                <div class="q-stat__item"><dt class="q-stat__name">@L["Common.LineSummary.Lines"]</dt>
+                    <dd class="q-stat__value" data-testid="@Id("line-count")">@L["Common.LineCount", ActiveLines.Count]</dd></div>
+                @foreach (var stat in Summary)
+                {
+                    <div class="q-stat__item"><dt class="q-stat__name">@stat.Name</dt>
+                        <dd class="@StatClass(stat.Tone)" data-testid="@Id($"line-summary-{stat.Id}")">@stat.Value</dd></div>
+                }
+            </dl>
         </div>
-        <QuroLineGrid @ref="_lineGrid" TLine="TLine" Data="_lines" Definition="_definition" CanEdit="@(CanSaveNow && !Busy)"
+        <QuroLineGrid @ref="_lineGrid" TLine="TLine" Data="_lines" Definition="_definition" CanEdit="@(CanSaveNow && !Busy)" ReviewView="!IsInputView"
                       CanAddRows="CanAddLine" IsLineLocked="IsLineLocked" IsLineRemovable="IsLineRemovable" IsLineReadOnly="IsLineReadOnly" IsCellLocked="IsCellLocked" Lookup="Lookup" HeaderValue="HeaderValueOf" UpperCaseFields="UpperCaseFields"
                       OptionsFor="LineOptionsFor" AddRowOnLastEnter="AddRowOnLastEnter" NewRowHint="Common.Line.NewRowHint" FillAddedLine="FillLineOrNull" OnLinesPasted="OnLinesPasted"
-                      Links="Links" OnMessage="ShowWarning" OnChanged="LinesChanged" Rules="Rules" TestId="@Id("line")" />
-    </div>
-
-    @* ⑤ Audit: empty for a new document *@
-    <QuroAuditFooter Audit="@(_form.IsNew ? null : Audit?.Invoke(_header))" TestId="@Id("audit")" />
+                      Links="Links" OnMessage="ShowWarning" OnChanged="LinesChanged" Rules="Rules" TestId="@Id("line")">
+            @LineColumns
+        </QuroLineGrid>
+        @* Legend (ui-components.md 8): the three cell colors, and in the input view only the keys that work in this grid *@
+        <div class="q-legend" data-testid="@Id("line-legend")">
+            <span class="q-legend__item"><span class="q-legend__swatch q-legend__swatch--required" aria-hidden="true"></span>@L["Common.Legend.Required"]</span>
+            <span class="q-legend__item"><span class="q-legend__swatch q-legend__swatch--input" aria-hidden="true"></span>@L["Common.Legend.Input"]</span>
+            <span class="q-legend__item"><span class="q-legend__swatch q-legend__swatch--readonly" aria-hidden="true"></span>@L["Common.Legend.ReadOnly"]</span>
+            @if (IsInputView)
+            {
+                <span class="q-legend__keys" data-testid="@Id("line-legend-keys")">
+                    @foreach (var (keys, hint) in KeyHints)
+                    {
+                        <span class="q-legend__item"><span class="q-kbd">@keys</span>@L[hint]</span>
+                    }
+                </span>
+            }
+        </div>
+    </section>
 </CascadingValue>
 </section>
 
@@ -321,9 +363,39 @@
     [Parameter]
     public RenderFragment<IReadOnlyList<TLine>>? Totals { get; set; }
 
-    /// <summary>Hint next to the line count, e.g. "Select the vendor first".</summary>
+    /// <summary>Hint after the row commands, e.g. "Select the vendor first". Shown in the input view.</summary>
     [Parameter]
     public Func<THeader, string?>? LinesHint { get; set; }
+
+    /// <summary>Header panel title (<c>{screen}.HeaderTitle</c>, entry-frame.md 1 ③, e.g. "PO information"). Null draws no title row.</summary>
+    [Parameter]
+    public string? HeaderTitle { get; set; }
+
+    /// <summary>Line panel title (<c>{screen}.LinesTitle</c>, entry-frame.md 5.1). Defaults to Common.Lines.</summary>
+    [Parameter]
+    public string? LinesTitle { get; set; }
+
+    /// <summary>
+    /// The line summary items after the line count (entry-frame.md 5.1), from the lines that will be kept (lines marked for delete
+    /// left out), e.g. ordered quantity, received n / m (p%) and amount. The screen spec names them.
+    /// </summary>
+    [Parameter]
+    public Func<IReadOnlyList<TLine>, IReadOnlyList<LineStat>>? LineSummary { get; set; }
+
+    /// <summary>Ends the line summary with "check needed": the cells with an error mark on the lines kept (ok color at 0, else danger).</summary>
+    [Parameter]
+    public bool LineSummaryChecks { get; set; }
+
+    /// <summary>The screen's own package columns after the definition's, e.g. a display-only receipt progress column.</summary>
+    [Parameter]
+    public RenderFragment? LineColumns { get; set; }
+
+    /// <summary>
+    /// A loaded document that opens in the review view (entry-frame.md 5.1), as the screen spec says, e.g. after approval. Without
+    /// it every document opens in the input view; the user can switch either way.
+    /// </summary>
+    [Parameter]
+    public Func<THeader, bool>? OpensInReview { get; set; }
 
     /// <summary>
     /// A warning the API returned with the save, for the document as stored; null for none. It shows after "Saved" on the warning
@@ -413,6 +485,60 @@
 
     private IReadOnlyList<TLine> ActiveLines =>
         [.. _lines.RowKeys.Where(k => _lines.GetState(k) != Quro.Grid.Data.RowState.Deleted).Select(_lines.GetItem)];
+
+    // Keys that work in the entry grid with QuroGrid 0.6 (entry-frame.md 5.2); key names are not translated
+    private static readonly (string Keys, string Hint)[] KeyHints =
+    [
+        ("Enter", "Common.KeyHint.Down"),
+        ("Shift+Enter", "Common.KeyHint.Up"),
+        ("Tab / Shift+Tab", "Common.KeyHint.Next"),
+        ("Ctrl+D", "Common.KeyHint.CopyAbove"),
+        ("F4", "Common.KeyHint.Find"),
+        ("Ctrl+V", "Common.KeyHint.Paste"),
+        ("Ctrl+Enter", "Common.KeyHint.AddRow"),
+        ("Ctrl+Delete", "Common.KeyHint.MarkDelete"),
+    ];
+
+    private string _view = LineView.Input;
+
+    /// <summary>The line panel view, <see cref="LineView.Input"/> or <see cref="LineView.Review"/> (a screen state, not saved).</summary>
+    public string View => _view;
+
+    private bool IsInputView => _view == LineView.Input;
+
+    private IReadOnlyList<SegmentOption> ViewOptions =>
+        [new(LineView.Input, L["Common.View.Input"]), new(LineView.Review, L["Common.View.Review"])];
+
+    private void SetView(string view) => _view = view == LineView.Review ? LineView.Review : LineView.Input;
+
+    // The screen's items, then "check needed" when the screen asks for it
+    private IReadOnlyList<LineStat> Summary
+    {
+        get
+        {
+            var lines = ActiveLines;
+            var stats = LineSummary?.Invoke(lines) ?? [];
+            if (!LineSummaryChecks)
+            {
+                return stats;
+            }
+            var checks = CheckCount;
+            return [.. stats, new("checks", L["Common.LineSummary.Checks"], checks.ToString("N0", System.Globalization.CultureInfo.CurrentCulture),
+                checks == 0 ? StatTone.Ok : StatTone.Danger)];
+        }
+    }
+
+    /// <summary>The cells with an error mark on the lines that will be kept (entry-frame.md 5.1 "check needed").</summary>
+    public int CheckCount =>
+        _lines.RowKeys.Where(k => _lines.GetState(k) != Quro.Grid.Data.RowState.Deleted)
+            .Sum(k => _definition.Columns.Count(c => _lines.GetCellMark(k, c.Id) is { Level: CellMarkLevel.Error }));
+
+    private static string StatClass(StatTone tone) => tone switch
+    {
+        StatTone.Ok => "q-stat__value q-stat__value--ok",
+        StatTone.Danger => "q-stat__value q-stat__value--danger",
+        _ => "q-stat__value",
+    };
 
     /// <summary>Sets a header field as typing it would, e.g. the name a picked vendor fills in.</summary>
     public void SetHeaderValue(string field, object? value) => _headerData.SetValue(field, value);
@@ -558,10 +684,10 @@
             case "save" when CanSaveNow:
                 await SaveAsync();
                 break;
-            case "add-row" when CanSaveNow && CanAddLine:
+            case "add-row" when IsInputView && CanSaveNow && CanAddLine:
                 AddLine();
                 break;
-            case "mark-delete" when CanMarkSelected:
+            case "mark-delete" when IsInputView && CanMarkSelected:
                 MarkDelete();
                 break;
             default:
@@ -844,6 +970,7 @@
         var created = Create();
         _form.IsNew = true;
         _form.ReadOnly = ReadOnly;
+        _view = LineView.Input;
         _snapshot = Snapshot.Of(created);
         _headerData.StartNew(created);
         _form.ClearErrors();
@@ -859,6 +986,7 @@
         _lineGrid?.ResetMarks();
         _form.IsNew = false;
         _form.ReadOnly = ReadOnly || CanSave?.Invoke(_header) == false;
+        _view = OpensInReview?.Invoke(_header) == true ? LineView.Review : LineView.Input;
         _snapshot = Snapshot.Of(_header);
         _lines.Load(document.Lines);
         _lineGrid?.Redraw();

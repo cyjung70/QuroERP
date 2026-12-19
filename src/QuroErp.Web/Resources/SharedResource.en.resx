@@ -3167,4 +3167,27 @@
   <data name="Bc.Notice.AddComment" xml:space="preserve"><value>Add comment</value></data>
   <data name="Bc.Notice.CommentAdded" xml:space="preserve"><value>Comment added.</value></data>
   <data name="Bc.Notice.ConfirmDelete" xml:space="preserve"><value>Delete this notice and its comments?</value></data>
+  <data name="Common.Totals" xml:space="preserve"><value>Totals</value></data>
+  <data name="Common.View" xml:space="preserve"><value>View</value></data>
+  <data name="Common.View.Input" xml:space="preserve"><value>Input</value></data>
+  <data name="Common.View.Review" xml:space="preserve"><value>Review</value></data>
+  <data name="Common.Legend.Required" xml:space="preserve"><value>Required</value></data>
+  <data name="Common.Legend.Input" xml:space="preserve"><value>Input</value></data>
+  <data name="Common.Legend.ReadOnly" xml:space="preserve"><value>Calculated · lookup</value></data>
+  <data name="Common.KeyHint.Down" xml:space="preserve"><value>Cell below</value></data>
+  <data name="Common.KeyHint.Up" xml:space="preserve"><value>Cell above</value></data>
+  <data name="Common.KeyHint.Next" xml:space="preserve"><value>Next · previous cell</value></data>
+  <data name="Common.KeyHint.CopyAbove" xml:space="preserve"><value>Copy from row above</value></data>
+  <data name="Common.KeyHint.Find" xml:space="preserve"><value>Find</value></data>
+  <data name="Common.KeyHint.Paste" xml:space="preserve"><value>Paste</value></data>
+  <data name="Common.KeyHint.AddRow" xml:space="preserve"><value>Add row</value></data>
+  <data name="Common.KeyHint.MarkDelete" xml:space="preserve"><value>Mark delete</value></data>
+  <data name="Common.LineSummary.Lines" xml:space="preserve"><value>Items</value></data>
+  <data name="Common.LineSummary.Checks" xml:space="preserve"><value>Check needed</value></data>
+  <data name="Mm.PurchaseOrder.HeaderTitle" xml:space="preserve"><value>PO information</value></data>
+  <data name="Mm.PurchaseOrder.LinesTitle" xml:space="preserve"><value>Line details</value></data>
+  <data name="Mm.PurchaseOrder.SummaryQty" xml:space="preserve"><value>Ordered qty</value></data>
+  <data name="Mm.PurchaseOrder.SummaryReceived" xml:space="preserve"><value>Received</value></data>
+  <data name="Mm.PurchaseOrder.SummaryAmount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Mm.PurchaseOrder.ReceiptProgress" xml:space="preserve"><value>Received / ordered</value></data>
 </root>

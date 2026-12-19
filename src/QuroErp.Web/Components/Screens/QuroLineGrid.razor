@@ -19,7 +19,11 @@
    draws the input row below the last line (entry-frame.md 5.2); the review view shows none of them. A locked grid keeps its input
    row hidden (quro-entry.css) with every cell read-only: the package draws a stale input row when NewRowPlaceholderKey turns null
    while the grid is shown (Text(null) throws), so the key changes only with a new grid (TODO(QuroGrid-request)) *@
-<div class="@(Entry ? "quro-grid-host quro-grid-entry" : "quro-grid-host")" data-testid="@TestId">
+<div class="@HostClass" data-testid="@TestId">
+    @if (RowStyle is { } rowStyle)
+    {
+        <style>@rowStyle</style>
+    }
     <QuroGrid @ref="_grid" @key="InputRowHint" TItem="TLine" DataSet="Data" Definition="GridDefinition" Localizer="L" Culture="CompanyDateFormat.CultureOf(ScopeServices)"
                         ConfirmLeave="false" AddRowsOnPaste="@(Entry && CanAddRows)" LookupFor="LookupFor" OptionsFor="OptionsFor"
                         ShowEditMark="Entry" ColumnLines="true" EnterDirection="EnterDirection.Down" NewRowPlaceholderKey="@InputRowHint"
@@ -188,7 +192,41 @@
     // The entry view of lines the user may change: cell colors and ✎ marks
     private bool Entry => CanEdit && !ReviewView;
 
+    // The review view clears the cell colors and the active cell (quro-entry.css)
+    private string HostClass => Entry ? "quro-grid-host quro-grid-entry" : ReviewView ? "quro-grid-host quro-grid-review" : "quro-grid-host";
+
     private string? InputRowHint => CanAddRows ? NewRowHint : null;
+
+    // The selected line: brand tint and a 3px brand marker on its first cell (entry-frame.md 5.2); in the review view also the
+    // summed columns (quantities, amounts) at 600. The package marks the active cell only, so the rows are styled by key under
+    // this grid's test id (TODO(QuroGrid-request): a selected row class)
+    private string? RowStyle
+    {
+        get
+        {
+            if (TestId is null)
+            {
+                return null;
+            }
+            var scope = $"[data-testid=\"{TestId}\"] .quro-body";
+            var css = new System.Text.StringBuilder();
+            if (Data.CurrentRowKey is { } key)
+            {
+                css.Append(System.Globalization.CultureInfo.InvariantCulture,
+                    $"{scope} [role=row][data-row=\"{key}\"] > .quro-cell:not(.quro-mark-error, .quro-mark-warning){{background:var(--q-brand-tint)}}");
+                css.Append(System.Globalization.CultureInfo.InvariantCulture,
+                    $"{scope} [role=row][data-row=\"{key}\"] > .quro-cell:first-child{{box-shadow:inset 3px 0 0 var(--q-brand)}}");
+            }
+            if (ReviewView)
+            {
+                foreach (var column in Definition.Columns.Where(c => c.Sum))
+                {
+                    css.Append($"{scope} [data-field=\"{column.Id}\"]{{font-weight:600}}");
+                }
+            }
+            return css.Length == 0 ? null : css.ToString();
+        }
+    }
 
     protected override void OnInitialized()
     {

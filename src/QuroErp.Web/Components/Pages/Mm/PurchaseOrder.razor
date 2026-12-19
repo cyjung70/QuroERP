@@ -60,7 +60,13 @@
                       ColumnFormats="_decimals.ColumnFormats" IsLineLocked="l => l.IsReceived()"
                       CanSave="PurchaseOrderStatus.CanSave" CanDelete="po => _canEdit && PurchaseOrderStatus.CanDelete(po)"
                       Delete="DeleteAsync" DeleteText="@L["Mm.PurchaseOrder.Delete"]" OnPdf="PdfAsync" OnExport="ExcelAsync"
-                      LinesHint="LinesHint">
+                      LinesHint="LinesHint" HeaderTitle="@L["Mm.PurchaseOrder.HeaderTitle"]" LinesTitle="@L["Mm.PurchaseOrder.LinesTitle"]"
+                      LineSummary="LineSummaryOf" LineSummaryChecks="true">
+        <LineColumns>
+            @* Receipt progress "received / ordered" (entry-frame.md 5.2 progress column), display only *@
+            <Quro.Grid.QuroColumn Field="receiptProgress" HeaderKey="Mm.PurchaseOrder.ReceiptProgress" Width="110"
+                                  Compute="l => ReceiptProgress((PurchaseOrderLine)l)" />
+        </LineColumns>
         <FindColumns>
             <QuroColumn TRow="PurchaseOrderHeader" Title="@L["Mm.PurchaseOrder.PoNo"]" Value="p => p.PoNo" />
             <QuroColumn TRow="PurchaseOrderHeader" Title="@L["Mm.PurchaseOrder.PoDt"]" Value="p => p.PoDt" />
@@ -265,6 +271,13 @@
             .Where(o => byNumber || string.IsNullOrEmpty(text) || (o.VendorName?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
             .Select(PurchaseOrderHeader.From)];
     }
+
+    // Line summary of the purchase order (entry-frame.md 5.1): ordered quantity, received n / m (p%) and amount in the document
+    // currency, from the lines kept; the frame puts the line count first and "check needed" last
+    private IReadOnlyList<LineStat> LineSummaryOf(IReadOnlyList<PurchaseOrderLine> lines) =>
+        PurchaseOrderSummary.Of(lines, _decimals, CultureInfo.CurrentCulture, L);
+
+    private string ReceiptProgress(PurchaseOrderLine line) => PurchaseOrderSummary.Progress(line, _decimals, CultureInfo.CurrentCulture);
 
     private string FindTotal(PurchaseOrderHeader po) =>
         po.TotPoAmt.ToString("N" + DecimalsOf(po.CurrencyCode).Amount.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture)

@@ -369,7 +369,7 @@ window.quroCart = (() => {
     };
 })();
 
-// Entry frame shortcuts (entry-frame.md 2): F3 search, Ctrl+S save, Ctrl+Insert add row, Ctrl+Delete mark delete.
+// Entry frame shortcuts (entry-frame.md 2): F3 search, Ctrl+S save, Ctrl+Enter (or Ctrl+Insert) add row, Ctrl+Delete mark delete.
 // Tabs keep hidden frames mounted (app-shell.md 3.3), so every frame listens and only a visible one acts.
 // A frame registers while mounted and disposes the returned reference when it goes.
 window.quroEntryShortcuts = (frame, root) => {
@@ -378,7 +378,7 @@ window.quroEntryShortcuts = (frame, root) => {
         if (e.key === "F3" && !e.ctrlKey && !e.altKey) return "search";
         if (!e.ctrlKey || e.altKey || e.shiftKey) return null;
         if (e.key === "s" || e.key === "S") return "save";
-        if (e.key === "Insert") return "add-row";
+        if (e.key === "Enter" || e.key === "Insert") return "add-row";
         if (e.key === "Delete") return "mark-delete";
         return null;
     };
