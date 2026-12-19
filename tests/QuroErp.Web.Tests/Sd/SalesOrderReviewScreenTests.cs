@@ -58,7 +58,7 @@ public class SalesOrderReviewScreenTests : BunitContext
 
         var grid = Docs(page);
         page.WaitForAssertion(() => grid.Column("DocNo").Should().Equal("SO2612000001", "SO2612000003"));
-        grid.Column(QuroReviewGrid<SalesOrderReviewRow, SalesOrderLine>.StatusField).Should().Equal("임시", "임시");
+        Statuses(grid).Should().Equal("임시", "임시");
         page.WaitForAssertion(() => page.Find($"[data-testid={Screen}-line-title]").TextContent.Should().Contain("SO2612000001"));
         Lines(page).Column("ItemCd").Should().Equal("DEMO-BOLT-10");
     }
@@ -83,7 +83,7 @@ public class SalesOrderReviewScreenTests : BunitContext
 
         for (var i = 0; i < 3; i++)
         {
-            grid.Toggle(i, "Selected").Should().BeTrue();
+            grid.ToggleRowCheck(i).Should().BeTrue();
         }
         page.Find($"[data-testid={Screen}-toolbar-confirm]").Click();
 
@@ -91,15 +91,20 @@ public class SalesOrderReviewScreenTests : BunitContext
         _api.ConfirmRequests.Should().ContainSingle();
         _api.ConfirmRequests[0].ConfirmWarnings.Should().BeFalse();
         _api.ConfirmRequests[0].Items!.Select(i => i.Id).Should().Equal(1, 2, 3);
-        var status = QuroReviewGrid<SalesOrderReviewRow, SalesOrderLine>.StatusField;
-        grid.Column(status).Should().Equal("확정", "임시", "임시");
-        grid.IsChecked(0, "Selected").Should().BeFalse();
-        grid.IsChecked(1, "Selected").Should().BeTrue();
-        // The failed rows keep their marks: the cell errors on their cells, the reason on the number
+        // The confirmed row gets the confirmed badge and loses its check; the failed rows keep theirs and show the row mark
+        grid.RowState(0).Should().Be(("확정", "success", (string?)null));
+        grid.RowState(1).Mark.Should().Be("error");
+        grid.RowState(2).Mark.Should().Be("error");
+        grid.IsRowChecked(0).Should().BeFalse();
+        grid.IsRowChecked(1).Should().BeTrue();
+        grid.IsRowChecked(2).Should().BeTrue();
+        // The failed rows keep their marks: the cell errors on their cells, the reason on the row
         var docs = page.FindComponent<QuroReviewGrid<SalesOrderReviewRow, SalesOrderLine>>().Instance.Documents;
         var keys = docs.RowKeys.ToList();
         docs.GetCellMark(keys[1], "Remarks").Should().NotBeNull();
-        docs.GetCellMark(keys[2], "DocNo")!.MessageKey.Should().Contain("SO2612000003");
+        docs.GetRowMark(keys[2])!.MessageKey.Should().Contain("SO2612000003");
+        grid.RowState(2).Text.Should().Contain("SO2612000003");
+        keys.Select(k => docs.GetItem(k).ConfirmStatus).Should().Equal("CF", "DR", "DR");
         // A confirmed row stays where it is: no new search
         _api.SearchCalls.Should().Be(1);
     }
@@ -121,7 +126,7 @@ public class SalesOrderReviewScreenTests : BunitContext
         page.WaitForAssertion(() => grid.Rows.Should().HaveCount(3));
         for (var i = 0; i < 3; i++)
         {
-            grid.Toggle(i, "Selected");
+            grid.ToggleRowCheck(i);
         }
 
         page.Find($"[data-testid={Screen}-toolbar-confirm]").Click();
@@ -131,7 +136,7 @@ public class SalesOrderReviewScreenTests : BunitContext
         _api.ConfirmRequests.Should().HaveCount(2);
         _api.ConfirmRequests[1].ConfirmWarnings.Should().BeTrue();
         _api.ConfirmRequests[1].Items!.Select(i => i.Id).Should().Equal(1, 3);
-        grid.Column(QuroReviewGrid<SalesOrderReviewRow, SalesOrderLine>.StatusField).Should().Equal("확정", "확정", "확정");
+        Statuses(grid).Should().Equal("확정", "확정", "확정");
     }
 
     [Fact, Trait("Id", "CORE-119-UT-04"), Trait("Rule", "BC-BR-606")]
@@ -143,13 +148,13 @@ public class SalesOrderReviewScreenTests : BunitContext
         var page = RenderAs("admin");
         var grid = Docs(page);
         page.WaitForAssertion(() => grid.Rows.Should().HaveCount(1));
-        grid.Toggle(0, "Selected");
+        grid.ToggleRowCheck(0);
 
         page.Find($"[data-testid={Screen}-toolbar-confirm]").Click();
 
         page.WaitForAssertion(() => Message(page).Should().Be("성공 0건, 실패 1건. 표시한 행을 확인하세요."));
         _api.ConfirmRequests.Should().ContainSingle();
-        grid.Column(QuroReviewGrid<SalesOrderReviewRow, SalesOrderLine>.StatusField).Should().Equal("임시");
+        Statuses(grid).Should().Equal("임시");
     }
 
     [Fact, Trait("Id", "CORE-119-UT-05"), Trait("Rule", "BC-BR-610")]
@@ -184,7 +189,7 @@ public class SalesOrderReviewScreenTests : BunitContext
 
         page.WaitForAssertion(() => _api.Unconfirmed.Should().Equal(3L));
         _confirm.Questions.Should().Equal("SO2612000003의 확정을 취소할까요? 문서는 임시로 돌아갑니다.");
-        page.WaitForAssertion(() => grid.Column(QuroReviewGrid<SalesOrderReviewRow, SalesOrderLine>.StatusField)[1].Should().Be("임시"));
+        page.WaitForAssertion(() => Statuses(grid)[1].Should().Be("임시"));
     }
 
     [Fact, Trait("Id", "CORE-119-UT-07"), Trait("Rule", "BC-BR-604")]
@@ -197,7 +202,7 @@ public class SalesOrderReviewScreenTests : BunitContext
         page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(1));
 
         // A check alone is not a change
-        grid.Toggle(1, "Selected");
+        grid.ToggleRowCheck(1);
         page.Find($"[data-testid={Screen}-toolbar-save]").Click();
         page.WaitForAssertion(() => Message(page).Should().Be("저장할 변경 내용이 없습니다."));
 
@@ -244,6 +249,10 @@ public class SalesOrderReviewScreenTests : BunitContext
 
     private static DataGridPage<SalesOrderLine> Lines(IRenderedComponent<SalesOrderReview> page) =>
         page.DataGrid<SalesOrderLine, SalesOrderReview>($"{Screen}-line-grid");
+
+    // The confirm status badges in the row state column (their tooltip is the status name)
+    private static IReadOnlyList<string?> Statuses(DataGridPage<SalesOrderReviewRow> grid) =>
+        [.. Enumerable.Range(0, grid.Rows.Count).Select(i => grid.RowState(i).Text)];
 
     private static string Message(IRenderedComponent<SalesOrderReview> page) =>
         page.Find($"[data-testid={Screen}-message]").TextContent.Trim();

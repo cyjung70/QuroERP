@@ -50,19 +50,36 @@
 }
 /* A server-paged grid scrolls inside itself, so that it reads only the pages in view (without a height it would read them all) */
 .quro-grid-host .quro-paged { max-height: 65vh; }
-/* Editable grids (entry-frame.md 5): editable cells white, read-only and computed cells gray. Required columns get the light
-   yellow from the grid's own style (GridColors); the package's empty required cell (.quro-required) keeps the same yellow.
-   Error, warning and highlight marks keep their colors */
+/* Editable grids (entry-frame.md 5): editable cells white, read-only and computed cells gray. The package paints an empty
+   required cell (.quro-required) light yellow, so the white rule leaves it out. Error, warning and highlight marks keep their colors */
 .quro-grid-entry .quro-body-cell:not(.quro-mark-error, .quro-mark-warning, .quro-tone-highlight, .quro-required) { background: var(--q-field-input); }
 .quro-grid-entry .quro-body-cell[aria-readonly=true]:not(.quro-mark-error, .quro-mark-warning, .quro-tone-highlight) { background: var(--q-surface-2); }
-.quro-span-2 { grid-column: span 2; }
-.quro-span-4 { grid-column: span 4; }
+/* The input row below the last line (entry-frame.md 5.2) only in the entry view of lines the user may change; a locked grid
+   keeps it read-only and hidden (QuroLineGrid) */
+.quro-grid-host:not(.quro-grid-entry) .quro-input-row { display: none; }
+/* 12-column field grids (entry-frame.md 3, the definition's FieldDef.GridSpan): a field takes 3 columns, as one column of the old
+   4-column layout. Span 2 and 4 of a 4-column field are 6 and 12; quro-gspan-N takes N of the 12 */
+:where(.quro-form, .quro-entry-header, .quro-field-section-body) > * { grid-column: span 3; }
+.quro-span-2 { grid-column: span 6; }
+.quro-span-4 { grid-column: span 12; }
+.quro-gspan-1 { grid-column: span 1; }
+.quro-gspan-2 { grid-column: span 2; }
+.quro-gspan-3 { grid-column: span 3; }
+.quro-gspan-4 { grid-column: span 4; }
+.quro-gspan-5 { grid-column: span 5; }
+.quro-gspan-6 { grid-column: span 6; }
+.quro-gspan-7 { grid-column: span 7; }
+.quro-gspan-8 { grid-column: span 8; }
+.quro-gspan-9 { grid-column: span 9; }
+.quro-gspan-10 { grid-column: span 10; }
+.quro-gspan-11 { grid-column: span 11; }
+.quro-gspan-12 { grid-column: span 12; }
 
 /* A collapsible group of header fields, e.g. the ship-to */
 .quro-field-section-toggle { background: none; border: 0; padding: 2px 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
 .quro-field-section-toggle::before { content: "▸"; display: inline-block; width: 16px; }
 .quro-field-section-toggle[aria-expanded=true]::before { content: "▾"; }
-.quro-field-section-body { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; margin-top: 4px; }
+.quro-field-section-body { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; margin-top: 4px; }
 .quro-field-section-body[hidden] { display: none; }
 .quro-lookup-name { flex: 1 1 0; min-width: 0; align-self: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--q-ink-muted); }
 /* Find button of a code field: attached to the right end of the text box to its left, as high as it, with no gap (screens.md
@@ -85,8 +102,8 @@
 .quro-line-import-number { text-align: right; font-family: var(--q-font-mono); }
 .quro-line-import-qty { width: 120px; }
 
-/* S screens: 4-column field grid, tabs, read-only sub-grid and radio cards (screen-templates.md 1) */
-.quro-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-items: end; align-content: start; }
+/* S screens: 12-column field grid, tabs, read-only sub-grid and radio cards (screen-templates.md 1) */
+.quro-form { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-items: end; align-content: start; }
 .quro-form[hidden], .quro-tab-panel[hidden] { display: none; }
 .quro-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--q-line); }
 .quro-tab { height: var(--q-control-h); padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: none;
@@ -200,9 +217,9 @@ button:enabled:is(:hover, :active, [aria-pressed="true"]) .quro-command-icon img
 :is(.quro-commandbar, .quro-entry-line-commands) .quro-file-command[aria-disabled=true] input[type=file] { cursor: not-allowed; }
 :is(.quro-commandbar, .quro-entry-line-commands) .quro-file-command:focus-within { outline: 2px solid var(--q-brand); outline-offset: 1px; }
 
-/* Header panel: 4-column field grid + 320px totals panel (3, 4) */
+/* Header panel: 12-column field grid + 320px totals panel (3, 4) */
 .quro-entry-top { display: flex; gap: var(--q-panel-gap); align-items: stretch; }
-.quro-entry-header { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; }
+.quro-entry-header { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; }
 .quro-entry-totals { flex: 0 0 var(--q-totals-w); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
 .quro-totals-row { display: flex; justify-content: space-between; color: var(--q-ink-muted); }
 .quro-totals-row b, .quro-totals-total b { font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; color: var(--q-ink); }

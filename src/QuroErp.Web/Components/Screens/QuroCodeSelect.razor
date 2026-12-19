@@ -8,7 +8,7 @@
 @inject IServiceProvider Services
 
 <QuroSelect Label="@Label" Policy="@Policy" Value="@Value" ValueChanged="ValueChanged" Options="_options" OptionsSource="_optionSet" Radio="Radio"
-            Required="Required" LockMode="LockMode" HideLabel="HideLabel" Span="Span" TestId="@TestId" Field="@Field" Error="@Error" Help="@Help"
+            Required="Required" LockMode="LockMode" HideLabel="HideLabel" Span="Span" GridSpan="GridSpan" TestId="@TestId" Field="@Field" Error="@Error" Help="@Help"
             BoxButton="BoxButton" />
 
 @code {
@@ -70,6 +70,10 @@
     /// <summary>Columns the field takes in a 4-column header: 1, 2 or 4.</summary>
     [Parameter]
     public int Span { get; set; } = 1;
+
+    /// <summary>Columns of 12 the field takes (QuroInputBase.GridSpan).</summary>
+    [Parameter]
+    public int? GridSpan { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

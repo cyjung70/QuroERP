@@ -3130,4 +3130,10 @@
   <data name="Common.Review.UnconfirmSelectOne" xml:space="preserve"><value>확정 문서 한 건을 고르세요.</value></data>
   <data name="Common.Review.UnconfirmDraft" xml:space="preserve"><value>임시 문서라 확정 취소할 수 없습니다.</value></data>
   <data name="Common.Review.UnconfirmBlocked" xml:space="preserve"><value>다음 단계 문서가 있거나 재고 월이 마감되었습니다. 맨 뒤 단계부터 취소하세요.</value></data>
+  <data name="Common.Line.NewRowHint" xml:space="preserve"><value>품목 코드 또는 F4</value></data>
+  <data name="quro.rowcheck.row" xml:space="preserve"><value>행 선택</value></data>
+  <data name="quro.rowcheck.all" xml:space="preserve"><value>모두 선택</value></data>
+  <data name="quro.rowstate.inserted" xml:space="preserve"><value>신규</value></data>
+  <data name="quro.rowstate.updated" xml:space="preserve"><value>수정</value></data>
+  <data name="quro.rowstate.deleted" xml:space="preserve"><value>삭제 표시</value></data>
 </root>

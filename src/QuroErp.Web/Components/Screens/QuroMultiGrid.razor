@@ -41,20 +41,16 @@
         @if (_definition is not null)
         {
             @* The package rows take no test id or row index yet: the id is on this element and rows are found by data-row (TODO(QuroGrid-R3)) *@
-            @* Cell colors of an editable grid; the required columns get their color from this grid's style (TODO(QuroGrid-R5)).
-               The definition columns take no CellStyle, so the style stands in for the required-cell color (TODO(QuroGrid-G1)) *@
-            <div @ref="_host" class="@(CanEdit ? "quro-grid-host quro-grid-entry" : "quro-grid-host")" id="@_hostId" data-testid="@Id("grid")">
-                @if (CanEdit && GridColors.RequiredStyle(_hostId, _applied) is { } requiredStyle)
-                {
-                    <style>@requiredStyle</style>
-                }
+            @* Cell colors of an editable grid: the package paints empty required cells (quro-required, QuroGrid 0.6) and marks the
+               editable column titles with ✎, so the colors are not the only sign (entry-frame.md 3) *@
+            <div @ref="_host" class="@(CanEdit ? "quro-grid-host quro-grid-entry" : "quro-grid-host")" data-testid="@Id("grid")">
                 <QuroGrid @ref="_dataGrid" TItem="TRow" DataSet="_data" Definition="GridDefinition" Localizer="L" OptionsFor="OptionsOf"
                           Culture="CompanyDateFormat.CultureOf(Services)" ConfirmLeave="false" AddRowsOnPaste="CanChangeRows"LookupFor="LookupFor"
                           ItemsProvider="PageProvider" PageSize="@(_definition.PageSize > 0 ? _definition.PageSize : 100)"
                           OnCellValueChanging="OnCellValueChanging" OnCellValueChanged="OnCellValueChanged"
                           OnRowAdded="OnRowAdded" OnRowDeleting="OnRowDeleting" OnPasting="OnPasting" OnPasted="OnPasted"
                           OnPopupRequested="OnPopupRequested" OnCellButtonClick="OnCellButtonClick" RowReadOnly="IsRowReadOnly"
-                          TreeKeyField="@TreeKeyField" TreeParentField="@TreeParentField" TreeColumn="@TreeColumn">
+                          TreeKeyField="@TreeKeyField" TreeParentField="@TreeParentField" TreeColumn="@TreeColumn" ShowEditMark="CanEdit">
                     @* The package puts declared columns after the definition's: the link columns (moved to their definition
                        column's place once drawn, GridLinks), the screen's own, then row state *@
                     @foreach (var (link, column) in GridLinks.Shown(_shown, Links))
@@ -111,7 +107,6 @@
     private readonly Dictionary<string, IReadOnlyList<ComboOption>> _options = [];
     private QuroDataSet<TRow> _data = new();
     private QuroGrid<TRow>? _dataGrid;
-    private readonly string _hostId = GridColors.NewHostId();
     private GridDef? _definition;
     private GridDef? _shown;
     private GridDef? _applied;
@@ -437,6 +432,8 @@
             {
                 _data = new QuroDataSet<TRow>(item => key.GetValue(item)!);
             }
+            // Validate() at save puts an error mark on each cell it finds wrong (QuroGrid 0.6, review-grid.md 6)
+            _data.AutoMarkErrors = true;
             _data.CurrentRowChanged += (_, _) => _ = InvokeAsync(StateHasChanged);
         }
         ApplyPolicies();

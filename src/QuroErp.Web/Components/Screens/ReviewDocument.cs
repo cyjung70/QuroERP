@@ -12,12 +12,6 @@ public abstract class ReviewDocument
     /// <summary>Header id.</summary>
     public long Id { get; set; }
 
-    /// <summary>
-    /// The check column: the documents of a bulk confirmation. Screen state, never saved (review-grid.md 2). A check column needs a
-    /// property of the row until the grid has a screen-state column (TODO(QuroGrid-G4)).
-    /// </summary>
-    public bool Selected { get; set; }
-
     /// <summary><see cref="ReviewConfirmStatus.Draft"/> or <see cref="ReviewConfirmStatus.Confirmed"/> (document-state.md 1).</summary>
     public string ConfirmStatus { get; set; } = ReviewConfirmStatus.Draft;
 

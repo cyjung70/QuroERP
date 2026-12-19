@@ -15,22 +15,24 @@ screen:
     write: MM.Write
 toolbar[4]: query,new,save,delete
 # The header due date, warehouse and default tax code share their ids with the line columns they are copied to, so only the
-# page draws them (ids are one namespace)
+# page draws them (ids are one namespace), with the design's spans: due date 2, warehouse 3, default tax code 3.
+# 12-column header of the purchase order design (entry-frame.md 3): vendor 5 · order date 2 · due date 2 · buyer 3 /
+# currency 3 · rate 2 · Incoterms 2 · payment terms 5 / warehouse 3 · default tax code 3 · base total 3 / remarks 12
 form:
-  cols: 4
+  cols: 12
   fields[14]{id,label,type,mode,max,case,default,source,span,on}:
     id,"",hidden,ro,"","","","",0,""
     vendorId,"",hidden,ro,"","","","",0,""
-    poNo,Mm.PurchaseOrder.PoNo,text,auto,"",upper,"","",1,""
-    vendorName,Mm.PurchaseOrder.VendorName,text,req,"",upper,"","",2,""
-    poDt,Mm.PurchaseOrder.PoDt,date,req,"","","","",1,""
-    currencyCode,Mm.PurchaseOrder.CurrencyCode,text,req,3,upper,"","",1,""
-    exchangeRate,Mm.PurchaseOrder.ExchangeRate,number,req,"","","","",1,""
-    incoterms,Mm.PurchaseOrder.Incoterms,text,opt,"",upper,"","",1,""
-    paymentTerms,Mm.PurchaseOrder.PaymentTerms,text,opt,50,"","","",1,""
-    buyer,Mm.PurchaseOrder.Buyer,text,opt,50,"","","",1,""
-    totBaseAmt,Mm.PurchaseOrder.TotBaseAmt,number,ro,"","","","",1,""
-    remarks,Mm.PurchaseOrder.Remarks,textarea,opt,200,"","","",4,""
+    poNo,Mm.PurchaseOrder.PoNo,text,auto,"",upper,"","",2,""
+    vendorName,Mm.PurchaseOrder.VendorName,text,req,"",upper,"","",5,""
+    poDt,Mm.PurchaseOrder.PoDt,date,req,"","","","",2,""
+    currencyCode,Mm.PurchaseOrder.CurrencyCode,text,req,3,upper,"","",3,""
+    exchangeRate,Mm.PurchaseOrder.ExchangeRate,number,req,"","","","",2,""
+    incoterms,Mm.PurchaseOrder.Incoterms,text,opt,"",upper,"","",2,""
+    paymentTerms,Mm.PurchaseOrder.PaymentTerms,text,opt,50,"","","",5,""
+    buyer,Mm.PurchaseOrder.Buyer,text,opt,50,"","","",3,""
+    totBaseAmt,Mm.PurchaseOrder.TotBaseAmt,number,ro,"","","","",3,""
+    remarks,Mm.PurchaseOrder.Remarks,textarea,opt,200,"","","",12,""
     status,"",hidden,ro,"","","","",0,""
     updatedAt,"",hidden,ro,"","","","",0,""
 grids[1]:
@@ -44,14 +46,14 @@ grids[1]:
       itemName,Mm.PurchaseOrder.ItemName,text,200,false,false,"","",false,false
       unit,Mm.PurchaseOrder.Unit,text,60,false,false,"","",false,false
       warehouseCode,Mm.PurchaseOrder.LineWarehouseCode,text,100,true,false,"",mmPoWarehouse,false,false
-      poQty,Mm.PurchaseOrder.PoQty,number,90,true,true,N2,"",false,false
+      poQty,Mm.PurchaseOrder.PoQty,number,90,true,true,N2,"",true,false
       poPrc,Mm.PurchaseOrder.PoPrc,number,110,true,true,N2,"",false,false
       dcRate,Mm.PurchaseOrder.DcRate,number,80,true,false,N2,"",false,false
-      poAmt,Mm.PurchaseOrder.PoAmt,number,120,false,false,N2,"",false,false
+      poAmt,Mm.PurchaseOrder.PoAmt,number,120,false,false,N2,"",true,false
       taxCode,Mm.PurchaseOrder.LineTaxCode,text,90,true,false,"",mmPoTaxCode,false,false
-      taxAmt,Mm.PurchaseOrder.TaxAmt,number,100,false,false,N2,"",false,false
+      taxAmt,Mm.PurchaseOrder.TaxAmt,number,100,false,false,N2,"",true,false
       dueDt,Mm.PurchaseOrder.LineDueDt,date,110,true,false,"","",false,false
-      receivedQty,Mm.PurchaseOrder.ReceivedQty,number,90,false,false,N2,"",false,false
+      receivedQty,Mm.PurchaseOrder.ReceivedQty,number,90,false,false,N2,"",true,false
     rules[3]{on,action,target,expr}:
       itemCd.change,lookup,"itemName|unit|poPrc","mmPoItem.all()"
       warehouseCode.change,lookup,"","mmPoWarehouse.all()"

@@ -191,10 +191,11 @@ public class FieldPolicyScreenTests : ScreenContext
 
         var host = page.Find("[data-testid=t-line]");
         host.ClassList.Should().Contain("quro-grid-entry");
-        var style = host.QuerySelector("style")!.TextContent;
-        style.Should().Contain($"#{host.Id} .quro-body-cell[data-field=\"itemCode\"]").And.Contain("var(--q-field-required-bg)");
-        style.Contains("[data-field=\"qty\"]", StringComparison.Ordinal).Should().Be(qtyRequired);
         lines.IsReadOnly(1, "qty").Should().Be(!qtyRequired);
+        // An empty required cell gets the package's required color (quro-required, QuroGrid 0.6); a read-only one never does
+        lines.Edit(1, "qty", "").Should().Be(qtyRequired);
+        lines.Rows[1].QuerySelector("[data-field=qty]")!.ClassList.Contains("quro-required").Should().Be(qtyRequired);
+        lines.EditMarkedFields.Contains("qty").Should().Be(qtyRequired);
     }
 
     [Theory, Trait("Id", "BC-UT-434"), Trait("Rule", "BC-BR-434")]

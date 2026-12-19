@@ -1,4 +1,4 @@
-@* Review grid of drafts (review-grid.md, screen type MM): the documents above (check, confirm status chip, header fields edited
+@* Review grid of drafts (review-grid.md, screen type MM): the documents above (check, confirm status badge, header fields edited
    in the cell), the lines of the selected document below, and the command bar search · save · confirm (checked rows) ·
    unconfirm (selected row) · Excel. Rules stay on the server (BC-BR-601~611): the buttons only follow the read's values. *@
 @typeparam TDoc where TDoc : ReviewDocument
@@ -26,12 +26,10 @@
             <div class="quro-grid-host quro-grid-entry" data-testid="@Id("grid")">
                 <QuroGrid @ref="_docGrid" TItem="TDoc" DataSet="_docs" Localizer="L" Culture="CompanyDateFormat.CultureOf(ScopeServices)"
                           ConfirmLeave="false" RowReadOnly="IsDocLocked" OnCellValueChanging="CancelLockedEdit"
-                          OnCellValueChanged="DocChanged" OnRowAdded="TakeOutDoc" OnRowDeleting="CancelDocDelete">
-                    @* Screen-state check column on a row property until the grid has one (TODO(QuroGrid-G4)) *@
-                    <Quro.Grid.QuroColumn Field="@SelectedField" HeaderKey="Common.Select" Type="CellType.Check" Width="50" />
-                    @* Confirm status chip as a Label column with a tone until the grid draws chips (TODO(QuroGrid-G3)) *@
-                    <Quro.Grid.QuroColumn Field="@StatusField" HeaderKey="Common.Review.ConfirmStatus" Type="CellType.Label" Width="70"
-                                          Compute="StatusText" CellStyle="StatusTone" />
+                          OnCellValueChanged="DocChanged" OnRowAdded="TakeOutDoc" OnRowDeleting="CancelDocDelete"
+                          ShowCheckColumn="true" ShowRowState="true" RowBadge="StatusBadge">
+                    @* The check column is screen state (not a row value, never saved) and the row state column shows the confirm
+                       status badge, or the row mark of a failed confirm (review-grid.md 2·4) *@
                     @* The number opens the document's own screen (SM) through the grid's link, which asks about unsaved changes first *@
                     <Quro.Grid.QuroColumn Field="@nameof(ReviewDocument.DocNo)" HeaderKey="@DocNoLabel" Type="CellType.Link"
                                           Href="@(DocumentPath + "/{DocNo}")" Width="130" />
@@ -60,12 +58,6 @@
 </QuroScreenFrame>
 
 @code {
-    /// <summary>Field of the check column, for <c>Toggle</c> in tests.</summary>
-    public const string SelectedField = nameof(ReviewDocument.Selected);
-
-    /// <summary>Field of the confirm status chip column.</summary>
-    public const string StatusField = "confirmStatusChip";
-
     private readonly QuroDataSet<TDoc> _docs = new();
     private readonly Dictionary<long, QuroDataSet<TLine>> _lines = [];
     private readonly HashSet<long> _edited = [];
@@ -272,10 +264,6 @@
 
     private void DocChanged(CellValueChangedArgs<TDoc> args)
     {
-        if (args.Field == SelectedField)
-        {
-            return;
-        }
         var doc = _docs.GetItem(args.RowKey);
         _edited.Add(doc.Id);
         _docs.SetCellMark(args.RowKey, args.Field, null!);
@@ -288,10 +276,14 @@
 
     private void CancelDocDelete(RowDeletingArgs<TDoc> args) => args.Cancel = true;
 
-    private object? StatusText(object item) => L[ReviewConfirmStatus.LabelKey(((TDoc)item).ConfirmStatus)].Value;
+    // The confirm status in the row state column: a draft waits (info), a confirmed document is done (success); the tooltip
+    // and accessible name are the status name (Common.ConfirmStatus.DR·CF)
+    private static RowBadge StatusBadge(object item) => ((TDoc)item) is var doc && doc.IsDraft
+        ? new RowBadge(RowBadgeLevel.Info, ReviewConfirmStatus.LabelKey(doc.ConfirmStatus))
+        : new RowBadge(RowBadgeLevel.Success, ReviewConfirmStatus.LabelKey(doc.ConfirmStatus));
 
-    private static CellTone StatusTone(object item, object? value) =>
-        ((TDoc)item).IsDraft ? CellTone.Highlight : CellTone.Success;
+    /// <summary>The checked document rows (screen state), in screen order.</summary>
+    public IReadOnlyList<TDoc> CheckedDocuments => _docGrid is null ? [] : [.. _docGrid.GetCheckedRowKeys().Select(_docs.GetItem)];
 
     private IEnumerable<int> DocKeys => _docs.RowKeys;
 
@@ -355,7 +347,7 @@
         {
             return;
         }
-        var checkedDocs = DocKeys.Select(_docs.GetItem).Where(d => d.Selected && d.IsDraft).ToList();
+        var checkedDocs = CheckedDocuments.Where(d => d.IsDraft).ToList();
         if (checkedDocs.Count == 0)
         {
             Error = null;
@@ -417,13 +409,17 @@
         }
         var response = await ConfirmMany([.. docs.Select(d => new ConfirmDocumentItem(d.Id, d.Version!.Value))], confirmWarnings);
         var outcome = ReviewConfirmOutcome.Of(response.Results);
+        var checkedKeys = _docGrid?.GetCheckedRowKeys() ?? [];
         foreach (var id in outcome.Confirmed)
         {
             if (KeyOf(id) is { } key)
             {
-                // Confirmed: the chip, no check, and the row stays where it is; its version and line ids changed (document-state.md 3)
+                // Confirmed: the badge, no check, and the row stays where it is; its version and line ids changed (document-state.md 3)
                 var doc = _docs.GetItem(key);
-                _docs.SetValue(key, SelectedField, false);
+                if (checkedKeys.Contains(key))
+                {
+                    await _docGrid!.ToggleRowCheck(key);
+                }
                 doc.ConfirmStatus = ReviewConfirmStatus.Confirmed;
                 doc.ForgetDetail();
                 _lines.Remove(id);
@@ -440,7 +436,8 @@
         return outcome;
     }
 
-    // The reason goes on the number (a rule of the document); the cell errors on their cells, and block the row until it is saved
+    // The reason marks the row (a rule of the document, the ⚠ in the row state column); the cell errors go on their cells and block
+    // the row until it is saved
     private void MarkResult(ConfirmDocumentResult result)
     {
         if (KeyOf(result.Id) is not { } key)
@@ -451,7 +448,7 @@
         var reason = result.Code is null ? null : Messages.Get(result.Code, [.. (result.Args ?? [])]);
         if (reason is not null)
         {
-            _docs.SetCellMark(key, nameof(ReviewDocument.DocNo), new CellMark(CellMarkLevel.Error, reason));
+            _docs.SetRowMark(key, new CellMark(CellMarkLevel.Error, reason));
         }
         if (result.Errors is { Count: > 0 } errors)
         {
@@ -478,7 +475,7 @@
         }
         if (!errors.Any(e => e.Row == 0))
         {
-            _docs.SetCellMark(key, nameof(ReviewDocument.DocNo), new CellMark(CellMarkLevel.Error, L["Common.Review.LineErrors", lineErrors.Count]));
+            _docs.SetRowMark(key, new CellMark(CellMarkLevel.Error, L["Common.Review.LineErrors", lineErrors.Count]));
         }
         // Line rows are numbered from 1 in the order the document has them; lines not read yet get theirs when they are
         if (_lines.TryGetValue(doc.Id, out var set))
@@ -514,6 +511,7 @@
     {
         if (KeyOf(doc.Id) is { } key)
         {
+            _docs.SetRowMark(key, null);
             foreach (var column in _docs.Columns)
             {
                 if (_docs.GetCellMark(key, column.Name) is not null)

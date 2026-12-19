@@ -100,6 +100,22 @@ public class PurchaseOrderScreenTests : BunitContext
         page.WaitForAssertion(() => page.FindAll("[data-testid=purchase-order-header-tax-included]").Should().BeEmpty());
     }
 
+    // The purchase order design's 12-column header (entry-frame.md 3): vendor 5 · order date 2 · due date 2 · buyer 3 / currency 3 ·
+    // rate 2 · Incoterms 2 · payment terms 5 / warehouse 3 · default tax code 3 / remarks 12, from the definition's spans
+    [Fact, Trait("Id", "CORE-121-UT-01")]
+    public void Header_PlacesTheFieldsOnTwelveColumns_ByTheDesignSpans()
+    {
+        var page = RenderAs("admin");
+
+        string SpanOf(string field) => page.Find($"[data-testid=purchase-order-header-{field}]").Closest(".quro-field")!.ClassList
+            .Single(c => c.StartsWith("quro-gspan-", StringComparison.Ordinal));
+        page.Find("[data-testid=purchase-order-header-vendor-name]").Closest(".quro-lookup-field")!.ClassList.Should().Contain("quro-gspan-5");
+        string[] fields = ["po-dt", "due-dt", "buyer", "currency-code", "exchange-rate", "incoterms", "payment-terms", "warehouse-code", "tax-code", "remarks"];
+        fields.Select(SpanOf).Should().Equal(
+            "quro-gspan-2", "quro-gspan-2", "quro-gspan-3", "quro-gspan-3", "quro-gspan-2", "quro-gspan-2", "quro-gspan-5",
+            "quro-gspan-3", "quro-gspan-3", "quro-gspan-12");
+    }
+
     [Fact, Trait("Id", "MM-UC-003-T01")]
     public void New_StartsInTheBaseCurrency_WithTheUsersWarehouse_AndOnlySaveEnabled()
     {
