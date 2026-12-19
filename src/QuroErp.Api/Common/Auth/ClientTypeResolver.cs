@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using QuroErp.Api.Mcp;
 using QuroErp.Contracts.Common.Auth;
 using QuroErp.Domain.Common.Auth;
 
@@ -8,11 +9,15 @@ namespace QuroErp.Api.Common.Auth;
 public static class ClientTypeResolver
 {
     /// <summary>
-    /// A known X-Client-Type header first; otherwise API for an API key caller, the client type claim of a user token, and WEB.
-    /// Call it after authentication.
+    /// AI for every request on /mcp, whatever the header or the token claim says (BC-BR-694). Otherwise a known X-Client-Type
+    /// header first; then API for an API key caller, the client type claim of a user token, and WEB. Call it after authentication.
     /// </summary>
     public static string Resolve(HttpContext context)
     {
+        if (McpSetup.IsMcpRequest(context))
+        {
+            return ClientTypes.Ai;
+        }
         var header = ClientTypes.Parse(context.Request.Headers[AuthRoutes.ClientTypeHeader].ToString());
         if (header is not null)
         {
