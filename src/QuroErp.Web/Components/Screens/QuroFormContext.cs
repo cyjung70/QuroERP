@@ -57,6 +57,9 @@ public sealed class QuroFormContext
     /// <summary>The user may only read (no Full Access, BC-BR-214): every input is locked.</summary>
     public bool ReadOnly { get; internal set; }
 
+    /// <summary>Where the screen definition puts the fields on the 12-column field grid (entry-frame.md 3).</summary>
+    public FormSpans Spans { get; set; } = FormSpans.None;
+
     /// <summary>The record as a one-row data set (S forms); inputs with a <c>Field</c> bind to it. Null in other forms.</summary>
     public QuroFormData? Data { get; internal set; }
 

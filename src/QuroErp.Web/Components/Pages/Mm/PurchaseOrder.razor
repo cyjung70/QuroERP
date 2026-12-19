@@ -80,36 +80,37 @@
                     @onclick="CancelAsync">@L["Mm.PurchaseOrder.Cancel"]</button>
         </StatusCommands>
         <HeaderFields Context="po">
-            @* 1: vendor (2), order date, due date *@
-            <div class="quro-lookup-field quro-span-2">
+            @* 12-column header of the purchase order design (entry-frame.md 3): the definition's spans place its fields; the fields
+               only the page draws give their own *@
+            @* 1: vendor 5, order date 2, due date 2, buyer 3 *@
+            <div class="quro-lookup-field @HeaderSpans.ClassOf("vendorName")">
                 <QuroText Label="@L["Mm.PurchaseOrder.VendorName"]" Field="VendorName" Required TextCase="TextCase.Upper"
                           LockMode="@(po.HasSavedLines ? LockMode.Always : LockMode.None)" TestId="purchase-order-header-vendor-name" />
                 <button type="button" aria-label="@L["Mm.PurchaseOrder.FindVendor"]" disabled="@(!CanChangeVendor(po))"
                         data-testid="purchase-order-header-vendor-lookup" @onclick="() => _vendorLookupOpen = true">…</button>
             </div>
             <QuroDate Label="@L["Mm.PurchaseOrder.PoDt"]" Field="PoDt" Required TestId="purchase-order-header-po-dt" />
-            <QuroDate Label="@L["Mm.PurchaseOrder.DueDt"]" Field="DueDt" TestId="purchase-order-header-due-dt" />
-            @* 2: currency, rate, receiving warehouse, default tax code *@
+            <QuroDate Label="@L["Mm.PurchaseOrder.DueDt"]" Field="DueDt" GridSpan="2" TestId="purchase-order-header-due-dt" />
+            <QuroText Label="@L["Mm.PurchaseOrder.Buyer"]" Field="Buyer" MaxLength="50" TestId="purchase-order-header-buyer" />
+            @* 2: currency 3, rate 2, Incoterms 2, payment terms 5 *@
             <QuroSelect Label="@L["Mm.PurchaseOrder.CurrencyCode"]" Field="CurrencyCode" Options="_currencies" Required
                         LockMode="@(HasLines ? LockMode.Always : LockMode.None)" TestId="purchase-order-header-currency-code" />
             <QuroNumber Label="@L["Mm.PurchaseOrder.ExchangeRate"]" Field="ExchangeRate" Required TestId="purchase-order-header-exchange-rate" />
-            <QuroSelect Label="@L["Mm.PurchaseOrder.WarehouseCode"]" Field="WarehouseCode" Options="_warehouseOptions"
-                        TestId="purchase-order-header-warehouse-code" />
-            <QuroSelect Label="@L["Mm.PurchaseOrder.TaxCode"]" Field="TaxCode" Options="_taxCodeOptions" TestId="purchase-order-header-tax-code" />
-            @* VAT included, saved with the order; KR only by the field policy (BC-BR-549~552) *@
-            <QuroCheckbox Label="@L["Mm.PurchaseOrder.TaxIncluded"]" Policy="Mm.PurchaseOrder.TaxIncluded" Field="TaxIncluded"
-                          TestId="purchase-order-header-tax-included" />
-            @* 3: Incoterms, payment terms, buyer, base currency total *@
             <QuroSelect Label="@L["Mm.PurchaseOrder.Incoterms"]" Field="Incoterms" Options="IncotermsOptions" TestId="purchase-order-header-incoterms" />
             <QuroText Label="@L["Mm.PurchaseOrder.PaymentTerms"]" Field="PaymentTerms" MaxLength="50" TestId="purchase-order-header-payment-terms" />
-            <QuroText Label="@L["Mm.PurchaseOrder.Buyer"]" Field="Buyer" MaxLength="50" TestId="purchase-order-header-buyer" />
+            @* 3: receiving warehouse 3, default tax code 3, VAT included 3 (KR only by the field policy, BC-BR-549~552), base total 3 *@
+            <QuroSelect Label="@L["Mm.PurchaseOrder.WarehouseCode"]" Field="WarehouseCode" Options="_warehouseOptions" GridSpan="3"
+                        TestId="purchase-order-header-warehouse-code" />
+            <QuroSelect Label="@L["Mm.PurchaseOrder.TaxCode"]" Field="TaxCode" Options="_taxCodeOptions" GridSpan="3" TestId="purchase-order-header-tax-code" />
+            <QuroCheckbox Label="@L["Mm.PurchaseOrder.TaxIncluded"]" Policy="Mm.PurchaseOrder.TaxIncluded" Field="TaxIncluded" GridSpan="3"
+                          TestId="purchase-order-header-tax-included" />
             @if (_decimals.IsForeign)
             {
                 <QuroNumber Label="@L["Mm.PurchaseOrder.TotBaseAmt"]" Value="BaseTotal(po)" Decimals="_decimals.BaseAmount"
-                            LockMode="LockMode.Always" TestId="purchase-order-header-tot-base-amt" />
+                            LockMode="LockMode.Always" GridSpan="@HeaderSpans.SpanOf("totBaseAmt")" TestId="purchase-order-header-tot-base-amt" />
             }
-            @* 4: remarks, printed on the form *@
-            <QuroText Label="@L["Mm.PurchaseOrder.Remarks"]" Field="Remarks" Rows="3" Span="4" TestId="purchase-order-header-remarks" />
+            @* 4: remarks 12, printed on the form *@
+            <QuroText Label="@L["Mm.PurchaseOrder.Remarks"]" Field="Remarks" Rows="3" TestId="purchase-order-header-remarks" />
         </HeaderFields>
         <Totals Context="lines">
             @{ var totals = TotalsOf(lines); }
@@ -132,6 +133,9 @@
 
 @code {
     private const string ScreenPath = "/mm/purchase-order";
+
+    // The definition's 12-column spans, for the vendor field's wrapper with its find button and the base total (bound to no column)
+    private static readonly FormSpans HeaderSpans = FormSpans.Of(ScreenDefinitions.Shared.Get("mm.purchase-order.entry"));
 
     private const string UnavailableCode = "BC-E-003";
     private const string NotFoundCode = "Common-E-006";

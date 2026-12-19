@@ -59,7 +59,7 @@ public class MmReviewScreenTests : BunitContext
         var page = Render<GoodsReceiptReview>();
         var grid = page.DataGrid<GoodsReceiptReviewRow, GoodsReceiptReview>("goods-receipt-review-grid");
         page.WaitForAssertion(() => grid.Column("DocNo").Should().Equal("GR2612000001"));
-        grid.Column(QuroReviewGrid<GoodsReceiptReviewRow, GoodsReceiptLine>.StatusField).Should().Equal("임시");
+        grid.RowState(0).Text.Should().Be("임시");
         var lines = page.DataGrid<GoodsReceiptLine, GoodsReceiptReview>("goods-receipt-review-line-grid");
         page.WaitForAssertion(() => lines.Column("ItemCd").Should().Equal("DEMO-RESIN-LOT"));
         lines.IsReadOnly(0, "GrQty").Should().BeTrue();
@@ -95,14 +95,13 @@ public class MmReviewScreenTests : BunitContext
         _api.InvoiceUpdates[0].Request.DueDt.Should().Be(new DateOnly(2027, 1, 31));
         _api.InvoiceUpdates[0].Request.Lines.Should().ContainSingle().Which.Should().Be(new SaveSupplierInvoiceLineRequest(50, 10, 5m, 3.2m, 1, true));
 
-        grid.Toggle(0, "Selected");
-        grid.Toggle(1, "Selected");
+        grid.ToggleRowCheck(0).Should().BeTrue();
+        grid.ToggleRowCheck(1).Should().BeTrue();
         page.Find("[data-testid=supplier-invoice-review-toolbar-confirm]").Click();
 
         page.WaitForAssertion(() => _api.InvoiceConfirms.Should().ContainSingle());
         _api.InvoiceConfirms[0].Items!.Select(i => i.Id).Should().Equal(5, 6);
-        page.WaitForAssertion(() => grid.Column(QuroReviewGrid<SupplierInvoiceReviewRow, SupplierInvoiceLine>.StatusField)
-            .Should().Equal("확정", "확정"));
+        page.WaitForAssertion(() => new[] { grid.RowState(0).Text, grid.RowState(1).Text }.Should().Equal("확정", "확정"));
     }
 
     private void SignIn()

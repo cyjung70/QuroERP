@@ -61,9 +61,19 @@ public abstract class QuroInputBase<TValue> : ComponentBase, IQuroField, IDispos
     [Parameter]
     public string? Field { get; set; }
 
-    /// <summary>Columns the field takes in a 4-column header (entry-frame.md 3): 1, 2 or 4.</summary>
+    /// <summary>
+    /// Columns the field takes in the old 4-column layout: 1, 2 or 4, drawn as 3, 6 or 12 of the 12-column field grid
+    /// (entry-frame.md 3). <see cref="GridSpan"/> and the screen definition's span win over it.
+    /// </summary>
     [Parameter]
     public int Span { get; set; } = 1;
+
+    /// <summary>
+    /// Columns of 12 the field takes (entry-frame.md 3), for a field the screen definition does not place. Without it the field
+    /// takes the definition's <c>FieldDef.GridSpan</c> of its <see cref="Field"/> (a 12-column definition), else <see cref="Span"/> × 3.
+    /// </summary>
+    [Parameter]
+    public int? GridSpan { get; set; }
 
     /// <summary>
     /// Validation error of the field (validation.md), already translated. It wins over every other state: the box turns red
@@ -147,8 +157,13 @@ public abstract class QuroInputBase<TValue> : ComponentBase, IQuroField, IDispos
         IsRequiredNow ? "quro-field-required" : null,
         StateClass,
         IsPolicyHidden ? "quro-field-policy-hidden" : null,
-        Span is 2 or 4 ? $"quro-span-{Span}" : null,
+        SpanClass,
     }.Where(c => c is not null));
+
+    /// <summary>The field's place on the 12-column field grid: its own span, the definition's, or the 4-column span × 3.</summary>
+    protected string? SpanClass => (GridSpan ?? Form?.Spans.SpanOf(Field)) is { } span ? FormSpans.ClassOf(span)
+        : Span is 2 or 4 ? $"quro-span-{Span}"
+        : null;
 
     /// <summary>Id of the help line, which the input names in <c>aria-describedby</c>.</summary>
     protected string HelpId => InputId + "-help";

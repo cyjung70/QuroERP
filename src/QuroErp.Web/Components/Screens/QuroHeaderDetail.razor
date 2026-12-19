@@ -111,7 +111,7 @@
         }
     </div>
 
-    @* ③ Header panel (4 columns, Span 1·2·4) + totals panel (320px) *@
+    @* ③ Header panel (12-column field grid: the definition's spans, else Span 1·2·4 × 3) + totals panel (320px) *@
     <div class="quro-entry-top">
         <CascadingValue Value="_form" IsFixed="true">
             <div class="quro-panel quro-entry-header" data-testid="@Id("header")">
@@ -148,7 +148,7 @@
         </div>
         <QuroLineGrid @ref="_lineGrid" TLine="TLine" Data="_lines" Definition="_definition" CanEdit="@(CanSaveNow && !Busy)"
                       CanAddRows="CanAddLine" IsLineLocked="IsLineLocked" IsLineRemovable="IsLineRemovable" IsLineReadOnly="IsLineReadOnly" IsCellLocked="IsCellLocked" Lookup="Lookup" HeaderValue="HeaderValueOf" UpperCaseFields="UpperCaseFields"
-                      OptionsFor="LineOptionsFor" AddRowOnLastEnter="AddRowOnLastEnter" FillAddedLine="FillLineOrNull" OnLinesPasted="OnLinesPasted"
+                      OptionsFor="LineOptionsFor" AddRowOnLastEnter="AddRowOnLastEnter" NewRowHint="Common.Line.NewRowHint" FillAddedLine="FillLineOrNull" OnLinesPasted="OnLinesPasted"
                       Links="Links" OnMessage="ShowWarning" OnChanged="LinesChanged" Rules="Rules" TestId="@Id("line")" />
     </div>
 
@@ -184,7 +184,10 @@
     [Parameter]
     public DocumentRuleSet? Rules { get; set; }
 
-    /// <summary>Header fields in a 4-column grid; each field sets <c>Span</c> 1, 2 or 4.</summary>
+    /// <summary>
+    /// Header fields on a 12-column grid (entry-frame.md 3): a field of a 12-column screen definition takes its span there; other
+    /// fields set <c>GridSpan</c> (of 12) or <c>Span</c> 1, 2 or 4 (of the old 4 columns).
+    /// </summary>
     [Parameter, EditorRequired]
     public RenderFragment<THeader> HeaderFields { get; set; } = default!;
 
@@ -457,8 +460,13 @@
 
     protected override void OnInitialized()
     {
-        _baseDefinition = _definition = ScreenDefinitions.Shared.Get(Definition).Grids[0];
+        var screen = ScreenDefinitions.Shared.Get(Definition);
+        _baseDefinition = _definition = screen.Grids[0];
+        // A 12-column definition places the header fields by its spans (entry-frame.md 3)
+        _form.Spans = FormSpans.Of(screen);
         _form.Data = _headerData;
+        // Validate() at save puts an error mark on each line cell it finds wrong (QuroGrid 0.6, review-grid.md 6)
+        _lines.AutoMarkErrors = true;
         _headerData.DataSet.ValueChanged += (_, e) =>
         {
             // The field's rule runs when its value is committed, i.e. when the user leaves it (validation.md 3)

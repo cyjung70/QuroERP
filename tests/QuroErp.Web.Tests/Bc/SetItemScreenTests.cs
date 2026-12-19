@@ -80,17 +80,17 @@ public class SetItemScreenTests : BunitContext
 
         var host = page.Find("[data-testid=set-item-grid]");
         host.ClassList.Contains("quro-grid-entry").Should().Be(canEdit);
-        var style = host.QuerySelector("style")?.TextContent;
+        // The package paints empty required cells itself (quro-required, QuroGrid 0.6): no style of the app
+        host.QuerySelector("style").Should().BeNull();
         if (canEdit)
         {
-            // Component and quantity are required; the name is a read-only lookup column (gray from aria-readonly)
-            style.Should().Contain($"#{host.Id} .quro-body-cell[data-field=\"itemCd\"]").And.Contain("[data-field=\"qty\"]")
-                .And.NotContain("itemName");
+            // Component and quantity are editable (✎ on their titles); the name is a read-only lookup column (gray from aria-readonly)
+            Grid(page).EditMarkedFields.Should().Contain("itemCd").And.Contain("qty").And.NotContain("itemName");
             Grid(page).IsReadOnly(0, "itemName").Should().BeTrue();
         }
         else
         {
-            style.Should().BeNull();
+            Grid(page).EditMarkedFields.Should().BeEmpty();
         }
     }
 

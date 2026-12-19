@@ -16,7 +16,56 @@ public sealed class DataGridPage<TRow>(
 {
     private IRenderedComponent<QuroGrid<TRow>> Grid => grid();
 
-    public IReadOnlyList<IElement> Rows => findAll($"[data-testid={testId}] .quro-body [role=row][data-row]");
+    /// <summary>The data rows in display order; the input row below the last line (QuroGrid 0.6) is not a row of the data set.</summary>
+    public IReadOnlyList<IElement> Rows => findAll($"[data-testid={testId}] .quro-body [role=row][data-row]:not(.quro-input-row)");
+
+    /// <summary>The input row below the last line, or null when the grid draws none.</summary>
+    public IElement? InputRow => findAll($"[data-testid={testId}] .quro-body .quro-input-row") is { Count: > 0 } rows ? rows[0] : null;
+
+    /// <summary>The footer (totals) cell of a column, found by its header's column index (footer cells name no field).</summary>
+    public string FooterText(string field)
+    {
+        var index = findAll($"[data-testid={testId}] .quro-head [role=columnheader][data-field={field}]")[0].GetAttribute("aria-colindex");
+        return findAll($"[data-testid={testId}] .quro-foot [role=gridcell][aria-colindex=\"{index}\"]")[0].TextContent.Trim();
+    }
+
+    /// <summary>Whether the screen-state check of a row is on (the check column, QuroGrid 0.6).</summary>
+    public bool IsRowChecked(int index) =>
+        Rows[index].QuerySelector(".quro-row-check .quro-check")!.GetAttribute("aria-checked") == "true";
+
+    /// <summary>Clicks the check column of a row, as the browser script does. Returns the new state.</summary>
+    public bool ToggleRowCheck(int index)
+    {
+        var key = KeyOf(index);
+        var cut = Grid;
+        return cut.InvokeAsync(() => cut.Instance.ToggleRowCheck(key)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>The row state cell of a row: its tooltip (badge or row mark text) and its badge and mark levels.</summary>
+    public (string? Text, string? Badge, string? Mark) RowState(int index)
+    {
+        var cell = Rows[index].QuerySelector(".quro-row-state")!;
+        return (cell.GetAttribute("title"), cell.GetAttribute("data-badge"), cell.GetAttribute("data-mark"));
+    }
+
+    /// <summary>Types a value in the input row and commits it, as the browser script does: the new row key, 0 or null.</summary>
+    public int? CommitNewRow(string field, string text)
+    {
+        var cut = Grid;
+        return cut.InvokeAsync(() => cut.Instance.CommitNewRow(field, text)).GetAwaiter().GetResult();
+    }
+
+    /// <summary>Ctrl+D on a cell: the value of the row above, as the browser script does (the row above, then the active row).</summary>
+    public bool FillDown(int index, string field)
+    {
+        int[] keys = [KeyOf(index - 1), KeyOf(index)];
+        var cut = Grid;
+        return cut.InvokeAsync(() => cut.Instance.FillDown(keys, [field])).GetAwaiter().GetResult();
+    }
+
+    /// <summary>The titles of the column headers marked editable (✎, ShowEditMark).</summary>
+    public IReadOnlyList<string> EditMarkedFields =>
+        [.. findAll($"[data-testid={testId}] .quro-head [role=columnheader].quro-editable[data-field]").Select(h => h.GetAttribute("data-field")!)];
 
     public int KeyOf(int index) => int.Parse(Rows[index].GetAttribute("data-row")!, System.Globalization.CultureInfo.InvariantCulture);
 

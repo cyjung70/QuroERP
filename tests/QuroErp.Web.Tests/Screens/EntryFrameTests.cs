@@ -222,6 +222,84 @@ public class EntryFrameTests : ScreenContext
         page.FindAll("[data-testid=po-entry-find]").Should().BeEmpty();
     }
 
+    // The input row below the last line (QuroGrid 0.6, entry-frame.md 5.2) is not a line: it is not in the data set, the line count
+    // or the totals row until a value is committed in it, which makes a real line and a new input row
+    [Fact, Trait("Id", "CORE-121-UT-02")]
+    public void InputRow_IsNotALine_UntilAValueIsCommittedInIt()
+    {
+        var page = Open();
+        var lines = Lines(page);
+        var data = page.FindComponent<QuroLineGrid<SamplePoLine>>().Instance.Data;
+        var total = lines.FooterText("amount");
+
+        lines.InputRow.Should().NotBeNull();
+        lines.InputRow!.QuerySelector(".quro-input-hint")!.TextContent.Should().Be("품목 코드 또는 F4");
+        data.RowKeys.Should().HaveCount(2);
+        page.Find($"[data-testid={Screen}-line-count]").TextContent.Should().Contain("2");
+
+        var key = lines.CommitNewRow("fob", "2");
+
+        key.Should().NotBeNull().And.NotBe(0, "0 is the input row: a value makes a real line");
+        page.WaitForAssertion(() => lines.Rows.Should().HaveCount(3));
+        data.RowKeys.Should().HaveCount(3);
+        lines.FooterText("amount").Should().Be(total, "the new line has no quantity yet");
+        lines.InputRow.Should().NotBeNull("a new input row follows the new line");
+        lines.Edit(2, "qty", "3").Should().BeTrue();
+        lines.Text(2, "amount").Should().Be("6.00");
+        page.Find($"[data-testid={Screen}-line-count]").TextContent.Should().Contain("3");
+    }
+
+    // Ctrl+D copies the value of the row above into the cell (QuroGrid FillDown) and the rules run as for typing it
+    [Fact, Trait("Id", "CORE-121-UT-03")]
+    public void CtrlD_CopiesTheValueAbove_AndRecalculatesTheLine()
+    {
+        var page = Open();
+        var lines = Lines(page);
+        lines.Edit(0, "qty", "7").Should().BeTrue();
+
+        lines.FillDown(1, "qty").Should().BeTrue();
+
+        page.WaitForAssertion(() => lines.Text(1, "qty").Should().Be("7.00"));
+        var fob = decimal.Parse(lines.Text(1, "fob"), System.Globalization.CultureInfo.InvariantCulture);
+        lines.Text(1, "amount").Should().Be((7m * fob).ToString("N2", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    // Entry view: ✎ on the editable column titles and a live input row; once the order is locked neither (entry-frame.md 5.1)
+    [Fact, Trait("Id", "CORE-121-UT-04")]
+    public void LockedLines_ShowNoEditMarks_AndKeepTheInputRowReadOnlyAndHidden()
+    {
+        var page = Open();
+        var lines = Lines(page);
+        lines.EditMarkedFields.Should().Equal("itemCode", "qty", "fob");
+        page.Find("[data-testid=po-entry-line]").ClassList.Should().Contain("quro-grid-entry");
+
+        Button(page, "approve").Click();
+
+        page.WaitForAssertion(() => lines.EditMarkedFields.Should().BeEmpty());
+        page.Find("[data-testid=po-entry-line]").ClassList.Should().NotContain("quro-grid-entry", "the CSS hides the input row of a locked grid");
+        lines.InputRow!.QuerySelectorAll("[data-field]").Should().OnlyContain(c => c.GetAttribute("aria-readonly") == "true");
+        lines.CommitNewRow("fob", "2").Should().BeNull();
+        lines.Rows.Should().HaveCount(2);
+    }
+
+    // A 12-column definition places the header fields by FieldDef.GridSpan; an older 4-column one leaves them to the screen
+    [Fact, Trait("Id", "CORE-121-UT-05")]
+    public void FormSpans_ComeFromATwelveColumnDefinitionOnly()
+    {
+        var order = FormSpans.Of(QuroErp.Web.Common.ScreenDefinitions.Shared.Get("mm.purchase-order.entry"));
+        order.SpanOf("vendorName").Should().Be(5);
+        order.SpanOf("VendorName").Should().Be(5, "an input names its record property");
+        order.SpanOf("remarks").Should().Be(12);
+        order.SpanOf("id").Should().BeNull("a hidden field takes no place");
+        order.ClassOf("paymentTerms").Should().Be("quro-gspan-5");
+
+        var sample = FormSpans.Of(QuroErp.Web.Common.ScreenDefinitions.Shared.Get("samples.po.entry"));
+        sample.SpanOf("vendorMessage").Should().BeNull();
+
+        var page = Open();
+        page.Find("[data-testid=po-entry-header-vendor-message]").Closest(".quro-field")!.ClassList.Should().Contain("quro-span-4");
+    }
+
     [Fact]
     public async Task Shortcuts_RunEnabledCommands_AndIgnoreDisabledOnes()
     {
