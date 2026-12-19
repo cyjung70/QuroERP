@@ -34,5 +34,5 @@
     "bUnit: 홈 건수 링크·숨김, 공지 수정 버튼 활성(작성자만), 본문 HTML이 그대로 텍스트로 보임"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

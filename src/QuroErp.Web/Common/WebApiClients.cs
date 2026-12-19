@@ -6,6 +6,7 @@ using QuroErp.Web.Bc.CustomerNames;
 using QuroErp.Web.Bc.Items;
 using QuroErp.Web.Bc.Localization;
 using QuroErp.Web.Bc.Menus;
+using QuroErp.Web.Bc.Notices;
 using QuroErp.Web.Bc.PurchasePrices;
 using QuroErp.Web.Bc.Roles;
 using QuroErp.Web.Bc.SalesPrices;
@@ -130,6 +131,7 @@ public static class WebApiClients
         services.AddHttpClient<VendorTransactionApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<VendorBalanceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<HomeSummaryApiClient>(http => http.BaseAddress = apiBaseUrl);
+        services.AddHttpClient<NoticeApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<ApAgingApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<SalesInvoiceApiClient>(http => http.BaseAddress = apiBaseUrl);
         services.AddHttpClient<CreditMemoApiClient>(http => http.BaseAddress = apiBaseUrl);

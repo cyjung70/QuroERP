@@ -1,0 +1,87 @@
+@page "/bc/notice"
+@rendermode InteractiveServer
+@using System.Net.Http
+@using QuroErp.Contracts.Bc.Notices
+@using QuroErp.Web.Bc.Notices
+@using QuroErp.Web.Common
+@inject NoticeApiClient Api
+@inject CompanyTime CompanyTime
+@inject NavigationManager Navigation
+@inject IServiceProvider ScopeServices
+@inject IStringLocalizer<SharedResource> L
+@inject ProblemMessages Messages
+
+@* The company's notice board (notice-board.md 4), screen type M, read only: pinned notices first, then the newest (BC-BR-654).
+   Every signed-in user sees it without a menu permission (BC-BR-651); the home's notice area opens it. A double-click on a row
+   (or its open button) opens the notice, New writes one. Titles are plain text (BC-BR-652). *@
+
+<PageTitle>@L["Bc.Notice.ListTitle"]</PageTitle>
+
+<QuroScreenFrame Title="@L["Bc.Notice.ListTitle"]" TestId="notice-list" Error="@_error">
+    <Toolbar>
+        <QuroToolbar TestId="notice-list" Busy="_busy" OnSearch="LoadAsync" OnNew="NewNotice" />
+    </Toolbar>
+    <ChildContent>
+        <QuroListGrid TRow="NoticeListItemDto" Items="_items" Busy="_busy" TestId="notice-list-grid" OnSelect="Open">
+            <Columns>
+                <QuroColumn TRow="NoticeListItemDto" Title="@L["Bc.Notice.Pinned"]" Value="@(n => n.Pinned ? L["Bc.Notice.Pinned"].Value : "")" />
+                <QuroColumn TRow="NoticeListItemDto" Title="@L["Bc.Notice.Subject"]" Value="n => n.Title" />
+                <QuroColumn TRow="NoticeListItemDto" Title="@L["Bc.Notice.Author"]" Value="n => n.AuthorName" />
+                <QuroColumn TRow="NoticeListItemDto" Title="@L["Bc.Notice.CreatedAt"]" Value="n => DateText(n.CreatedAt)" />
+                <QuroColumn TRow="NoticeListItemDto" Title="@L["Bc.Notice.CommentCount"]" Value="n => n.CommentCount" />
+            </Columns>
+        </QuroListGrid>
+        @if (_total > _items.Count)
+        {
+            <p class="quro-hint" data-testid="notice-list-more">@L["Bc.Notice.MoreThanShown", _items.Count, _total]</p>
+        }
+    </ChildContent>
+</QuroScreenFrame>
+
+@code {
+    private const string UnavailableCode = "BC-E-003";
+
+    private IReadOnlyList<NoticeListItemDto> _items = [];
+    private int _total;
+    private TimeZoneInfo _zone = TimeZoneInfo.Utc;
+    private bool _busy;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _zone = await CompanyTime.GetZoneAsync(CancellationToken.None);
+        await LoadAsync();
+    }
+
+    // The largest page the API gives: the newest notices of the company
+    private async Task LoadAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var page = await Api.ListAsync(1, NoticeRoutes.MaxPageSize, CancellationToken.None);
+            _items = page.Items;
+            _total = page.Total;
+        }
+        catch (ApiProblemException e)
+        {
+            _error = Messages.Get(e.Problem);
+        }
+        catch (HttpRequestException)
+        {
+            _error = Messages.Get(UnavailableCode);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Open(NoticeListItemDto notice) => Navigation.NavigateTo(NoticePaths.Of(notice.Id));
+
+    private void NewNotice() => Navigation.NavigateTo(NoticePaths.New);
+
+    private string DateText(DateTimeOffset at) =>
+        DisplayCulture.FormatDate(TimeZoneInfo.ConvertTime(at, _zone).DateTime, CompanyDateFormat.CultureOf(ScopeServices));
+}
