@@ -116,7 +116,7 @@
     },
     {
       "path": "docs/architecture/database.md",
-      "sha256": "193853569be42403d31bd18211445450eedb8d4d18da4540c6203fac84ddec89"
+      "sha256": "ce1175582435f82489b5c9f21b315a641fa6da527b1238922035184f0cbe91b6"
     },
     {
       "path": "docs/architecture/document-state.md",
