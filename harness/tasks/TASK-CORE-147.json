@@ -1,0 +1,40 @@
+{
+  "id": "TASK-CORE-147",
+  "project": "core",
+  "release": "1.2",
+  "title": "[1.2] OAuth 로그인·동의 화면 `/oauth/authorize` (F)와 동의 완료 API",
+  "module": "CORE",
+  "layer": [
+    "Blazor",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md",
+    "docs/architecture/login.md",
+    "docs/architecture/i18n.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-blazor",
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-146",
+    "TASK-BC-002",
+    "TASK-CORE-083"
+  ],
+  "acceptance": [
+    "시작 조건: `status`가 `todo`다 (`pending`이면 시작하지 않는다)",
+    "Web F 화면 `/oauth/authorize?requestId`: 기존 로그인 폼(로그인 ID·비밀번호·회사 선택)을 재사용하고, 이어서 동의 카드(클라이언트 이름·주소, 범위 `erp.read`·`erp.draft` 설명, 회사 이름, 허용·거부). 이미 로그인한 세션이면 동의 카드만 (mcp-server.md 9.2장)",
+    "같은 사용자·회사·클라이언트·범위로 허용한 적이 있으면 다시 묻지 않는다(`sys_oauth_authorization`). `pwd_change` 사용자는 비밀번호 변경을 먼저 한다. 잠긴·사용 안 함 사용자는 거부",
+    "Api `POST /api/oauth/consent`(내부 토큰, `{ requestId, allow }`) → `{ redirectUri }`(인가 코드 또는 `error=access_denied`). 다른 사용자의 `requestId`는 404",
+    "라벨·범위 설명 리소스 키 `en`·`ko`. bUnit: 로그인 → 동의 → 허용 리디렉션 / 거부 / 이미 동의한 경우 건너뜀",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "pending"
+}

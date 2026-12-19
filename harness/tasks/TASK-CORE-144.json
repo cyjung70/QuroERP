@@ -1,0 +1,42 @@
+{
+  "id": "TASK-CORE-144",
+  "project": "core",
+  "release": "1.1",
+  "title": "MCP 주문 진행 도구 `sales_order_status`·`purchase_order_status`",
+  "module": "CORE",
+  "layer": [
+    "Contracts",
+    "Application",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md",
+    "docs/specifications/SD/sales-order.md",
+    "docs/specifications/MM/purchase-order.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-139",
+    "TASK-SD-003",
+    "TASK-MM-005",
+    "TASK-CORE-097",
+    "TASK-CORE-099"
+  ],
+  "acceptance": [
+    "`sales_order_status`(`soNo` 또는 `customerCode`·기간·`limit`): 수주 번호·고객·상태, 줄별 주문·출고·청구 수량과 잔량, 단가·금액 (mcp-server.md 3장)",
+    "`purchase_order_status`(`poNo` 또는 `vendorCode`·기간·`limit`): 발주 번호·공급자·상태, 줄별 발주·입고·송장 수량과 잔량, 단가·금액",
+    "수주·발주 1건 조회 응답 줄에 진행 수량이 없으면 `shippedQty`·`billedQty`, `receivedQty`·`invoicedQty`를 더한다 (필드 추가만, 기존 화면·테스트 영향 없음)",
+    "권한은 REST 그대로다: 발주 화면 권한이 없으면 `purchase_order_status`는 데이터 없이 도구 오류 `Common-E-007`(구매 단가 보호), 수주도 같다 (BC-BR-693)",
+    "API 테스트(BC-UT-693): 부분 출고·청구된 수주 잔량 / 부분 입고 발주 잔량 / 영업 역할(수주만) → PO 도구 오류·단가 없음 / 다른 회사 번호 → 찾지 못함",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

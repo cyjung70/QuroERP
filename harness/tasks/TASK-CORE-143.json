@@ -1,0 +1,33 @@
+{
+  "id": "TASK-CORE-143",
+  "project": "core",
+  "release": "1.1",
+  "title": "MCP 재고 도구 `stock_on_hand`",
+  "module": "CORE",
+  "layer": [
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-139",
+    "TASK-CORE-142"
+  ],
+  "acceptance": [
+    "`stock_on_hand`(`itemCode`·`warehouseCode` 선택·`limit`) → 품목·창고 코드로 id를 찾고 `GET /api/mm/onhand`. 품목·창고별 현재고, Lot 관리 품목은 Location·Lot별 (mcp-server.md 3장)",
+    "품목 코드가 없으면 빈 결과(오류 아님), 재고 수불부 권한이 없으면 도구 오류 `Common-E-007` (BC-BR-693)",
+    "API 테스트: 창고별·Lot별 / 권한 없음 → 도구 오류 / 다른 회사 품목 코드 → 빈 결과",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}

@@ -1,0 +1,37 @@
+{
+  "id": "TASK-CORE-149",
+  "project": "core",
+  "release": "1.2",
+  "title": "[1.2] `/mcp` OAuth 리소스 서버: 보호 리소스 메타데이터, audience·범위 검사, 내부 JWT로 REST 호출",
+  "module": "CORE",
+  "layer": [
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md",
+    "docs/architecture/security.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-146",
+    "TASK-CORE-139"
+  ],
+  "acceptance": [
+    "시작 조건: `status`가 `todo`다 (`pending`이면 시작하지 않는다)",
+    "`/.well-known/oauth-protected-resource`(RFC 9728): `resource`, `authorization_servers`, `scopes_supported`. `/mcp` 401에 `WWW-Authenticate: Bearer resource_metadata=\"...\"` (BC-BR-699)",
+    "`/mcp`는 OAuth token(audience `/mcp`)·내부 JWT·API 키를 받는다. 다른 audience → 401. `/api/*`는 `/mcp` audience 토큰을 401로 거절 (BC-BR-699)",
+    "OAuth 호출자의 도구는 받은 토큰을 넘기지 않고, 같은 사용자·회사·`ver`로 수명 5분 이하 내부 JWT를 만들어 `IQuroRestClient`에 쓴다 (BC-BR-700). JWT·API 키 호출자는 1단계 그대로",
+    "범위 검사: 조회 도구 `erp.read`, 쓰기 도구 `erp.draft`. 없으면 REST를 부르지 않고 도구 오류 `BC-E-693` (BC-BR-703). 메시지 리소스 `BC-E-693` `en`·`ko`",
+    "테스트(BC-UT-699·700·703): 토큰 없음 401·`resource_metadata` / 다른 audience 401 / `/mcp` 토큰으로 `/api/bc/items` 401 / 내부 REST 호출 헤더가 받은 OAuth 토큰이 아님 / `erp.read`만으로 쓰기 도구 → BC-E-693",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "pending"
+}

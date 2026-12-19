@@ -1,0 +1,36 @@
+{
+  "id": "TASK-CORE-140",
+  "project": "core",
+  "release": "1.1",
+  "title": "MCP 품목 도구 `item_search`·`item_get`",
+  "module": "CORE",
+  "layer": [
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md",
+    "docs/specifications/BC/item.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-139",
+    "TASK-BC-017",
+    "TASK-CORE-095"
+  ],
+  "acceptance": [
+    "`item_search`(`query`·`itemType`·`limit`) → `GET /api/bc/items?조건`, 품목 코드·이름·단위·품목 유형·사용 여부만 돌려준다 (mcp-server.md 3장)",
+    "`item_get`(`itemCode`) → 목록 API로 id를 찾고 `GET /api/bc/items/{id}`. 위 필드 + 품목군·Lot 관리 여부·바코드. 코드가 없으면 `item: null`",
+    "단가·원가 필드는 돌려주지 않는다 (BC-BR-693). 도구·인자 설명은 `en`·`ko` 리소스",
+    "API 테스트(BC-UT-693): 검색·1건 / 다른 회사 품목 코드 → `item: null` / 결과 51건 이상 → 50건·`truncated: true` / 응답에 단가 필드 없음",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
