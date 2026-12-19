@@ -37,5 +37,5 @@
     "시연 데이터(`--demo`)에 열린 줄이 있는 구매 요청 1건을 더한다. API는 바꾸지 않는다"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }

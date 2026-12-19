@@ -1,0 +1,165 @@
+@using System.Globalization
+@using QuroErp.Contracts.Mm.PurchaseRequests
+@using QuroErp.Web.Common
+@using QuroErp.Web.Components.Pages.Mm.Models
+@inject IServiceProvider ScopeServices
+@inject IStringLocalizer<SharedResource> L
+
+@* "요청 가져오기" of the purchase order screen (purchase-order.md screen item No 5, MM-BR-554): the open request lines of the
+   order's vendor or of no wished vendor, with the quantity to take of each (the remaining quantity at first, lowered only). Lines
+   already on the order are not offered again. The API checks the quantity again when the order is saved (MM-E-554). *@
+
+@if (Visible)
+{
+    <div class="quro-dialog-backdrop">
+        <div class="quro-dialog quro-line-import" role="dialog" aria-modal="true" aria-label="@L["Mm.PurchaseOrder.ImportRequest"]" data-testid="@TestId">
+            <h2>@L["Mm.PurchaseOrder.ImportRequest"]</h2>
+            <label class="quro-line-import-filter">
+                <input type="checkbox" checked="@_noVendorOnly" data-testid="@Id("no-vendor-only")" @onchange="FilterChanged" />
+                @L["Mm.PurchaseOrder.ImportRequest.NoVendorOnly"]
+            </label>
+            <div class="quro-line-import-rows" aria-busy="@(_busy ? "true" : null)">
+                <table>
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" aria-label="@L["Common.Select"]" checked="@AllSelected" data-testid="@Id("check-all")" @onchange="SelectAll" /></th>
+                            <th>@L["Mm.PurchaseOrder.ImportRequest.RequestNo"]</th>
+                            <th>@L["Mm.PurchaseOrder.ImportRequest.NeedDt"]</th>
+                            <th>@L["Mm.PurchaseOrder.ItemCd"]</th>
+                            <th>@L["Mm.PurchaseOrder.ItemName"]</th>
+                            <th>@L["Mm.PurchaseOrder.LineWarehouseCode"]</th>
+                            <th>@L["Mm.PurchaseOrder.ImportRequest.WishedVendor"]</th>
+                            <th>@L["Mm.PurchaseOrder.ImportRequest.RemainingQty"]</th>
+                            <th>@L["Mm.PurchaseOrder.PoQty"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!_busy && Shown.Count == 0)
+                        {
+                            <tr data-testid="@Id("empty")"><td colspan="9">@L["Mm.PurchaseOrder.ImportRequest.None"]</td></tr>
+                        }
+                        @for (var i = 0; i < Shown.Count; i++)
+                        {
+                            var row = Shown[i];
+                            var index = i;
+                            <tr data-testid="@Id("row")">
+                                <td><input type="checkbox" aria-label="@L["Common.Select"]" @bind="row.Selected" data-testid="@Id($"check-{index}")" /></td>
+                                <td>@($"{row.Line.RequestNo}-{row.Line.Seq.ToString(CultureInfo.InvariantCulture)}")</td>
+                                <td>@DisplayCulture.FormatDate(row.Line.NeedDt, CompanyDateFormat.CultureOf(ScopeServices))</td>
+                                <td>@row.Line.ItemCd</td>
+                                <td>@row.Line.ItemName</td>
+                                <td>@row.Line.WarehouseName</td>
+                                <td data-testid="@Id($"vendor-{index}")">@(row.Line.VendorId is null ? "" : VendorName)</td>
+                                <td class="quro-line-import-number" data-testid="@Id($"remaining-{index}")">@Number(row.Line.RemainingQty)</td>
+                                <td class="quro-line-import-qty">
+                                    <QuroNumber Label="@L["Mm.PurchaseOrder.PoQty"]" HideLabel @bind-Value="row.Qty" Decimals="QtyDecimals" TestId="@Id($"qty-{index}")" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (HasQtyError)
+            {
+                <p class="quro-entry-message" role="alert" data-level="error" data-testid="@Id("qty-error")">@L["Mm.PurchaseOrder.ImportRequest.QtyRange"]</p>
+            }
+            <div class="quro-dialog-actions">
+                <button type="button" class="quro-primary" disabled="@(!CanImport)" data-testid="@Id("import")" @onclick="ImportAsync">@L["Mm.PurchaseOrder.ImportRequest.Import"]</button>
+                <button type="button" data-testid="@Id("close")" @onclick="CloseAsync">@L["Common.Close"]</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<PurchaseRequestImportRow> _rows = [];
+    private bool _noVendorOnly;
+    private bool _busy;
+    private bool _wasVisible;
+
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> VisibleChanged { get; set; }
+
+    /// <summary>The open request lines of the order's vendor that are not on the order yet.</summary>
+    [Parameter, EditorRequired]
+    public Func<Task<IReadOnlyList<OpenPurchaseRequestLineDto>>> Search { get; set; } = default!;
+
+    /// <summary>The checked lines with the quantity to take.</summary>
+    [Parameter]
+    public EventCallback<IReadOnlyList<PurchaseRequestImportRow>> OnImport { get; set; }
+
+    /// <summary>The order's vendor: a line with a wished vendor wishes this one (the API leaves out the others).</summary>
+    [Parameter]
+    public string? VendorName { get; set; }
+
+    /// <summary>Quantity decimals (MM setting, BC-BR-423).</summary>
+    [Parameter]
+    public int QtyDecimals { get; set; } = 2;
+
+    [Parameter]
+    public string TestId { get; set; } = "";
+
+    // "희망 공급자 빈 줄만" leaves out the lines that wish the order's vendor (MM-BR-554)
+    private IReadOnlyList<PurchaseRequestImportRow> Shown => _noVendorOnly ? [.. _rows.Where(r => r.Line.VendorId is null)] : _rows;
+
+    private bool AllSelected => Shown.Count > 0 && Shown.All(r => r.Selected);
+
+    private bool HasQtyError => Shown.Any(r => r.Selected && !r.HasValidQty);
+
+    // At least one checked line, and every checked line takes above 0 and at most its remaining quantity
+    private bool CanImport => !_busy && Shown.Any(r => r.Selected) && !HasQtyError;
+
+    // Each opening reads the lines again and starts with nothing checked
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Visible && !_wasVisible)
+        {
+            _noVendorOnly = false;
+            _rows = [];
+            _busy = true;
+            try
+            {
+                _rows = [.. (await Search()).Select(l => new PurchaseRequestImportRow(l))];
+            }
+            finally
+            {
+                _busy = false;
+            }
+        }
+        _wasVisible = Visible;
+    }
+
+    private void FilterChanged(ChangeEventArgs e)
+    {
+        _noVendorOnly = e.Value is true;
+        // A hidden line is not imported
+        foreach (var row in _rows.Except(Shown))
+        {
+            row.Selected = false;
+        }
+    }
+
+    private void SelectAll(ChangeEventArgs e)
+    {
+        var selected = e.Value is true;
+        foreach (var row in Shown)
+        {
+            row.Selected = selected;
+        }
+    }
+
+    private async Task ImportAsync()
+    {
+        await OnImport.InvokeAsync([.. Shown.Where(r => r.Selected)]);
+        await CloseAsync();
+    }
+
+    private Task CloseAsync() => VisibleChanged.InvokeAsync(false);
+
+    private string Number(decimal value) => value.ToString("N" + QtyDecimals.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture);
+
+    private string Id(string part) => $"{TestId}-{part}";
+}
