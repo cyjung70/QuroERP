@@ -289,6 +289,30 @@ public class PurchaseOrderScreenTests : BunitContext
             .Should().Be("다른 사용자가 먼저 수정했습니다. 다시 조회한 뒤 저장하세요."));
     }
 
+    [Fact, Trait("Id", "CORE-123-UT-01")]
+    public void LinePanel_TitlesSummaryAndProgress_LeaveOutLinesMarkedForDelete()
+    {
+        var page = Open();
+
+        page.Find("[data-testid=purchase-order-header] .q-panel__title").TextContent.Should().Be("발주 정보");
+        page.Find(".quro-entry-lines-head .q-panel__title").TextContent.Should().Be("상세 내역");
+        page.Find("[data-testid=purchase-order-line-count]").TextContent.Should().Be("1줄");
+        page.Find("[data-testid=purchase-order-line-summary-qty]").TextContent.Should().StartWith("10");
+        page.Find("[data-testid=purchase-order-line-summary-received]").TextContent.Should().EndWith("(0%)");
+        page.Find("[data-testid=purchase-order-line-summary-amount]").TextContent.Should().Be("12,500.00 USD");
+        var checks = page.Find("[data-testid=purchase-order-line-summary-checks]");
+        checks.TextContent.Should().Be("0");
+        checks.ClassList.Should().Contain("q-stat__value--ok");
+        Lines(page).Headers.Select(h => h.Field).Should().Contain("receiptProgress");
+
+        Lines(page).Select(0);
+        Button(page, "mark-delete").Click();
+
+        page.Find("[data-testid=purchase-order-line-count]").TextContent.Should().Be("0줄");
+        page.Find("[data-testid=purchase-order-line-summary-qty]").TextContent.Should().StartWith("0");
+        page.Find("[data-testid=purchase-order-line-summary-amount]").TextContent.Should().Be("0.00 USD");
+    }
+
     [Fact, Trait("Id", "MM-UT-015"), Trait("Rule", "MM-BR-015")]
     public async Task RestoreRow_RevertsOnlyThatLine_AndKeepsTheHeaderChange()
     {

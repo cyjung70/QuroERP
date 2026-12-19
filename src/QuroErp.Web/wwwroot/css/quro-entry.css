@@ -170,28 +170,40 @@
 .quro-entry { min-width: var(--q-min-w); box-sizing: border-box; padding: 0 24px 24px; display: flex; flex-direction: column; gap: var(--q-panel-gap); }
 .quro-panel { background: var(--q-surface-1); border: 1px solid var(--q-line); border-radius: var(--q-radius-panel); padding: var(--q-panel-pad); }
 
-.quro-entry-title { padding-top: 14px; }
-.quro-entry-path { font: 500 12px/16px var(--q-font-sans); color: var(--q-ink-muted); }
+/* Title row (1 ①): no band, on the app background. Path 12/16 ink-muted above the 18/26 screen name, number, chip and revision */
+.quro-entry-title { padding-top: 14px; background: none; }
+.quro-entry-path { font: var(--text-q-helper); color: var(--q-ink-muted); }
 .quro-entry-title-row { display: flex; align-items: center; gap: 12px; }
-.quro-entry-title-row h1 { margin: 0; font: 600 20px/28px var(--q-font-sans); }
-.quro-entry-doc-no { font: 600 15px/28px var(--q-font-mono); }
-.quro-entry-new { font: 400 13px/28px var(--q-font-sans); color: var(--q-ink-muted); }
+.quro-entry-title-row h1 { margin: 0; font: var(--text-q-screen-title); color: var(--q-ink); }
+.quro-entry-doc-no { font: 600 13px/26px var(--q-font-mono); }
+.quro-entry-new { font: 400 13px/26px var(--q-font-sans); color: var(--q-ink-muted); }
 .quro-entry-revision { font: 500 12px/16px var(--q-font-mono); color: var(--q-ink-muted); }
 .quro-entry-message { margin: 0; }
 .quro-entry-message[data-level=error] { color: var(--q-danger); }
 .quro-entry-message[data-level=warn] { color: var(--q-warn); }
 .quro-entry-message[data-level=info] { color: var(--q-ok); }
 
-/* Command bar: File | Rows | Status | Output (2). One line: a narrow window grows the panel around its buttons and the page scrolls */
-.quro-commandbar { display: flex; align-items: center; gap: 8px; min-width: max-content; min-height: var(--q-commandbar-h); box-sizing: border-box; padding: 0 16px;
-    background: var(--q-surface-1); border: 1px solid var(--q-line); border-radius: var(--q-radius-panel); }
+/* Command bar: File | Status | Output … View | Delete (2), a panel with the header surface. One line: a narrow window grows the
+   panel around its buttons and the page scrolls */
+.quro-commandbar { display: flex; align-items: center; gap: 8px; min-width: max-content; min-height: var(--q-commandbar-h); box-sizing: border-box; padding: 8px 12px;
+    background: var(--q-surface-header); border: 1px solid var(--q-line); border-radius: var(--q-radius-panel); }
+.quro-commandbar-spacer { flex: 1 1 auto; }
 .quro-commandbar-group { display: flex; align-items: center; gap: 8px; }
 fieldset.quro-commandbar-group { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
-.quro-commandbar-sep { width: 1px; align-self: stretch; margin: 10px 4px; background: var(--q-line); }
+.quro-commandbar-sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--q-line); }
 :is(.quro-commandbar, .quro-entry-line-commands) button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--q-control-h); padding: 0 12px; border: 1px solid var(--q-line); border-radius: var(--q-radius-button);
     background: var(--q-surface-1); color: var(--q-ink); font: 500 13px/20px var(--q-font-sans); white-space: nowrap; cursor: pointer; }
 .quro-commandbar button.quro-primary { background: var(--q-brand); border-color: var(--q-brand); color: var(--q-on-brand); }
-.quro-commandbar button.quro-danger-text { color: var(--q-danger); }
+.quro-commandbar button.quro-primary:enabled:hover { background: var(--q-brand-strong); border-color: var(--q-brand-strong); }
+/* Delete: danger text and border, not filled (ui-components.md 2) */
+.quro-commandbar button.quro-danger-text { border-color: var(--q-danger); color: var(--q-danger); }
+.quro-commandbar button.quro-danger-text:enabled:hover { background: var(--q-danger-tint); }
+/* Ghost: search and "show all fields" */
+:is(.quro-commandbar, .quro-entry-line-commands) button.quro-ghost { border-color: transparent; background: transparent; }
+:is(.quro-commandbar, .quro-entry-line-commands) button.quro-ghost:enabled:hover { background: var(--q-surface-2); }
+.quro-commandbar button.quro-ghost[aria-pressed=true] { background: var(--q-brand-tint); color: var(--q-brand); }
+/* A shortcut after the text (Ctrl+S, Ctrl+Enter), small */
+:is(.quro-commandbar, .quro-entry-line-commands) button .q-kbd { border: 0; padding: 0; background: none; color: inherit; opacity: .8; font-weight: 400; }
 :is(.quro-commandbar, .quro-entry-line-commands) button:disabled { opacity: .45; cursor: not-allowed; }
 /* Standard command icons (screens.md "버튼 아이콘"): disabled gray, normal color, hover or pressed with a shadow */
 .quro-command-icon { display: inline-flex; flex: none; width: 20px; height: 20px; }
@@ -217,10 +229,13 @@ button:enabled:is(:hover, :active, [aria-pressed="true"]) .quro-command-icon img
 :is(.quro-commandbar, .quro-entry-line-commands) .quro-file-command[aria-disabled=true] input[type=file] { cursor: not-allowed; }
 :is(.quro-commandbar, .quro-entry-line-commands) .quro-file-command:focus-within { outline: 2px solid var(--q-brand); outline-offset: 1px; }
 
-/* Header panel: 12-column field grid + 320px totals panel (3, 4) */
+/* Header panel: titled 12-column field grid (rows 12px, columns 16px, padding 16px) + titled totals panel of 320px with the
+   audit at its bottom (1 ③ ⑤, 3, 4) */
 .quro-entry-top { display: flex; gap: var(--q-panel-gap); align-items: stretch; }
-.quro-entry-header { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; }
-.quro-entry-totals { flex: 0 0 var(--q-totals-w); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+.quro-entry-header-panel { flex: 1 1 0; min-width: 0; }
+.quro-entry-header { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; padding: var(--q-panel-pad); }
+.quro-entry-totals-panel { flex: 0 0 var(--q-totals-w); box-sizing: border-box; display: flex; flex-direction: column; }
+.quro-entry-totals { flex: 1 1 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: var(--q-panel-pad); }
 .quro-totals-row { display: flex; justify-content: space-between; color: var(--q-ink-muted); }
 .quro-totals-row b, .quro-totals-total b { font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; color: var(--q-ink); }
 .quro-totals-row b { font-weight: 400; }
@@ -231,12 +246,23 @@ button:enabled:is(:hover, :active, [aria-pressed="true"]) .quro-command-icon img
 .quro-totals-total small, .quro-totals-base { font: 400 11px/16px var(--q-font-sans); color: var(--q-ink-muted); margin-left: 6px; }
 .quro-totals-base { text-align: right; }
 
-/* Line panel and audit (1) */
-.quro-entry-lines-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
-.quro-entry-lines-head h2 { margin: 0; font: 600 14px/20px var(--q-font-sans); }
+/* Line panel (5): title row with the view switch, row commands, hint and line summary; the grid scrolls sideways inside the
+   panel; the legend below */
+.quro-entry-lines { min-width: 0; }
+.quro-entry-lines-head { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
+.quro-entry-lines-head .q-stat { align-self: stretch; }
+.quro-entry-lines-head .q-stat__item { margin: 0; }
+.quro-entry-lines-head .q-stat dd { margin: 0; }
 .quro-entry-line-commands { display: flex; align-items: center; gap: 8px; }
-.quro-entry-lines-head > span { font: 400 12px/16px var(--q-font-sans); color: var(--q-ink-muted); }
-.quro-entry-audit { display: flex; gap: 24px; font: 400 11px/16px var(--q-font-sans); color: var(--q-ink-muted); }
+.quro-entry-lines-head .quro-hint { font: var(--text-q-helper); color: var(--q-ink-muted); }
+.quro-entry-lines > .quro-grid-host { overflow-x: auto; }
+/* The review view (5.1): read only, no cell colors and no active cell */
+.quro-grid-review .quro-body-cell:not(.quro-mark-error, .quro-mark-warning) { background: var(--q-surface-1); }
+.quro-grid-review .quro-cell { outline: none !important; }
+/* Audit (1 ⑤): two lines at the bottom of a panel above a line, 12/16 ink-muted, times in mono */
+.quro-entry-audit { display: flex; flex-direction: column; gap: 2px; font: var(--text-q-helper); color: var(--q-ink-muted); }
+.quro-entry-totals-panel > .quro-entry-audit { padding: 8px var(--q-panel-pad); border-top: 1px solid var(--q-line); }
+.quro-entry-totals-panel > .quro-entry-audit:empty { display: none; }
 .quro-entry-audit dl { display: flex; gap: 6px; margin: 0; }
 .quro-entry-audit dd { margin: 0; font-family: var(--q-font-mono); }
 

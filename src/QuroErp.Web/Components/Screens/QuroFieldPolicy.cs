@@ -23,6 +23,9 @@ public sealed class QuroFieldPolicy
 
     public bool IsEmpty => _fields.Count == 0;
 
+    /// <summary>Some field is hidden, so "show all fields" has something to show (entry-frame.md 2: disabled otherwise).</summary>
+    public bool HasHidden => _fields.Values.Any(f => f.State == FieldPolicyStates.Hidden);
+
     /// <summary>Goes up on every change, so a grid applies the policies to its definition again only then.</summary>
     public int Version { get; private set; }
 
