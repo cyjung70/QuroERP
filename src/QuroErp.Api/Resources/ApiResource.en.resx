@@ -32,4 +32,16 @@
   <data name="Mcp.Tool.item_search.limit" xml:space="preserve"><value>Most rows to return. Default 50, at most 200. truncated is true when more items matched.</value></data>
   <data name="Mcp.Tool.item_get" xml:space="preserve"><value>Reads one item by item code: code, name, unit, item type, valid flag, item class, lot management and barcode (no prices or costs). item is null when there is no such item.</value></data>
   <data name="Mcp.Tool.item_get.itemCode" xml:space="preserve"><value>Item code (exact).</value></data>
+  <data name="Mcp.Tool.sales_order_status" xml:space="preserve"><value>Progress of sales orders: by sales order number, or by customer code and order date period. Returns order number, customer, status and per line the ordered, shipped and billed quantities with what is left, price and amount. Newest first.</value></data>
+  <data name="Mcp.Tool.sales_order_status.soNo" xml:space="preserve"><value>Sales order number (exact). When given, the other conditions are not used.</value></data>
+  <data name="Mcp.Tool.sales_order_status.customerCode" xml:space="preserve"><value>Customer code, which is the customer name (exact). Empty: every customer.</value></data>
+  <data name="Mcp.Tool.sales_order_status.fromDate" xml:space="preserve"><value>First order date (yyyy-MM-dd). Empty: no lower bound.</value></data>
+  <data name="Mcp.Tool.sales_order_status.toDate" xml:space="preserve"><value>Last order date (yyyy-MM-dd). Empty: no upper bound.</value></data>
+  <data name="Mcp.Tool.sales_order_status.limit" xml:space="preserve"><value>Most orders to return. Default 50, at most 200. truncated is true when more orders matched.</value></data>
+  <data name="Mcp.Tool.purchase_order_status" xml:space="preserve"><value>Progress of purchase orders: by purchase order number, or by vendor code and order date period. Returns order number, vendor, status and per line the ordered, received and invoiced quantities with what is left, price and amount. Newest first.</value></data>
+  <data name="Mcp.Tool.purchase_order_status.poNo" xml:space="preserve"><value>Purchase order number (exact). When given, the other conditions are not used.</value></data>
+  <data name="Mcp.Tool.purchase_order_status.vendorCode" xml:space="preserve"><value>Vendor code, which is the vendor name (exact). Empty: every vendor.</value></data>
+  <data name="Mcp.Tool.purchase_order_status.fromDate" xml:space="preserve"><value>First order date (yyyy-MM-dd). Empty: no lower bound.</value></data>
+  <data name="Mcp.Tool.purchase_order_status.toDate" xml:space="preserve"><value>Last order date (yyyy-MM-dd). Empty: no upper bound.</value></data>
+  <data name="Mcp.Tool.purchase_order_status.limit" xml:space="preserve"><value>Most orders to return. Default 50, at most 200. truncated is true when more orders matched.</value></data>
 </root>

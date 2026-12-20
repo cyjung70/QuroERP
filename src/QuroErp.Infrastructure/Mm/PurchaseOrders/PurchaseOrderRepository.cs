@@ -51,7 +51,8 @@ internal sealed class PurchaseOrderRepository : IPurchaseOrderRepository
                coalesce(l.po_qty, 0) AS po_qty, coalesce(l.po_prc, 0) AS po_prc, l.gross_amt, l.dc_rate, l.dc_amt,
                coalesce(l.po_amt, 0) AS po_amt, l.tax_code_id, l.supply_amt, l.tax_amt, l.due_dt, l.warehouse_id,
                coalesce((SELECT sum(g.gr_qty) FROM mm_goods_receipt_line g WHERE g.purchase_order_line_id = l.id), 0) AS received_qty,
-               i.unit, l.purchase_request_line_id
+               i.unit, l.purchase_request_line_id,
+               coalesce((SELECT sum(g.invoiced_qty) FROM mm_goods_receipt_line g WHERE g.purchase_order_line_id = l.id), 0) AS invoiced_qty
         FROM mm_purchase_order_line l LEFT JOIN bc_item i ON i.id = l.item_id
         WHERE l.company_id = @CompanyId AND l.purchase_order_id = @Id
         ORDER BY l.seq
