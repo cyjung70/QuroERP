@@ -39,5 +39,5 @@
     "uv run pytest -m api -k mcp 통과, uv run ruff check 통과, ruff format --check 통과"
   ],
   "estimateHours": 3,
-  "status": "todo"
+  "status": "done"
 }
