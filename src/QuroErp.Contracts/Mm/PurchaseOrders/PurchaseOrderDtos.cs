@@ -73,7 +73,8 @@ public sealed record PurchaseOrderDto(
 
 /// <summary>
 /// One line. PoAmt = GrossAmt − DcAmt is the supply amount; TaxAmt is an estimate (BC-BR-547). Unit is the item's.
-/// PurchaseRequestLineId is the purchase request line it was imported from (MM-BR-554), null otherwise.
+/// PurchaseRequestLineId is the purchase request line it was imported from (MM-BR-554), null otherwise. ReceivedQty is the quantity
+/// received on the line and InvoicedQty the part of it on supplier invoices (mcp-server.md 3장).
 /// </summary>
 public sealed record PurchaseOrderLineDto(
     long Id,
@@ -94,7 +95,8 @@ public sealed record PurchaseOrderLineDto(
     long? WarehouseId,
     decimal ReceivedQty,
     string? Unit = null,
-    long? PurchaseRequestLineId = null);
+    long? PurchaseRequestLineId = null,
+    decimal InvoicedQty = 0);
 
 /// <summary>
 /// New or changed purchase order. Lines are the whole list in screen order: lines left out are deleted, lines without Id are added.

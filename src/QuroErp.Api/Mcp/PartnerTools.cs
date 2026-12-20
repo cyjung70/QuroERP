@@ -227,7 +227,7 @@ public static class PartnerTools
     }
 
     /// <summary>The id of the partner whose name is exactly <paramref name="code"/>, paging through the name-contains matches.</summary>
-    private static async Task<(long? Value, McpToolError? Error)> FindIdAsync(
+    internal static async Task<(long? Value, McpToolError? Error)> FindIdAsync(
         IQuroRestClient rest, string role, string code, CancellationToken cancellationToken)
     {
         // Both list APIs share the page size limit (api.md "기타")
