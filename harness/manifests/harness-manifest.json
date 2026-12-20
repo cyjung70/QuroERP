@@ -132,7 +132,7 @@
     },
     {
       "path": "docs/architecture/i18n.md",
-      "sha256": "5b211b1b5f5aaa3e5829b88eccc0af5ea771bdd4bc9fbc7b082da55802769009"
+      "sha256": "5e897dd7c941533193c1b2a5b5c77dddfa80ad7a81242d964428ba5e796ef321"
     },
     {
       "path": "docs/architecture/inventory.md",
@@ -152,7 +152,7 @@
     },
     {
       "path": "docs/architecture/mcp-server.md",
-      "sha256": "41968c28ebd153f504467865cc639c34207ec43d8c97f79137ea8ac2924f88da"
+      "sha256": "a8ad3c99b62d41e21b30c35a5a1d3e0438d634197c4bb0395491ad8cc21c2f44"
     },
     {
       "path": "docs/architecture/notice-board.md",
@@ -1720,7 +1720,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-139.json",
-      "sha256": "1bc0a60ae1723dfdc9ceb7a88ba07ad4921b12cb83e5f6559663af0334fa11ec"
+      "sha256": "3a0142a9edc9f9aadc131016afc017b9faf935ee98172d2bb106ccf50632a775"
     },
     {
       "path": "harness/tasks/TASK-CORE-140.json",
@@ -1728,7 +1728,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-141.json",
-      "sha256": "b37d2e96a7f4b18efa599b4749bf9798df14204d7a4910fa53ef251f5251bc2f"
+      "sha256": "d1befdf1975e5e099b9a427f24995e2cdb901cf1cc88661170aa3ec03a6c2a3c"
     },
     {
       "path": "harness/tasks/TASK-CORE-142.json",
@@ -1736,7 +1736,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-143.json",
-      "sha256": "5e519eedaab0cc8bd3d49216ab194a2dcdcda2f0dd098d6b510785836f0bf14e"
+      "sha256": "140000169b4a6e7276de94ecd1673aa0bf19928074eca3dbc5421dc545fdebb2"
     },
     {
       "path": "harness/tasks/TASK-CORE-144.json",
