@@ -129,6 +129,22 @@ public class ItemRepositoryTests(AuthSchemaFixture db)
         byClassAndFlag.Items.Select(i => i.ItemCd).Should().Equal("ITXA9");
     }
 
+    [DatabaseFact, Trait("Id", "BC-UT-693")]
+    public async Task Search_QueryMatchesCodeOrName_ItemTypeIsExact()
+    {
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(None);
+        var repository = db.Get<IItemRepository>();
+        await repository.InsertAsync(Item.Create("QRY_1", Fields with { ItemName = "PLAIN" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ZZ_2", Fields with { ItemName = "THE QRY_ NUT" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+        await repository.InsertAsync(Item.Create("ZZ_3", Fields with { ItemName = "OTHER", ItemType = "SERVICE" }), "kim", db.Company.CompanyId, uow.Transaction, None);
+
+        var byQuery = await repository.SearchAsync(new ItemSearch(null, null, null, null, 0, 50, Query: "qry_"), db.Company.CompanyId, uow.Transaction, None);
+        var byType = await repository.SearchAsync(new ItemSearch("ZZ_", null, null, null, 0, 50, ItemType: "SERVICE"), db.Company.CompanyId, uow.Transaction, None);
+
+        byQuery.Items.Select(i => i.ItemCd).Should().BeEquivalentTo("QRY_1", "ZZ_2");
+        byType.Items.Select(i => i.ItemCd).Should().Equal("ZZ_3");
+    }
+
     [DatabaseFact, Trait("Id", "BC-UC-009-IT-04")]
     public async Task IsTypeLocked_ByStockMovementOrSetStructure()
     {
