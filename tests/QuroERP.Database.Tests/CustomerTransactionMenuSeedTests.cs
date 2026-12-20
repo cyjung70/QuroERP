@@ -32,12 +32,15 @@ public class CustomerTransactionMenuSeedTests(MigratedSchemaFixture db) : IClass
         Companies.Rows(db, Menu, Companies.Kr).Should().BeEmpty();
 
         SeedScript.Run(db, Script);
+        // The sub-group script (0807) runs after it on a real database and moves the menu under the sub-group
+        SeedScript.Run(db, SeedScript.SubGroups);
         var counts = SeedScript.Counts(db);
         SeedScript.Run(db, Script);
+        SeedScript.Run(db, SeedScript.SubGroups);
 
         foreach (var company in new[] { Companies.Us, Companies.Kr })
         {
-            Companies.Rows(db, Menu, company).Should().Equal(["G4RP26 G4RP t admin t Y"], company);
+            Companies.Rows(db, Menu, company).Should().Equal(["G4RP26 G4RPS2 t admin t Y"], company);
         }
         SeedScript.Counts(db).Should().Equal(counts);
     }

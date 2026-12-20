@@ -24,12 +24,16 @@ public partial class MigrationTests
         granted.Should().Contain(ScreenPaths.All);
     }
 
+    // 0807 (TASK-CORE-153): every seeded screen menu sits under a default sub-group (an M menu directly under a module), two levels
     [DatabaseFact, Trait("Id", "CORE-059-IT-02")]
     public void Seed_ScreenMenus_SitUnderTheirGroups_AndOtherRolesGetNoAssignment()
     {
         var misplaced = Query<string>("""
-            SELECT m.menu_code FROM sys_menu m JOIN sys_menu g ON g.id = m.parent_menu_id
-            WHERE m.type = 'P' AND left(m.menu_code, 4) <> g.menu_code
+            SELECT m.menu_code FROM sys_menu m
+            LEFT JOIN sys_menu g ON g.id = m.parent_menu_id
+            LEFT JOIN sys_menu r ON r.id = g.parent_menu_id
+            WHERE m.type = 'P'
+              AND NOT (g.type = 'M' AND g.menu_code LIKE r.menu_code || 'S%' AND r.type = 'M' AND r.parent_menu_id IS NULL)
             """);
         var others = Query<long>("""
             SELECT count(*) FROM sys_role_menu rm JOIN sys_role r ON r.id = rm.role_id WHERE r.role_code <> 'admin'

@@ -765,6 +765,28 @@
   <data name="Menu.G3SD01" xml:space="preserve"><value>고객</value></data>
   <data name="Menu.G4RP" xml:space="preserve"><value>리포트</value></data>
   <data name="Menu.G5AD" xml:space="preserve"><value>관리</value></data>
+  <data name="Menu.G1BAS1" xml:space="preserve"><value>품목</value></data>
+  <data name="Menu.G1BAS2" xml:space="preserve"><value>거래처</value></data>
+  <data name="Menu.G1BAS3" xml:space="preserve"><value>단가</value></data>
+  <data name="Menu.G1BAS4" xml:space="preserve"><value>창고</value></data>
+  <data name="Menu.G1BAS5" xml:space="preserve"><value>코드</value></data>
+  <data name="Menu.G2MMS1" xml:space="preserve"><value>구매</value></data>
+  <data name="Menu.G2MMS2" xml:space="preserve"><value>입고·매입</value></data>
+  <data name="Menu.G2MMS3" xml:space="preserve"><value>재고</value></data>
+  <data name="Menu.G2MMS4" xml:space="preserve"><value>Pallet·라벨</value></data>
+  <data name="Menu.G2MMS5" xml:space="preserve"><value>PDA</value></data>
+  <data name="Menu.G2MMS6" xml:space="preserve"><value>마감</value></data>
+  <data name="Menu.G3SDS1" xml:space="preserve"><value>견적·주문</value></data>
+  <data name="Menu.G3SDS2" xml:space="preserve"><value>출하</value></data>
+  <data name="Menu.G3SDS3" xml:space="preserve"><value>매출·입금</value></data>
+  <data name="Menu.G4RPS1" xml:space="preserve"><value>판매</value></data>
+  <data name="Menu.G4RPS2" xml:space="preserve"><value>고객·매출채권</value></data>
+  <data name="Menu.G4RPS3" xml:space="preserve"><value>공급자·매입채무</value></data>
+  <data name="Menu.G4RPS4" xml:space="preserve"><value>재고</value></data>
+  <data name="Menu.G4RPS5" xml:space="preserve"><value>세금</value></data>
+  <data name="Menu.G5ADS1" xml:space="preserve"><value>회사·지역화</value></data>
+  <data name="Menu.G5ADS2" xml:space="preserve"><value>세금</value></data>
+  <data name="Menu.G5ADS3" xml:space="preserve"><value>사용자·권한</value></data>
   <data name="Menu.G1BA01" xml:space="preserve"><value>품목</value></data>
   <data name="Menu.G1BA02" xml:space="preserve"><value>코드</value></data>
   <data name="Menu.G1BA03" xml:space="preserve"><value>Major 코드</value></data>

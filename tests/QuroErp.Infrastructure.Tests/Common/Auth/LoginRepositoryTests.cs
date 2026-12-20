@@ -203,6 +203,26 @@ public class LoginRepositoryTests(AuthSchemaFixture db)
             new AuthMenu("T2-U", "T2-U", "/bc/u", "bc", "T2-G", "Y", "U"));
     }
 
+    [DatabaseFact, Trait("Id", "CORE-153-IT-02")]
+    public async Task FindMenus_SeededScreen_ComesWithItsDefaultSubGroupAndModule()
+    {
+        // The seeded admin role has the seeded screens only; the sub-groups (0807) and modules are not assigned (app-shell.md 3.1, 5)
+        var id = await CreateUserAsync("shell153");
+
+        await using var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None);
+        var menus = await db.Get<IAppUserRepository>().FindMenusAsync(id, db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+
+        menus.Where(m => m.MenuCode is "G2MM01" or "G2MMS1" or "G2MM" or "G3SD01" or "G1BAS2" or "G1BA")
+            .Select(m => (m.MenuCode, m.Type, m.Module, m.ParentMenuCode, m.FullAccess))
+            .Should().Equal(
+                ("G1BA", "M", "bc", null, null),
+                ("G1BAS2", "M", "bc", "G1BA", null),
+                ("G2MM", "M", "mm", null, null),
+                ("G2MM01", "P", "mm", "G2MMS1", "Y"),
+                ("G2MMS1", "M", "mm", "G2MM", null),
+                ("G3SD01", "P", "sd", "G1BAS2", "Y"));
+    }
+
     [DatabaseFact, Trait("Id", "CORE-037-IT-02")]
     public async Task User_CarriesTheCodeAndNameOfItsCompany()
     {

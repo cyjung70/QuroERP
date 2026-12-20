@@ -765,6 +765,28 @@
   <data name="Menu.G3SD01" xml:space="preserve"><value>Customers</value></data>
   <data name="Menu.G4RP" xml:space="preserve"><value>Reports</value></data>
   <data name="Menu.G5AD" xml:space="preserve"><value>Administration</value></data>
+  <data name="Menu.G1BAS1" xml:space="preserve"><value>Items</value></data>
+  <data name="Menu.G1BAS2" xml:space="preserve"><value>Business Partners</value></data>
+  <data name="Menu.G1BAS3" xml:space="preserve"><value>Prices</value></data>
+  <data name="Menu.G1BAS4" xml:space="preserve"><value>Warehouses</value></data>
+  <data name="Menu.G1BAS5" xml:space="preserve"><value>Codes</value></data>
+  <data name="Menu.G2MMS1" xml:space="preserve"><value>Purchasing</value></data>
+  <data name="Menu.G2MMS2" xml:space="preserve"><value>Receiving &amp; Payables</value></data>
+  <data name="Menu.G2MMS3" xml:space="preserve"><value>Inventory</value></data>
+  <data name="Menu.G2MMS4" xml:space="preserve"><value>Pallets &amp; Labels</value></data>
+  <data name="Menu.G2MMS5" xml:space="preserve"><value>PDA</value></data>
+  <data name="Menu.G2MMS6" xml:space="preserve"><value>Closing</value></data>
+  <data name="Menu.G3SDS1" xml:space="preserve"><value>Quotes &amp; Orders</value></data>
+  <data name="Menu.G3SDS2" xml:space="preserve"><value>Shipping</value></data>
+  <data name="Menu.G3SDS3" xml:space="preserve"><value>Billing &amp; Receivables</value></data>
+  <data name="Menu.G4RPS1" xml:space="preserve"><value>Sales</value></data>
+  <data name="Menu.G4RPS2" xml:space="preserve"><value>Customers &amp; AR</value></data>
+  <data name="Menu.G4RPS3" xml:space="preserve"><value>Vendors &amp; AP</value></data>
+  <data name="Menu.G4RPS4" xml:space="preserve"><value>Inventory</value></data>
+  <data name="Menu.G4RPS5" xml:space="preserve"><value>Tax</value></data>
+  <data name="Menu.G5ADS1" xml:space="preserve"><value>Company &amp; Localization</value></data>
+  <data name="Menu.G5ADS2" xml:space="preserve"><value>Tax</value></data>
+  <data name="Menu.G5ADS3" xml:space="preserve"><value>Users &amp; Access</value></data>
   <data name="Menu.G1BA01" xml:space="preserve"><value>Items</value></data>
   <data name="Menu.G1BA02" xml:space="preserve"><value>Codes</value></data>
   <data name="Menu.G1BA03" xml:space="preserve"><value>Major Codes</value></data>

@@ -8,6 +8,7 @@ namespace QuroERP.Database.Tests;
 internal static class SeedScript
 {
     public const string AllCompanies = "0744_seed_company_menu_code_all_companies.sql";
+    public const string SubGroups = "0807_seed_sys_menu_sub_groups.sql";
 
     public static void Run(MigratedSchemaFixture db, string name)
     {
@@ -74,6 +75,8 @@ public class CompanySeedAllCompaniesTests(MigratedSchemaFixture db) : IClassFixt
             .Should().Equal("0");
 
         SeedScript.Run(db, SeedScript.AllCompanies);
+        // The later sub-group script (0807) moves the screen menus 0744 put under the KR modules, as it does on a real database
+        SeedScript.Run(db, SeedScript.SubGroups);
 
         foreach (var query in Companies.SeedQueries)
         {
@@ -100,6 +103,7 @@ public class CompanySeedAllCompaniesTests(MigratedSchemaFixture db) : IClassFixt
 
         var counts = SeedScript.Counts(db);
         SeedScript.Run(db, SeedScript.AllCompanies);
+        SeedScript.Run(db, SeedScript.SubGroups);
         SeedScript.Counts(db).Should().Equal(counts, "a second run adds or removes nothing");
     }
 }
