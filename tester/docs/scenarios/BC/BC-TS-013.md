@@ -47,4 +47,4 @@
 | 7 | 200 | — | `item` = null (찾지 못함). 회사 A 데이터 없음 | — |
 | 8 | 200 | — | 찾지 못함. 회사 A 데이터 없음 | — |
 | 9 | 200 | — | 결과 1건, `truncated` = false (`limit` 500은 200으로 본다) | — |
-| 10 | — | — | — | 단계 2~9 도구 호출 행이 있고 모두 `client_type` = `AI`. 단계 6 행 `result_code` = `Common-E-007`, `app_user_id` = S. 단계 7·8 행 `company_id` = 회사 B. 인자 값 컬럼 없음 |
+| 10 | — | — | — | 단계 3~9 도구 호출 행이 있고 (단계 1·2 `tools/list`는 도구 호출이 아니라 기록하지 않는다) 모두 `client_type` = `AI`. 단계 6 행 `result_code` = `Common-E-007`, `app_user_id` = S. 단계 7·8 행 `company_id` = 회사 B. 인자 값 컬럼 없음 |
