@@ -14,7 +14,7 @@ using QuroErp.Domain.Common.Codes;
 
 namespace QuroErp.Application.Tests.Bc.Menus;
 
-/// <summary>Company menus (BC-UC-006, BC-BR-201~207) with fake storage.</summary>
+/// <summary>Company menus (BC-UC-006, BC-BR-201~208) with fake storage.</summary>
 public class MenuServiceTests
 {
     private static readonly DateTimeOffset Read = new(2026, 10, 29, 0, 0, 0, TimeSpan.Zero);
@@ -123,6 +123,49 @@ public class MenuServiceTests
             null, [new MenuUpdate(1, "Base", "P", "/bc/base", "bc", null, null, Read)], null), "kim", None);
 
         (await act.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(MenuRules.InvalidParentCode);
+    }
+
+    [Fact, Trait("Id", "BC-UT-208")]
+    public async Task Save_ASubheadingUnderASubheading_IsBcE208_AndNoOtherRowIsSaved()
+    {
+        _menus.Add(4, "MASTER", "M", 1);
+
+        var act = () => _service.SaveAsync(new SaveMenusRequest(
+            [new MenuInsert("NEW", "New", "P", "/bc/new", "bc", "MASTER", null), new MenuInsert("DEEP", "Deep", "M", null, "bc", "MASTER", null)],
+            [new MenuUpdate(2, "Items", "P", "/bc/item", "bc", "MASTER", null, Read)], null), "kim", None);
+
+        var error = (await act.Should().ThrowAsync<DomainException>()).Which;
+        error.Code.Should().Be(MenuRules.InvalidLevelCode);
+        error.Args.Should().Equal("DEEP");
+        _menus.Writes.Should().Be(0);
+        _uow.Commits.Should().Be(0);
+    }
+
+    [Fact, Trait("Id", "BC-UT-208")]
+    public async Task Save_MovingASubheadingWithASubheading_IsBcE208ForTheMovedRow()
+    {
+        _menus.Add(4, "MASTER", "M", 1);
+        _menus.Add(5, "SALES", "M", null);
+        // Stored data from before the rule: SALES is a module whose child ORDER is a subheading
+        _menus.Add(6, "ORDER", "M", 5);
+
+        var act = () => _service.SaveAsync(new SaveMenusRequest(
+            null, [new MenuUpdate(5, "Sales", "M", null, "bc", "BASE", null, Read)], null), "kim", None);
+
+        var error = (await act.Should().ThrowAsync<DomainException>()).Which;
+        error.Code.Should().Be(MenuRules.InvalidLevelCode);
+        error.Args.Should().Equal("SALES");
+    }
+
+    [Fact, Trait("Id", "BC-UT-208")]
+    public async Task Save_SubheadingUnderAModule_AndScreensUnderBoth_AreSaved()
+    {
+        var menus = await _service.SaveAsync(new SaveMenusRequest(
+            [new MenuInsert("MASTER", "Master", "M", null, "bc", "BASE", null), new MenuInsert("WHS", "Warehouse", "U", "/bc/whs", "bc", "MASTER", null)],
+            [new MenuUpdate(2, "Items", "P", "/bc/item", "bc", "BASE", null, Read)], null), "kim", None);
+
+        menus.Select(m => (m.MenuCode, m.ParentMenuCode)).Should().Equal(
+            ("BASE", null), ("ITEM", "BASE"), ("MASTER", "BASE"), ("USER", "BASE"), ("WHS", "MASTER"));
     }
 
     [Fact, Trait("Id", "BC-UT-207")]

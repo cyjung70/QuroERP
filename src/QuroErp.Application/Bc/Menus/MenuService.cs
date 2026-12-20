@@ -10,7 +10,7 @@ using QuroErp.Application.Common.Auth;
 
 namespace QuroErp.Application.Bc.Menus;
 
-/// <summary>Company menus (BC-UC-006, BC-BR-201~207).</summary>
+/// <summary>Company menus (BC-UC-006, BC-BR-201~208).</summary>
 public sealed class MenuService(
     IMenuRepository menus, ICodeValidator codes, MenuPermissionService permissions, IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext)
@@ -80,8 +80,11 @@ public sealed class MenuService(
         }
         // A changed menu's children are checked too: a group changed to P or U can no longer hold them
         var changedCodes = newRows.Select(r => r.Code).Concat(changedRows.Select(r => r.Code)).ToHashSet(StringComparer.Ordinal);
-        MenuRules.EnsureParents(
-            tree, tree.Where(n => changedCodes.Contains(n.MenuCode) || n.ParentMenuCode is { } p && changedCodes.Contains(p)).Select(n => n.MenuCode));
+        var checkedCodes = tree
+            .Where(n => changedCodes.Contains(n.MenuCode) || n.ParentMenuCode is { } p && changedCodes.Contains(p)).Select(n => n.MenuCode).ToList();
+        MenuRules.EnsureParents(tree, checkedCodes);
+        // BC-BR-208: two levels at most, module → subheading → screen
+        MenuRules.EnsureLevels(tree, checkedCodes);
 
         var assigned = await menus.FindAssignedAsync(deletedIds, companyContext.CompanyId, uow.Transaction, cancellationToken);
         foreach (var id in deletedIds)

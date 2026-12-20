@@ -8,7 +8,7 @@ public sealed record MenuFields(string Name, string Type, string? ProgramId, str
 /// <summary>A menu in the tree that a save would leave: code, type and parent code.</summary>
 public sealed record MenuNode(string MenuCode, string Type, string? ParentMenuCode);
 
-/// <summary>Company menu rules (BC-BR-201~207). Every error names the menu code of the failing row.</summary>
+/// <summary>Company menu rules (BC-BR-201~208). Every error names the menu code of the failing row.</summary>
 public static class MenuRules
 {
     public const string InvalidCodeCode = "BC-E-201";
@@ -17,6 +17,7 @@ public static class MenuRules
     public const string InvalidModuleCode = "BC-E-204";
     public const string InvalidParentCode = "BC-E-205";
     public const string InUseCode = "BC-E-207";
+    public const string InvalidLevelCode = "BC-E-208";
 
     public const int MaxCodeLength = 10;
     public const int MaxNameLength = 30;
@@ -96,6 +97,32 @@ public static class MenuRules
                 {
                     throw new DomainException(InvalidParentCode, code);
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// BC-BR-208 for the checked menus in the tree the save would leave (run after <see cref="EnsureParents"/>): menus have two levels,
+    /// module (top-level M) → subheading (M with a parent) → screen (P or U). A subheading that holds another M menu cannot be put
+    /// under a menu, and an M menu cannot be put under a subheading. P and U menus may sit under a module or a subheading.
+    /// </summary>
+    public static void EnsureLevels(IReadOnlyCollection<MenuNode> tree, IEnumerable<string> checkedCodes)
+    {
+        var byCode = tree.ToDictionary(n => n.MenuCode, StringComparer.Ordinal);
+        var groups = checkedCodes.Select(code => byCode[code]).Where(n => n.Type == GroupType && n.ParentMenuCode is not null).ToList();
+        // The moved subheading is named first, before its own sub-groups that would also be one level too deep
+        foreach (var node in groups)
+        {
+            if (tree.Any(n => n.Type == GroupType && n.ParentMenuCode == node.MenuCode))
+            {
+                throw new DomainException(InvalidLevelCode, node.MenuCode);
+            }
+        }
+        foreach (var node in groups)
+        {
+            if (byCode[node.ParentMenuCode!].ParentMenuCode is not null)
+            {
+                throw new DomainException(InvalidLevelCode, node.MenuCode);
             }
         }
     }
