@@ -1,0 +1,38 @@
+{
+  "id": "TASK-CORE-154",
+  "project": "core",
+  "release": "1.1",
+  "title": "메뉴 3단계 저장 차단 (BC-BR-208, BC-E-208)",
+  "module": "CORE",
+  "layer": [
+    "Domain",
+    "Application",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/BC/company-menu.md",
+    "docs/business-rules/BC/menu-role.md",
+    "docs/architecture/app-shell.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-BC-011",
+    "TASK-CORE-093"
+  ],
+  "acceptance": [
+    "회사 메뉴 그리드 저장(`PUT /api/sys/menus`)에서 저장 뒤의 트리 전체로 검사한다: 상위가 소제목(상위가 있는 `M` 메뉴)인 `M` 메뉴, 하위 `M` 메뉴가 있는 `M` 메뉴를 다른 메뉴 아래로 옮기는 행은 저장 차단 (BC-BR-208). 한 트랜잭션, 한 행이라도 실패하면 모두 저장하지 않는다",
+    "422 `BC-E-208`(행, `args`에 메뉴 코드). 메시지 리소스 `BC-E-208` en `Menus can have only two levels: module, subheading, screen. A subheading cannot be placed under another subheading.` / ko `메뉴는 모듈 → 소제목 → 화면 2단계까지입니다. 소제목 아래에 소제목을 둘 수 없습니다.`",
+    "규칙은 Domain에 둔다 (BC-BR-205 상위 검사 다음). 화면 그리드는 서버 오류를 그 행에 보인다 (화면 검사는 편의)",
+    "`P`·`U` 메뉴는 모듈 아래나 소제목 아래 둘 다 저장된다 (회사가 모듈 바로 아래 둔 화면은 허용, app-shell.md 3장)",
+    "단위 테스트(BC-UT-208): 소제목 아래 소제목 → BC-E-208 / 소제목이 있는 소제목을 다른 소제목 아래로 → BC-E-208 / 모듈 아래 소제목 → 저장 / 소제목 아래 화면 → 저장 / 모듈 아래 화면 → 저장 / 한 행 오류면 다른 행도 저장 안 됨",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
