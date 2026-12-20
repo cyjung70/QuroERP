@@ -40,7 +40,7 @@ QuroErp.Api (ASP.NET Core, Docker)
 
 ## 3. 도구
 
-도구 이름은 영어로 고정한다. 도구 설명·필드 설명은 [다국어](i18n.md) 리소스를 따른다 (기본 `en`).
+도구 이름은 영어로 고정한다. 도구 설명·필드 설명은 [다국어](i18n.md) 리소스를 따른다 (기본 `en`). 리소스는 `ApiResource`(`en`·`ko`)에 두고 키는 도구 설명 `Mcp.Tool.<도구 이름>`, 인자 설명 `Mcp.Tool.<도구 이름>.<인자 이름>`이다 (예: `Mcp.Tool.partner_search`, `Mcp.Tool.partner_search.query`). 도구를 더하는 태스크가 자기 도구·인자의 키를 함께 더한다.
 
 | 영역 | 도구 | 인자 | 돌려주는 것 | 부르는 REST API |
 | --- | --- | --- | --- | --- |
@@ -57,11 +57,13 @@ QuroErp.Api (ASP.NET Core, Docker)
 - 코드로 찾는 도구는 목록 API로 id를 찾은 뒤 1건 조회 API를 부른다. 같은 코드가 없으면 "찾지 못함" 결과를 돌려준다 (오류 아님).
 - 품목 도구는 단가·원가를 돌려주지 않는다. 단가·금액은 주문 진행 도구만 돌려주고, 그 화면 권한이 있을 때만 REST API가 응답한다. 지금 REST API에는 칸 단위 단가 숨김이 없으므로 단가 보호는 **화면 권한 단위**다: 발주 화면 권한이 없는 영업 담당은 `purchase_order_status`가 거부되어 구매 단가를 받지 못한다 (BC-BR-693).
 - 현재고 조회 `GET /api/mm/onhand?itemId&warehouseId&page=&size=`는 MCP를 위해 더하는 REST API다. 화면 경로 정책은 재고 수불부 `Screen:/mm/report-inventory-statement`이다. 키는 `mm_onhand`의 (품목, 창고, Location, Lot)이다. `itemId`·`warehouseId`는 둘 다 선택이고(비우면 전체), 페이지 크기는 [API](api.md) 목록 표준대로 `size` 기본 50·최대 500이다. 현재고 0인 행만 빼고, 음수 현재고 행(마이너스 재고 허용 때)은 그대로 돌려준다 ([재고](inventory.md)).
+- 거래처 도구의 권한: 고객·공급자 조회 API(`GET /api/sd/customers`, `GET /api/mm/vendors`)는 여러 화면이 함께 쓰는 조회 API라 로그인한 모든 호출자가 읽는다 (BC-BR-214 예외, [보안](security.md) "권한"). 그래서 REST가 403을 주지 않으므로 `partner_search`·`partner_get`은 역할마다 `GET /api/auth/screen-access?path=/sd/customer`(고객)·`?path=/mm/vendor`(공급자)의 `canRead`로 권한을 정한다. 권한 없는 역할은 REST를 부르지 않고 `deniedRoles`에 넣는다. 요청한 역할이 모두 권한 없음이면 도구 오류 `Common-E-007`이다 (BC-BR-693).
+- 거래처 코드(`partnerCode`, 결과의 코드)는 고객 이름·공급자 이름이다 (고객·공급자의 업무 키는 이름, [고객](../specifications/SD/customer.md)·[공급자](../specifications/MM/vendor.md)).
 - 수주·발주 1건 조회 응답에 출고·청구·입고·송장 진행 수량이 없으면 줄 응답에 필드를 더한다 (`shippedQty`·`billedQty`, `receivedQty`·`invoicedQty`, 하위 호환).
 
 ### 결과 형식
 
-- 도구 결과는 구조화 JSON 하나다: `{ items: [...], truncated: bool, total?: number }` (1건 도구는 `{ item: {...} | null }`).
+- 도구 결과는 구조화 JSON 하나다: `{ items: [...], truncated: bool, total?: number }` (1건 도구는 `{ item: {...} | null }`). `partner_search`는 `{ items: [...], truncated: bool, total?: number, deniedRoles: ["CUSTOMER" | "VENDOR"] }`이다 — `deniedRoles`는 권한이 없어 빠진 역할이고 없으면 빈 배열이다.
 - 행 수 상한: 인자 `limit` 기본 50, 최대 200 (설정 `Mcp:DefaultLimit`·`Mcp:MaxLimit`). 더 많으면 앞에서 자르고 `truncated: true`로 알린다. 200보다 큰 `limit`은 200으로 본다 (BC-BR-695).
 - 날짜는 ISO 8601, 수량·금액은 문자열이 아닌 숫자다. 자릿수는 REST 응답 그대로다.
 

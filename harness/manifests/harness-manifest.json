@@ -152,7 +152,7 @@
     },
     {
       "path": "docs/architecture/mcp-server.md",
-      "sha256": "41968c28ebd153f504467865cc639c34207ec43d8c97f79137ea8ac2924f88da"
+      "sha256": "5e32b11167691633da5f7b6641e2f078fee50e84d81de88466b2d9e7d9e07284"
     },
     {
       "path": "docs/architecture/notice-board.md",
@@ -1728,7 +1728,7 @@
     },
     {
       "path": "harness/tasks/TASK-CORE-141.json",
-      "sha256": "b37d2e96a7f4b18efa599b4749bf9798df14204d7a4910fa53ef251f5251bc2f"
+      "sha256": "d1befdf1975e5e099b9a427f24995e2cdb901cf1cc88661170aa3ec03a6c2a3c"
     },
     {
       "path": "harness/tasks/TASK-CORE-142.json",

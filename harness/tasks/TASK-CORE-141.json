@@ -30,7 +30,8 @@
   "acceptance": [
     "`partner_search`(`query`·`role` `CUSTOMER`|`VENDOR`|비움·`limit`) → `GET /api/sd/customers?조건`·`GET /api/mm/vendors?조건`. 코드·이름·역할·전화·이메일·사용 여부. 둘 다면 합쳐서 `limit`을 적용한다",
     "`partner_get`(`role`·`partnerCode`) → 1건 조회 API. 위 + 주소·담당자·통화·결제 조건. 없으면 `item: null`",
-    "한쪽 화면 권한만 있으면(예: 고객만) 그쪽 결과만 돌려주고, 권한 없는 쪽은 결과에 `deniedRoles`로 알린다. 둘 다 없으면 도구 오류 `Common-E-007` (BC-BR-693)",
+    "한쪽 화면 권한만 있으면(예: 고객만) 그쪽 결과만 돌려주고, 권한 없는 쪽은 결과에 `deniedRoles`로 알린다. 둘 다 없으면 도구 오류 `Common-E-007` (BC-BR-693). 고객·공급자 조회 API는 로그인만 검사하므로 역할마다 `GET /api/auth/screen-access?path=/sd/customer`·`/mm/vendor`의 `canRead`로 판정한다. 거래처 코드는 고객·공급자 이름이다. `partner_search` 결과는 `{ items, truncated, total?, deniedRoles }` (mcp-server.md 3장)",
+    "도구·인자 설명 리소스 `Mcp.Tool.partner_search`(`.query`·`.role`·`.limit`), `Mcp.Tool.partner_get`(`.role`·`.partnerCode`) `en`·`ko` (mcp-server.md 3장)",
     "API 테스트(BC-UT-693): 고객·공급자 검색 / 고객 화면만 권한 → 고객만·`deniedRoles` [`VENDOR`] / 다른 회사 코드 → null",
     "기존 테스트가 모두 통과한다"
   ],
