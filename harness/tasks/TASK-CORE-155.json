@@ -1,0 +1,35 @@
+{
+  "id": "TASK-CORE-155",
+  "project": "core",
+  "release": "1.1",
+  "title": "사이드 메뉴 소제목: 기본 소제목 아이콘, 처음 펼침, 768px 미만 덮개 같은 접기",
+  "module": "CORE",
+  "layer": [
+    "Blazor"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/app-shell.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-blazor",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-153",
+    "TASK-CORE-061"
+  ],
+  "acceptance": [
+    "기본 소제목 22개(app-shell.md 3.1 표)에 저마다 아이콘을 단다: 코드의 상수(메뉴 코드 → 24×24 SVG 경로, `currentColor`). 회사가 만든 소제목은 폴더 아이콘, 모듈 바로 아래 화면 블록은 모듈 아이콘 그대로. 아이콘은 직접 그리거나 MIT·ISC 등 허용 라이선스만 쓰고, 라이선스 고지가 필요하면 함께 넣는다",
+    "소제목 접기 상태가 저장되어 있지 않으면 모두 펼친다. 저장은 소제목 코드별 localStorage (app-shell.md 3장 \"소제목 접기\"). 현재 메뉴가 든 소제목은 접혀 있어도 편다",
+    "768px 미만 덮개 메뉴도 같은 소제목 블록·접기·저장 상태를 쓴다. 키보드: 소제목 버튼 Enter·Space로 접기, `aria-expanded`",
+    "접은 메뉴(64px)에서 소제목 아이콘에 마우스를 올리면 그 소제목 항목을 띄운다 (지금 동작 유지)",
+    "`data-testid` 그대로 (`shell-nav-group-{menu_code 소문자}`, `shell-nav-item-…`). 색은 토큰만",
+    "bUnit: 기본 소제목 아이콘·회사 소제목 폴더 아이콘 / 저장 상태 없을 때 펼침 / 접은 상태 복원 / 덮개 메뉴 소제목. 1280px·375px, en·ko, 라이트·다크 화면 확인",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "todo"
+}
