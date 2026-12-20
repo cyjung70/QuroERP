@@ -283,7 +283,7 @@ public sealed class PurchaseOrderService(
             r.TotBaseAmt, r.RevisionNo, r.ApprovedAt, r.ApprovedBy, r.ClosedAt, r.ClosedBy, r.CancelledAt, r.CancelledBy, r.ReceivedQty,
             lines.Select(l => new PurchaseOrderLineDto(
                 l.Id, l.Seq, l.ItemId, l.ItemCd, l.ItemName, l.PoQty, l.PoPrc, l.GrossAmt, l.DcRate, l.DcAmt, l.PoAmt, l.TaxCodeId,
-                l.SupplyAmt, l.TaxAmt, l.DueDt, l.WarehouseId, l.ReceivedQty, l.Unit, l.PurchaseRequestLineId)).ToList(),
+                l.SupplyAmt, l.TaxAmt, l.DueDt, l.WarehouseId, l.ReceivedQty, l.Unit, l.PurchaseRequestLineId, l.InvoicedQty)).ToList(),
             r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
     }
 

@@ -331,20 +331,22 @@ public sealed class PartnerToolsTests : IDisposable
         private readonly ConcurrentDictionary<long, (long CompanyId, VendorRow Row)> _vendors = new();
         private long _nextId;
 
-        public void AddCustomer(long companyId, string name)
+        public long AddCustomer(long companyId, string name)
         {
             var id = Interlocked.Increment(ref _nextId);
             _customers[id] = (companyId, new CustomerRow(id, name, new CustomerFields(
                 Contact: "Kim", Phone1: "555-" + name, Email: Email(name), Terms: "NET_30", ValidFlag: "Y", Addr1: "1 Main St", City: "Irvine",
                 State: "CA", Country: "USA", ZipCode: "92618", CurrencyCode: "USD"), 0, null, Created, "test", Created, "test"));
+            return id;
         }
 
-        public void AddVendor(long companyId, string name)
+        public long AddVendor(long companyId, string name)
         {
             var id = Interlocked.Increment(ref _nextId);
             _vendors[id] = (companyId, new VendorRow(id, name, new VendorFields(
                 Contact: "Lee", Phone1: "555-" + name, Email: Email(name), Terms: "NET_30", ValidFlag: "Y", Addr1: "9 Dock Rd", City: "Busan",
                 Country: "KOR", ZipCode: "48058"), 0, null, Created, "test", Created, "test"));
+            return id;
         }
 
         public CustomerRow? FindCustomer(long id, long companyId) =>
