@@ -9,6 +9,7 @@
 @using QuroErp.Contracts.Common
 @using QuroErp.Contracts.Common.Codes
 @using QuroErp.Contracts.Mm.PurchaseOrders
+@using QuroErp.Contracts.Mm.PurchaseRequests
 @using QuroErp.Contracts.Mm.Vendors
 @using QuroErp.Contracts.Mm.Warehouses
 @using QuroErp.Web.Bc.Codes
@@ -57,10 +58,16 @@
                       DocumentNo="po => po.PoNo" Revision="po => po.RevisionNo" Audit="po => po.ToAudit()"
                       Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine" Save="SaveAsync"
                       PolicyScreen="Mm.PurchaseOrder" Definition="mm.purchase-order.entry" Lookup="LookupAsync" UpperCaseFields="UpperCase" OnHeaderChanged="HeaderChanged"
-                      ColumnFormats="_decimals.ColumnFormats" IsLineLocked="l => l.IsReceived()"
+                      ColumnFormats="_decimals.ColumnFormats" IsLineLocked="l => l.IsReceived()" IsCellLocked="IsCellLocked"
                       CanSave="PurchaseOrderStatus.CanSave" CanDelete="po => _canEdit && PurchaseOrderStatus.CanDelete(po)"
                       Delete="DeleteAsync" DeleteText="@L["Mm.PurchaseOrder.Delete"]" OnPdf="PdfAsync" OnExport="ExcelAsync"
-                      LinesHint="LinesHint">
+                      LinesHint="LinesHint" HeaderTitle="@L["Mm.PurchaseOrder.HeaderTitle"]" LinesTitle="@L["Mm.PurchaseOrder.LinesTitle"]"
+                      LineSummary="LineSummaryOf" LineSummaryChecks="true">
+        <LineColumns>
+            @* Receipt progress "received / ordered" (entry-frame.md 5.2 progress column), display only *@
+            <Quro.Grid.QuroColumn Field="receiptProgress" HeaderKey="Mm.PurchaseOrder.ReceiptProgress" Width="110"
+                                  Compute="l => ReceiptProgress((PurchaseOrderLine)l)" />
+        </LineColumns>
         <FindColumns>
             <QuroColumn TRow="PurchaseOrderHeader" Title="@L["Mm.PurchaseOrder.PoNo"]" Value="p => p.PoNo" />
             <QuroColumn TRow="PurchaseOrderHeader" Title="@L["Mm.PurchaseOrder.PoDt"]" Value="p => p.PoDt" />
@@ -79,37 +86,43 @@
             <button type="button" disabled="@(!_canEdit || !PurchaseOrderStatus.CanCancel(po))" data-testid="purchase-order-toolbar-cancel"
                     @onclick="CancelAsync">@L["Mm.PurchaseOrder.Cancel"]</button>
         </StatusCommands>
+        <RowCommands Context="po">
+            @* The last row command (purchase-order.md screen item No 5): open purchase request lines, after a vendor is picked *@
+            <button type="button" disabled="@(!CanImportRequest(po))" data-testid="purchase-order-line-import-request"
+                    @onclick="() => _requestImportOpen = true">@L["Mm.PurchaseOrder.ImportRequest"]</button>
+        </RowCommands>
         <HeaderFields Context="po">
-            @* 1: vendor (2), order date, due date *@
-            <div class="quro-lookup-field quro-span-2">
+            @* 12-column header of the purchase order design (entry-frame.md 3): the definition's spans place its fields; the fields
+               only the page draws give their own *@
+            @* 1: vendor 5, order date 2, due date 2, buyer 3 *@
+            <div class="quro-lookup-field @HeaderSpans.ClassOf("vendorName")">
                 <QuroText Label="@L["Mm.PurchaseOrder.VendorName"]" Field="VendorName" Required TextCase="TextCase.Upper"
                           LockMode="@(po.HasSavedLines ? LockMode.Always : LockMode.None)" TestId="purchase-order-header-vendor-name" />
                 <button type="button" aria-label="@L["Mm.PurchaseOrder.FindVendor"]" disabled="@(!CanChangeVendor(po))"
                         data-testid="purchase-order-header-vendor-lookup" @onclick="() => _vendorLookupOpen = true">…</button>
             </div>
             <QuroDate Label="@L["Mm.PurchaseOrder.PoDt"]" Field="PoDt" Required TestId="purchase-order-header-po-dt" />
-            <QuroDate Label="@L["Mm.PurchaseOrder.DueDt"]" Field="DueDt" TestId="purchase-order-header-due-dt" />
-            @* 2: currency, rate, receiving warehouse, default tax code *@
+            <QuroDate Label="@L["Mm.PurchaseOrder.DueDt"]" Field="DueDt" GridSpan="2" TestId="purchase-order-header-due-dt" />
+            <QuroText Label="@L["Mm.PurchaseOrder.Buyer"]" Field="Buyer" MaxLength="50" TestId="purchase-order-header-buyer" />
+            @* 2: currency 3, rate 2, Incoterms 2, payment terms 5 *@
             <QuroSelect Label="@L["Mm.PurchaseOrder.CurrencyCode"]" Field="CurrencyCode" Options="_currencies" Required
                         LockMode="@(HasLines ? LockMode.Always : LockMode.None)" TestId="purchase-order-header-currency-code" />
             <QuroNumber Label="@L["Mm.PurchaseOrder.ExchangeRate"]" Field="ExchangeRate" Required TestId="purchase-order-header-exchange-rate" />
-            <QuroSelect Label="@L["Mm.PurchaseOrder.WarehouseCode"]" Field="WarehouseCode" Options="_warehouseOptions"
-                        TestId="purchase-order-header-warehouse-code" />
-            <QuroSelect Label="@L["Mm.PurchaseOrder.TaxCode"]" Field="TaxCode" Options="_taxCodeOptions" TestId="purchase-order-header-tax-code" />
-            @* VAT included, saved with the order; KR only by the field policy (BC-BR-549~552) *@
-            <QuroCheckbox Label="@L["Mm.PurchaseOrder.TaxIncluded"]" Policy="Mm.PurchaseOrder.TaxIncluded" Field="TaxIncluded"
-                          TestId="purchase-order-header-tax-included" />
-            @* 3: Incoterms, payment terms, buyer, base currency total *@
             <QuroSelect Label="@L["Mm.PurchaseOrder.Incoterms"]" Field="Incoterms" Options="IncotermsOptions" TestId="purchase-order-header-incoterms" />
             <QuroText Label="@L["Mm.PurchaseOrder.PaymentTerms"]" Field="PaymentTerms" MaxLength="50" TestId="purchase-order-header-payment-terms" />
-            <QuroText Label="@L["Mm.PurchaseOrder.Buyer"]" Field="Buyer" MaxLength="50" TestId="purchase-order-header-buyer" />
+            @* 3: receiving warehouse 3, default tax code 3, VAT included 3 (KR only by the field policy, BC-BR-549~552), base total 3 *@
+            <QuroSelect Label="@L["Mm.PurchaseOrder.WarehouseCode"]" Field="WarehouseCode" Options="_warehouseOptions" GridSpan="3"
+                        TestId="purchase-order-header-warehouse-code" />
+            <QuroSelect Label="@L["Mm.PurchaseOrder.TaxCode"]" Field="TaxCode" Options="_taxCodeOptions" GridSpan="3" TestId="purchase-order-header-tax-code" />
+            <QuroCheckbox Label="@L["Mm.PurchaseOrder.TaxIncluded"]" Policy="Mm.PurchaseOrder.TaxIncluded" Field="TaxIncluded" GridSpan="3"
+                          TestId="purchase-order-header-tax-included" />
             @if (_decimals.IsForeign)
             {
                 <QuroNumber Label="@L["Mm.PurchaseOrder.TotBaseAmt"]" Value="BaseTotal(po)" Decimals="_decimals.BaseAmount"
-                            LockMode="LockMode.Always" TestId="purchase-order-header-tot-base-amt" />
+                            LockMode="LockMode.Always" GridSpan="@HeaderSpans.SpanOf("totBaseAmt")" TestId="purchase-order-header-tot-base-amt" />
             }
-            @* 4: remarks, printed on the form *@
-            <QuroText Label="@L["Mm.PurchaseOrder.Remarks"]" Field="Remarks" Rows="3" Span="4" TestId="purchase-order-header-remarks" />
+            @* 4: remarks 12, printed on the form *@
+            <QuroText Label="@L["Mm.PurchaseOrder.Remarks"]" Field="Remarks" Rows="3" TestId="purchase-order-header-remarks" />
         </HeaderFields>
         <Totals Context="lines">
             @{ var totals = TotalsOf(lines); }
@@ -128,15 +141,22 @@
             <QuroColumn TRow="VendorDto" Title="@L["Mm.PurchaseOrder.TaxCode"]" Value="v => v.TaxCode" />
         </Columns>
     </QuroLookupDialog>
+
+    <PurchaseRequestImportDialog @bind-Visible="_requestImportOpen" Search="OpenRequestLinesAsync" OnImport="ImportRequestLinesAsync"
+                                 VendorName="@_frame?.Header.VendorName" QtyDecimals="_decimals.Qty" TestId="purchase-order-request-import" />
 }
 
 @code {
     private const string ScreenPath = "/mm/purchase-order";
 
+    // The definition's 12-column spans, for the vendor field's wrapper with its find button and the base total (bound to no column)
+    private static readonly FormSpans HeaderSpans = FormSpans.Of(ScreenDefinitions.Shared.Get("mm.purchase-order.entry"));
+
     private const string UnavailableCode = "BC-E-003";
     private const string NotFoundCode = "Common-E-006";
     private const string StatusMajor = "PO_STATUS";
     private const string VendorPriceField = "updateVendorPrice";
+    private const string RequestImportCode = "MM-E-554";
     private static readonly string[] PurchasableTypes = ["INVENTORY", "SERVICE"];
     private static readonly string[] UpperCase = ["itemCd", "warehouseCode", "taxCode"];
     private static readonly HashSet<string> AmountInputs =
@@ -163,6 +183,7 @@
     private bool _canEdit;
     private bool _ready;
     private bool _vendorLookupOpen;
+    private bool _requestImportOpen;
     private bool _applyingVendor;
     private string? _loadError;
 
@@ -262,6 +283,13 @@
             .Select(PurchaseOrderHeader.From)];
     }
 
+    // Line summary of the purchase order (entry-frame.md 5.1): ordered quantity, received n / m (p%) and amount in the document
+    // currency, from the lines kept; the frame puts the line count first and "check needed" last
+    private IReadOnlyList<LineStat> LineSummaryOf(IReadOnlyList<PurchaseOrderLine> lines) =>
+        PurchaseOrderSummary.Of(lines, _decimals, CultureInfo.CurrentCulture, L);
+
+    private string ReceiptProgress(PurchaseOrderLine line) => PurchaseOrderSummary.Progress(line, _decimals, CultureInfo.CurrentCulture);
+
     private string FindTotal(PurchaseOrderHeader po) =>
         po.TotPoAmt.ToString("N" + DecimalsOf(po.CurrencyCode).Amount.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture)
         + " " + po.CurrencyCode;
@@ -312,6 +340,11 @@
             {
                 updateVendorPrice = await Confirm.ConfirmAsync(Messages.Get(e.Problem));
             }
+            catch (ApiProblemException e) when (e.Problem.Code == RequestImportCode)
+            {
+                MarkRequestLine(e.Problem);
+                throw;
+            }
         }
     }
 
@@ -352,6 +385,96 @@
         _canEdit && !po.HasSavedLines && (po.Status is null || PurchaseOrderStatus.CanSave(po));
 
     // A typed vendor name is matched exactly; the currency, rate and default tax code follow the vendor (MM-BR-031, BC-BR-542)
+    // "요청 가져오기" with a vendor on an order the user can still change (MM-BR-554); disabled, not hidden, otherwise
+    private bool CanImportRequest(PurchaseOrderHeader po) =>
+        _canEdit && po.VendorId is not null && (po.Status is null || PurchaseOrderStatus.CanSave(po));
+
+    // A line linked to a request line keeps the request's item (MM-BR-554)
+    private static bool IsCellLocked(PurchaseOrderLine line, string field) =>
+        line.PurchaseRequestLineId is not null && Is(field, nameof(PurchaseOrderLine.ItemCd));
+
+    // The open request lines of the vendor; the lines on the order (not marked deleted) are not offered again
+    private async Task<IReadOnlyList<OpenPurchaseRequestLineDto>> OpenRequestLinesAsync()
+    {
+        if (Header().VendorId is not { } vendorId)
+        {
+            return [];
+        }
+        var onOrder = ActiveLines().Select(l => l.PurchaseRequestLineId).OfType<long>().ToHashSet();
+        try
+        {
+            return [.. (await Api.OpenRequestLinesAsync(vendorId, CancellationToken.None)).Where(l => !onOrder.Contains(l.PurchaseRequestLineId))];
+        }
+        catch (ApiProblemException e)
+        {
+            _frame!.ShowMessage(Messages.Get(e.Problem), true);
+            return [];
+        }
+    }
+
+    // Each picked line becomes a new line with the request's item, quantity and warehouse and the vendor price (MM-BR-016,
+    // MM-BR-554); the line keeps the header due date and default tax code as Add Row does. A line already on the order is skipped
+    private Task ImportRequestLinesAsync(IReadOnlyList<PurchaseRequestImportRow> rows) => _frame!.RunCommandAsync(async () =>
+    {
+        var po = Header();
+        var onOrder = ActiveLines().Select(l => l.PurchaseRequestLineId).OfType<long>().ToHashSet();
+        var added = new List<PurchaseOrderLine>();
+        foreach (var row in rows.Where(r => r.HasValidQty && onOrder.Add(r.Line.PurchaseRequestLineId)))
+        {
+            var request = row.Line;
+            var item = request.ItemCd is { } code ? await ItemApi.FindByCodeAsync(code, CancellationToken.None) : null;
+            var line = CreateLine(po);
+            if (_warehouses.FirstOrDefault(w => w.Id == request.WarehouseId) is { } warehouse)
+            {
+                line.WarehouseCode = warehouse.WarehouseCode;
+                line.WarehouseId = warehouse.Id;
+            }
+            line.ItemId = request.ItemId;
+            line.ItemCd = request.ItemCd;
+            line.ItemName = request.ItemName;
+            line.Unit = request.Unit ?? item?.Unit;
+            line.PoQty = row.Qty;
+            line.PoPrc = DefaultPrice(_groupPrices.TryGetValue(request.ItemId, out var price) ? price : item?.UsdPrc);
+            line.PurchaseRequestLineId = request.PurchaseRequestLineId;
+            line.PurchaseRequestNo = request.RequestNo;
+            line.PurchaseRequestSeq = request.Seq;
+            if (request.ItemCd is { } itemCd)
+            {
+                _itemIds[itemCd] = request.ItemId;
+            }
+            var amounts = PurchaseOrderCalculator.Line(line.PoQty ?? 0, line.PoPrc ?? 0, 0m, _decimals.Amount, _decimals.RoundingMode);
+            line.GrossAmt = amounts.Gross;
+            line.DcAmt = amounts.Discount;
+            line.PoAmt = amounts.Amount;
+            line.TaxAmt = LineTax(line);
+            added.Add(line);
+        }
+        if (added.Count > 0)
+        {
+            _frame.AppendLines(added);
+        }
+    });
+
+    // MM-E-554 names the request number and line seq (MM-BR-554): the quantity cell of the line linked to it turns red
+    // (validation.md cell error) and the message line shows the reason
+    private void MarkRequestLine(ApiProblem problem)
+    {
+        if (problem.Args is not [var requestNo, var seqText] || _frame?.LineGrid is not { } grid)
+        {
+            return;
+        }
+        var lines = _frame.Lines;
+        var keys = lines.RowKeys.Where(k => lines.GetState(k) != RowState.Deleted
+                                            && lines.GetItem(k) is { PurchaseRequestNo: { } no, PurchaseRequestSeq: { } seq }
+                                            && no == requestNo && seq.ToString(CultureInfo.InvariantCulture) == seqText).ToList();
+        if (keys.Count > 0)
+        {
+            grid.MarkErrors(
+                [.. keys.Select((_, i) => new QuroErp.Validation.ValidationError(i + 1, nameof(PurchaseOrderLine.PoQty), RequestImportCode, [.. problem.Args]))],
+                keys);
+        }
+    }
+
     private void HeaderChanged(string field)
     {
         if (_applyingVendor)

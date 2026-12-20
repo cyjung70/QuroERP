@@ -1,0 +1,37 @@
+{
+  "id": "TASK-CORE-148",
+  "project": "core",
+  "release": "1.2",
+  "title": "[1.2] OAuth 클라이언트 등록: 사전 등록, Client ID Metadata Document(SSRF 방어), 동적 등록(기본 꺼짐)",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md",
+    "docs/architecture/security.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-146"
+  ],
+  "acceptance": [
+    "시작 조건: `status`가 `todo`다 (`pending`이면 시작하지 않는다)",
+    "사전 등록: 설정 `Mcp:OAuth:Clients[]`(`clientId`·`name`·`redirectUris[]`)를 시작 때 `sys_oauth_client`에 맞춘다 (mcp-server.md 9.3장)",
+    "CIMD: `client_id`가 `https://` URL이면 문서를 받아 `client_name`·`redirect_uris`를 읽는다. HTTPS만, 이름 해석 뒤 사설·루프백·링크 로컬 주소 거부, 응답 5KB 이하, 시간 제한 5초, 리디렉션 따르지 않음, 캐시 `Mcp:OAuth:MetadataCacheMinutes` (BC-BR-701)",
+    "DCR `/connect/register`(RFC 7591)는 `Mcp:OAuth:AllowDynamicRegistration` `true`일 때만. 기본 꺼짐 → 404",
+    "`redirect_uri` 정확히 일치(루프백 `127.0.0.1` 포트만 예외). 모르는 클라이언트·틀린 `redirect_uri`는 오류 화면을 보이고 리디렉션하지 않는다",
+    "테스트(BC-UT-701): 사전 등록 클라이언트 인가 / CIMD 정상·사설 주소·5KB 초과·HTTP 거부 / DCR 꺼짐 404·켜짐 201 / `redirect_uri` 불일치",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "pending"
+}

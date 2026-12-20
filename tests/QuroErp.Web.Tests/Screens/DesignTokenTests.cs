@@ -120,6 +120,40 @@ public partial class DesignTokenTests
         Rule(css, ".quro-field .quro-ui-date {").Should().Contain("align-self: flex-start").And.Contain("gap: 0");
     }
 
+    // QuroGrid 0.6.0-alpha.1 paints empty required cells with a bare .quro-required: the grid takes the app's required yellow,
+    // white editable cells leave it alone, and the label "*" (same class name) is scoped to labels with no background
+    [Fact, Trait("Id", "CORE-126-WT-03")]
+    public void PackageRequiredCells_TakeTheRequiredYellow_AndTheLabelMarkerStaysUnpainted()
+    {
+        var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "QuroErp.Web", "wwwroot", "css", "quro-entry.css"));
+
+        Rule(css, ".quro-grid-host {").Should().Contain("--quro-required-bg: var(--q-field-required-bg)");
+        Rule(css, ".quro-grid-entry .quro-body-cell:not(").Should().Contain(".quro-required)");
+        Rule(css, ":is(label, legend) .quro-required {").Should().Contain("color: var(--q-field-required)").And.Contain("background: none");
+        css.Should().NotMatchRegex(@"(^|\n)\.quro-required\s*\{", "a bare .quro-required rule would also style the package's grid cells");
+    }
+
+    // The field grids have 12 columns (QuroGrid 0.6 FieldDef.GridSpan): a field of the old 4 columns takes 3, Span 2 and 4 take 6
+    // and 12, so a screen not moved to 12 columns keeps its shape; a locked line grid hides its input row
+    [Fact, Trait("Id", "CORE-121-WT-01")]
+    public void FieldGrids_HaveTwelveColumns_AndTheOldSpansKeepTheirShape()
+    {
+        var css = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "QuroErp.Web", "wwwroot", "css", "quro-entry.css"));
+
+        foreach (var grid in new[] { ".quro-form {", ".quro-entry-header {", ".quro-field-section-body {" })
+        {
+            Rule(css, grid).Should().Contain("grid-template-columns: repeat(12, minmax(0, 1fr))");
+        }
+        Rule(css, ":where(.quro-form, .quro-entry-header, .quro-field-section-body) > * {").Should().Contain("grid-column: span 3");
+        Rule(css, ".quro-span-2 {").Should().Contain("grid-column: span 6");
+        Rule(css, ".quro-span-4 {").Should().Contain("grid-column: span 12");
+        for (var span = 1; span <= 12; span++)
+        {
+            Rule(css, $".quro-gspan-{span} {{").Should().Contain($"grid-column: span {span};");
+        }
+        Rule(css, ".quro-grid-host:not(.quro-grid-entry) .quro-input-row {").Should().Contain("display: none");
+    }
+
     private static string Rule(string css, string selector)
     {
         var start = css.IndexOf(selector, StringComparison.Ordinal);

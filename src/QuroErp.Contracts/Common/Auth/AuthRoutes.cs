@@ -22,4 +22,9 @@ public static class AuthRoutes
 
     /// <summary>외부 서버가 쓰는 API 키 헤더 (security.md "인증 경로").</summary>
     public const string ApiKeyHeader = "X-Api-Key";
+
+    /// <summary>
+    /// Optional client type of a request other than login: WEB, API, AI or INTERFACE (login.md "에디션·클라이언트 구분 코드", BC-BR-018).
+    /// </summary>
+    public const string ClientTypeHeader = "X-Client-Type";
 }

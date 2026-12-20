@@ -1,0 +1,47 @@
+{
+  "id": "TASK-TESTER-032",
+  "project": "tester",
+  "release": "1.1",
+  "title": "임시·확정 시나리오: 판매 확정 취소 순서 (BC-TS-010), 구매 일괄 확정·칸 오류 (BC-TS-011)",
+  "module": "BC",
+  "layer": [
+    "Tester"
+  ],
+  "scenarios": [
+    "tester/docs/scenarios/BC/BC-TS-010.md",
+    "tester/docs/scenarios/BC/BC-TS-011.md"
+  ],
+  "rules": [
+    "BC-BR-601",
+    "BC-BR-602",
+    "BC-BR-603",
+    "BC-BR-604",
+    "BC-BR-605",
+    "BC-BR-606",
+    "BC-BR-607",
+    "BC-BR-608",
+    "BC-BR-609",
+    "BC-BR-610",
+    "BC-BR-611",
+    "BC-BR-681",
+    "BC-BR-683"
+  ],
+  "skills": [
+    "quro-pytest"
+  ],
+  "dependsOn": [
+    "TASK-TESTER-001",
+    "TASK-CORE-111",
+    "TASK-CORE-114",
+    "TASK-CORE-116"
+  ],
+  "acceptance": [
+    "tests/scenario/BC/test_document_confirm_sales.py: BC-TS-010 단계 1~13. 임시 문서는 API `draft: true`로 만든다. 재고와 `sys_outbox_event`는 `db` fixture SELECT로만 확인한다",
+    "tests/api/BC/test_document_confirm_purchase.py: BC-TS-011 단계 1~8. 단계 1은 `errors` 두 개(헤더 row 0, 줄 row 1)를 한 응답에서 확인한다. 길이 초과 값은 데이터 사전 길이(`docs/architecture/database-tables/MM.md` \"AS IS 크기\" 또는 API가 돌려준 오류 인자)로 만든다",
+    "오류 단계(BC-E-601·602·603·604·605, Common-E-007, 칸 오류)는 error_lang으로 ko·en 두 번 실행한다. 정상 흐름은 한 번",
+    "업무 키에 run_id를 붙인다. 테스트마다 ts·br 마커와 계층 마커",
+    "uv run pytest -m \"scenario or api\" -k document_confirm 통과, uv run ruff check 통과"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

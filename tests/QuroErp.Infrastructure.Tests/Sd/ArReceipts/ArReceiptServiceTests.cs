@@ -418,7 +418,7 @@ public partial class ArReceiptServiceTests(AuthSchemaFixture db)
             """
             WITH c AS (INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone,
                                                tax_calc_mode, created_by, updated_by)
-                       VALUES ('KR' || @Key, 'Receipt KR', 'KR', 'KRW', 'ko', 'Asia/Seoul', 'LINE', 't', 't') RETURNING id),
+                       VALUES ('KR' || @Key, 'Receipt KR ' || @Key, 'KR', 'KRW', 'ko', 'Asia/Seoul', 'LINE', 't', 't') RETURNING id),
                  p AS (INSERT INTO bc_business_place (company_id, business_place_code, business_place_name, is_default, created_by, updated_by)
                        SELECT c.id, 'MAIN', 'Main', true, 't', 't' FROM c),
                  m AS (INSERT INTO sys_code_major (company_id, major_code, created_by, updated_by)

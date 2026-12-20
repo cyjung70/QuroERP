@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuroErp.Contracts.Common;
 using QuroErp.Api.Common.Auth;
 using QuroErp.Application.Mm.GoodsReceipts;
 using QuroErp.Contracts.Mm.GoodsReceipts;
@@ -64,6 +65,33 @@ public sealed class GoodsReceiptController(GoodsReceiptService service, GoodsRec
     [HttpPut("{id:long}"), Authorize(Policy = Screen)]
     public Task<GoodsReceiptDto> Update(long id, SaveGoodsReceiptRequest request, CancellationToken cancellationToken) =>
         service.UpdateAsync(id, request, User.Identity!.Name!, cancellationToken);
+
+    /// <summary>
+    /// 200 with the confirmed receipt (document-state.md 3, BC-BR-605): the draft goes through every check of a screen save, then
+    /// receives its stock with its Lots and Pallets and adds the PO received qty, writes its posting event and becomes CF in one transaction. 409 BC-E-601 when it is confirmed already, Common-E-004 for another
+    /// version; the checks of a new receipt with their codes; 422 MM-W-102 with confirmField confirmOverReceipt. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost("{id:long}/" + DocumentConfirmRoutes.Confirm), Authorize(Policy = Screen)]
+    public Task<GoodsReceiptDto> Confirm(long id, ConfirmGoodsReceiptRequest request, CancellationToken cancellationToken) =>
+        service.ConfirmAsync(id, request, User.Identity!.Name!, cancellationToken);
+
+    /// <summary>
+    /// 200 with one result per item (BC-BR-606): each receipt is confirmed in its own transaction, so one that fails stays a draft and
+    /// the others are confirmed. Without confirmWarnings a receipt with a warning to answer stays a draft and returns it in warnings.
+    /// 400 BC-E-605 above 200 items. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost(DocumentConfirmRoutes.Confirm), Authorize(Policy = Screen)]
+    public Task<ConfirmDocumentsResponse> ConfirmMany(ConfirmDocumentsRequest request, CancellationToken cancellationToken) =>
+        service.ConfirmManyAsync(request, User.Identity!.Name!, cancellationToken);
+
+    /// <summary>
+    /// 200 with the receipt as a draft again (document-state.md 4, BC-BR-607, BC-BR-608): its stock, quantities and balance are taken
+    /// back, a reversal posting event is written and it becomes DR in one transaction. 409 BC-E-602 for a draft, Common-E-004 for
+    /// another version; 422 BC-E-603 (args: next document type, number) with the supplier invoice or vendor return that follows it; MM-E-002 for a closed month; the stock checks of the reversal (MM-E-001, 009, 010, 356, 911). Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost("{id:long}/" + DocumentConfirmRoutes.Unconfirm), Authorize(Policy = Screen)]
+    public Task<GoodsReceiptDto> Unconfirm(long id, UnconfirmDocumentRequest request, CancellationToken cancellationToken) =>
+        service.UnconfirmAsync(id, request, User.Identity!.Name!, cancellationToken);
 
     /// <summary>
     /// 204; the stock and PO received qty are taken back and the Pallets closed. 422 MM-E-104 when a line is invoiced or returned,

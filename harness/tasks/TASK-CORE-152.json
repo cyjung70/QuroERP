@@ -1,0 +1,43 @@
+{
+  "id": "TASK-CORE-152",
+  "project": "core",
+  "release": "1.2",
+  "title": "[1.2] MCP 쓰기 공용 필터: `requestId` 재시도 안전, 쓰기 감사 `sys_mcp_write_audit`(확정 시각 채움), 쓰기 제한",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Infrastructure",
+    "Application"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md",
+    "docs/architecture/document-state.md",
+    "docs/architecture/database.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-145",
+    "TASK-CORE-113",
+    "TASK-CORE-149"
+  ],
+  "acceptance": [
+    "시작 조건: `status`가 `todo`다 (`pending`이면 시작하지 않는다)",
+    "쓰기 도구 공용 필터: `requestId` 없으면 도구 오류 `BC-E-694`. 같은 회사·도구·`requestId`의 성공 감사 행이 있으면 REST를 부르지 않고 앞 결과를 돌려준다 (BC-BR-705)",
+    "마이그레이션 `sys_mcp_write_audit`(회사 키, UNIQUE (company_id, tool_name, request_id) WHERE result_code IS NULL). 호출마다 1행: 사용자·API 키·OAuth 클라이언트·도구·`request_id`·`request_body jsonb`(인자)·`doc_type`·`doc_id`·`doc_no`·`result_code` (BC-BR-704, mcp-server.md 11장)",
+    "확정 서비스(TASK-CORE-113)가 문서를 확정할 때 같은 문서의 감사 행 `confirmed_at`·`confirmed_by`를 비어 있으면 채운다 (확정 트랜잭션 안). 그 밖에는 수정·삭제하지 않는다",
+    "쓰기 제한: 사용자(API 키는 키)당 분당 `Mcp:WritePermitPerMinute`(20), 넘으면 도구 오류 `BC-E-691` (BC-BR-706). 메시지 리소스 `BC-E-692`·`BC-E-694` `en`·`ko`",
+    "테스트(BC-UT-704·705·706): 같은 `requestId` 두 번 → 문서 1건 / 감사 행 내용 / 확정 뒤 `confirmed_at` 채움 / 21번째 쓰기 → BC-E-691",
+    "Tester BC-TS-014는 Tester 태스크(TASK-TESTER-038)가 TASK-CORE-147·148·150·151 뒤에 통과시킨다. Tester 코드는 이 태스크의 완료 조건이 아니다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "pending"
+}

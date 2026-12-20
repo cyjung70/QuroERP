@@ -9,7 +9,8 @@ using QuroErp.Domain.Mm.SupplierInvoices;
 namespace QuroErp.Domain.Mm.VendorReturns;
 
 /// <summary>The goods receipt a vendor return takes its lines from, read while it is locked (MM-BR-781, MM-BR-784).</summary>
-public sealed record ReturnGoodsReceipt(long Id, string GrNo, long? VendorId, DateOnly? GrDt, long BusinessPlaceId);
+public sealed record ReturnGoodsReceipt(
+    long Id, string GrNo, long? VendorId, DateOnly? GrDt, long BusinessPlaceId, string ConfirmStatus = DocumentConfirmStatus.Confirmed);
 
 /// <summary>
 /// A goods receipt line as a vendor return reads it while its receipt is locked. ReturnedQty and InvoicedQty are the line's

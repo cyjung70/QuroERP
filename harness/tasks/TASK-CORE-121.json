@@ -1,0 +1,40 @@
+{
+  "id": "TASK-CORE-121",
+  "project": "core",
+  "release": "1.1",
+  "title": "QuroGrid 0.6.0-alpha.1 새 기능(G1·G3~G10) 적용: 우회 코드 걷어내기 — 12칸 폼·편집 표시·입력 줄·엑셀식 키·고정 합계 행",
+  "module": "CORE",
+  "layer": [
+    "Infrastructure",
+    "Blazor"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/qurogrid-integration.md",
+    "docs/architecture/review-grid.md",
+    "docs/architecture/entry-frame.md",
+    "docs/architecture/ui-components.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-grid",
+    "quro-blazor",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-126",
+    "TASK-CORE-119",
+    "TASK-CORE-122"
+  ],
+  "acceptance": [
+    "TASK-CORE-126이 패키지를 `0.6.0-alpha.1`로 올린 뒤에 한다",
+    "검토 그리드·검증: `TODO(QuroGrid-G1·G3·G4·G5·G6)` 우회를 `quro-required`, `RowBadge`·`SetRowMark`, `ShowCheckColumn`·`GetCheckedRowKeys()`, `ButtonEnabled`, `AutoMarkErrors`로 바꾼다. 체크 열의 `Selected` DTO 속성을 지운다",
+    "12칸 폼(G7): 폼 렌더러가 `FieldDef.GridSpan`으로 12칸 격자에 놓는다. 예전 `cols: 4` 정의는 span×3으로 같은 모양. 발주 화면 정의를 발주 디자인 span(공급자 5·발주일 2·납기일 2·구매 담당 3 / 통화 3·환율 2·인코텀즈 2·결제 조건 5 / 입고 창고 3·기본 세금 코드 3·발주 구분 6 / 납품 주소 12 / 비고 12)으로 바꾼다 (entry-frame.md 3장)",
+    "라인 그리드(G8~G10): `QuroLineGrid`에서 `ShowEditMark`(편집 열 제목 ✎)·`ColumnLines`(열 경계선)·고정 합계 행을 켜고, 입력 줄 `NewRowPlaceholderKey`·`CommitNewRow`, Enter 아래·Shift+Enter 위·Ctrl+D 위 행 복사를 쓴다. 검토 보기에서는 ✎·입력 줄을 끈다",
+    "`git grep -n \"TODO(QuroGrid-G\" -- src`가 G2·G11·G12 말고 0건 (G11·G12는 아직 QuroGrid에 없는 요청, qurogrid-integration.md 11장). 범례 키 안내는 실제 동작하는 키만 (entry-frame.md 5.2)",
+    "로컬 NuGet 캐시를 비운 상태에서 `dotnet restore`·`dotnet build -warnaserror`·`dotnet test`, `dotnet quro-deflint` 통과. bUnit: 12칸 span 배치, 입력 줄이 저장·합계에 들지 않음, Ctrl+D. Tester SM Page Object 영향 확인"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

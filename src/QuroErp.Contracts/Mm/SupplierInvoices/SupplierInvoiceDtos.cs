@@ -23,7 +23,7 @@ public sealed record SupplierInvoiceSearchQuery(
 /// <param name="Status">OP, PA, CL or VO (MM-BR-761).</param>
 public sealed record SupplierInvoiceSummaryDto(
     long Id, string InvoiceNo, string Type, string Status, DateOnly InvoiceDt, DateOnly DueDt, long VendorId, string? VendorName,
-    string RefNo, string CurrencyCode, decimal TotAmt, decimal BalAmt);
+    string RefNo, string CurrencyCode, decimal TotAmt, decimal BalAmt, string ConfirmStatus = "CF");
 
 /// <summary>
 /// One supplier invoice. Amounts are computed by the server: SupplyAmt + TaxAmt = TotAmt, BalAmt = TotAmt − ClsAmt (MM-BR-755),
@@ -62,7 +62,9 @@ public sealed record SupplierInvoiceDto(
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
     string? UpdatedBy = null,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false,
+    string ConfirmStatus = "CF",
+    bool CanUnconfirm = false);
 
 /// <summary>
 /// One invoice line and the receipt line it matches (GrNo, GrSeq, GrQty, GrPrc). PvAmt is the price variance posted to stock in
@@ -113,7 +115,21 @@ public sealed record SaveSupplierInvoiceRequest(
     IReadOnlyList<SaveSupplierInvoiceLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
     bool? ConfirmPriceDifference = null,
-    bool? TaxIncluded = null);
+    bool? TaxIncluded = null)
+{
+    /// <summary>
+    /// True saves a draft (document-state.md 2, BC-BR-601): no stock, balance or posting event, only lengths, decimals and code
+    /// values are checked (BC-BR-604), and the next document cannot pick it until it is confirmed (BC-BR-603). The screen never
+    /// sends it: null or false saves a confirmed document as before. Only a new document takes it; a change keeps the saved status.
+    /// </summary>
+    public bool? Draft { get; init; }
+
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <param name="Prc">Null takes the receipt line's price (MM-BR-754).</param>
 /// <param name="TaxCodeId">Null takes the receipt line's tax code (MM-BR-755).</param>
@@ -124,7 +140,14 @@ public sealed record SaveSupplierInvoiceLineRequest(
     decimal Qty,
     decimal? Prc = null,
     long? TaxCodeId = null,
-    bool? Deductible = null);
+    bool? Deductible = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>
 /// A goods receipt line the invoice can match (MM-BR-763): of the vendor, in the currency, with OpenQty above 0. OpenQty is the
@@ -152,3 +175,9 @@ public sealed record OpenReceiptLineDto(
     bool Deductible,
     string CurrencyCode,
     decimal ExchangeRate);
+
+/// <summary>
+/// Confirms one draft invoice (document-state.md 3, BC-BR-605): POST {Base}/{id}/confirm. Version is the updatedAt the invoice was
+/// read with. ConfirmPriceDifference answers MM-W-754 (MM-BR-754).
+/// </summary>
+public sealed record ConfirmSupplierInvoiceRequest(DateTimeOffset Version, bool? ConfirmPriceDifference = null);

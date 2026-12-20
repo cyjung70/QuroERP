@@ -144,6 +144,14 @@ public sealed class PurchaseOrderLine
     public DateOnly? DueDt { get; set; }
     public decimal ReceivedQty { get; set; }
 
+    /// <summary>The purchase request line this line takes from (MM-BR-554); a saved line keeps the link it was added with.</summary>
+    public long? PurchaseRequestLineId { get; set; }
+
+    /// <summary>The number and line seq of the linked request, known for lines imported on this screen; MM-E-554 names them.</summary>
+    public string? PurchaseRequestNo { get; set; }
+
+    public int? PurchaseRequestSeq { get; set; }
+
     /// <summary>A received line is locked in every cell and cannot be removed (MM-BR-013).</summary>
     public bool IsReceived() => ReceivedQty > 0;
 
@@ -169,10 +177,11 @@ public sealed class PurchaseOrderLine
             TaxAmt = line.TaxAmt,
             DueDt = line.DueDt,
             ReceivedQty = line.ReceivedQty,
+            PurchaseRequestLineId = line.PurchaseRequestLineId,
         };
 
     public SavePurchaseOrderLineRequest ToRequest() =>
-        new(Id == 0 ? null : Id, ItemId ?? 0, ItemName, PoQty ?? 0, PoPrc ?? 0, DcRate ?? 0, DueDt, WarehouseId, TaxCodeId);
+        new(Id == 0 ? null : Id, ItemId ?? 0, ItemName, PoQty ?? 0, PoPrc ?? 0, DcRate ?? 0, DueDt, WarehouseId, TaxCodeId, PurchaseRequestLineId);
 }
 
 /// <summary>Purchase order statuses (MM-BR-019), their chips and the commands each allows (purchase-order.md "상태와 버튼").</summary>

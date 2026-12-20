@@ -43,9 +43,6 @@ public interface IPurchaseRequestRepository
     /// <summary>Lines in seq order.</summary>
     Task<IReadOnlyList<PurchaseRequestLineRow>> FindLinesAsync(long id, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
-    /// <summary>True when the user exists in the company.</summary>
-    Task<bool> UserExistsAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
-
     /// <summary>bc_item.type of the items that exist.</summary>
     Task<IReadOnlyDictionary<long, string>> FindItemTypesAsync(
         IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
@@ -91,6 +88,13 @@ public interface IPurchaseRequestRepository
     /// so two orders cannot take the same remaining quantity.
     /// </summary>
     Task<IReadOnlyList<PurchaseRequestLinkTarget>> LockLinkTargetsAsync(
+        IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Locks the request headers of the request lines in id order until the transaction ends (MM-BR-555), the same lock as
+    /// <see cref="LockLinkTargetsAsync"/>; locking again in the same transaction changes nothing.
+    /// </summary>
+    Task LockRequestsAsync(
         IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>Every purchase order line linked to the request lines, with its order's status (MM-BR-555).</summary>

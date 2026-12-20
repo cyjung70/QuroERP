@@ -87,7 +87,7 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
     private const string SelectShipmentLines = """
         SELECT l.id, l.shipment_id, s.ship_no, l.seq, s.customer_id, s.status, s.billing_flow, s.currency_code, s.exchange_rate, l.item_id,
                l.item_name, l.warehouse_id, l.ship_qty, l.billed_qty + l.returned_unbilled_qty AS billed_qty, l.ship_prc, l.dc_cd,
-               coalesce(l.dc_rate, 0) AS dc_rate, l.tax_code_id, l.sales_order_line_id
+               coalesce(l.dc_rate, 0) AS dc_rate, l.tax_code_id, l.sales_order_line_id, s.confirm_status
         FROM sd_shipment_line l JOIN sd_shipment s ON s.id = l.shipment_id
         WHERE l.company_id = @CompanyId AND l.id = ANY(@Ids)
         """;
@@ -103,7 +103,8 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
     private const string SelectOrderLines = """
         SELECT l.id, l.sales_order_id, o.so_no, l.seq, coalesce(o.customer_id, 0) AS customer_id, coalesce(o.status, 'SO') AS status, o.billing_flow,
                o.currency_code, o.exchange_rate, coalesce(l.item_id, 0) AS item_id, l.item_name, coalesce(l.so_qty, 0) AS so_qty,
-               coalesce(l.dn_qty, 0) AS dn_qty, coalesce(l.so_prc, 0) AS so_prc, l.dc_cd, coalesce(l.dc_rate, 0) AS dc_rate, l.tax_code_id
+               coalesce(l.dn_qty, 0) AS dn_qty, coalesce(l.so_prc, 0) AS so_prc, l.dc_cd, coalesce(l.dc_rate, 0) AS dc_rate, l.tax_code_id,
+               o.confirm_status
         FROM sd_sales_order_line l JOIN sd_sales_order o ON o.id = l.sales_order_id
         WHERE l.company_id = @CompanyId AND l.id = ANY(@Ids)
         """;
@@ -287,7 +288,7 @@ internal sealed class SalesInvoiceRepository : ISalesInvoiceRepository
         JOIN sd_sales_order_line l ON l.sales_order_id = o.id
         JOIN bc_item i ON i.id = l.item_id
         WHERE o.company_id = @CompanyId AND o.customer_id = @CustomerId AND o.currency_code = @CurrencyCode AND o.billing_flow = 'BILL_THEN_SHIP'
-          AND coalesce(o.status, 'SO') <> 'CL' AND coalesce(l.so_qty, 0) - coalesce(l.dn_qty, 0) > 0
+          AND coalesce(o.status, 'SO') <> 'CL' AND o.confirm_status = 'CF' AND coalesce(l.so_qty, 0) - coalesce(l.dn_qty, 0) > 0
         ORDER BY o.so_dt NULLS LAST, o.so_no, l.seq
         """;
 

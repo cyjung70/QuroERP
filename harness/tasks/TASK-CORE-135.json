@@ -1,0 +1,41 @@
+{
+  "id": "TASK-CORE-135",
+  "project": "core",
+  "release": "1.1",
+  "title": "매출 송장 저장 응답에 경고 목록과 BC-W-525 (만료된 면세 증명서)",
+  "module": "CORE",
+  "layer": [
+    "Contracts",
+    "Application",
+    "Api",
+    "Blazor"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/business-rules/BC/tax.md",
+    "docs/specifications/SD/sales-invoice.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-blazor",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-SD-005",
+    "TASK-SD-006",
+    "TASK-CORE-015"
+  ],
+  "acceptance": [
+    "매출 송장 저장(신규·수정) 응답(`SalesInvoiceDto`)에 `warnings`(`ApiWarning` 목록, 고객·공급자 응답과 같은 형태)를 더한다. 경고가 없으면 빈 목록이다",
+    "US 송장의 배송지 주에 만료된 면세 증명서만 있으면 고객 기본 세금 코드로 과세하고 `warnings`에 BC-W-525(인자 = 주)를 넣는다 (BC-BR-525). 세금 코드 기본값을 정하는 공용 로직(`TaxExemptionDefault`)의 경고를 버리지 않는다. 같은 주 경고는 한 번만 넣는다",
+    "저장은 막지 않는다 (경고). 출하(`SHIP_AND_BILL`)가 만든 송장의 면세 증명서와 경고는 TASK-CORE-138이 한다",
+    "매출 송장 화면은 저장 뒤 경고를 경고 표시(오류가 아님)로 보여 준다. 메시지 리소스 `en`·`ko`",
+    "Application·API 테스트(BC-UT-525): 만료 증명서만 → 201 + `warnings` BC-W-525·인자 주, 고객 세금 코드 / 유효 증명서 → 경고 없음·면세 코드 / KR 송장 → 경고 없음. bUnit: 저장 뒤 경고 표시",
+    "Tester SD-TS-006 단계 4는 이 태스크 뒤에 통과한다. Tester 코드는 이 태스크의 완료 조건이 아니다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

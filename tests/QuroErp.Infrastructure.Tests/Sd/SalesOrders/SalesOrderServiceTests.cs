@@ -7,6 +7,7 @@ using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.DocumentConfirm;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
@@ -14,9 +15,12 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.Quotations;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Contracts.Sd.SalesOrders;
+using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Infrastructure.Tests.Common.Auth;
+using QuroErp.Infrastructure.Tests.Common.Validation;
+using QuroErp.Validation;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Tests.Sd.SalesOrders;
@@ -45,7 +49,7 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
             db.Get<IUnitOfWorkFactory>(), db.Company),
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
-        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock());
+        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock(), db.CodeExistence(), db.Get<IDocumentConfirmRepository>());
 
     [DatabaseFact, Trait("Id", "SD-UC-002-T01"), Trait("Id", "SD-UT-006"), Trait("Id", "SD-UT-405"), Trait("Id", "SD-UT-401")]
     public async Task Create_NumbersTheOrder_FillsCustomerDefaults_AndServerAmounts()
@@ -63,6 +67,29 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
         (so.SupplyAmt, so.TaxAmt, so.TotSoAmt, so.TotBaseAmt, so.BillingFlowLocked).Should().Be((909m, 90m, 999m, 999m, false));
         (await Service.SearchAsync(new(so.SoNo[..6], m.Customer, "SO", SoDt, SoDt), None))
             .Should().ContainSingle(s => s.Id == so.Id && s.CustomerName == "Customer " + m.Key);
+    }
+
+    [DatabaseFact, Trait("Id", "MM-UT-809"), Trait("Rule", "MM-BR-809")]
+    public async Task Save_RefusesANewLineOfAnItemNotInUse_AndKeepsASavedLineOfIt()
+    {
+        var m = await MastersAsync();
+        var so = await Service.CreateAsync(Request(m, Line(m.Item)), "kim", None);
+        await using (var connection = new NpgsqlConnection(db.ConnectionString))
+        {
+            await connection.ExecuteAsync("UPDATE bc_item SET valid_flag = 'N' WHERE id = @Id", new { Id = m.Item });
+        }
+
+        // A new order of the item: refused, and no order is made
+        var create = () => Service.CreateAsync(Request(m, Line(m.Item)), "kim", None);
+        var error = (await create.Should().ThrowAsync<DomainException>()).Which;
+        (error.Code, error.Args[0]).Should().Be((Item.NotInUseCode, (object)m.ItemCd));
+        (await QueryAsync<long>("SELECT count(*) FROM sd_sales_order WHERE customer_id = @Id", new { Id = m.Customer })).Single().Should().Be(1);
+
+        // A new line of it on the saved order: refused; the saved line of it stays and the order saves
+        var addLine = () => Service.UpdateAsync(so.Id, Saved(so, [.. Keep(so), Line(m.Item)]), "kim", None);
+        (await addLine.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be(Item.NotInUseCode);
+        var kept = await Service.UpdateAsync(so.Id, Saved(so, Keep(so)) with { Remarks = "kept" }, "kim", None);
+        kept.Lines.Should().ContainSingle(l => l.ItemId == m.Item);
     }
 
     [DatabaseFact, Trait("Id", "SD-UC-002-T01")]
@@ -414,6 +441,22 @@ public partial class SalesOrderServiceTests(AuthSchemaFixture db)
 
     private Task<SalesOrderLineFileResult> ReadAsync(Masters m, string kind, string text) =>
         Service.ReadLineFileAsync(new(m.Customer, kind, null, SoDt), text, Encoding.UTF8.GetByteCount(text), None);
+
+    [DatabaseFact, Trait("Id", "BC-UT-681"), Trait("Id", "BC-UT-683")]
+    public async Task Create_WithTooLongRemarks_AndAnItemNotInTheCompany_RefusesWithBothCellErrors_AndSavesNothing()
+    {
+        var m = await MastersAsync();
+        const long missingItem = 999_999_999;
+        var request = Request(m, Line(m.Item), Line(missingItem)) with { Remarks = new string('r', 201) };
+
+        var error = (await Service.Invoking(s => s.CreateAsync(request, "kim", None)).Should().ThrowAsync<FieldErrorsException>()).Which;
+
+        error.Errors.Should().Equal(
+            new ValidationError(0, "remarks", ValidationCodes.MaxLength, [200]),
+            new ValidationError(2, "itemId", ValidationCodes.CodeNotFound));
+        error.Errors.Select(e => e.Value).Should().Equal(new string('r', 201), "999999999");
+        (await QueryAsync<long>("SELECT count(*) FROM sd_sales_order WHERE customer_id = @Customer", new { m.Customer })).Single().Should().Be(0);
+    }
 
     private static SaveSalesOrderRequest Request(Masters m, params SaveSalesOrderLineRequest[] lines) => Request(m, null, lines);
 

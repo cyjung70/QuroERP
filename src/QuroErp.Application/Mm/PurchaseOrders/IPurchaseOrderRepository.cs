@@ -13,13 +13,13 @@ public sealed record PurchaseOrderRow(
     DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
 
 /// <summary>
-/// mm_purchase_order_line row with the item code and unit, its received quantity (mm_goods_receipt_line.gr_qty) and the purchase
-/// request line it takes from (MM-BR-554).
+/// mm_purchase_order_line row with the item code and unit, its received quantity (mm_goods_receipt_line.gr_qty), the purchase
+/// request line it takes from (MM-BR-554) and its invoiced quantity (mm_goods_receipt_line.invoiced_qty of its receipt lines).
 /// </summary>
 public sealed record PurchaseOrderLineRow(
     long Id, int Seq, long ItemId, string? ItemCd, string? ItemName, decimal PoQty, decimal PoPrc, decimal GrossAmt, decimal DcRate,
     decimal DcAmt, decimal PoAmt, long TaxCodeId, decimal SupplyAmt, decimal TaxAmt, DateOnly? DueDt, long? WarehouseId,
-    decimal ReceivedQty, string? Unit, long? PurchaseRequestLineId = null);
+    decimal ReceivedQty, string? Unit, long? PurchaseRequestLineId = null, decimal InvoicedQty = 0);
 
 /// <summary>Vendor address and contacts for the purchase order form (bc_vendor, print-documents.md).</summary>
 public sealed record PurchaseOrderPrintVendorRow(

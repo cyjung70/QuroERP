@@ -59,6 +59,12 @@ public sealed class SalesOrderHeader
     public string? CreatedBy { get; set; }
     public string? UpdatedBy { get; set; }
 
+    /// <summary>DR draft or CF confirmed (document-state.md 1); a new order is saved confirmed.</summary>
+    public string? ConfirmStatus { get; set; }
+
+    /// <summary>The read's canUnconfirm (BC-BR-610).</summary>
+    public bool CanUnconfirm { get; set; }
+
     /// <summary>A saved order keeps its customer (SD-BR-023).</summary>
     public bool IsSaved => Id != 0;
 
@@ -115,6 +121,8 @@ public sealed class SalesOrderHeader
         CreatedAt = order.CreatedAt,
         CreatedBy = order.CreatedBy,
         UpdatedBy = order.UpdatedBy,
+        ConfirmStatus = order.ConfirmStatus,
+        CanUnconfirm = order.CanUnconfirm,
     };
 
     /// <summary>The save request with the kept lines in screen order (lines left out are deleted, SD-UC-002).</summary>

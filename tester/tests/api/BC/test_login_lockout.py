@@ -167,6 +167,9 @@ def test_http_login_redirects_to_https(settings):
 @pytest.mark.ts("BC-TS-001")
 def test_login_response_has_hsts(api, user_client, settings, run_id):
     # 8: the response of a successful login (step 6) has HSTS, outside Development (ASP.NET Core sends none there)
+    if not settings.api_url.lower().startswith("https://"):
+        # RFC 6797 7.2: HSTS is sent over HTTPS only, and the test stack serves plain HTTP (DevelopmentHttp)
+        pytest.skip("The API address is not https://: HSTS is sent over HTTPS only")
     if _development(settings):
         pytest.skip("Development environment: ASP.NET Core sends no Strict-Transport-Security header")
     admin = admin_user(api, settings.user)

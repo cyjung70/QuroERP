@@ -37,6 +37,8 @@
     "tests/scenario/SD/test_vat_included.py: SD-TS-023, serial (country(\"KR\"), 7단계 뒤 VAT 포함 기본값을 되돌린다)",
     "사전 데이터는 API로 만들고 업무 키에 run_id를 붙인다. tax_included는 DB SELECT로 확인한다",
     "오류 단계는 error_lang으로 ko·en 두 번 실행",
+    "6단계는 바뀐 시나리오대로 원 송장 없는 직접 Credit Memo를 만들고 BC-BR-550 기본값(`taxIncluded` = false, 공급가액 1000, 세액 100, 합계 1100, `sales_return_id` NULL)을 확인한다. 400 BC-E-553은 API로 만들 수 없으니 기대하지 않는다(BC-UT-553이 본다). `@pytest.mark.br(\"BC-BR-553\")`는 이 6단계를 실제로 실행하는 테스트에만 붙인다",
+    "테스트가 세금 계산 단위(`taxCalcMode`)를 바꾸면 끝날 때(fixture teardown, 실패해도) 원래 값으로 되돌린다",
     "uv run pytest -m serial -k vat_included 통과, uv run ruff check 통과"
   ]
 }

@@ -20,14 +20,20 @@ public sealed class LoginService(
     IAccessTokenIssuer tokens,
     IUnitOfWorkFactory unitOfWork,
     TimeProvider clock,
-    IBusinessClock businessClock)
+    IBusinessClock businessClock,
+    IEditionInfo edition,
+    ILicenseStateProvider license,
+    IEnumerable<IMenuFilter> menuFilters)
 {
+    private readonly IReadOnlyList<IMenuFilter> _menuFilters = menuFilters.ToList();
+
     private static readonly string[] Languages = ["ko", "en"];
 
     /// <summary>
     /// Checks the ID and password in the order of login.md "로그인 처리": account → lock → password → status.
     /// </summary>
-    public async Task<LoginResponse> LoginAsync(LoginRequest request, AuthClient client, CancellationToken cancellationToken)
+    /// <param name="origin">IP and User-Agent of the request. Its client type is replaced by <see cref="LoginRequest.ClientType"/> (BC-BR-018).</param>
+    public async Task<LoginResponse> LoginAsync(LoginRequest request, AuthClient origin, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.CompanyCode))
         {
@@ -42,6 +48,9 @@ public sealed class LoginService(
             throw new AuthException(AuthCodes.Required, AuthFields.Password);
         }
 
+        // The request's own edition or license state is never read: the server decides them (BC-BR-018)
+        var usage = Usage(ClientTypes.Resolve(request.ClientType));
+        var client = origin with { ClientType = usage.ClientType };
         var companyCode = AppUser.NormalizeCompanyCode(request.CompanyCode);
         var userId = AppUser.NormalizeUserId(request.LoginId);
         var password = request.Password;
@@ -107,7 +116,7 @@ public sealed class LoginService(
             if (company is not null)
             {
                 await loginLogs.InsertAsync(
-                    new UserLoginLog(now, user?.Id, request.LoginId, client.IpAddr, false, eventType, failure.Code, client.UserAgent),
+                    Log(now, user?.Id, request.LoginId, client, false, eventType, failure.Code, usage),
                     company.Id, tx, cancellationToken);
             }
             await uow.CommitAsync(cancellationToken);
@@ -127,11 +136,11 @@ public sealed class LoginService(
         }
 
         await loginLogs.InsertAsync(
-            new UserLoginLog(now, user.Id, request.LoginId, client.IpAddr, true, LoginEvents.LoginOk, null, client.UserAgent),
+            Log(now, user.Id, request.LoginId, client, true, LoginEvents.LoginOk, null, usage),
             company!.Id, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
-        return ToResponse(user, language ?? user.LangCode, setting, now, today, previousAt, previousIp, autoLogin);
+        return ToResponse(user, language ?? user.LangCode, setting, now, today, previousAt, previousIp, autoLogin, usage);
     }
 
     /// <summary>
@@ -140,6 +149,7 @@ public sealed class LoginService(
     /// </summary>
     public async Task<LoginResponse> AutoLoginAsync(AutoLoginRequest request, AuthClient client, CancellationToken cancellationToken)
     {
+        var usage = Usage(client.ClientType);
         var now = clock.GetUtcNow();
         var today = Today();
 
@@ -195,7 +205,7 @@ public sealed class LoginService(
         {
             await users.SaveLoginStateAsync(user, null, tx, cancellationToken);
             await loginLogs.InsertAsync(
-                new UserLoginLog(now, user.Id, user.UserId, client.IpAddr, false, LoginEvents.AutoLogin, AuthCodes.AutoLoginExpired, client.UserAgent),
+                Log(now, user.Id, user.UserId, client, false, LoginEvents.AutoLogin, AuthCodes.AutoLoginExpired, usage),
                 companyId, tx, cancellationToken);
             await uow.CommitAsync(cancellationToken);
             throw new AuthException(AuthCodes.AutoLoginExpired);
@@ -208,11 +218,11 @@ public sealed class LoginService(
         user.RecordSuccess(now, client.IpAddr);
         await users.SaveLoginStateAsync(user, null, tx, cancellationToken);
         await loginLogs.InsertAsync(
-            new UserLoginLog(now, user.Id, user.UserId, client.IpAddr, true, LoginEvents.AutoLogin, null, client.UserAgent),
+            Log(now, user.Id, user.UserId, client, true, LoginEvents.AutoLogin, null, usage),
             companyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
-        return ToResponse(user, user.LangCode, setting, now, today, previousAt, previousIp, rotated);
+        return ToResponse(user, user.LangCode, setting, now, today, previousAt, previousIp, rotated, usage);
     }
 
     /// <summary>
@@ -248,7 +258,7 @@ public sealed class LoginService(
             await autoLoginTokens.RevokeAsync(user.Id, tokenHash, now, companyId.Value, tx, cancellationToken);
         }
         await loginLogs.InsertAsync(
-            new UserLoginLog(now, user.Id, user.UserId, client.IpAddr, true, LoginEvents.Logout, null, client.UserAgent),
+            Log(now, user.Id, user.UserId, client, true, LoginEvents.Logout, null, Usage(client.ClientType)),
             companyId.Value, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
@@ -262,7 +272,10 @@ public sealed class LoginService(
         return new LoginOptionsResponse(setting.AutoLoginEnabled, setting.PasswordResetMode, setting.SessionIdleMinutes);
     }
 
-    /// <summary>User, permissions (role menus), default warehouse and company name. AUTH-006 if the user can no longer sign in.</summary>
+    /// <summary>
+    /// User, permissions (role menus), default warehouse and company name. AUTH-006 if the user can no longer sign in.
+    /// The menus filtered by role and country then go through the registered menu filters with the license state now (BC-BR-020).
+    /// </summary>
     /// <param name="companyId">The session's company (token claim).</param>
     public async Task<MeResponse> MeAsync(long appUserId, long companyId, CancellationToken cancellationToken)
     {
@@ -281,9 +294,12 @@ public sealed class LoginService(
         var warehouse = await users.FindDefaultWarehouseAsync(user.Id, companyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
 
+        var filtered = await MenuFilters.ApplyAsync(menus, _menuFilters,
+            new MenuFilterContext(user.Id, companyId, user.RoleCode, edition.Edition, license.LicenseState), cancellationToken);
+
         return new MeResponse(
             user.UserId, user.UserName, user.RoleCode, user.LangCode, user.RequiresPasswordChange(now, today, setting),
-            user.LastLoginAt, user.LastLoginIp, warehouse, menus, user.CompanyName);
+            user.LastLoginAt, user.LastLoginIp, warehouse, filtered, user.CompanyName);
     }
 
     /// <summary>
@@ -294,7 +310,9 @@ public sealed class LoginService(
     /// <param name="companyId">
     /// Company carried by the token being refreshed. The new token keeps it; null when it is not the user's company (security.md "회사 격리").
     /// </param>
-    public async Task<LoginResponse?> RefreshAsync(long appUserId, int tokenVersion, long companyId, CancellationToken cancellationToken)
+    /// <param name="clientType">The request's client type (BC-BR-018). Edition and license state are read again now.</param>
+    public async Task<LoginResponse?> RefreshAsync(
+        long appUserId, int tokenVersion, long companyId, string clientType, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var today = Today();
@@ -306,7 +324,7 @@ public sealed class LoginService(
 
         return user is not null && user.TokenVersion == tokenVersion && user.CompanyId == companyId && user.CompanyActive
             && user.CanLogin(today) && !user.IsLocked(now)
-            ? ToResponse(user, user.LangCode, setting, now, today, user.LastLoginAt, user.LastLoginIp, null)
+            ? ToResponse(user, user.LangCode, setting, now, today, user.LastLoginAt, user.LastLoginIp, null, Usage(clientType))
             : null;
     }
 
@@ -317,8 +335,9 @@ public sealed class LoginService(
     /// </summary>
     /// <remarks>[추정] A wrong current password does not count toward the login lock; the auth rate limit applies.</remarks>
     /// <param name="companyId">The session's company (token claim).</param>
+    /// <param name="clientType">The request's client type for the new token (BC-BR-018).</param>
     public async Task<LoginResponse> ChangePasswordAsync(
-        long appUserId, long companyId, ChangePasswordRequest request, CancellationToken cancellationToken)
+        long appUserId, long companyId, ChangePasswordRequest request, string clientType, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(request.CurrentPassword))
         {
@@ -366,7 +385,7 @@ public sealed class LoginService(
             ?? throw new InvalidOperationException("The user disappeared while changing the password.");
         await uow.CommitAsync(cancellationToken);
 
-        return ToResponse(changed, changed.LangCode, setting, now, today, changed.LastLoginAt, changed.LastLoginIp, null);
+        return ToResponse(changed, changed.LangCode, setting, now, today, changed.LastLoginAt, changed.LastLoginIp, null, Usage(clientType));
     }
 
     // [추정] 업무 날짜는 서버 현지 날짜로 본다
@@ -396,12 +415,22 @@ public sealed class LoginService(
 
     private LoginResponse ToResponse(
         AppUser user, string? language, AuthSetting setting, DateTimeOffset now, DateOnly today,
-        DateTimeOffset? lastLoginAt, string? lastLoginIp, (string Token, DateTimeOffset ExpiresAt)? autoLogin)
+        DateTimeOffset? lastLoginAt, string? lastLoginIp, (string Token, DateTimeOffset ExpiresAt)? autoLogin, UsageCodes usage)
     {
         var mustChangePassword = user.RequiresPasswordChange(now, today, setting);
-        var token = tokens.Issue(user, mustChangePassword, now);
+        var token = tokens.Issue(user, mustChangePassword, usage, now);
         return new LoginResponse(
             token.Token, token.ExpiresAt, user.UserId, user.UserName, user.RoleCode, mustChangePassword, language,
-            lastLoginAt, lastLoginIp, autoLogin?.Token, autoLogin?.ExpiresAt, user.CompanyCode, user.CompanyName, user.IsSystemAdmin);
+            lastLoginAt, lastLoginIp, autoLogin?.Token, autoLogin?.ExpiresAt, user.CompanyCode, user.CompanyName, user.IsSystemAdmin,
+            usage.Edition, usage.LicenseState);
     }
+
+    // The server's edition and license state at this moment (BC-BR-018): a later change shows from the next sign-in or refresh
+    private UsageCodes Usage(string clientType) => UsageCodes.Of(edition, license, clientType);
+
+    private static UserLoginLog Log(
+        DateTimeOffset now, long? appUserId, string loginUserId, AuthClient client, bool success, string eventType, string? resultCode,
+        UsageCodes usage) =>
+        new(now, appUserId, loginUserId, client.IpAddr, success, eventType, resultCode, client.UserAgent,
+            usage.Edition, usage.LicenseState, usage.ClientType);
 }

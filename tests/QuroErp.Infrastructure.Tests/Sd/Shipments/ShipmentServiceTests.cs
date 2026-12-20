@@ -6,12 +6,14 @@ using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.DocumentConfirm;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Application.Sd.Customers;
+using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Application.Sd.Shipments;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Domain.Bc.Localization;
@@ -21,6 +23,7 @@ using QuroErp.Domain.Mm.Lots;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Domain.Sd.Shipments;
 using QuroErp.Infrastructure.Tests.Common.Auth;
+using QuroErp.Infrastructure.Tests.Common.Validation;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 using QuroErp.Infrastructure.Tests.Common.Posting;
 
@@ -49,13 +52,13 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
     private static readonly DateOnly Today = new(2026, 11, 10);
 
     private ShipmentService Service => new(
-        db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
+        db.Get<IShipmentRepository>(), db.Get<ICustomerRepository>(), db.Get<ISalesOrderRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), db.Get<IWarehouseRepository>(),
         new ExchangeRateService(
             db.Get<IExchangeRateRepository>(), db.Get<ICurrencyRepository>(), db.Get<ILocalizationRepository>(), new FixedClock(),
             db.Get<IUnitOfWorkFactory>(), db.Company),
         Inventory, new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company),
-        new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.SalesDocuments());
+        new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company), new FixedClock(), db.Get<IUnitOfWorkFactory>(), db.Company, db.Publisher(), db.SalesDocuments(), db.CodeExistence(), db.Get<IDocumentConfirmRepository>());
 
     private InventoryService Inventory => new(
         db.Get<IInventoryRepository>(), db.Get<IInventorySettingRepository>(), db.Get<ISetComponentRepository>(),
@@ -278,6 +281,87 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
         (await noCost.Should().ThrowAsync<DomainException>()).Which.Args.Should().Equal("N" + m.Key);
         (await consignment.Should().ThrowAsync<DomainException>()).Which.Code.Should().Be("MM-E-710");
         (await OnHandAsync(m.Item, m.Main)).Should().Be(19m, "every refused save rolled back");
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-170"), Trait("Rule", "SD-BR-170")]
+    public async Task Create_OfOrderLines_RefusesAnotherRequestedCurrency_AndTakesTheOrdersWhenTheSameOrLeftOut()
+    {
+        await ModeAsync("ALLOW_IN_MONTH");
+        var m = await MastersAsync(ShipAndBill);
+        await ReceiveAsync(m.Item, m.Main, 20m);
+        var order = await OrderAsync(m, ShipAndBill, (m.Item, 5m, 100m, 0m, m.NoTax));
+
+        // The request's currency is not replaced by the order's: another one is refused, and nothing is saved
+        var other = () => Service.CreateAsync(
+            Request(m, OrderLine(order.Lines[0], m.Item, 1m)) with { CurrencyCode = "eur", ExchangeRate = 1.1m }, "kim", None);
+        (await other.Should().ThrowAsync<DomainException>()).Which.Should().Match<DomainException>(
+            e => e.Code == ShipmentRules.CurrencyCode && e.Args.SequenceEqual(new object[] { "EUR", "USD" }));
+        (await QueryAsync<long>("SELECT count(*) FROM sd_shipment WHERE customer_id = @Id", new { Id = m.Customer }))
+            .Single().Should().Be(0);
+        (await QueryAsync<long>("SELECT count(*) FROM sd_sales_invoice WHERE customer_id = @Id", new { Id = m.Customer }))
+            .Single().Should().Be(0);
+        (await OnHandAsync(m.Item, m.Main)).Should().Be(20m);
+
+        // The order's currency, sent or left out, saves at the order's currency and rate
+        var same = await Service.CreateAsync(
+            Request(m, OrderLine(order.Lines[0], m.Item, 1m)) with { CurrencyCode = "USD", ExchangeRate = 1m }, "kim", None);
+        var omitted = await Service.CreateAsync(Request(m, OrderLine(order.Lines[0], m.Item, 1m)), "kim", None);
+        (same.CurrencyCode, same.ExchangeRate).Should().Be(("USD", 1m));
+        (omitted.CurrencyCode, omitted.ExchangeRate).Should().Be(("USD", 1m));
+        (await OnHandAsync(m.Item, m.Main)).Should().Be(18m);
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-542"), Trait("Rule", "BC-BR-542"), Trait("Rule", "SD-BR-173")]
+    public async Task DirectLine_WithoutATaxCode_TakesTheExemptCodeForAnItemNotTaxable_AndTheCustomersOtherwise()
+    {
+        await ModeAsync("ALLOW_IN_MONTH");
+        var m = await MastersAsync(ShipAndBill);
+        await ReceiveAsync(m.Item, m.Main, 20m);
+
+        // US: the service item is not taxable (taxable = false), the stock item is; the invoice made with it has the same codes
+        var usExempt = await TaxCodeOfKindAsync("SALES_TAX_EXEMPT");
+        await ExecuteAsync("UPDATE bc_item SET taxable = false WHERE id = @Id", m.Service);
+        var us = await Service.CreateAsync(Request(m, Direct(m.Item, 1m), Direct(m.Service, 1m)), "kim", None);
+        us.Lines.OrderBy(l => l.Seq).Select(l => l.TaxCodeId).Should().Equal(m.Vat10, usExempt);
+        (await InvoiceLinesAsync(us.SalesInvoiceId!.Value)).Select(l => l.TaxAmt).Should().Equal(10m, 0m);
+
+        // A tax code the request sends is kept
+        var sent = await Service.CreateAsync(Request(m, Direct(m.Service, 1m, taxCode: m.Vat10)), "kim", None);
+        sent.Lines.Single().TaxCodeId.Should().Be(m.Vat10);
+
+        // KR: an item of VAT kind EXEMPT takes the VAT exempt code
+        var krExempt = await TaxCodeOfKindAsync("VAT_EXEMPT");
+        await ExecuteAsync("UPDATE bc_item SET taxable = true, vat_kind = 'EXEMPT' WHERE id = @Id", m.Service);
+        await ExecuteAsync("UPDATE bc_company SET country_code = 'KR' WHERE id > @Id", 0);
+        try
+        {
+            var kr = await Service.CreateAsync(Request(m, Direct(m.Item, 1m), Direct(m.Service, 1m)), "kim", None);
+            kr.Lines.OrderBy(l => l.Seq).Select(l => l.TaxCodeId).Should().Equal(m.Vat10, krExempt);
+            (await InvoiceLinesAsync(kr.SalesInvoiceId!.Value)).Select(l => l.TaxAmt).Should().Equal(10m, 0m);
+        }
+        finally
+        {
+            await ExecuteAsync("UPDATE bc_company SET country_code = 'US' WHERE id > @Id", 0);
+        }
+    }
+
+    [DatabaseFact, Trait("Id", "SD-UT-167"), Trait("Rule", "SD-BR-167")]
+    public async Task ShipAndBillInvoice_TakesTheOrdersRep_ElseTheCustomers()
+    {
+        await ModeAsync("ALLOW_IN_MONTH");
+        var m = await MastersAsync(ShipAndBill);
+        await ReceiveAsync(m.Item, m.Main, 20m);
+        await ExecuteAsync("UPDATE bc_customer SET rep = 'CUSTREP' WHERE id = @Id", m.Customer);
+        var order = await OrderAsync(m, ShipAndBill, (m.Item, 5m, 100m, 0m, m.NoTax));
+        await ExecuteAsync("UPDATE sd_sales_order SET rep = 'ORDERREP' WHERE id = @Id", order.Id);
+
+        // A shipment without an order: its invoice takes the customer's rep, not an empty one
+        var direct = await Service.CreateAsync(Request(m, Direct(m.Item, 1m)), "kim", None);
+        // A shipment of order lines: the order's rep
+        var ofOrder = await Service.CreateAsync(Request(m, OrderLine(order.Lines[0], m.Item, 1m)), "kim", None);
+
+        (await InvoiceRepAsync(direct.SalesInvoiceId!.Value)).Should().Be("CUSTREP");
+        (await InvoiceRepAsync(ofOrder.SalesInvoiceId!.Value)).Should().Be("ORDERREP");
     }
 
     [DatabaseFact, Trait("Id", "BC-UT-423"), Trait("Rule", "BC-BR-423"), Trait("Rule", "BC-BR-429")]
@@ -811,6 +895,25 @@ public partial class ShipmentServiceTests(AuthSchemaFixture db)
 
     private async Task<int> CountAsync(string sql, string no) =>
         (await QueryAsync<int>(sql, new { No = no })).Single();
+
+    // The exempt code the service finds for a kind (the first in use by id), added when the company has none
+    private async Task<long> TaxCodeOfKindAsync(string kind)
+    {
+        await using var connection = new NpgsqlConnection(db.ConnectionString);
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO bc_tax_code (company_id, tax_code, tax_kind, rate, created_by, updated_by)
+            SELECT @Company, 'X_' || @Kind, @Kind, 0, 't', 't'
+            WHERE NOT EXISTS (SELECT 1 FROM bc_tax_code WHERE company_id = @Company AND tax_kind = @Kind AND use_yn)
+            """,
+            new { Company = db.Company.CompanyId, Kind = kind });
+        return await connection.QuerySingleAsync<long>(
+            "SELECT id FROM bc_tax_code WHERE company_id = @Company AND tax_kind = @Kind AND use_yn ORDER BY id LIMIT 1",
+            new { Company = db.Company.CompanyId, Kind = kind });
+    }
+
+    private async Task<string?> InvoiceRepAsync(long id) =>
+        (await QueryAsync<string?>("SELECT rep FROM sd_sales_invoice WHERE id = @Id", new { Id = id })).Single();
 
     private async Task ExecuteAsync(string sql, long id)
     {

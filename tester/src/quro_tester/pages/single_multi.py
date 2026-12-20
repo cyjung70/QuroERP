@@ -7,7 +7,8 @@ dialog `-find`.
 
 The line grid and the dialog lists are the QuroGrid package: the grid is found by its wrapper's `data-testid`, a row by
 `data-row` (the row key) and a cell by `data-field`. A cell is edited by double-click, typing into its `.quro-editor`
-and Tab (Tab commits without adding a row, unlike Enter on the last row). A screen Page Object only adds its menu codes
+and Tab (Tab commits without adding a row; Enter moves down). The empty input row below the last line (`quro-input-row`,
+`data-row="0"`) is not a line: the row list leaves it out. A screen Page Object only adds its menu codes
 and its own test IDs; navigation and the field checks are SinglePage's.
 """
 
@@ -21,7 +22,8 @@ from playwright.sync_api import Dialog, Locator, expect
 
 from quro_tester.pages.single import SEARCH_ATTEMPT_TIMEOUT_MS, SEARCH_ATTEMPTS, SinglePage
 
-ROWS = ".quro-body [role=row][data-row]"
+# The input row (QuroGrid 0.6) is drawn below the last line but is not a line until a value is committed in it
+ROWS = ".quro-body [role=row][data-row]:not(.quro-input-row)"
 EDITOR = ".quro-editor"
 SELECT_FIELD = "select"
 APP_CONFIRM = "confirm-dialog"

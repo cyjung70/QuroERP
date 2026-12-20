@@ -17,6 +17,9 @@ public static class AuthenticationSetup
     /// <summary>X-Api-Key 헤더가 있으면 ApiKey, 없으면 JwtBearer로 인증한다.</summary>
     public const string SelectorScheme = "QuroErp";
 
+    /// <summary>Authentication type of an API key caller (X-Api-Key header).</summary>
+    public const string ApiKeyScheme = "ApiKey";
+
     /// <summary>Rate limit of every /api/auth/* endpoint.</summary>
     public const string AuthRateLimitPolicy = "auth";
 

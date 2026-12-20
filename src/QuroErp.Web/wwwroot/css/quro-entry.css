@@ -1,8 +1,8 @@
 /* Entry frame of SM screens (entry-frame.md 1-6) and the field and grid colors shared by all screen types (3, 5).
    Colors come only from the --q-* tokens (quro-tokens.css). */
 
-/* Fields: required = light yellow, other input = white, read-only/calculated/locked = gray; required also gets the amber left
-   marker and "*" (3) */
+/* Fields: the base look of the inputs. The state colors (required, read-only, error) and the attached buttons are the q-field
+   part in quro-components.css (ui-components.md 1) */
 .quro-field label, .quro-field legend { font: 500 12px/16px var(--q-font-sans); color: var(--q-ink-muted); }
 .quro-field input:not([type=checkbox], [type=radio]), .quro-field select, .quro-field textarea {
     box-sizing: border-box; min-height: var(--q-control-h); padding: 0 8px; border: 1px solid var(--q-line);
@@ -10,27 +10,20 @@
 }
 .quro-field textarea { padding: 6px 8px; }
 .quro-field input[type=number] { text-align: right; font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; }
-.quro-field-input input:not([type=checkbox], [type=radio]), .quro-field-input select, .quro-field-input textarea { background: var(--q-field-input); }
-.quro-field-input.quro-field-required input:not([type=checkbox], [type=radio]), .quro-field-input.quro-field-required select,
-.quro-field-input.quro-field-required textarea { background: var(--q-field-required-bg); }
-.quro-field-readonly input:not([type=checkbox], [type=radio]), .quro-field-readonly select, .quro-field-readonly textarea { background: var(--q-surface-2); }
-.quro-field-required input:not([type=checkbox], [type=radio]), .quro-field-required select, .quro-field-required textarea {
-    box-shadow: inset 3px 0 0 var(--q-field-required);
-}
-.quro-required { color: var(--q-field-required); margin-left: 2px; }
+/* The "*" after a label. QuroGrid 0.6 also puts a bare .quro-required on empty required cells and paints it, so the marker is
+   scoped to labels and keeps no background */
+:is(label, legend) .quro-required { color: var(--q-field-required); margin-left: 2px; background: none; }
 /* A field the policy hides, shown read-only by the admin "show all fields" toggle (field-policy.md 3, BC-BR-435) */
 .quro-field-policy-hidden { outline: 1px dashed var(--q-line); outline-offset: 2px; }
 .quro-policy-hidden-mark { margin-left: 6px; padding: 0 4px; border-radius: var(--q-radius-input); background: var(--q-surface-2); color: var(--q-ink-muted); font-size: 11px; }
 /* Quro.UI controls in the input wrappers take the same colors through the --quro-* tokens (qurogrid-integration.md 10 "테마").
-   The wrapper knows when a field is required (state, field policy) and the control is not told, so a required wrapper sets the
-   control background to the required color itself */
+   The wrapper knows when a field is required (state, field policy) and the control is not told, so the q-field state classes
+   set the control background themselves (quro-components.css) */
 .quro-field {
     --quro-bg: var(--q-field-input); --quro-required-bg: var(--q-field-required-bg); --quro-readonly-bg: var(--q-surface-2);
     --quro-text: var(--q-ink); --quro-border: var(--q-line); --quro-active: var(--q-brand); --quro-hover-bg: var(--q-brand-tint);
     --quro-label: var(--q-ink-muted);
 }
-.quro-field-input.quro-field-required { --quro-bg: var(--q-field-required-bg); }
-.quro-field input:focus-visible, .quro-field select:focus-visible, .quro-field textarea:focus-visible { outline: 2px solid var(--q-brand); outline-offset: -1px; }
 /* A checkbox field (entry-frame.md 3): the label where other fields have theirs, the box in the middle of an area as high as a
    text box, across and up and down, so it lines up with the text boxes of the same row */
 .quro-checkbox-box { display: flex; align-items: center; justify-content: center; min-height: var(--q-control-h); }
@@ -42,37 +35,65 @@
 .quro-field .quro-ui-date .quro-ui-input:last-of-type { padding-right: 8px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .quro-field .quro-ui-date-toggle { position: static; order: 1; flex: none; box-sizing: border-box; width: var(--q-control-h); height: var(--q-control-h);
     margin-left: -1px; border: 1px solid var(--q-line); border-radius: 0 var(--q-radius-input) var(--q-radius-input) 0;
-    background: var(--q-surface-1); transform: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+    background: transparent; transform: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .quro-field .quro-ui-date-toggle::before { content: ""; width: 16px; height: 16px; background: var(--q-ink-muted);
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='2' y='3' width='12' height='11' rx='1.5'/%3E%3Cpath d='M2 6.5h12M5 1.5v3M11 1.5v3'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5'%3E%3Crect x='2' y='3' width='12' height='11' rx='1.5'/%3E%3Cpath d='M2 6.5h12M5 1.5v3M11 1.5v3'/%3E%3C/svg%3E") center / contain no-repeat; }
-.quro-field .quro-ui-date-toggle:hover { background: var(--q-brand-tint); }
+.quro-field .quro-ui-date-toggle:hover { background: var(--q-surface-2); }
 /* QuroGrid package grids take the app tokens (qurogrid-integration.md 10 "테마") */
 .quro-grid-host {
     --quro-bg: var(--q-surface-0); --quro-readonly-bg: var(--q-surface-2); --quro-head-bg: var(--q-surface-header); --quro-text: var(--q-ink); --quro-label: var(--q-ink-muted);
     --quro-border: var(--q-line); --quro-active: var(--q-brand); --quro-selected: var(--q-brand-tint); --quro-shadow: var(--q-shadow-dialog);
     --quro-error: var(--q-danger-tint); --quro-error-line: var(--q-danger); --quro-warning: var(--q-warn-tint); --quro-warning-line: var(--q-warn);
     --quro-tone-danger: var(--q-danger); --quro-tone-success: var(--q-ok); --quro-tone-muted: var(--q-ink-muted); --quro-tone-highlight: var(--q-warn-tint);
+    --quro-required-bg: var(--q-field-required-bg);
 }
 /* A server-paged grid scrolls inside itself, so that it reads only the pages in view (without a height it would read them all) */
 .quro-grid-host .quro-paged { max-height: 65vh; }
-/* Editable grids (entry-frame.md 5): editable cells white, read-only and computed cells gray. Required columns get the light
-   yellow from the grid's own style (GridColors). Error, warning and highlight marks keep their colors */
-.quro-grid-entry .quro-body-cell:not(.quro-mark-error, .quro-mark-warning, .quro-tone-highlight) { background: var(--q-field-input); }
+/* Editable grids (entry-frame.md 5): editable cells white, read-only and computed cells gray. The package paints an empty
+   required cell (.quro-required) light yellow, so the white rule leaves it out. Error, warning and highlight marks keep their colors */
+.quro-grid-entry .quro-body-cell:not(.quro-mark-error, .quro-mark-warning, .quro-tone-highlight, .quro-required) { background: var(--q-field-input); }
 .quro-grid-entry .quro-body-cell[aria-readonly=true]:not(.quro-mark-error, .quro-mark-warning, .quro-tone-highlight) { background: var(--q-surface-2); }
-.quro-span-2 { grid-column: span 2; }
-.quro-span-4 { grid-column: span 4; }
+/* The input row below the last line (entry-frame.md 5.2) only in the entry view of lines the user may change; a locked grid
+   keeps it read-only and hidden (QuroLineGrid) */
+.quro-grid-host:not(.quro-grid-entry) .quro-input-row { display: none; }
+/* 12-column field grids (entry-frame.md 3, the definition's FieldDef.GridSpan): a field takes 3 columns, as one column of the old
+   4-column layout. Span 2 and 4 of a 4-column field are 6 and 12; quro-gspan-N takes N of the 12 */
+:where(.quro-form, .quro-entry-header, .quro-field-section-body) > * { grid-column: span 3; }
+.quro-span-2 { grid-column: span 6; }
+.quro-span-4 { grid-column: span 12; }
+.quro-gspan-1 { grid-column: span 1; }
+.quro-gspan-2 { grid-column: span 2; }
+.quro-gspan-3 { grid-column: span 3; }
+.quro-gspan-4 { grid-column: span 4; }
+.quro-gspan-5 { grid-column: span 5; }
+.quro-gspan-6 { grid-column: span 6; }
+.quro-gspan-7 { grid-column: span 7; }
+.quro-gspan-8 { grid-column: span 8; }
+.quro-gspan-9 { grid-column: span 9; }
+.quro-gspan-10 { grid-column: span 10; }
+.quro-gspan-11 { grid-column: span 11; }
+.quro-gspan-12 { grid-column: span 12; }
 
 /* A collapsible group of header fields, e.g. the ship-to */
 .quro-field-section-toggle { background: none; border: 0; padding: 2px 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
 .quro-field-section-toggle::before { content: "▸"; display: inline-block; width: 16px; }
 .quro-field-section-toggle[aria-expanded=true]::before { content: "▾"; }
-.quro-field-section-body { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; margin-top: 4px; }
+.quro-field-section-body { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; margin-top: 4px; }
 .quro-field-section-body[hidden] { display: none; }
 .quro-lookup-name { flex: 1 1 0; min-width: 0; align-self: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--q-ink-muted); }
-/* Find button next to a code field: as high as the text box to its left (screens.md "팝업") */
-.quro-lookup-field > button { flex: none; box-sizing: border-box; width: var(--q-control-h); height: var(--q-control-h); padding: 0; border: 1px solid var(--q-line); border-radius: var(--q-radius-button);
-    background: var(--q-surface-1); color: var(--q-ink); font: 500 13px/20px var(--q-font-sans); cursor: pointer; }
+/* Find button of a code field: attached to the right end of the text box to its left, as high as it, with no gap (screens.md
+   "팝업", ui-components.md 1.1 "붙은 버튼"). The button text is hidden behind a 14px magnifier; its aria-label names it */
+.quro-lookup-field { gap: 0; }
+.quro-lookup-field > .quro-field { flex: 1 1 auto; min-width: 0; }
+.quro-lookup-field > .quro-field input:not([type=checkbox], [type=radio]) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.quro-lookup-field > button { flex: none; box-sizing: border-box; width: var(--q-control-h); height: var(--q-control-h); margin-left: -1px; padding: 0;
+    border: 1px solid var(--q-line); border-radius: 0 var(--q-radius-input) var(--q-radius-input) 0;
+    background: transparent; color: var(--q-ink-muted); font-size: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.quro-lookup-field > button::before { content: ""; width: 14px; height: 14px; background: currentColor;
+    -webkit-mask: var(--q-icon-search) center / contain no-repeat; mask: var(--q-icon-search) center / contain no-repeat; }
+.quro-lookup-field > button:hover:enabled { background: var(--q-surface-2); }
+.quro-lookup-field > button:focus-visible { outline: 2px solid var(--q-brand); outline-offset: 1px; }
 .quro-lookup-field > button:disabled { opacity: .45; cursor: not-allowed; }
 .quro-line-import { width: min(960px, 94vw); }
 .quro-line-import-rows { max-height: 50vh; overflow: auto; margin: 8px 0; }
@@ -80,9 +101,10 @@
 .quro-line-import-rows th, .quro-line-import-rows td { padding: 4px 8px; border-bottom: 1px solid var(--q-line); text-align: left; }
 .quro-line-import-number { text-align: right; font-family: var(--q-font-mono); }
 .quro-line-import-qty { width: 120px; }
+.quro-line-import-filter { display: inline-flex; align-items: center; gap: 6px; }
 
-/* S screens: 4-column field grid, tabs, read-only sub-grid and radio cards (screen-templates.md 1) */
-.quro-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-items: end; align-content: start; }
+/* S screens: 12-column field grid, tabs, read-only sub-grid and radio cards (screen-templates.md 1) */
+.quro-form { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-items: end; align-content: start; }
 .quro-form[hidden], .quro-tab-panel[hidden] { display: none; }
 .quro-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--q-line); }
 .quro-tab { height: var(--q-control-h); padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: none;
@@ -149,28 +171,40 @@
 .quro-entry { min-width: var(--q-min-w); box-sizing: border-box; padding: 0 24px 24px; display: flex; flex-direction: column; gap: var(--q-panel-gap); }
 .quro-panel { background: var(--q-surface-1); border: 1px solid var(--q-line); border-radius: var(--q-radius-panel); padding: var(--q-panel-pad); }
 
-.quro-entry-title { padding-top: 14px; }
-.quro-entry-path { font: 500 12px/16px var(--q-font-sans); color: var(--q-ink-muted); }
+/* Title row (1 ①): no band, on the app background. Path 12/16 ink-muted above the 18/26 screen name, number, chip and revision */
+.quro-entry-title { padding-top: 14px; background: none; }
+.quro-entry-path { font: var(--text-q-helper); color: var(--q-ink-muted); }
 .quro-entry-title-row { display: flex; align-items: center; gap: 12px; }
-.quro-entry-title-row h1 { margin: 0; font: 600 20px/28px var(--q-font-sans); }
-.quro-entry-doc-no { font: 600 15px/28px var(--q-font-mono); }
-.quro-entry-new { font: 400 13px/28px var(--q-font-sans); color: var(--q-ink-muted); }
+.quro-entry-title-row h1 { margin: 0; font: var(--text-q-screen-title); color: var(--q-ink); }
+.quro-entry-doc-no { font: 600 13px/26px var(--q-font-mono); }
+.quro-entry-new { font: 400 13px/26px var(--q-font-sans); color: var(--q-ink-muted); }
 .quro-entry-revision { font: 500 12px/16px var(--q-font-mono); color: var(--q-ink-muted); }
 .quro-entry-message { margin: 0; }
 .quro-entry-message[data-level=error] { color: var(--q-danger); }
 .quro-entry-message[data-level=warn] { color: var(--q-warn); }
 .quro-entry-message[data-level=info] { color: var(--q-ok); }
 
-/* Command bar: File | Rows | Status | Output (2). One line: a narrow window grows the panel around its buttons and the page scrolls */
-.quro-commandbar { display: flex; align-items: center; gap: 8px; min-width: max-content; min-height: var(--q-commandbar-h); box-sizing: border-box; padding: 0 16px;
-    background: var(--q-surface-1); border: 1px solid var(--q-line); border-radius: var(--q-radius-panel); }
+/* Command bar: File | Status | Output … View | Delete (2), a panel with the header surface. One line: a narrow window grows the
+   panel around its buttons and the page scrolls */
+.quro-commandbar { display: flex; align-items: center; gap: 8px; min-width: max-content; min-height: var(--q-commandbar-h); box-sizing: border-box; padding: 8px 12px;
+    background: var(--q-surface-header); border: 1px solid var(--q-line); border-radius: var(--q-radius-panel); }
+.quro-commandbar-spacer { flex: 1 1 auto; }
 .quro-commandbar-group { display: flex; align-items: center; gap: 8px; }
 fieldset.quro-commandbar-group { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
-.quro-commandbar-sep { width: 1px; align-self: stretch; margin: 10px 4px; background: var(--q-line); }
+.quro-commandbar-sep { flex: none; width: 1px; height: 20px; margin: 0 4px; background: var(--q-line); }
 :is(.quro-commandbar, .quro-entry-line-commands) button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--q-control-h); padding: 0 12px; border: 1px solid var(--q-line); border-radius: var(--q-radius-button);
     background: var(--q-surface-1); color: var(--q-ink); font: 500 13px/20px var(--q-font-sans); white-space: nowrap; cursor: pointer; }
 .quro-commandbar button.quro-primary { background: var(--q-brand); border-color: var(--q-brand); color: var(--q-on-brand); }
-.quro-commandbar button.quro-danger-text { color: var(--q-danger); }
+.quro-commandbar button.quro-primary:enabled:hover { background: var(--q-brand-strong); border-color: var(--q-brand-strong); }
+/* Delete: danger text and border, not filled (ui-components.md 2) */
+.quro-commandbar button.quro-danger-text { border-color: var(--q-danger); color: var(--q-danger); }
+.quro-commandbar button.quro-danger-text:enabled:hover { background: var(--q-danger-tint); }
+/* Ghost: search and "show all fields" */
+:is(.quro-commandbar, .quro-entry-line-commands) button.quro-ghost { border-color: transparent; background: transparent; }
+:is(.quro-commandbar, .quro-entry-line-commands) button.quro-ghost:enabled:hover { background: var(--q-surface-2); }
+.quro-commandbar button.quro-ghost[aria-pressed=true] { background: var(--q-brand-tint); color: var(--q-brand); }
+/* A shortcut after the text (Ctrl+S, Ctrl+Enter), small */
+:is(.quro-commandbar, .quro-entry-line-commands) button .q-kbd { border: 0; padding: 0; background: none; color: inherit; opacity: .8; font-weight: 400; }
 :is(.quro-commandbar, .quro-entry-line-commands) button:disabled { opacity: .45; cursor: not-allowed; }
 /* Standard command icons (screens.md "버튼 아이콘"): disabled gray, normal color, hover or pressed with a shadow */
 .quro-command-icon { display: inline-flex; flex: none; width: 20px; height: 20px; }
@@ -196,10 +230,13 @@ button:enabled:is(:hover, :active, [aria-pressed="true"]) .quro-command-icon img
 :is(.quro-commandbar, .quro-entry-line-commands) .quro-file-command[aria-disabled=true] input[type=file] { cursor: not-allowed; }
 :is(.quro-commandbar, .quro-entry-line-commands) .quro-file-command:focus-within { outline: 2px solid var(--q-brand); outline-offset: 1px; }
 
-/* Header panel: 4-column field grid + 320px totals panel (3, 4) */
+/* Header panel: titled 12-column field grid (rows 12px, columns 16px, padding 16px) + titled totals panel of 320px with the
+   audit at its bottom (1 ③ ⑤, 3, 4) */
 .quro-entry-top { display: flex; gap: var(--q-panel-gap); align-items: stretch; }
-.quro-entry-header { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; }
-.quro-entry-totals { flex: 0 0 var(--q-totals-w); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+.quro-entry-header-panel { flex: 1 1 0; min-width: 0; }
+.quro-entry-header { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--q-field-gap) 16px; align-content: start; padding: var(--q-panel-pad); }
+.quro-entry-totals-panel { flex: 0 0 var(--q-totals-w); box-sizing: border-box; display: flex; flex-direction: column; }
+.quro-entry-totals { flex: 1 1 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: var(--q-panel-pad); }
 .quro-totals-row { display: flex; justify-content: space-between; color: var(--q-ink-muted); }
 .quro-totals-row b, .quro-totals-total b { font-family: var(--q-font-mono); font-variant-numeric: tabular-nums; color: var(--q-ink); }
 .quro-totals-row b { font-weight: 400; }
@@ -210,12 +247,23 @@ button:enabled:is(:hover, :active, [aria-pressed="true"]) .quro-command-icon img
 .quro-totals-total small, .quro-totals-base { font: 400 11px/16px var(--q-font-sans); color: var(--q-ink-muted); margin-left: 6px; }
 .quro-totals-base { text-align: right; }
 
-/* Line panel and audit (1) */
-.quro-entry-lines-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
-.quro-entry-lines-head h2 { margin: 0; font: 600 14px/20px var(--q-font-sans); }
+/* Line panel (5): title row with the view switch, row commands, hint and line summary; the grid scrolls sideways inside the
+   panel; the legend below */
+.quro-entry-lines { min-width: 0; }
+.quro-entry-lines-head { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
+.quro-entry-lines-head .q-stat { align-self: stretch; }
+.quro-entry-lines-head .q-stat__item { margin: 0; }
+.quro-entry-lines-head .q-stat dd { margin: 0; }
 .quro-entry-line-commands { display: flex; align-items: center; gap: 8px; }
-.quro-entry-lines-head > span { font: 400 12px/16px var(--q-font-sans); color: var(--q-ink-muted); }
-.quro-entry-audit { display: flex; gap: 24px; font: 400 11px/16px var(--q-font-sans); color: var(--q-ink-muted); }
+.quro-entry-lines-head .quro-hint { font: var(--text-q-helper); color: var(--q-ink-muted); }
+.quro-entry-lines > .quro-grid-host { overflow-x: auto; }
+/* The review view (5.1): read only, no cell colors and no active cell */
+.quro-grid-review .quro-body-cell:not(.quro-mark-error, .quro-mark-warning) { background: var(--q-surface-1); }
+.quro-grid-review .quro-cell { outline: none !important; }
+/* Audit (1 ⑤): two lines at the bottom of a panel above a line, 12/16 ink-muted, times in mono */
+.quro-entry-audit { display: flex; flex-direction: column; gap: 2px; font: var(--text-q-helper); color: var(--q-ink-muted); }
+.quro-entry-totals-panel > .quro-entry-audit { padding: 8px var(--q-panel-pad); border-top: 1px solid var(--q-line); }
+.quro-entry-totals-panel > .quro-entry-audit:empty { display: none; }
 .quro-entry-audit dl { display: flex; gap: 6px; margin: 0; }
 .quro-entry-audit dd { margin: 0; font-family: var(--q-font-mono); }
 

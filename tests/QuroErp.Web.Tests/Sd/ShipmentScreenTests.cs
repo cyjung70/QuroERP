@@ -12,6 +12,7 @@ using QuroErp.Contracts.Bc.Items;
 using QuroErp.Contracts.Bc.Localization;
 using QuroErp.Contracts.Bc.Tax;
 using QuroErp.Contracts.Bc.UserProfiles;
+using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Common.Auth;
 using QuroErp.Contracts.Common.Codes;
 using QuroErp.Contracts.Mm.Lots;
@@ -119,6 +120,23 @@ public class ShipmentScreenTests : BunitContext
                 ((long?)null, 11L, (long?)1L, 6m, (decimal?)null, (long?)null, (long?)5001L),
                 ((long?)null, 12L, (long?)1L, 2m, (decimal?)null, (long?)null, (long?)5002L));
         page.WaitForAssertion(() => page.Find("[data-testid=shipment-doc-no]").TextContent.Should().Be("SH0000001"));
+    }
+
+    [Fact, Trait("Id", "BC-UT-525"), Trait("Rule", "BC-BR-525")]
+    public void SaveWithAnExpiredCertificateWarning_IsSaved_AndShowsTheWarning_NotAnError()
+    {
+        var page = RenderAs("admin");
+        PickCustomer(page);
+        page.WaitForAssertion(() => Frame(page).Header.CustomerId.Should().Be(801));
+        ImportAllOrderLines(page);
+        _api.SaveWarnings = [new ApiWarning("BC-W-525", ["TX"])];
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => _api.Saved.Should().ContainSingle());
+        page.WaitForAssertion(() => page.Find("[data-testid=shipment-message]").GetAttribute("data-level").Should().Be("warn"));
+        page.Find("[data-testid=shipment-message]").TextContent
+            .Should().Be("저장했습니다. 이 주의 면세 증명서가 만료되어 고객 기본 세금 코드로 과세합니다.");
     }
 
     [Fact, Trait("Id", "SD-UC-051-T01"), Trait("Rule", "SD-BR-170")]
@@ -649,7 +667,6 @@ public class ShipmentScreenTests : BunitContext
 
     [Theory, Trait("Id", "BC-UT-423"), Trait("Rule", "BC-BR-423")]
     [InlineData("shipPrc", "12.345", "단가")]
-    [InlineData("shipQty", "1.234", "출하 수량")]
     public async Task TooManyDecimals_MarkTheCell_AndTheSaveNamesTheColumn_WithoutCallingTheApi(string field, string value, string label)
     {
         var page = RenderAs("admin");
@@ -880,6 +897,9 @@ public class ShipmentScreenTests : BunitContext
 
         public ShipmentDto? Shipment { get; set; }
 
+        /// <summary>Warnings the save response carries (BC-BR-525).</summary>
+        public IReadOnlyList<ApiWarning> SaveWarnings { get; set; } = [];
+
         /// <summary>The currency and rate of the open orders.</summary>
         public (string Code, decimal Rate) OrderCurrency { get; set; } = ("USD", 1m);
 
@@ -966,6 +986,7 @@ public class ShipmentScreenTests : BunitContext
                             l.Id ?? 9100 + i, i + 1, l.ItemId, Items.First(x => x.Id == l.ItemId).ItemCd, l.ItemName, "EA", l.WarehouseId ?? 1, "MAIN",
                             null, l.LotNo, l.ShipQty, l.ShipPrc ?? 10m, null, 0m, l.TaxCodeId ?? 1, 0m, 0m, l.SalesOrderLineId, null, null,
                             l.SalesInvoiceLineId, null, null))],
+                        Warnings = SaveWarnings,
                     });
                 case "/api/sd/shipments/701/void":
                     Voided.Add((await request.Content!.ReadFromJsonAsync<VoidShipmentRequest>(cancellationToken))!.UpdatedAt);

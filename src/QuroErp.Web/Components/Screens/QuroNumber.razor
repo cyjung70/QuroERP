@@ -5,10 +5,15 @@
 @if (Drawn)
 {
     @* Quro.UI has no number box yet: a bound field keeps this input on the data set column (TODO(QuroGrid-R1)) *@
-    <div class="@FieldClass()">
+    <div title="@ErrorTitle" class="@FieldClass()">
         @FieldLabel(IsRequiredNow)
-        <input id="@InputId" type="number" step="@Step" value="@Text" readonly="@IsLocked"
-               aria-required="@(IsRequiredNow ? "true" : null)" data-testid="@TestId" @onchange="OnChangeAsync" />
+        <div class="q-field__box">
+            <input id="@InputId" class="q-field__input q-mono" type="number" step="@Step" value="@Text" readonly="@IsLocked"
+                   aria-required="@(IsRequiredNow ? "true" : null)" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy"
+                   data-testid="@TestId" @onchange="OnChangeAsync" />
+            @BoxButton
+        </div>
+        @HelpLine()
     </div>
 }
 

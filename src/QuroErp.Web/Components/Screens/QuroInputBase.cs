@@ -61,9 +61,37 @@ public abstract class QuroInputBase<TValue> : ComponentBase, IQuroField, IDispos
     [Parameter]
     public string? Field { get; set; }
 
-    /// <summary>Columns the field takes in a 4-column header (entry-frame.md 3): 1, 2 or 4.</summary>
+    /// <summary>
+    /// Columns the field takes in the old 4-column layout: 1, 2 or 4, drawn as 3, 6 or 12 of the 12-column field grid
+    /// (entry-frame.md 3). <see cref="GridSpan"/> and the screen definition's span win over it.
+    /// </summary>
     [Parameter]
     public int Span { get; set; } = 1;
+
+    /// <summary>
+    /// Columns of 12 the field takes (entry-frame.md 3), for a field the screen definition does not place. Without it the field
+    /// takes the definition's <c>FieldDef.GridSpan</c> of its <see cref="Field"/> (a 12-column definition), else <see cref="Span"/> × 3.
+    /// </summary>
+    [Parameter]
+    public int? GridSpan { get; set; }
+
+    /// <summary>
+    /// Validation error of the field (validation.md), already translated. It wins over every other state: the box turns red
+    /// with a 2px border and the reason shows on the help line under the field (ui-components.md 1).
+    /// </summary>
+    [Parameter]
+    public string? Error { get; set; }
+
+    /// <summary>Input guidance on the help line under the field, when there is no error. Already translated.</summary>
+    [Parameter]
+    public string? Help { get; set; }
+
+    /// <summary>
+    /// Attached buttons at the right end of the box (<see cref="QuroBoxButton"/>, ui-components.md 1.1), e.g. the address
+    /// search of a text field.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? BoxButton { get; set; }
 
     protected string InputId { get; } = "q" + Guid.NewGuid().ToString("N")[..10];
 
@@ -92,33 +120,94 @@ public abstract class QuroInputBase<TValue> : ComponentBase, IQuroField, IDispos
     bool IQuroField.IsExcluded => IsPolicyHidden;
 
     /// <summary>
-    /// Field color by state (entry-frame.md 3): required light yellow with the amber marker, other input white, locked gray.
-    /// Required includes a field made required by its lock mode or the field policy. Screens never set colors.
-    /// A hidden field shown by "show all fields" gets the policy marker.
+    /// The error shown: <see cref="Error"/> from the screen, else the shared rule error of the bound column the frame keeps
+    /// (validation.md 3: checked when the user leaves the field, red only, no message box).
+    /// </summary>
+    protected string? ShownError => !string.IsNullOrEmpty(Error) ? Error
+        : Bound && Form!.ErrorOf(Field) is { } error ? CellRules.TextOf(error, Localizer)
+        : null;
+
+    /// <summary>The field has a validation error (<see cref="Error"/> or a rule error of its column).</summary>
+    public bool HasError => !string.IsNullOrEmpty(ShownError);
+
+    /// <summary>The tooltip of a field with an error: its reason (validation.md 1).</summary>
+    protected string? ErrorTitle => HasError ? ShownError : null;
+
+    /// <summary>
+    /// The one state class of the field (ui-components.md 1): error &gt; required &gt; default; a locked field is read-only
+    /// (it is never required). The AI state comes with the next version.
+    /// </summary>
+    protected string? StateClass => HasError ? "q-field--error"
+        : IsLocked ? "q-field--readonly"
+        : IsRequiredNow ? "q-field--required"
+        : null;
+
+    /// <summary>
+    /// Field color by state (entry-frame.md 3, ui-components.md 1): required light yellow with "*" after the label, other
+    /// input white, locked gray, error red. Required includes a field made required by its lock mode or the field policy.
+    /// Screens never set colors. A hidden field shown by "show all fields" gets the policy marker. The quro-field-* classes
+    /// stay for screens and tests that find fields by them; the colors come from the q-field classes.
     /// </summary>
     protected string FieldClass(string? extra = null) => string.Join(' ', new[]
     {
         "quro-field",
+        "q-field",
         extra,
         IsLocked ? "quro-field-readonly" : "quro-field-input",
         IsRequiredNow ? "quro-field-required" : null,
+        StateClass,
         IsPolicyHidden ? "quro-field-policy-hidden" : null,
-        Span is 2 or 4 ? $"quro-span-{Span}" : null,
+        SpanClass,
     }.Where(c => c is not null));
+
+    /// <summary>The field's place on the 12-column field grid: its own span, the definition's, or the 4-column span × 3.</summary>
+    protected string? SpanClass => (GridSpan ?? Form?.Spans.SpanOf(Field)) is { } span ? FormSpans.ClassOf(span)
+        : Span is 2 or 4 ? $"quro-span-{Span}"
+        : null;
+
+    /// <summary>Id of the help line, which the input names in <c>aria-describedby</c>.</summary>
+    protected string HelpId => InputId + "-help";
+
+    /// <summary>The help line shows: an error reason or input guidance.</summary>
+    protected bool HasHelp => HasError || !string.IsNullOrEmpty(Help);
+
+    /// <summary><c>aria-invalid</c> of the input: "true" with an error, else not written.</summary>
+    protected string? AriaInvalid => HasError ? "true" : null;
+
+    /// <summary><c>aria-describedby</c> of the input: the help line when it shows.</summary>
+    protected string? DescribedBy => HasHelp ? HelpId : null;
 
     /// <summary>The field's label for its input; required fields get a "*" (screens.md "필수 입력").</summary>
     protected RenderFragment FieldLabel(bool required) => builder => BuildLabel(builder, required);
+
+    /// <summary>
+    /// The help line under the field (ui-components.md 1): the error reason (danger) or the guidance (ink-muted). Nothing
+    /// without either. Its test id is the field's with <c>-help</c> (entry-frame.md 8).
+    /// </summary>
+    protected RenderFragment HelpLine() => builder =>
+    {
+        if (!HasHelp)
+        {
+            return;
+        }
+        builder.OpenElement(0, "p");
+        builder.AddAttribute(1, "id", HelpId);
+        builder.AddAttribute(2, "class", "q-field__help");
+        builder.AddAttribute(3, "data-testid", TestId is null ? null : TestId + "-help");
+        builder.AddContent(4, HasError ? ShownError : Help);
+        builder.CloseElement();
+    };
 
     private void BuildLabel(RenderTreeBuilder builder, bool required)
     {
         builder.OpenElement(0, "label");
         builder.AddAttribute(1, "for", InputId);
-        builder.AddAttribute(2, "class", HideLabel ? "quro-visually-hidden" : null);
+        builder.AddAttribute(2, "class", HideLabel ? "q-field__label quro-visually-hidden" : "q-field__label");
         builder.AddContent(3, ShownLabel);
         if (required)
         {
             builder.OpenElement(4, "span");
-            builder.AddAttribute(5, "class", "quro-required");
+            builder.AddAttribute(5, "class", "quro-required q-field__req");
             builder.AddAttribute(6, "aria-hidden", "true");
             builder.AddContent(7, "*");
             builder.CloseElement();

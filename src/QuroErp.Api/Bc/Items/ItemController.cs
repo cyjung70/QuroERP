@@ -46,9 +46,10 @@ public sealed class ItemController(ItemService service, ItemImageService images)
         return NoContent();
     }
 
+    // Not named "query": a ?query= key would then be taken as the model prefix and every condition would be dropped
     [HttpGet]
-    public Task<ItemListDto> Search([FromQuery] ItemSearchQuery query, CancellationToken cancellationToken) =>
-        service.SearchAsync(query, cancellationToken);
+    public Task<ItemListDto> Search([FromQuery] ItemSearchQuery conditions, CancellationToken cancellationToken) =>
+        service.SearchAsync(conditions, cancellationToken);
 
     [HttpGet("{id:long}")]
     public Task<ItemDto> Get(long id, CancellationToken cancellationToken) => service.GetAsync(id, cancellationToken);

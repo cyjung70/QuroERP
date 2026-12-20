@@ -77,6 +77,37 @@ public class AuthRepositoryTests(AuthSchemaFixture db)
             ((long?)null, "ghost", (string?)null, false, logDt.UtcDateTime));
     }
 
+    [DatabaseFact, Trait("Id", "BC-UT-019"), Trait("Rule", "BC-BR-019")]
+    public async Task InsertAsync_StoresEditionLicenseStateAndClientType_AndOlderRowsGetTheDefaults()
+    {
+        var logDt = new DateTimeOffset(2026, 12, 16, 9, 0, 0, TimeSpan.Zero);
+        await using (var uow = await db.Get<IUnitOfWorkFactory>().BeginAsync(CancellationToken.None))
+        {
+            await db.Get<IUserLoginLogRepository>().InsertAsync(
+                new UserLoginLog(logDt, null, "codes1", "10.0.0.1", false, LoginEvents.LoginFail, AuthCodes.InvalidCredentials, null,
+                    Editions.Enterprise, LicenseStates.Expired, ClientTypes.Ai),
+                db.Company.CompanyId, uow.Transaction, CancellationToken.None);
+            await uow.CommitAsync(CancellationToken.None);
+        }
+
+        await using var connection = await db.Get<IDbConnectionFactory>().OpenAsync(CancellationToken.None);
+        // A row written without the three columns, like the rows before the migration
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO sys_user_login_log (company_id, log_dt, login_userid, success, event_type, created_by, updated_by)
+            VALUES (@CompanyId, @LogDt, 'codes2', true, 'LOGOUT', 'test', 'test')
+            """,
+            new { db.Company.CompanyId, LogDt = logDt });
+        var rows = (await connection.QueryAsync<(string LoginUserid, string Edition, string LicenseState, string ClientType)>(
+            """
+            SELECT login_userid, edition, license_state, client_type FROM sys_user_login_log
+            WHERE login_userid IN ('codes1', 'codes2') ORDER BY login_userid
+            """)).ToList();
+        rows.Should().Equal(
+            ("codes1", Editions.Enterprise, LicenseStates.Expired, ClientTypes.Ai),
+            ("codes2", Editions.Community, LicenseStates.None, ClientTypes.Web));
+    }
+
     [DatabaseFact, Trait("Id", "CORE-003-IT-05")]
     public async Task FindByKeyHashAsync_RevokedClient_ReturnsClientWithRevokedAt()
     {

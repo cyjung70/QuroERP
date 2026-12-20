@@ -7,6 +7,7 @@ using QuroErp.Domain.Sd.Shipments;
 
 using QuroErp.Infrastructure.Common.Persistence;
 using QuroErp.Infrastructure.Mm.Inventory;
+using QuroErp.Domain.Common;
 
 namespace QuroErp.Infrastructure.Sd.Shipments;
 
@@ -20,7 +21,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
         s.id, s.ship_no, s.status, s.billing_flow, s.customer_id, c.c_name AS customer_name, s.sales_order_id, o.so_no, s.ship_dt,
         s.warehouse_id, s.currency_code, s.exchange_rate, s.ship_via, s.ship_name, s.ship_addr1, s.ship_addr2, s.ship_city, s.ship_state,
         s.ship_zip_code, s.ship_country, s.ship_phone, s.remarks, s.sales_invoice_id, d.dn_no AS sales_invoice_no, s.updated_at, s.created_at,
-        s.created_by, s.updated_by, coalesce(d.tax_included, o.tax_included, false) AS tax_included
+        s.created_by, s.updated_by, coalesce(d.tax_included, o.tax_included, false) AS tax_included, s.confirm_status
         """;
 
     private const string HeaderFrom = """
@@ -94,7 +95,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
     private const string SelectOrderLines = """
         SELECT l.id, l.sales_order_id, o.so_no, l.seq, coalesce(o.customer_id, 0) AS customer_id, o.billing_flow, o.currency_code, o.exchange_rate,
                coalesce(l.item_id, 0) AS item_id, l.item_name, coalesce(l.so_qty, 0) AS so_qty, l.ship_qty, coalesce(l.so_prc, 0) AS so_prc,
-               l.dc_cd, coalesce(l.dc_rate, 0) AS dc_rate, l.tax_code_id
+               l.dc_cd, coalesce(l.dc_rate, 0) AS dc_rate, l.tax_code_id, o.confirm_status
         FROM sd_sales_order_line l JOIN sd_sales_order o ON o.id = l.sales_order_id
         WHERE l.company_id = @CompanyId AND l.id = ANY(@Ids)
         """;
@@ -151,10 +152,10 @@ internal sealed class ShipmentRepository : IShipmentRepository
     private const string InsertHeader = """
         INSERT INTO sd_shipment (company_id, ship_no, customer_id, sales_order_id, ship_dt, warehouse_id, currency_code, exchange_rate, status, billing_flow,
                                  ship_via, ship_name, ship_addr1, ship_addr2, ship_city, ship_state, ship_zip_code, ship_country, ship_phone,
-                                 remarks, business_place_id, created_by, updated_by)
+                                 remarks, business_place_id, confirm_status, created_by, updated_by)
         VALUES (@CompanyId, @ShipNo, @CustomerId, @SalesOrderId, @ShipDt, @WarehouseId, @CurrencyCode, @ExchangeRate, @Status, @BillingFlow, @ShipVia,
                 @ShipName, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipZipCode, @ShipCountry, @ShipPhone, @Remarks, @BusinessPlaceId,
-                @User, @User)
+                @ConfirmStatus, @User, @User)
         RETURNING id
         """;
 
@@ -263,8 +264,22 @@ internal sealed class ShipmentRepository : IShipmentRepository
         WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt
         """;
 
+    // Lines go with the header (ON DELETE CASCADE); only a draft is deleted, and it has no invoice, return or movement
+    private const string DeleteDraft =
+        "DELETE FROM sd_shipment WHERE company_id = @CompanyId AND id = @Id AND updated_at = @UpdatedAt AND confirm_status = 'DR'";
+
     private const string VoidLines = """
         UPDATE sd_shipment_line SET billed_qty = 0, updated_at = now(), updated_by = @User WHERE company_id = @CompanyId AND shipment_id = @Id
+        """;
+
+    private const string DetachInvoiceLines = """
+        UPDATE sd_sales_invoice_line SET shipment_line_id = NULL, sales_order_line_id = NULL, updated_at = now(), updated_by = @User
+        WHERE company_id = @CompanyId AND sales_invoice_id = @SalesInvoiceId
+        """;
+
+    private const string DetachInvoiceHeader = """
+        UPDATE sd_shipment SET status = 'OP', sales_invoice_id = NULL, updated_at = now(), updated_by = @User
+        WHERE company_id = @CompanyId AND id = @Id AND sales_invoice_id = @SalesInvoiceId
         """;
 
     private const string AddOrderShipQty = """
@@ -302,10 +317,10 @@ internal sealed class ShipmentRepository : IShipmentRepository
         INSERT INTO sd_sales_invoice (company_id, dn_no, customer_id, sales_order_id, dn_dt, ship_dt, due_dt, tot_dn_amt, bal_amt, remarks,
                                       terms, type, rep, ship_via, freight_charge, ship_name, ship_addr1, ship_addr2, ship_city, ship_state,
                                       ship_zip_code, ship_country, ship_phone, status, currency_code, exchange_rate, supply_amt, tax_amt, tot_base_amt,
-                                      warehouse_id, business_place_id, billing_flow, tax_included, created_by, updated_by)
+                                      warehouse_id, business_place_id, billing_flow, tax_included, tax_exemption_cert_no, created_by, updated_by)
         VALUES (@CompanyId, @DnNo, @CustomerId, @SalesOrderId, @DnDt, @DnDt, @DueDt, 0, 0, @Remarks, @Terms, @Type, @Rep, @ShipVia, @FreightCharge,
                 @ShipName, @ShipAddr1, @ShipAddr2, @ShipCity, @ShipState, @ShipZipCode, @ShipCountry, @ShipPhone, 'OP', @CurrencyCode,
-                @ExchangeRate, 0, 0, 0, @WarehouseId, @BusinessPlaceId, 'SHIP_AND_BILL', @TaxIncluded, @User, @User)
+                @ExchangeRate, 0, 0, 0, @WarehouseId, @BusinessPlaceId, 'SHIP_AND_BILL', @TaxIncluded, @TaxExemptionCertNo, @User, @User)
         RETURNING id
         """;
 
@@ -337,7 +352,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
             ship_addr1 = @ShipAddr1, ship_addr2 = @ShipAddr2, ship_city = @ShipCity, ship_state = @ShipState, ship_zip_code = @ShipZipCode,
             ship_country = @ShipCountry, ship_phone = @ShipPhone, remarks = @Remarks, warehouse_id = @WarehouseId, sales_order_id = @SalesOrderId,
             supply_amt = @SupplyAmt, tax_amt = @TaxAmt, tot_dn_amt = @TotDnAmt, bal_amt = @TotDnAmt, tot_base_amt = @TotBaseAmt, status = 'OP',
-            updated_at = now(), updated_by = @User
+            tax_exemption_cert_no = coalesce(@TaxExemptionCertNo, tax_exemption_cert_no), updated_at = now(), updated_by = @User
         WHERE company_id = @CompanyId AND id = @Id
         """;
 
@@ -365,7 +380,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
         LEFT JOIN bc_customer c ON c.id = o.customer_id
         WHERE o.company_id = @CompanyId
           AND (@CustomerId::bigint IS NULL OR o.customer_id = @CustomerId) AND (@SoNo::varchar IS NULL OR o.so_no = @SoNo)
-          AND coalesce(o.status, 'SO') <> 'CL' AND o.billing_flow <> 'BILL_THEN_SHIP'
+          AND coalesce(o.status, 'SO') <> 'CL' AND o.billing_flow <> 'BILL_THEN_SHIP' AND o.confirm_status = 'CF'
           AND coalesce(l.so_qty, 0) - l.ship_qty > 0
         ORDER BY o.so_dt NULLS LAST, o.so_no, l.seq
         """;
@@ -376,7 +391,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
                        WHERE l.company_id = o.company_id AND l.sales_order_id = o.id AND coalesce(l.so_qty, 0) - l.ship_qty > 0) AS has_open_line,
                (SELECT i.item_cd FROM bc_item i WHERE i.company_id = o.company_id AND i.id = @ItemId) AS item_cd
         FROM sd_sales_order o
-        WHERE o.company_id = @CompanyId AND o.so_no = @SoNo
+        WHERE o.company_id = @CompanyId AND o.so_no = @SoNo AND o.confirm_status = 'CF'
         """;
 
     private const string SelectPdaInvoice = """
@@ -399,7 +414,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
         LEFT JOIN sd_sales_order_line ol ON ol.id = l.sales_order_line_id
         LEFT JOIN sd_sales_order o ON o.id = ol.sales_order_id
         WHERE s.company_id = @CompanyId AND s.customer_id = @CustomerId AND s.currency_code = @CurrencyCode AND s.billing_flow = 'SHIP_THEN_BILL' AND s.status <> 'VO'
-          AND l.ship_qty - l.billed_qty - l.returned_unbilled_qty > 0
+          AND s.confirm_status = 'CF' AND l.ship_qty - l.billed_qty - l.returned_unbilled_qty > 0
         ORDER BY s.ship_dt, s.ship_no, l.seq
         """;
 
@@ -538,13 +553,19 @@ internal sealed class ShipmentRepository : IShipmentRepository
 
     public async Task<(long Id, IReadOnlyDictionary<int, long> LineIds)> InsertAsync(
         string shipNo, long businessPlaceId, ShipmentHeader header, string status, IReadOnlyList<ShipmentLine> lines, string user,
-        long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken, string confirmStatus = DocumentConfirmStatus.Confirmed)
     {
         var id = await transaction.Connection!.ExecuteScalarAsync<long>(CompanySql.Command(
-            InsertHeader, companyId, HeaderParameters(header, user, new { ShipNo = shipNo, BusinessPlaceId = businessPlaceId, Status = status }),
+            InsertHeader, companyId,
+            HeaderParameters(header, user, new { ShipNo = shipNo, BusinessPlaceId = businessPlaceId, Status = status, ConfirmStatus = confirmStatus }),
             transaction, cancellationToken));
         return (id, await InsertLinesAsync(id, lines, user, companyId, transaction, cancellationToken));
     }
+
+    public async Task<bool> DeleteDraftAsync(
+        long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        await transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            DeleteDraft, companyId, new { Id = id, UpdatedAt = updatedAt }, transaction, cancellationToken)) > 0;
 
     public async Task<IReadOnlyDictionary<int, long>?> UpdateAsync(
         long id, ShipmentHeader header, IReadOnlyCollection<long> deletedLineIds, IReadOnlyList<ShipmentLine> added, DateTimeOffset updatedAt,
@@ -744,6 +765,16 @@ internal sealed class ShipmentRepository : IShipmentRepository
             cancellationToken));
     }
 
+    public async Task DetachInvoiceAsync(
+        long id, long salesInvoiceId, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        var connection = transaction.Connection!;
+        var parameters = new { Id = id, SalesInvoiceId = salesInvoiceId, User = user };
+        await connection.ExecuteAsync(CompanySql.Command(DetachInvoiceLines, companyId, parameters, transaction, cancellationToken));
+        await connection.ExecuteAsync(CompanySql.Command(VoidLines, companyId, parameters, transaction, cancellationToken));
+        await connection.ExecuteAsync(CompanySql.Command(DetachInvoiceHeader, companyId, parameters, transaction, cancellationToken));
+    }
+
     public async Task VoidInvoiceAsync(
         long salesInvoiceId, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
@@ -889,6 +920,7 @@ internal sealed class ShipmentRepository : IShipmentRepository
             h.WarehouseId,
             h.Remarks,
             h.TaxIncluded,
+            h.TaxExemptionCertNo,
             User = user,
         });
         parameters.AddDynamicParams(keys);
@@ -904,12 +936,12 @@ internal sealed class ShipmentRepository : IShipmentRepository
         DateOnly ShipDt, long WarehouseId, string CurrencyCode, decimal ExchangeRate, string? ShipVia, string? ShipName, string? ShipAddr1,
         string? ShipAddr2, string? ShipCity, string? ShipState, string? ShipZipCode, string? ShipCountry, string? ShipPhone, string? Remarks,
         long? SalesInvoiceId, string? SalesInvoiceNo, DateTime UpdatedAt, DateTime? CreatedAt, string? CreatedBy, string? UpdatedBy,
-        bool TaxIncluded)
+        bool TaxIncluded, string ConfirmStatus)
     {
         public ShipmentRow ToShipmentRow() => new(
             Id, ShipNo, Status, BillingFlow, CustomerId, CustomerName, SalesOrderId, SoNo, ShipDt, WarehouseId, CurrencyCode, ExchangeRate, ShipVia,
             new ShipmentShipTo(ShipName, ShipAddr1, ShipAddr2, ShipCity, ShipState, ShipZipCode, ShipCountry, ShipPhone), Remarks, SalesInvoiceId,
-            SalesInvoiceNo, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy, TaxIncluded);
+            SalesInvoiceNo, Utc(UpdatedAt), CreatedAt is { } c ? Utc(c) : null, CreatedBy, UpdatedBy, TaxIncluded, ConfirmStatus);
 
         private static DateTimeOffset Utc(DateTime value) => new(DateTime.SpecifyKind(value, DateTimeKind.Utc));
     }

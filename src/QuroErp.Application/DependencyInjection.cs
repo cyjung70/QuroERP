@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Carts;
+using QuroErp.Application.Bc.Notices;
 using QuroErp.Application.Bc.Codes;
 using QuroErp.Application.Bc.Companies;
 using QuroErp.Application.Bc.CustomerNames;
@@ -18,7 +20,9 @@ using QuroErp.Application.Bc.UserProfiles;
 using QuroErp.Application.Bc.Users;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Home;
+using QuroErp.Application.Common.Mcp;
 using QuroErp.Application.Common.Codes;
+using QuroErp.Application.Common.Validation;
 using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.I18n;
@@ -29,6 +33,7 @@ using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Mm.Labels;
 using QuroErp.Application.Mm.Locations;
 using QuroErp.Application.Mm.Lots;
+using QuroErp.Application.Mm.OnHand;
 using QuroErp.Application.Mm.Pallets;
 using QuroErp.Application.Mm.GoodsReceipts;
 using QuroErp.Application.Mm.SupplierInvoices;
@@ -68,10 +73,17 @@ public static class DependencyInjection
         // posting-events.md: the Community defaults. A handler or publisher registered after AddApplication replaces them
         services.AddScoped<IPostingEventPublisher, OutboxPostingEventPublisher>();
         services.AddSingleton<IPostingHandler, NoOpPostingHandler>();
+        // login.md "상위 에디션 확장 지점": the Community defaults. A host that registers its own implementation, before or after
+        // AddApplication, is the one resolved
+        services.TryAddSingleton<IEditionInfo, CommunityEditionInfo>();
+        services.TryAddSingleton<ILicenseStateProvider, NoLicenseStateProvider>();
+        // Menu filters (IMenuFilter): none in Community. A host adds any number; GET /api/auth/me applies them in order
         services.AddScoped<LoginService>();
         services.AddScoped<ApiKeyAuthenticator>();
+        services.AddScoped<McpCallLogService>();
         services.AddScoped<TranslationService>();
         services.AddScoped<ICodeValidator, CodeValidator>();
+        services.AddScoped<QuroErp.Validation.ICodeExistence, RepositoryCodeExistence>();
         services.AddScoped<CodeService>();
         services.AddScoped<CodeMajorService>();
         services.AddScoped<CodeMinorService>();
@@ -103,6 +115,7 @@ public static class DependencyInjection
         services.AddScoped<AlternateItemGroupService>();
         services.AddScoped<AlternateItemListService>();
         services.AddScoped<CartService>();
+        services.AddScoped<NoticeService>();
         services.AddScoped<WarehouseService>();
         services.AddScoped<LocationService>();
         services.AddScoped<PalletService>();
@@ -165,6 +178,7 @@ public static class DependencyInjection
         services.AddScoped<InventoryAgingService>();
         services.AddScoped<InventoryAgingPrintService>();
         services.AddScoped<ItemListService>();
+        services.AddScoped<OnHandService>();
         services.AddScoped<ItemListPrintService>();
         services.AddScoped<OpenSalesOrderService>();
         services.AddScoped<OpenSalesOrderPrintService>();

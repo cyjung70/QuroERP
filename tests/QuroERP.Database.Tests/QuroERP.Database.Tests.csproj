@@ -36,6 +36,8 @@
   <ItemGroup>
     <!-- One lock for migrations and schema drops across the test projects (shared with the other DB test project) -->
     <Compile Include="..\Shared\SchemaLock.cs" Link="Shared\SchemaLock.cs" />
+    <!-- Prepared databases that tests copy instead of running the scripts again -->
+    <Compile Include="..\Shared\TestTemplates.cs" Link="Shared\TestTemplates.cs" />
   </ItemGroup>
 
 </Project>

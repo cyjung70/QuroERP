@@ -1,3 +1,5 @@
+using QuroErp.Contracts.Common;
+
 namespace QuroErp.Contracts.Sd.SalesInvoices;
 
 /// <summary>Sales invoice API routes (SD-UC-003).</summary>
@@ -88,7 +90,14 @@ public sealed record SalesInvoiceDto(
     DateTimeOffset? CreatedAt = null,
     string? CreatedBy = null,
     string? UpdatedBy = null,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false)
+{
+    /// <summary>
+    /// Warnings of the save that did not stop it, e.g. BC-W-525 (arg: state) when a new line was taxed with the customer's code
+    /// because the ship-to state has only expired exemption certificates (BC-BR-525). Empty when read, and when there is none.
+    /// </summary>
+    public IReadOnlyList<ApiWarning> Warnings { get; init; } = [];
+}
 
 /// <summary>
 /// One line. ShipNo/ShipSeq name the shipment line it bills, SoNo/SoSeq the order line. ShippedQty, CancelledQty and UnshippedQty
@@ -175,7 +184,14 @@ public sealed record SaveSalesInvoiceRequest(
     bool? UpdateCustomerShipTo = null,
     bool? ConfirmCreditLimit = null,
     string? TaxExemptionCertNo = null,
-    bool? TaxIncluded = null);
+    bool? TaxIncluded = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>
 /// One line. ShipmentLineId bills a SHIP_THEN_BILL shipment line (SD-BR-115), SalesOrderLineId a BILL_THEN_SHIP order line
@@ -186,7 +202,14 @@ public sealed record SaveSalesInvoiceRequest(
 /// </summary>
 public sealed record SaveSalesInvoiceLineRequest(
     long? Id, long ItemId, string? ItemName, decimal DnQty, decimal? DnPrc, string? DcCd, long? TaxCodeId, long? WarehouseId, long? LotId,
-    string? LotNo, long? ShipmentLineId, long? SalesOrderLineId, long? LocationId = null);
+    string? LotNo, long? ShipmentLineId, long? SalesOrderLineId, long? LocationId = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>Void or delete with the updatedAt the screen read.</summary>
 public sealed record VoidSalesInvoiceRequest(DateTimeOffset UpdatedAt);

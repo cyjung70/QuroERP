@@ -2,6 +2,7 @@ using FluentAssertions;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Sd.Customers;
+using QuroErp.Validation;
 
 namespace QuroErp.Domain.Tests.Sd.Customers;
 
@@ -124,15 +125,16 @@ public class CustomerTests
             _ => Valid with { Memo3 = text },
         };
 
-        var error = FluentActions.Invoking(() => Create(fields)).Should().Throw<DomainException>().Which;
+        var error = FluentActions.Invoking(() => Create(fields)).Should().Throw<FieldErrorsException>().Which;
 
-        (error.Code, error.Args[0], error.Args[1]).Should().Be((Customer.InvalidTextCode, (object)field, (object)(length - 1)));
+        // A billing address too long is also the ship address it fills (SD-BR-303): every cell error comes back
+        error.Errors.Should().Contain(new ValidationError(0, FieldValues.FieldName(field), ValidationCodes.MaxLength, [length - 1]));
     }
 
     [Fact, Trait("Id", "SD-UT-314")]
     public void ANameOver100_AndABadEmail_AreRefused()
     {
-        CodeOf(() => Create(Valid, name: new string('A', 101))).Should().Be(Customer.InvalidTextCode);
+        CodeOf(() => Create(Valid, name: new string('A', 101))).Should().Be(ValidationCodes.MaxLength);
         CodeOf(() => Create(Valid with { Email = "not-an-email" })).Should().Be(Customer.InvalidTextCode);
         Create(Valid with { Email = "buyer@example.com" }).Fields.Email.Should().Be("buyer@example.com");
     }

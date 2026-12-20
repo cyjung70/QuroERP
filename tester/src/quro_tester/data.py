@@ -56,8 +56,15 @@ UNBILLED_SHIPMENT_LINES = "/api/sd/shipments/unbilled-lines"
 DEFAULT_WAREHOUSE = "MAIN"
 NO_TAX = "NONE"
 
+# Required partner fields of create_vendor and create_customer (fictitious values)
+PARTNER_PHONE = "555-0100"
+PARTNER_ZIP_CODE = "10001"
+PARTNER_STATE = "NY"
+KR_TAX_PARTY_TYPE = "INDIVIDUAL"
+
 # Business data codes the Seed leaves without Minor codes (architecture.md "Fixture": base_codes)
-BASE_CODE_MAJORS = ("ITEM_CLASS", "SALES_REP", "GRADE", "OFFSET", "DISCOUNT_STATUS")
+SALES_REP = "SALES_REP"
+BASE_CODE_MAJORS = ("ITEM_CLASS", SALES_REP, "GRADE", "OFFSET", "DISCOUNT_STATUS")
 BASE_CODE_VALUES = (("TST1", "테스트 1", "Test 1"), ("TST2", "테스트 2", "Test 2"))
 
 # The fields of an item update request (UpdateItemRequest): the update replaces them all, so they are sent as read
@@ -136,13 +143,50 @@ def warehouse_id(api: ApiClient, code: str = DEFAULT_WAREHOUSE) -> int:
     return found[0]
 
 
-def create_vendor(api: ApiClient, key: str, tax_id: int) -> dict[str, Any]:
-    return expect(api.post(VENDORS, json={"vName": f"{key} VENDOR", "taxCodeId": tax_id}), 201)
+def company_country(api: ApiClient) -> str:
+    """The country of the client's company (US or KR), which picks the country pack (BC-BR-430)."""
+    return expect(api.get(LOCALIZATION), 200)["countryCode"]
+
+
+def _partner_fields(api: ApiClient) -> dict[str, Any]:
+    """The fields every new vendor and customer needs in the company's country.
+
+    The domain requires phone 1 and zip code (MM-BR-851, SD-BR-301). The country pack makes state and zip code
+    REQUIRED in US and hides state in KR (field-policy.md "1차 국가팩 값", BC-BR-432); a KR partner needs its tax party
+    type (MM-BR-872, SD-BR-332). The zip code has 5 digits, so it also fits the KR form.
+    """
+    fields: dict[str, Any] = {"phone1": PARTNER_PHONE, "zipCode": PARTNER_ZIP_CODE}
+    if company_country(api) == "KR":
+        fields["taxPartyType"] = KR_TAX_PARTY_TYPE
+    else:
+        fields["state"] = PARTNER_STATE
+    return fields
+
+
+def create_vendor(api: ApiClient, key: str, tax_id: int, **fields: Any) -> dict[str, Any]:
+    """A vendor with the required fields of the company's country; fields adds or overrides request values."""
+    request: dict[str, Any] = {"vName": f"{key} VENDOR", "taxCodeId": tax_id, **_partner_fields(api)}
+    request.update(fields)
+    return expect(api.post(VENDORS, json=request), 201)
 
 
 def create_customer(api: ApiClient, key: str, tax_id: int, **fields: Any) -> dict[str, Any]:
-    """A customer; fields adds or overrides request values, e.g. billingFlow="SHIP_AND_BILL"."""
-    request: dict[str, Any] = {"cName": f"{key} CUSTOMER", "taxCodeId": tax_id}
+    """A customer with the required fields of the company's country; fields adds or overrides request values, e.g.
+    billingFlow="SHIP_AND_BILL".
+
+    Besides the vendor fields a customer needs a ship-to name and a sales rep (SD-BR-301); the rep is a base code
+    (ensure_base_codes), read only when the caller gives none. The ship-to zip code is optional on the customer but
+    required on its orders and invoices, which copy it (sales-order.md, sales-invoice.md "입력 내용"), so it is filled.
+    """
+    request: dict[str, Any] = {
+        "cName": f"{key} CUSTOMER",
+        "shipName": f"{key} SHIP TO",
+        "shipZipCode": PARTNER_ZIP_CODE,
+        "taxCodeId": tax_id,
+    }
+    request.update(_partner_fields(api))
+    if "rep" not in fields:
+        request["rep"] = ensure_base_codes(api, (SALES_REP,))[SALES_REP][0]
     request.update(fields)
     return expect(api.post(CUSTOMERS, json=request), 201)
 
@@ -327,13 +371,14 @@ def code_in_use(api: ApiClient, major: str) -> str:
     return found[0]
 
 
-def ensure_base_codes(api: ApiClient) -> dict[str, list[str]]:
+def ensure_base_codes(api: ApiClient, majors: tuple[str, ...] = BASE_CODE_MAJORS) -> dict[str, list[str]]:
     """Business data codes of the client's company with at least two in use (architecture.md "Fixture": base_codes).
 
-    TST1 and TST2 are added through PUT /api/bc/codes when a Major has fewer than two in use.
+    TST1 and TST2 are added through PUT /api/bc/codes when a Major has fewer than two in use. majors limits the check to
+    some of BASE_CODE_MAJORS.
     """
     codes: dict[str, list[str]] = {}
-    for major in BASE_CODE_MAJORS:
+    for major in majors:
         r = api.get(CODES, params={"majorCode": major})
         assert r.status_code == 200, f"GET {CODES}?majorCode={major} -> {r.status_code} {problem_code(r)}"
         rows = r.json()
@@ -422,6 +467,7 @@ def create_direct_shipment(
         "customerId": customer_id,
         "shipDt": ship_dt.isoformat(),
         "warehouseId": warehouse,
+        "shipZipCode": PARTNER_ZIP_CODE,
         "lines": [line],
     }
     return api.post(SHIPMENTS, json=request)
@@ -438,17 +484,17 @@ def create_supplier_invoice(
 ) -> httpx.Response:
     """A supplier invoice matching receipt lines. Lines are (goods receipt line ID, qty, price).
 
-    ref_no is the vendor's invoice number (MM-BR-764); confirm_price_difference answers MM-W-754 (MM-BR-754);
-    due_dt is the payment due date, the invoice date when left out.
+    ref_no is the vendor's invoice number, required and one per vendor (MM-BR-764): a new random one when left out;
+    confirm_price_difference answers MM-W-754 (MM-BR-754); due_dt is the payment due date, the invoice date when
+    left out.
     """
     request: dict[str, Any] = {
         "vendorId": vendor_id,
+        "refNo": ref_no if ref_no is not None else f"VI{uuid.uuid4().hex[:10].upper()}",
         "invoiceDt": invoice_dt.isoformat(),
         "taxInvoiceReceived": False,
         "lines": [{"goodsReceiptLineId": line, "qty": num(qty), "prc": num(prc)} for line, qty, prc in lines],
     }
-    if ref_no is not None:
-        request["refNo"] = ref_no
     if confirm_price_difference is not None:
         request["confirmPriceDifference"] = confirm_price_difference
     if due_dt is not None:
@@ -650,12 +696,14 @@ def create_order_shipment(
     """POST a shipment of sales order lines (SD-BR-172). Lines are (order line as read, qty).
 
     The price is not sent, so it comes from the order line. With the default billing flow SHIP_AND_BILL the invoice is
-    made with the shipment (SD-BR-167).
+    made with the shipment (SD-BR-167). The ship-to zip code is sent as the screen fills it from the order or the
+    customer (shipment.md No 14, required); the shipment's invoice copies it and requires it on a change.
     """
     request = {
         "customerId": customer_id,
         "shipDt": ship_dt.isoformat(),
         "warehouseId": warehouse,
+        "shipZipCode": PARTNER_ZIP_CODE,
         "lines": [
             {"itemId": line["itemId"], "warehouseId": warehouse, "shipQty": num(qty), "salesOrderLineId": line["id"]}
             for line, qty in lines
@@ -747,13 +795,18 @@ def create_direct_invoice(
     dn_dt: dt.date,
     lines: list[tuple[int, int | str | Decimal, int | str | Decimal]],
     tax_id: int,
+    **header: Any,
 ) -> httpx.Response:
-    """POST a sales invoice of direct lines (item ID, qty, price), without a shipment."""
-    request = {
+    """POST a sales invoice of direct lines (item ID, qty, price), without a shipment.
+
+    header adds request values, e.g. currencyCode and exchangeRate for another currency than the customer's.
+    """
+    request: dict[str, Any] = {
         "customerId": customer_id,
         "dnDt": dn_dt.isoformat(),
         "lines": [direct_invoice_line(item, qty, prc, tax_id) for item, qty, prc in lines],
     }
+    request.update(header)
     return api.post(SALES_INVOICES, json=request)
 
 

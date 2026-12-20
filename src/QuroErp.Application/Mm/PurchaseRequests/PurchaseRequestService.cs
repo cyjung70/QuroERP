@@ -38,6 +38,9 @@ public sealed class PurchaseRequestService(
     /// <summary>A required value is missing. Arg: field name.</summary>
     public const string RequiredCode = "Common-E-005";
 
+    /// <summary>The Common-E-005 argument when a new request has no signed-in user (an API key).</summary>
+    public const string RequesterField = "RequesterId";
+
     public async Task<IReadOnlyList<PurchaseRequestSummaryDto>> SearchAsync(PurchaseRequestSearchQuery query, CancellationToken cancellationToken)
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
@@ -57,7 +60,7 @@ public sealed class PurchaseRequestService(
     }
 
     /// <summary>Saves a new OP request with the next PR number of the request date's month (MM-BR-551, MM-BR-552).</summary>
-    /// <param name="currentUserId">sys_app_user.id of the signed-in user, the default requester; null for an API key.</param>
+    /// <param name="currentUserId">sys_app_user.id of the signed-in user, the requester; null for an API key, which cannot create one.</param>
     /// <exception cref="DomainException">MM-E-551, MM-E-710; BC-E-432; Common-E-005, Common-E-006.</exception>
     public async Task<PurchaseRequestDto> CreateAsync(
         SavePurchaseRequestRequest request, long? currentUserId, string user, CancellationToken cancellationToken)
@@ -73,6 +76,7 @@ public sealed class PurchaseRequestService(
 
     /// <summary>
     /// Saves a request that is not closed; ordered lines stay, keep their item and keep at least their ordered quantity (MM-BR-556).
+    /// The stored requester stays whoever saves it (MM-BR-551).
     /// </summary>
     /// <exception cref="DomainException">MM-E-556 and the checks of <see cref="CreateAsync"/>.</exception>
     /// <exception cref="ConcurrencyException">updatedAt is missing or differs, or a line is not one of the request's.</exception>
@@ -185,12 +189,8 @@ public sealed class PurchaseRequestService(
         var lines = (request.Lines ?? []).Select(l => FieldPolicyService.Validate(
             linePolicy, l, l.Id is { } lineId && storedById.TryGetValue(lineId, out var s) ? StoredLine(s) : null)).ToList();
 
-        var requesterId = request.RequesterId ?? stored?.RequesterId ?? currentUserId
-            ?? throw new DomainException(RequiredCode, nameof(SavePurchaseRequestRequest.RequesterId));
-        if (requesterId != stored?.RequesterId && !await requests.UserExistsAsync(requesterId, companyContext.CompanyId, transaction, cancellationToken))
-        {
-            throw new DomainException(NotFoundCode, requesterId);
-        }
+        // MM-BR-551: a new request belongs to the signed-in user who saves it; a change keeps the stored requester
+        var requesterId = stored?.RequesterId ?? currentUserId ?? throw new DomainException(RequiredCode, RequesterField);
         var header = new PurchaseRequestHeader(requesterId, request.RequestDt, request.NeedDt, Clean(request.Remarks));
         var inputs = lines.Select(l => new PurchaseRequestLineInput(l.Id, l.ItemId, l.Qty, l.WarehouseId, l.VendorId)).ToList();
 
@@ -220,7 +220,6 @@ public sealed class PurchaseRequestService(
 
     private static SavePurchaseRequestRequest StoredRequest(PurchaseRequestRow r) => new()
     {
-        RequesterId = r.RequesterId,
         RequestDt = r.RequestDt,
         NeedDt = r.NeedDt,
         Remarks = r.Remarks,

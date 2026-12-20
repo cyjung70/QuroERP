@@ -9,4 +9,9 @@ namespace QuroErp.Contracts.Common;
 /// <param name="ConfirmField">
 /// A warning the user may accept: the request field that answers it, e.g. updateVendorPrice for MM-W-016. Null for errors.
 /// </param>
-public sealed record ApiProblem(int Status, string? Code, IReadOnlyList<string> Args, string? ConfirmField = null);
+/// <param name="Errors">
+/// The cell errors of a 400 response (extension "errors", validation.md 4, BC-BR-683); null when the response has none. The screen
+/// moves them to the cells.
+/// </param>
+public sealed record ApiProblem(
+    int Status, string? Code, IReadOnlyList<string> Args, string? ConfirmField = null, IReadOnlyList<FieldErrorDto>? Errors = null);

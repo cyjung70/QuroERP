@@ -1,0 +1,38 @@
+{
+  "id": "TASK-CORE-124",
+  "project": "core",
+  "release": "1.1",
+  "title": "에디션·라이선스·클라이언트 구분 코드: 토큰 클레임, 로그인 응답, 로그인 이력 컬럼, 요청 로그 속성",
+  "module": "CORE",
+  "layer": [
+    "Infrastructure",
+    "Application",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/login.md",
+    "docs/architecture/security.md",
+    "docs/business-rules/BC/auth.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-016"
+  ],
+  "acceptance": [
+    "`IEditionInfo`(기본 `COMMUNITY`)·`ILicenseStateProvider`(기본 `NONE`)를 Application에 두고 DI 기본 구현을 등록한다. 다른 구현이 등록되면 그것을 쓴다 (login.md \"상위 에디션 확장 지점\")",
+    "`client_type`: 로그인은 요청 `clientType`(없거나 모르는 값은 `WEB`). 그 밖의 요청은 아는 값의 헤더 `X-Client-Type` → API 키 호출자면 `API` → 토큰의 `client_type` 클레임 → `WEB` 순서 (모르는 헤더 값은 없는 것으로 봄, BC-BR-018). 요청이 보낸 `edition`·`license_state`는 무시",
+    "내부 토큰 클레임 `edition`·`license_state`·`client_type`, 로그인 응답 `edition`·`licenseState` 추가 (기존 필드 불변). refresh는 그때의 값으로 다시 만든다",
+    "`sys_user_login_log`에 `edition`·`license_state`·`client_type` 컬럼 마이그레이션 (NOT NULL, 기본값 `COMMUNITY`·`NONE`·`WEB`, 기존 행은 기본값). 모든 로그인 이력 기록이 값을 넣는다",
+    "API 요청 로그: 요청 범위 로그 속성 세 개 (미들웨어). 새 테이블 없음",
+    "xUnit BC-UT-018·019: 요청이 보낸 edition 무시, 기본 구현 값, 다른 구현 등록 시 그 값, 클레임·응답·이력 컬럼"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

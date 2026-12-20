@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- The only reference of Domain: the shared field rules (AGENTS.md 4, validation.md 2) -->
+    <ProjectReference Include="..\QuroErp.Validation\QuroErp.Validation.csproj" />
+  </ItemGroup>
+
 </Project>

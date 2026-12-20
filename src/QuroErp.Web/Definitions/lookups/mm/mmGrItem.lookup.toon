@@ -15,4 +15,4 @@ columns[4]{id,label,type,width,fmt}:
   itemCd,Mm.GoodsReceipt.ItemCd,text,130,""
   itemName,Mm.GoodsReceipt.ItemName,text,220,""
   unit,Mm.GoodsReceipt.Unit,text,60,""
-  grPrc,Mm.GoodsReceipt.GrPrc,number,100,""
+  grPrc,Mm.GoodsReceipt.GrPrc,number,100,N4

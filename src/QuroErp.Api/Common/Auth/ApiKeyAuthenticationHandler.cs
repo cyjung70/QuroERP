@@ -16,7 +16,7 @@ internal sealed class ApiKeyAuthenticationHandler(
     ApiKeyAuthenticator authenticator)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    public const string SchemeName = "ApiKey";
+    public const string SchemeName = AuthenticationSetup.ApiKeyScheme;
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -36,6 +36,7 @@ internal sealed class ApiKeyAuthenticationHandler(
                 new Claim(AuthClaims.Company, client.CompanyId.ToString(CultureInfo.InvariantCulture)),
                 new Claim(AuthClaims.Name, client.ClientCode),
                 new Claim(AuthClaims.Role, client.RoleCode),
+                new Claim(AuthClaims.ApiClient, client.Id.ToString(CultureInfo.InvariantCulture)),
             ],
             SchemeName, AuthClaims.Name, AuthClaims.Role);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));

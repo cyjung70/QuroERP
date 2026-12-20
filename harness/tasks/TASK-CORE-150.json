@@ -1,0 +1,40 @@
+{
+  "id": "TASK-CORE-150",
+  "project": "core",
+  "release": "1.2",
+  "title": "[1.2] MCP 임시 문서 도구 (SD): `sales_order_draft_create`·`_update`, `shipment_draft_create`·`_update`",
+  "module": "CORE",
+  "layer": [
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md",
+    "docs/architecture/document-state.md",
+    "docs/specifications/SD/sales-order.md",
+    "docs/specifications/SD/shipment.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-149",
+    "TASK-CORE-112",
+    "TASK-CORE-152"
+  ],
+  "acceptance": [
+    "시작 조건: `status`가 `todo`다 (`pending`이면 시작하지 않는다)",
+    "만들기: 코드(고객·품목·창고·수주 번호)를 목록 API로 id로 바꾼 뒤 `POST /api/sd/sales-orders`·`POST /api/sd/shipments`에 `draft: true` (mcp-server.md 10장). 결과 `{ item: { docType, id, docNo, confirmStatus: \"DR\", reviewPath } }`",
+    "고치기: `GET`으로 상태를 보고 `DR`이면 `PUT`(updatedAt). `CF`면 REST를 부르지 않고 도구 오류 `BC-E-692` (BC-BR-702)",
+    "확정·확정 취소·삭제·Void 도구를 만들지 않는다. REST 400 칸 오류 `errors[]`는 도구 오류로 그대로",
+    "`requestId` 필수·재시도 안전·쓰기 감사·쓰기 제한은 TASK-CORE-152의 공용 필터를 쓴다",
+    "API 테스트(BC-UT-702): 임시 수주 만들기 → `DR`·검토 화면 경로 / 임시 출하 만들기 / 확정 수주 고치기 → BC-E-692 / 수주 화면 쓰기 권한 없음 → Common-E-007 / 다른 회사 수주 번호 → 찾지 못함",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "pending"
+}

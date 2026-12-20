@@ -38,11 +38,12 @@ public class EntryFrameTests : ScreenContext
     }
 
     [Fact]
-    public void Frame_PartsInOrder_TitleCommandBarHeaderTotalsLinesAudit()
+    public void Frame_PartsInOrder_TitleCommandBarHeaderTotalsAuditLines()
     {
         var page = Open();
 
-        string[] parts = ["title", "toolbar", "header", "totals", "line", "audit"];
+        // The audit sits at the bottom of the totals panel (entry-frame.md 1 ⑤), above the line panel
+        string[] parts = ["title", "toolbar", "header", "totals", "audit", "line"];
         page.FindAll("[data-testid]").Select(e => e.GetAttribute("data-testid"))
             .Where(id => parts.Any(part => id == $"{Screen}-{part}"))
             .Should().Equal(parts.Select(part => $"{Screen}-{part}"));
@@ -54,30 +55,112 @@ public class EntryFrameTests : ScreenContext
     {
         var page = Open();
 
+        // No output commands on the sample, so no Output group; View and Delete on the right after the spacer (entry-frame.md 2)
         page.FindAll(".quro-commandbar-group").Select(g => g.GetAttribute("data-group"))
-            .Should().Equal("file", "status", "output");
+            .Should().Equal("file", "status", "view", "delete");
         page.FindAll("[data-testid=po-entry-toolbar] button").Select(b => b.GetAttribute("data-testid")).Should().Equal(
             "po-entry-toolbar-search", "po-entry-toolbar-new", "po-entry-toolbar-save",
-            "po-entry-toolbar-approve", "po-entry-toolbar-delete");
+            "po-entry-toolbar-approve", "po-entry-toolbar-show-all-fields", "po-entry-toolbar-delete");
+        Button(page, "search").ClassList.Should().Contain("quro-ghost");
         Button(page, "save").ClassList.Should().Contain("quro-primary");
+        Button(page, "save").QuerySelector(".q-kbd")!.TextContent.Should().Be("Ctrl+S");
+        Button(page, "show-all-fields").ClassList.Should().Contain("quro-ghost");
         Button(page, "delete").ClassList.Should().Contain("quro-danger-text");
         Button(page, "delete").TextContent.Should().Be("발주 삭제");
     }
 
     [Fact]
-    public void RowCommands_SitInTheLinesTitleRow_AfterTheCount_AndBeforeTheHint()
+    public void LinesTitleRow_TitleViewSwitchRowCommandsHint_ThenTheSummary()
     {
         var page = Render<SamplePoEntry>();
 
         page.FindAll("[data-testid=po-entry-line-commands] button").Select(b => b.GetAttribute("data-testid")).Should().Equal(
             "po-entry-line-add-row", "po-entry-line-mark-delete", "po-entry-line-restore-row");
         page.Find("[data-testid=po-entry-line-commands]").GetAttribute("role").Should().Be("toolbar");
+        Button(page, "add-row").QuerySelector(".q-kbd")!.TextContent.Should().Be("Ctrl+Enter");
+        Button(page, "add-row").GetAttribute("aria-keyshortcuts").Should().Be("Control+Enter Control+Insert");
 
+        // entry-frame.md 5.1: title → view switch → row commands → hint → (space) → line summary
         var head = page.Find(".quro-entry-lines-head").Children;
         head[0].TagName.Should().Be("H2");
-        head[1].GetAttribute("data-testid").Should().Be("po-entry-line-count");
+        head[1].GetAttribute("data-testid").Should().Be("po-entry-line-view");
         head[2].GetAttribute("data-testid").Should().Be("po-entry-line-commands");
         head[3].ClassList.Should().Contain("quro-hint");
+        head[4].GetAttribute("data-testid").Should().Be("po-entry-line-summary");
+        head[4].QuerySelector("[data-testid=po-entry-line-count]").Should().NotBeNull();
+    }
+
+    [Fact]
+    public void ViewSwitch_Review_HidesRowCommandsAndKeyHints_AndLocksTheGrid_InputShowsThemAgain()
+    {
+        var page = Open();
+        page.Find("[data-testid=po-entry-line-view-input]").GetAttribute("aria-pressed").Should().Be("true");
+        page.FindAll("[data-testid=po-entry-line-legend-keys]").Should().HaveCount(1);
+
+        page.Find("[data-testid=po-entry-line-view-review]").Click();
+
+        page.Find("[data-testid=po-entry-line-view-review]").GetAttribute("aria-pressed").Should().Be("true");
+        Frame(page).View.Should().Be(LineView.Review);
+        page.FindAll("[data-testid=po-entry-line-commands]").Should().BeEmpty();
+        page.FindAll("[data-testid=po-entry-line-legend-keys]").Should().BeEmpty();
+        // The three cell color names stay; the grid is read-only with no edit marks
+        page.FindAll("[data-testid=po-entry-line-legend] .q-legend__swatch").Should().HaveCount(3);
+        page.Find("[data-testid=po-entry-line]").ClassList.Should().Contain("quro-grid-review").And.NotContain("quro-grid-entry");
+        Lines(page).IsReadOnly(0, "qty").Should().BeTrue();
+        Frame(page).Lines.HasChanges.Should().BeFalse();
+
+        page.Find("[data-testid=po-entry-line-view-input]").Click();
+
+        page.FindAll("[data-testid=po-entry-line-commands]").Should().HaveCount(1);
+        page.Find("[data-testid=po-entry-line]").ClassList.Should().Contain("quro-grid-entry");
+    }
+
+    [Fact]
+    public async Task ViewSwitch_Review_IgnoresTheRowShortcuts()
+    {
+        var page = Open();
+        page.Find("[data-testid=po-entry-line-view-review]").Click();
+
+        await Shortcut(page, "add-row");
+
+        Lines(page).Rows.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void LineCount_LeavesOutLinesMarkedForDelete()
+    {
+        var page = Open();
+        Lines(page).Select(0);
+
+        Button(page, "mark-delete").Click();
+
+        page.Find($"[data-testid={Screen}-line-count]").TextContent.Should().Be("1줄");
+    }
+
+    [Fact]
+    public void DeleteButton_SitsAtTheRightEnd_AfterShowAllFields()
+    {
+        var page = Open();
+
+        var bar = page.Find($"[data-testid={Screen}-toolbar]").Children;
+        bar[^1].GetAttribute("data-group").Should().Be("delete");
+        bar[^2].ClassList.Should().Contain("quro-commandbar-sep");
+        bar[^3].GetAttribute("data-group").Should().Be("view");
+        bar.Select(e => e.ClassName).Should().Contain("quro-commandbar-spacer");
+        Array.IndexOf([.. bar.Select(e => e.ClassName)], "quro-commandbar-spacer").Should().Be(bar.Length - 4);
+    }
+
+    [Fact]
+    public void HeaderAndTotalsPanels_HaveTitles_AndTheLegendShowsTheCellColorsAndKeys()
+    {
+        var page = Open();
+
+        page.Find($"[data-testid={Screen}-totals]").ParentElement!.QuerySelector(".q-panel__title")!.TextContent.Should().Be("합계");
+        page.Find($"[data-testid={Screen}-totals]").ParentElement!.QuerySelector($"[data-testid={Screen}-audit]").Should().NotBeNull();
+        page.Find($"[data-testid={Screen}-header] .quro-entry-header").Should().NotBeNull();
+        var legend = page.Find($"[data-testid={Screen}-line-legend]");
+        legend.TextContent.Should().Contain("필수 입력").And.Contain("입력 칸").And.Contain("자동 계산·조회");
+        legend.QuerySelectorAll(".q-kbd").Select(k => k.TextContent).Should().Contain(["Enter", "Ctrl+D", "F4", "Ctrl+Enter", "Ctrl+Delete"]);
     }
 
     [Fact]
@@ -220,6 +303,84 @@ public class EntryFrameTests : ScreenContext
 
         Confirm.Questions.Should().ContainSingle();
         page.FindAll("[data-testid=po-entry-find]").Should().BeEmpty();
+    }
+
+    // The input row below the last line (QuroGrid 0.6, entry-frame.md 5.2) is not a line: it is not in the data set, the line count
+    // or the totals row until a value is committed in it, which makes a real line and a new input row
+    [Fact, Trait("Id", "CORE-121-UT-02")]
+    public void InputRow_IsNotALine_UntilAValueIsCommittedInIt()
+    {
+        var page = Open();
+        var lines = Lines(page);
+        var data = page.FindComponent<QuroLineGrid<SamplePoLine>>().Instance.Data;
+        var total = lines.FooterText("amount");
+
+        lines.InputRow.Should().NotBeNull();
+        lines.InputRow!.QuerySelector(".quro-input-hint")!.TextContent.Should().Be("품목 코드 또는 F4");
+        data.RowKeys.Should().HaveCount(2);
+        page.Find($"[data-testid={Screen}-line-count]").TextContent.Should().Contain("2");
+
+        var key = lines.CommitNewRow("fob", "2");
+
+        key.Should().NotBeNull().And.NotBe(0, "0 is the input row: a value makes a real line");
+        page.WaitForAssertion(() => lines.Rows.Should().HaveCount(3));
+        data.RowKeys.Should().HaveCount(3);
+        lines.FooterText("amount").Should().Be(total, "the new line has no quantity yet");
+        lines.InputRow.Should().NotBeNull("a new input row follows the new line");
+        lines.Edit(2, "qty", "3").Should().BeTrue();
+        lines.Text(2, "amount").Should().Be("6.00");
+        page.Find($"[data-testid={Screen}-line-count]").TextContent.Should().Contain("3");
+    }
+
+    // Ctrl+D copies the value of the row above into the cell (QuroGrid FillDown) and the rules run as for typing it
+    [Fact, Trait("Id", "CORE-121-UT-03")]
+    public void CtrlD_CopiesTheValueAbove_AndRecalculatesTheLine()
+    {
+        var page = Open();
+        var lines = Lines(page);
+        lines.Edit(0, "qty", "7").Should().BeTrue();
+
+        lines.FillDown(1, "qty").Should().BeTrue();
+
+        page.WaitForAssertion(() => lines.Text(1, "qty").Should().Be("7.00"));
+        var fob = decimal.Parse(lines.Text(1, "fob"), System.Globalization.CultureInfo.InvariantCulture);
+        lines.Text(1, "amount").Should().Be((7m * fob).ToString("N2", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    // Entry view: ✎ on the editable column titles and a live input row; once the order is locked neither (entry-frame.md 5.1)
+    [Fact, Trait("Id", "CORE-121-UT-04")]
+    public void LockedLines_ShowNoEditMarks_AndKeepTheInputRowReadOnlyAndHidden()
+    {
+        var page = Open();
+        var lines = Lines(page);
+        lines.EditMarkedFields.Should().Equal("itemCode", "qty", "fob");
+        page.Find("[data-testid=po-entry-line]").ClassList.Should().Contain("quro-grid-entry");
+
+        Button(page, "approve").Click();
+
+        page.WaitForAssertion(() => lines.EditMarkedFields.Should().BeEmpty());
+        page.Find("[data-testid=po-entry-line]").ClassList.Should().NotContain("quro-grid-entry", "the CSS hides the input row of a locked grid");
+        lines.InputRow!.QuerySelectorAll("[data-field]").Should().OnlyContain(c => c.GetAttribute("aria-readonly") == "true");
+        lines.CommitNewRow("fob", "2").Should().BeNull();
+        lines.Rows.Should().HaveCount(2);
+    }
+
+    // A 12-column definition places the header fields by FieldDef.GridSpan; an older 4-column one leaves them to the screen
+    [Fact, Trait("Id", "CORE-121-UT-05")]
+    public void FormSpans_ComeFromATwelveColumnDefinitionOnly()
+    {
+        var order = FormSpans.Of(QuroErp.Web.Common.ScreenDefinitions.Shared.Get("mm.purchase-order.entry"));
+        order.SpanOf("vendorName").Should().Be(5);
+        order.SpanOf("VendorName").Should().Be(5, "an input names its record property");
+        order.SpanOf("remarks").Should().Be(12);
+        order.SpanOf("id").Should().BeNull("a hidden field takes no place");
+        order.ClassOf("paymentTerms").Should().Be("quro-gspan-5");
+
+        var sample = FormSpans.Of(QuroErp.Web.Common.ScreenDefinitions.Shared.Get("samples.po.entry"));
+        sample.SpanOf("vendorMessage").Should().BeNull();
+
+        var page = Open();
+        page.Find("[data-testid=po-entry-header-vendor-message]").Closest(".quro-field")!.ClassList.Should().Contain("quro-span-4");
     }
 
     [Fact]

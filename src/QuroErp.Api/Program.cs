@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Localization;
 using QuroErp.Api.Common;
 using QuroErp.Api.Common.Auth;
 using QuroErp.Api.Common.Errors;
+using QuroErp.Api.Common.McpLogs;
 using QuroErp.Api.Common.OpenApi;
+using QuroErp.Api.Mcp;
 using QuroErp.Application;
 using QuroErp.Infrastructure;
 
@@ -13,6 +15,10 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddQuroAuthentication(builder.Configuration);
+// MCP endpoint /mcp over the REST API (mcp-server.md)
+builder.Services.AddQuroMcp(builder.Configuration);
+// The tool call log (sys_mcp_call_log, BC-BR-697) the MCP call filter writes through
+builder.Services.AddScoped<IMcpCallLogWriter, McpCallLogWriter>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ForbiddenProblem.AddCode);
@@ -56,10 +62,15 @@ app.UseRequestLocalization(o =>
 });
 
 app.UseAuthentication();
+// edition, license_state and client_type on every request log (BC-BR-019)
+app.UseMiddleware<UsageLogScopeMiddleware>();
 app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// /mcp: same sign-in as the REST API, client_type AI, per-minute limit (BC-BR-694, BC-BR-696). Mcp:Enabled false: 404
+app.MapQuroMcp();
 
 // Container health (reports.md "배포"): database and Chromium, no sign-in
 app.MapHealthChecks("/health").AllowAnonymous();

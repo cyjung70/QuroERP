@@ -1,0 +1,37 @@
+@* Radio group (ui-components.md 1.1): 2 to 5 fixed options as 32px pills in a row; the picked one has the brand border, tint
+   and text. Six or more options, or codes a company can add, are a list select (QuroSelect). The value is the option code. *@
+@using QuroErp.Contracts.Common.Codes
+@inherits QuroInputBase<string>
+
+@* The field policy may hide the field (field-policy.md 3) *@
+@if (Drawn)
+{
+    <fieldset title="@ErrorTitle" class="@FieldClass("q-radio")" role="radiogroup" data-testid="@TestId" aria-required="@(IsRequiredNow ? "true" : null)"
+              aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy">
+        <legend class="@(HideLabel ? "q-field__label quro-visually-hidden" : "q-field__label")">
+            @ShownLabel@if (IsRequiredNow)
+            {
+                <span class="quro-required q-field__req" aria-hidden="true">*</span>
+            }
+        </legend>
+        @foreach (var option in Options)
+        {
+            var picked = option.Code == Current;
+            <label class="@(picked ? "q-radio__option q-radio__option--selected" : "q-radio__option")">
+                <input type="radio" name="@InputId" value="@option.Code" checked="@picked" disabled="@IsLocked"
+                       data-testid="@(TestId is null ? null : $"{TestId}-{option.Code.ToLowerInvariant()}")"
+                       @onchange="() => SetValueAsync(option.Code)" />
+                @option.Name
+            </label>
+        }
+        @HelpLine()
+    </fieldset>
+}
+
+@code {
+    /// <summary>The options (code, translated name).</summary>
+    [Parameter]
+    public IReadOnlyList<CodeItemDto> Options { get; set; } = [];
+
+    public override bool IsEmpty => string.IsNullOrEmpty(Current);
+}

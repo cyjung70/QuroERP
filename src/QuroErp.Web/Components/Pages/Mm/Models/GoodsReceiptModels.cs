@@ -48,6 +48,12 @@ public sealed class GoodsReceiptHeader
     /// <summary>A line made Pallets, so the Pallet labels can be printed (MM-BR-918).</summary>
     public bool HasPallets { get; set; }
 
+    /// <summary>DR draft or CF confirmed (document-state.md 1); a document saved on this screen is confirmed.</summary>
+    public string? ConfirmStatus { get; set; }
+
+    /// <summary>The read's canUnconfirm (BC-BR-610).</summary>
+    public bool CanUnconfirm { get; set; }
+
     public DateTimeOffset? UpdatedAt { get; set; }
     public DateTimeOffset? CreatedAt { get; set; }
     public string? CreatedBy { get; set; }
@@ -93,6 +99,8 @@ public sealed class GoodsReceiptHeader
         CreatedAt = receipt.CreatedAt,
         CreatedBy = receipt.CreatedBy,
         UpdatedBy = receipt.UpdatedBy,
+        ConfirmStatus = receipt.ConfirmStatus,
+        CanUnconfirm = receipt.CanUnconfirm,
     };
 
     /// <summary>The save request with the kept lines in screen order (saved lines left out are deleted, MM-BR-107).</summary>

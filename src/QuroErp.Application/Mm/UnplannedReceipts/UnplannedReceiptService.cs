@@ -168,7 +168,8 @@ public sealed class UnplannedReceiptService(
     private static PostingEvent? Event(string eventType, long id, string urNo, DateOnly eventDt, IReadOnlyList<GoodsMovement> movements) =>
         movements.Count == 0
             ? null
-            : new(eventType, DocumentNumberFormat.UnplannedReceipt.Prefix, id, urNo, eventDt, PostingPayload.OfMovements(movements));
+            : new(eventType, DocumentNumberFormat.UnplannedReceipt.Prefix, id, urNo, eventDt,
+                PostingPayload.OfMovements(movements, new PostingSource(DocumentNumberFormat.UnplannedReceipt.Prefix, id, urNo)));
 
     private async Task<UnplannedReceiptRow> LockAsync(
         long id, DateTimeOffset updatedAt, IDbTransaction tx, CancellationToken cancellationToken)

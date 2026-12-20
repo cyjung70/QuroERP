@@ -1,6 +1,7 @@
 using System.Data;
 using QuroErp.Contracts.Sd.Shipments;
 using QuroErp.Domain.Sd.Shipments;
+using QuroErp.Domain.Common;
 
 namespace QuroErp.Application.Sd.Shipments;
 
@@ -17,7 +18,7 @@ public sealed record ShipmentRow(
     long Id, string ShipNo, string Status, string BillingFlow, long CustomerId, string? CustomerName, long? SalesOrderId, string? SoNo,
     DateOnly ShipDt, long WarehouseId, string CurrencyCode, decimal ExchangeRate, string? ShipVia, ShipmentShipTo ShipTo, string? Remarks,
     long? SalesInvoiceId, string? SalesInvoiceNo, DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false, string ConfirmStatus = DocumentConfirmStatus.Confirmed);
 
 /// <summary>
 /// sd_shipment_line row with item, warehouse, Location, lot, Pallet, on-hand qty now and the source order or invoice line.
@@ -60,11 +61,13 @@ public sealed record ShipmentInvoiceRow(long Id, string DnNo, decimal TotDnAmt, 
 
 /// <summary>
 /// Header of the SHIP_AND_BILL invoice: the shipment's date, ship-to, currency and warehouse and the order's terms. TaxIncluded is
-/// written only when the invoice is made (BC-BR-550); later saves keep the invoice's flag.
+/// written only when the invoice is made (BC-BR-550); later saves keep the invoice's flag. TaxExemptionCertNo is the ship-to
+/// state's valid certificate a new direct line was exempted by (BC-BR-525, SD-BR-133); null keeps the invoice's number.
 /// </summary>
 public sealed record ShipmentInvoiceHeader(
     long CustomerId, long? SalesOrderId, DateOnly DnDt, DateOnly DueDt, string? Terms, string? Rep, string? ShipVia, string? FreightCharge,
-    ShipmentShipTo ShipTo, string CurrencyCode, decimal ExchangeRate, long WarehouseId, string? Remarks, bool TaxIncluded = false);
+    ShipmentShipTo ShipTo, string CurrencyCode, decimal ExchangeRate, long WarehouseId, string? Remarks, bool TaxIncluded = false,
+    string? TaxExemptionCertNo = null);
 
 /// <summary>A SHIP_AND_BILL invoice line to insert: one shipment line with its amounts (SD-BR-167).</summary>
 public sealed record ShipmentInvoiceLineWrite(
@@ -154,10 +157,16 @@ public interface IShipmentRepository
 
     /// <summary>Inserts the header and lines.</summary>
     /// <param name="businessPlaceId">bc_business_place.id of the shipment (BC-BR-321).</param>
+    /// <param name="confirmStatus">DR for a draft from the create API, else CF (BC-BR-601).</param>
     /// <returns>The new id and the new line ids by seq.</returns>
     Task<(long Id, IReadOnlyDictionary<int, long> LineIds)> InsertAsync(
         string shipNo, long businessPlaceId, ShipmentHeader header, string status, IReadOnlyList<ShipmentLine> lines, string user,
-        long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+        long companyId, IDbTransaction transaction, CancellationToken cancellationToken, string confirmStatus = DocumentConfirmStatus.Confirmed);
+
+    /// <summary>Deletes a draft shipment and its lines (document-state.md 2: a draft is really deleted).</summary>
+    /// <returns>false when updated_at no longer equals <paramref name="updatedAt"/> or the shipment is not a draft.</returns>
+    Task<bool> DeleteDraftAsync(
+        long id, DateTimeOffset updatedAt, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// Writes the header fields a save can change, deletes these lines (with the SHIP_AND_BILL invoice lines that bill them,
@@ -255,6 +264,13 @@ public interface IShipmentRepository
         long salesInvoiceId, ShipmentInvoiceHeader header, IReadOnlyList<ShipmentInvoiceLineWrite> added,
         IReadOnlyList<ShipmentInvoiceLineAmounts> amounts, ShipmentInvoiceTotals totals, string user, long companyId,
         IDbTransaction transaction, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// BC-BR-608: a SHIP_AND_BILL shipment taken back to a draft lets go of its voided invoice, so its confirmation makes a new one:
+    /// the invoice lines no longer point at the shipment and order lines, the shipment lines are not billed and the header is OP
+    /// without an invoice.
+    /// </summary>
+    Task DetachInvoiceAsync(long id, long salesInvoiceId, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <summary>
     /// Voids the SHIP_AND_BILL invoice: line qty and amounts 0, header VO with total and balance 0 (SD-BR-113, SD-BR-169).

@@ -171,6 +171,82 @@ public class GoodsReceiptScreenTests : BunitContext
         }
     }
 
+    [Fact, Trait("Id", "BC-UT-682"), Trait("Rule", "BC-BR-682"), Trait("Rule", "BC-BR-681")]
+    public void AReferenceOverItsLength_IsRedWhenTheFieldIsLeft_KeepsItsValue_AndTheSaveSendsNothing()
+    {
+        var page = Open();
+        var asked = _confirm.Questions.Count;
+        var tooLong = new string('R', 21);
+
+        page.Field("goods-receipt-header-ref-no").Change(tooLong);
+
+        // The reference keeps 20 characters (data dictionary, no length in the Razor): red, the reason on the help line and as
+        // tooltip, the value stays, no message box
+        page.WaitForAssertion(() => page.Find("[data-testid=goods-receipt-header-ref-no]").ClassList.Should().Contain("q-field--error"));
+        page.Find("[data-testid=goods-receipt-header-ref-no]").GetAttribute("title").Should().Be("20자까지 입력할 수 있습니다.");
+        page.Find("[data-testid=goods-receipt-header-ref-no-help]").TextContent.Should().Be("20자까지 입력할 수 있습니다.");
+        page.Field("goods-receipt-header-ref-no").Value.Should().Be(tooLong);
+        Frame(page).Header.RefNo.Should().Be(tooLong);
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=goods-receipt-message]").TextContent
+            .Should().Be("빨간색으로 표시한 칸 1개를 고친 뒤 저장하세요."));
+        _api.Saved.Should().BeEmpty("the request is not sent while a field is red");
+        _confirm.Questions.Should().HaveCount(asked, "no message box opens");
+        JSInterop.VerifyInvoke("quroFocusFirstError");
+
+        page.Field("goods-receipt-header-ref-no").Change("INV-78");
+
+        page.WaitForAssertion(() => page.Find("[data-testid=goods-receipt-header-ref-no]").ClassList.Should().NotContain("q-field--error"));
+        Button(page, "save").Click();
+        page.WaitForAssertion(() => _api.Saved.Should().ContainSingle().Which.RefNo.Should().Be("INV-78"));
+    }
+
+    [Fact, Trait("Id", "BC-UT-682"), Trait("Rule", "BC-BR-682"), Trait("Rule", "BC-BR-681")]
+    public void APastedItemCodeTheMasterDoesNotHave_IsRed_KeepsItsValue_AndBlocksTheSave()
+    {
+        var page = RenderAs("admin");
+        PickVendor(page);
+        page.WaitForAssertion(() => page.Field("goods-receipt-header-exchange-rate").Value.Should().Be("1382.5"));
+        Button(page, "add-row").Click();
+        var lines = Lines(page);
+
+        lines.Paste(0, "itemCd", ["NOPE"]).Should().BeTrue();
+
+        var key = lines.KeyOf(0);
+        page.WaitForAssertion(() => Frame(page).Lines.GetCellMark(key, "itemCd")
+            .Should().BeEquivalentTo(new CellMark(CellMarkLevel.Error, "Validation.CodeNotFound")));
+        Frame(page).Lines.GetItem(key).ItemCd.Should().Be("NOPE");
+        lines.Rows[0].QuerySelector("[data-field=itemCd]")!.GetAttribute("aria-invalid").Should().Be("true");
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=goods-receipt-message]").TextContent
+            .Should().Be("빨간색으로 표시한 칸 1개를 고친 뒤 저장하세요."));
+        _api.Saved.Should().BeEmpty();
+    }
+
+    [Fact, Trait("Id", "BC-UT-682"), Trait("Rule", "BC-BR-683")]
+    public void A400WithCellErrors_MarksTheHeaderFieldAndTheLineCell_AndShowsTheCount()
+    {
+        var page = Open();
+        page.Field("goods-receipt-header-remarks").Change("Recheck");
+        _api.SaveProblemStatus = HttpStatusCode.BadRequest;
+        _api.SaveProblem = """
+            {"status":400,"code":"Common-E-400","args":[],"errors":[
+              {"row":0,"column":"refNo","value":"INV-77","reason":"Validation.MaxLength","args":[5]},
+              {"row":1,"column":"grQty","value":"6","reason":"Validation.Scale","args":[0]}]}
+            """;
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=goods-receipt-message]").TextContent
+            .Should().Be("빨간색으로 표시한 칸 2개를 고친 뒤 저장하세요."));
+        page.Find("[data-testid=goods-receipt-header-ref-no-help]").TextContent.Should().Be("5자까지 입력할 수 있습니다.");
+        Frame(page).Lines.GetCellMark(Lines(page).KeyOf(0), "grQty")!.Level.Should().Be(CellMarkLevel.Error);
+    }
+
     [Fact, Trait("Id", "MM-UT-107"), Trait("Rule", "MM-BR-107"), Trait("Rule", "MM-BR-116"), Trait("Rule", "MM-BR-117")]
     public void SavedReceipt_LocksTheVendorDateAndSavedLines_ButTheLineCanBeDeleted()
     {

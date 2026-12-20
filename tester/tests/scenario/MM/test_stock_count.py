@@ -40,12 +40,12 @@ U1_QTY = 10
 U1_AMT = 100
 U2_QTY = 5
 U2_AMT = 50
-SET_COMPONENT_QTY = 1
+KIT_COMPONENT_QTY = 1
 
 # Inputs of the steps
 COUNT_QTY = 8
 SERVICE_COUNT_QTY = 1
-SET_COUNT_QTY = 1
+KIT_COUNT_QTY = 1
 NEGATIVE_COUNT_QTY = -1
 NEGATIVE_RECEIPT_QTY = -3
 NEGATIVE_RECEIPT_AMT = 0
@@ -69,7 +69,7 @@ ONHAND_AFTER_DELETE = Decimal(15)
 
 @dataclass(frozen=True)
 class CountData:
-    """The scenario's prerequisite data: items I, SV, S, receipts U1 (D2) and U2 (D0), and the dates."""
+    """The scenario's prerequisite data: items I, SV, Kit K, receipts U1 (D2) and U2 (D0), and the dates."""
 
     d0: dt.date
     d1: dt.date
@@ -78,7 +78,7 @@ class CountData:
     warehouse: int
     item: dict[str, Any]
     service: dict[str, Any]
-    set_item: dict[str, Any]
+    kit_item: dict[str, Any]
     u1: dict[str, Any]
 
 
@@ -90,14 +90,14 @@ def _prepare(api: ApiClient, mm, data_key: str, item_class: str) -> CountData:
     dept = code_in_use(api, "DEPARTMENT")
     item = create_item(api, f"{data_key}I", item_class, "INVENTORY")
     service = create_item(api, f"{data_key}SV", item_class, "SERVICE")
-    set_item = create_item(api, f"{data_key}S", item_class, "SET")
-    save_set_components(api, set_item["itemCd"], [(item["itemCd"], SET_COMPONENT_QTY)])
+    kit_item = create_item(api, f"{data_key}K", item_class, "KIT")
+    save_set_components(api, kit_item["itemCd"], [(item["itemCd"], KIT_COMPONENT_QTY)])
     u1 = expect(create_unplanned_receipt(api, d2, dept, main, item["id"], U1_QTY, U1_AMT), 201)
     expect(create_unplanned_receipt(api, d0, dept, main, item["id"], U2_QTY, U2_AMT), 201)
     read = get_item(api, item["id"])
     assert dec(read["onhandQty"]) == ONHAND_BEFORE_COUNT
     assert dec(read["mvgCost"]) == MOVING_AVERAGE_COST
-    return CountData(d0, d1, d2, dept, main, item, service, set_item, u1)
+    return CountData(d0, d1, d2, dept, main, item, service, kit_item, u1)
 
 
 def _create_count(client: ApiClient, ct_dt: dt.date, warehouse: int, item_id: int, qty: int) -> httpx.Response:
@@ -263,7 +263,7 @@ def test_count_and_unplanned_receipt_refuse_wrong_qty_item_type_and_date_change(
     data = _prepare(api, mm, data_key, base_codes["ITEM_CLASS"][0])
     item_id = data.item["id"]
     service_id = data.service["id"]
-    set_id = data.set_item["id"]
+    kit_id = data.kit_item["id"]
 
     # 1. Count C of I at D1 (the refused change of step 6 needs it)
     count = expect(_create_count(api, data.d1, data.warehouse, item_id, COUNT_QTY), 201)
@@ -276,9 +276,9 @@ def test_count_and_unplanned_receipt_refuse_wrong_qty_item_type_and_date_change(
     expect_problem(_create_count(error_lang, data.d1, data.warehouse, service_id, SERVICE_COUNT_QTY), 422, "MM-E-306")
     assert _count_lines(db, service_id) == 0
 
-    # 4. A Set item is not counted either
-    expect_problem(_create_count(error_lang, data.d1, data.warehouse, set_id, SET_COUNT_QTY), 422, "MM-E-306")
-    assert _count_lines(db, set_id) == 0
+    # 4. A Kit item is not counted either (a Set counts its own stock, MM-BR-306)
+    expect_problem(_create_count(error_lang, data.d1, data.warehouse, kit_id, KIT_COUNT_QTY), 422, "MM-E-306")
+    assert _count_lines(db, kit_id) == 0
 
     # 5. A count qty below 0 is refused
     expect_problem(_create_count(error_lang, data.d1, data.warehouse, item_id, NEGATIVE_COUNT_QTY), 422, "MM-E-305")

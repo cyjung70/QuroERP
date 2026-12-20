@@ -2,6 +2,9 @@ using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Lots;
+using QuroErp.Validation;
+using QuroErp.Validation.Dictionary;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Bc.Items;
 
@@ -58,7 +61,10 @@ public sealed class Item
     /// <summary>Item not in use picked for a new document line, price or set structure. Arg: item code.</summary>
     public const string NotInUseCode = "MM-E-809";
 
-    /// <summary>Text too long. Args: property name, maximum length.</summary>
+    /// <summary>
+    /// Text too long. Args: property name, maximum length. The item API now answers a too long text with 400 Validation.MaxLength
+    /// (BC-BR-681); the item file upload keeps this code for its rows.
+    /// </summary>
     public const string TooLongCode = "MM-E-825";
 
     /// <summary>Unknown KR VAT kind. Arg: the value.</summary>
@@ -67,7 +73,7 @@ public sealed class Item
     /// <summary>Location management on an item without its own stock (Kit, Service). Arg: item code.</summary>
     public const string LocationNotAllowedCode = "MM-E-834";
 
-    public const int ItemCdMaxLength = 18;
+    public static readonly int ItemCdMaxLength = DataDictionary.Default.LengthOf("itemCd");
 
     public const string DefaultItemType = "INVENTORY";
     public const string DefaultUnit = "EA";
@@ -82,23 +88,6 @@ public sealed class Item
 
     /// <summary>Legacy hidden plating default; R or empty keeps the item code as the item group (MM-BR-808).</summary>
     public const string DefaultPlating = "R";
-
-    // MM-BR-825: the item code limit is MM-BR-801
-    private static readonly (string Name, Func<ItemFields, string?> Value, int Max)[] TextLimits =
-    [
-        (nameof(ItemFields.ItemName), f => f.ItemName, 100),
-        (nameof(ItemFields.ItemName2), f => f.ItemName2, 100),
-        (nameof(ItemFields.ItemDesc), f => f.ItemDesc, 100),
-        (nameof(ItemFields.Unit), f => f.Unit, 5),
-        (nameof(ItemFields.ItemClass), f => f.ItemClass, 16),
-        (nameof(ItemFields.UpcCode), f => f.UpcCode, 20),
-        (nameof(ItemFields.Location), f => f.Location, 15),
-        (nameof(ItemFields.Memo1), f => f.Memo1, 50),
-        (nameof(ItemFields.Memo2), f => f.Memo2, 50),
-        (nameof(ItemFields.Memo3), f => f.Memo3, 50),
-        (nameof(ItemFields.Memo4), f => f.Memo4, 50),
-        (nameof(ItemFields.Memo5), f => f.Memo5, 50),
-    ];
 
     private Item(
         long id, string itemCd, ItemFields fields, string? plating, decimal mvgCost, decimal onhandQty, decimal stkVal, DateOnly? lotManagedFrom)
@@ -149,7 +138,7 @@ public sealed class Item
     /// The moving average cost is the purchase price; stock quantity and value are 0 (MM-BR-804).
     /// Code uniqueness and code values are checked by the caller.
     /// </summary>
-    /// <exception cref="DomainException">MM-E-801, 802, 803, 825, 831; MM-E-351 and MM-E-834 for lot or Location management on an item without its own stock.</exception>
+    /// <exception cref="DomainException">MM-E-801, 802, 803, 831; FieldErrorsException for a too long text (BC-BR-681); MM-E-351 and MM-E-834 for lot or Location management on an item without its own stock.</exception>
     public static Item Create(string? itemCd, ItemFields fields)
     {
         var code = itemCd?.Trim() ?? "";
@@ -194,7 +183,7 @@ public sealed class Item
     /// A missing LotManaged or LocationManaged keeps the current setting. Turning lot management on or off is finished by
     /// StartLotManagement or StopLotManagement, turning Location management off by StopLocationManagement.
     /// </remarks>
-    /// <exception cref="DomainException">MM-E-802, 803, 806, 825, 831; MM-E-351 and MM-E-834 for lot or Location management on an item without its own stock.</exception>
+    /// <exception cref="DomainException">MM-E-802, 803, 806, 831; FieldErrorsException for a too long text (BC-BR-681); MM-E-351 and MM-E-834 for lot or Location management on an item without its own stock.</exception>
     public void Change(ItemFields fields, bool typeLocked)
     {
         var normalized = Normalize(fields);
@@ -256,6 +245,21 @@ public sealed class Item
         if (Fields.ValidFlag == ValidFlagNo)
         {
             throw new DomainException(NotInUseCode, ItemCd);
+        }
+    }
+
+    /// <summary>
+    /// MM-BR-809 on a document save: the items picked for new lines (or for a line whose item changed) must be in use. A saved
+    /// line that keeps its item is not checked, so documents of an item taken out of use can still be processed.
+    /// </summary>
+    /// <param name="picked">Code and use flag of each item picked by a new or changed line.</param>
+    /// <exception cref="DomainException">MM-E-809 with the first item not in use.</exception>
+    public static void EnsureSelectable(IEnumerable<(string ItemCd, string? ValidFlag)> picked)
+    {
+        ArgumentNullException.ThrowIfNull(picked);
+        if (picked.FirstOrDefault(p => p.ValidFlag == ValidFlagNo) is { ItemCd: { } itemCd })
+        {
+            throw new DomainException(NotInUseCode, itemCd);
         }
     }
 
@@ -332,13 +336,8 @@ public sealed class Item
                 throw new DomainException(NegativeCode, name);
             }
         }
-        foreach (var (name, value, max) in TextLimits)
-        {
-            if (value(f)?.Length > max)
-            {
-                throw new DomainException(TooLongCode, name, max);
-            }
-        }
+        // MM-BR-825, BC-BR-681: lengths and decimals of the shared rule set, every cell error at once
+        FieldErrorsException.Check(FieldRules.ItemRules.Set, FieldValues.Of(f));
         if (f.VatKind is not (VatTaxable or VatExempt))
         {
             throw new DomainException(InvalidVatKindCode, f.VatKind ?? "");

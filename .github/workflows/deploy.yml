@@ -6,9 +6,11 @@ on:
   push:
     branches: [dev]
 
-# checkout 읽기 권한만 필요합니다. SSH/이미지 레지스트리는 사용하지 않습니다.
+# checkout 읽기 권한과 PR·검사 결과 조회 권한만 필요합니다. SSH/이미지 레지스트리는 사용하지 않습니다.
 permissions:
   contents: read
+  pull-requests: read
+  checks: read
 
 # 개발 배포를 직렬 실행하며 진행 중인 마이그레이션은 취소하지 않습니다.
 concurrency:
@@ -17,11 +19,47 @@ concurrency:
 
 jobs:
   verify:
-    # GitHub 호스팅 Ubuntu에서 기존 CI를 실행합니다. 개발 DB Secret은 전달하지 않습니다.
-    uses: ./.github/workflows/ci.yml
-    # Only the edition leak patterns are passed (TASK-CORE-085), not secrets: inherit, so no other secret reaches CI
-    secrets:
-      EDITION_LEAK_PATTERNS: ${{ secrets.EDITION_LEAK_PATTERNS }}
+    # Tests run once, on the pull request (ci.yml). A dev push deploys only when the merged pull request passed its ci and
+    # format checks: it waits up to 30 minutes for a check still running, and stops on a failed one or a missing ci check.
+    # A pull request opened before the format check had its own job has none, and its format was checked inside ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check the pull request CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$REPO/commits/$SHA/pulls" \
+            --jq '[.[] | select(.merged_at != null and .base.ref == "dev")][0].head.sha // empty')
+          if [ -z "$head" ]; then
+            echo "::error::No pull request merged into dev for $SHA. dev takes changes only through pull requests."
+            exit 1
+          fi
+          echo "Pull request head: $head"
+          check_state() {
+            gh api "repos/$REPO/commits/$head/check-runs?check_name=$1" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | "\(.status // "none") \(.conclusion // "none")"'
+          }
+          for _ in $(seq 1 60); do
+            ci=$(check_state ci)
+            format=$(check_state format)
+            case "$ci" in
+              completed\ success) ;;
+              completed*) echo "::error::The pull request ci check ended: $ci"; exit 1 ;;
+              *) echo "Waiting for the pull request ci check: $ci"; sleep 30; continue ;;
+            esac
+            case "$format" in
+              "completed success" | "none none") echo "The pull request CI passed."; exit 0 ;;
+              completed*) echo "::error::The pull request format check ended: $format"; exit 1 ;;
+            esac
+            echo "Waiting for the pull request format check: $format"
+            sleep 30
+          done
+          echo "::error::The pull request CI did not pass within 30 minutes."
+          exit 1
 
   deploy:
     needs: verify
@@ -43,7 +81,7 @@ jobs:
       # Publish host port 804 to Web container port 80.
       HTTP_PORT: ${{ vars.DEV_HTTP_PORT || '804' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # 재사용 CI가 검증한 바로 그 커밋을 빌드합니다.
           ref: ${{ github.sha }}

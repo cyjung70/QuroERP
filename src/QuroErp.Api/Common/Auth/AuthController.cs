@@ -73,7 +73,8 @@ public sealed class AuthController(LoginService service, ICompanyContext company
     /// <summary>토큰 재발급. Web이 가진 사용자 토큰(JWT)으로만 부른다 (API 키 불가).</summary>
     [HttpPost("refresh"), Authorize(Policy = AuthenticationSetup.SessionPolicy)]
     public async Task<ActionResult<LoginResponse>> Refresh(CancellationToken cancellationToken) =>
-        await service.RefreshAsync(User.GetAppUserId(), User.GetTokenVersion(), companyContext.CompanyId, cancellationToken)
+        await service.RefreshAsync(
+                User.GetAppUserId(), User.GetTokenVersion(), companyContext.CompanyId, ClientTypeResolver.Resolve(HttpContext), cancellationToken)
             ?? throw new AuthException(AuthCodes.SessionExpired);
 
     /// <summary>
@@ -82,8 +83,11 @@ public sealed class AuthController(LoginService service, ICompanyContext company
     /// </summary>
     [HttpPost("change-password"), Authorize(Policy = AuthenticationSetup.SessionPolicy)]
     public async Task<ActionResult<LoginResponse>> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken) =>
-        await service.ChangePasswordAsync(User.GetAppUserId(), companyContext.CompanyId, request, cancellationToken);
+        await service.ChangePasswordAsync(
+            User.GetAppUserId(), companyContext.CompanyId, request, ClientTypeResolver.Resolve(HttpContext), cancellationToken);
 
+    // Login replaces the client type with the one in its body; the other endpoints use the X-Client-Type header (BC-BR-018)
     private AuthClient Client() =>
-        AuthClient.Create(HttpContext.Connection.RemoteIpAddress?.ToString(), Request.Headers.UserAgent.ToString());
+        AuthClient.Create(
+            HttpContext.Connection.RemoteIpAddress?.ToString(), Request.Headers.UserAgent.ToString(), ClientTypeResolver.Resolve(HttpContext));
 }

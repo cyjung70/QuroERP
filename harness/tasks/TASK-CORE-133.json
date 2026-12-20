@@ -1,0 +1,35 @@
+{
+  "id": "TASK-CORE-133",
+  "project": "core",
+  "release": "1.1",
+  "title": "구매 요청 요청자를 로그인 사용자로 고정",
+  "module": "CORE",
+  "layer": [
+    "Contracts",
+    "Application"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/business-rules/MM/purchase-request.md",
+    "docs/specifications/MM/purchase-request.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-MM-045",
+    "TASK-MM-046"
+  ],
+  "acceptance": [
+    "구매 요청 저장 요청(`SavePurchaseRequestRequest`)에서 `RequesterId`를 뺀다. 새 요청의 요청자는 저장한 로그인 사용자이고, 수정은 저장된 요청자를 그대로 둔다 (MM-BR-551). 요청자 사용자 존재 검사는 필요 없으면 지운다",
+    "조회 응답과 목록 검색 조건의 요청자(`RequesterId`·`RequesterName`, 목록 필터)는 그대로 둔다",
+    "화면(`PurchaseRequest.razor`)의 요청자 칸은 지금처럼 읽기 전용이다. 화면 API 클라이언트가 요청자를 보내지 않게 맞춘다",
+    "Application·API 테스트: 새 요청 → 요청자 = 로그인 사용자 / 다른 사용자가 수정 → 요청자 그대로 / 본문에 `requesterId`를 넣어도 무시된다(알 수 없는 속성). 다른 요청자를 기대하던 테스트는 이 규칙으로 고친다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

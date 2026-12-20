@@ -1,0 +1,39 @@
+{
+  "id": "TASK-CORE-131",
+  "project": "core",
+  "release": "1.1",
+  "title": "출하 배송지 우편번호 필수 검사",
+  "module": "CORE",
+  "layer": [
+    "Validation",
+    "Domain",
+    "Application"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/specifications/SD/shipment.md",
+    "docs/architecture/validation.md",
+    "docs/business-rules/BC/validation.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-SD-063"
+  ],
+  "acceptance": [
+    "출하 저장이 배송지 우편번호(출하 명세 화면 항목 14, 필수)를 검사한다. 비어 있으면 저장을 막고 400 칸 오류(`reason` `Validation.Required`, BC-BR-681~684 형식)를 낸다. 지금은 비어도 저장된다",
+    "규칙은 `QuroErp.Validation`의 출하 문서 규칙 묶음에 두어 화면과 API가 같이 쓴다 (validation.md 2장)",
+    "기본값은 지금처럼 수주 배송지, 수주가 없으면 고객 배송지다. 기본값이 채워지면 오류가 나지 않는다",
+    "그래서 출하가 만든 송장도 배송지 우편번호가 비지 않아 송장 화면에서 고칠 수 있다 (지금은 Common-E-005로 고칠 수 없음)",
+    "확인할 곳: 출하 서비스의 배송지 처리(`ShipTo`)",
+    "Domain·Application 테스트: 우편번호 빈 출하 → 400 칸 오류, 출하·송장 없음 / 고객 배송지 기본값 → 저장",
+    "Tester SD-TS-002 단계 7은 Tester 태스크(TASK-TESTER-034)가 이 태스크 뒤에 통과시킨다. Tester 코드는 이 태스크의 완료 조건이 아니다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

@@ -3,57 +3,56 @@ using QuroErp.Tests.Common;
 
 namespace QuroERP.Database.Tests;
 
-/// <summary>A new schema where Schema scripts are applied one by one, to run a script on existing rows.</summary>
+/// <summary>
+/// A new database where Schema scripts are applied one by one, to run a script on existing rows. The Schema scripts before a
+/// given script come from a copied template (<see cref="TestTemplates"/>) when they are the first thing applied, instead of
+/// running them again for each test.
+/// </summary>
 internal sealed class ScratchSchema : IDisposable
 {
-    private readonly string _name = $"t_{Guid.NewGuid():N}";
-    private readonly NpgsqlConnection _connection;
+    private string? _database;
+    private NpgsqlConnection? _connection;
 
-    public ScratchSchema()
+    /// <summary>The Schema scripts before <paramref name="script"/> (file names compare in ordinal order).</summary>
+    public void ApplySchemaScriptsBefore(string script)
     {
-        _connection = new NpgsqlConnection(TestDatabase.ConnectionString);
-        _connection.Open();
-        // The name is this class's own t_<guid>, never input
-        Execute($"CREATE SCHEMA {_name}; SET search_path TO {_name}");
-    }
-
-    /// <summary>Under one hold of the test schema lock, not one per script.</summary>
-    public void ApplySchemaScriptsBefore(string script) =>
-        SchemaLock.Run(TestDatabase.ConnectionString!, () =>
+        var names = DatabaseMigrator.ScriptNames("Schema").TakeWhile(n => string.CompareOrdinal(n, script) < 0).ToList();
+        if (_database is null)
         {
-            foreach (var name in DatabaseMigrator.ScriptNames("Schema").TakeWhile(n => string.CompareOrdinal(n, script) < 0))
+            var scripts = names.Select(n => ("Schema", n)).ToList();
+            _database = TestTemplates.Clone(TestDatabase.ConnectionString!, "schema-before", scripts, connectionString =>
             {
-                ApplySchemaScript(name);
-            }
-        });
+                using var build = new NpgsqlConnection(connectionString);
+                build.Open();
+                foreach (var name in names)
+                {
+                    Apply(build, "Schema", name);
+                }
+            });
+            return;
+        }
+
+        foreach (var name in names)
+        {
+            ApplySchemaScript(name);
+        }
+    }
 
     /// <summary>Runs the script in one transaction, as DbUp does.</summary>
     public void ApplySchemaScript(string name) => ApplyScript("Schema", name);
 
-    /// <summary>Runs a Schema, Seed or Demo script in one transaction, as DbUp does, under the test schema lock.</summary>
-    public void ApplyScript(string folder, string name) => SchemaLock.Run(TestDatabase.ConnectionString!, () => Apply(folder, name));
-
-    private void Apply(string folder, string name)
-    {
-        using var stream = typeof(DatabaseMigrator).Assembly.GetManifestResourceStream(DatabaseMigrator.ResourcePrefix(folder) + name)!;
-        using var reader = new StreamReader(stream);
-        using var transaction = _connection.BeginTransaction();
-        using (var command = new NpgsqlCommand(reader.ReadToEnd(), _connection, transaction))
-        {
-            command.ExecuteNonQuery();
-        }
-        transaction.Commit();
-    }
+    /// <summary>Runs a Schema, Seed or Demo script in one transaction, as DbUp does.</summary>
+    public void ApplyScript(string folder, string name) => Apply(Connection, folder, name);
 
     public void Execute(string sql)
     {
-        using var command = new NpgsqlCommand(sql, _connection);
+        using var command = new NpgsqlCommand(sql, Connection);
         command.ExecuteNonQuery();
     }
 
     public List<string> Rows(string sql)
     {
-        using var command = new NpgsqlCommand(sql, _connection);
+        using var command = new NpgsqlCommand(sql, Connection);
         using var reader = command.ExecuteReader();
         var rows = new List<string>();
         while (reader.Read())
@@ -65,7 +64,39 @@ internal sealed class ScratchSchema : IDisposable
 
     public void Dispose()
     {
-        _connection.Dispose();
-        SchemaLock.DropSchema(TestDatabase.ConnectionString!, _name);
+        _connection?.Dispose();
+        if (_database is not null)
+        {
+            TestTemplates.Drop(TestDatabase.ConnectionString!, _database);
+        }
+    }
+
+    // An empty database when no template was copied first
+    private NpgsqlConnection Connection
+    {
+        get
+        {
+            if (_connection is not null)
+            {
+                return _connection;
+            }
+
+            _database ??= TestTemplates.CreateEmpty(TestDatabase.ConnectionString!);
+            _connection = new NpgsqlConnection(TestTemplates.ConnectionString(TestDatabase.ConnectionString!, _database));
+            _connection.Open();
+            return _connection;
+        }
+    }
+
+    private static void Apply(NpgsqlConnection connection, string folder, string name)
+    {
+        using var stream = typeof(DatabaseMigrator).Assembly.GetManifestResourceStream(DatabaseMigrator.ResourcePrefix(folder) + name)!;
+        using var reader = new StreamReader(stream);
+        using var transaction = connection.BeginTransaction();
+        using (var command = new NpgsqlCommand(reader.ReadToEnd(), connection, transaction))
+        {
+            command.ExecuteNonQuery();
+        }
+        transaction.Commit();
     }
 }

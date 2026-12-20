@@ -1,0 +1,35 @@
+{
+  "id": "TASK-CORE-143",
+  "project": "core",
+  "release": "1.1",
+  "title": "MCP 재고 도구 `stock_on_hand`",
+  "module": "CORE",
+  "layer": [
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-139",
+    "TASK-CORE-142"
+  ],
+  "acceptance": [
+    "`stock_on_hand`(`itemCode`·`warehouseCode` 선택·`limit`) → 품목·창고 코드로 id를 찾고 `GET /api/mm/onhand`. 품목·창고별 현재고, Lot 관리 품목은 Location·Lot별 (mcp-server.md 3장)",
+    "품목 코드나 (넣었을 때) 창고 코드를 찾지 못하면 REST를 부르지 않고 빈 결과(오류 아님), 재고 수불부 권한이 없으면 도구 오류 `Common-E-007` (BC-BR-693)",
+    "행 단위: Lot 관리 품목은 (창고, Location, Lot)별, Lot 관리가 아닌 품목은 REST 페이지를 끝까지 읽어 Location을 합친 (품목, 창고)별 한 행(Location·Lot 없음). 합계 0 행은 빼고 음수 합계는 돌려준다. `limit`·`truncated`는 합친 뒤 행 수에 적용 (mcp-server.md 3장)",
+    "도구·인자 설명은 `ApiResource` 키 `Mcp.Tool.stock_on_hand`·`Mcp.Tool.stock_on_hand.{인자}` (`en`·`ko`) (mcp-server.md 3장 \"설명 다국어\")",
+    "API 테스트: 창고별(Lot 관리 아님, Location 2개 → 창고 1행 합계)·Lot별 / 권한 없음 → 도구 오류 / 다른 회사 품목 코드 → 빈 결과 / 없는 창고 코드 → 빈 결과",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

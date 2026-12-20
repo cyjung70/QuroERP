@@ -12,7 +12,7 @@ namespace QuroErp.Web.Components.Screens;
 public static partial class GridLookups
 {
     /// <summary>The error mark of a code the lookup did not find; saving waits until it is fixed.</summary>
-    public const string CodeNotFound = "Common.CodeNotFound";
+    public const string CodeNotFound = QuroErp.Validation.ValidationCodes.CodeNotFound;
 
     [GeneratedRegex(@"^\s*(?<lookup>[A-Za-z][A-Za-z0-9]*)\.(?<query>[A-Za-z][A-Za-z0-9]*)\((?<args>[^)]*)\)\s*$")]
     private static partial Regex Call();

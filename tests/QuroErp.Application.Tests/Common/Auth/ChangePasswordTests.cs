@@ -42,10 +42,11 @@ public class ChangePasswordTests
 
     private LoginService Service =>
         new(_users, new FakeUserLoginLogRepository(), _settings, _autoLoginTokens, _history, _passwords,
-            new FakeAccessTokenIssuer(), _unitOfWork, _clock, new BusinessClock(_clock, () => "UTC"));
+            new FakeAccessTokenIssuer(), _unitOfWork, _clock, new BusinessClock(_clock, () => "UTC"), new CommunityEditionInfo(),
+            new NoLicenseStateProvider(), []);
 
     private Task<LoginResponse> ChangeAsync(string? current, string? next) =>
-        Service.ChangePasswordAsync(7, 1, new ChangePasswordRequest(current, next), CancellationToken.None);
+        Service.ChangePasswordAsync(7, 1, new ChangePasswordRequest(current, next), ClientTypes.Web, CancellationToken.None);
 
     private async Task<AuthException> FailAsync(string? current, string? next) =>
         (await FluentActions.Awaiting(() => ChangeAsync(current, next)).Should().ThrowAsync<AuthException>()).Which;
@@ -158,7 +159,7 @@ public class ChangePasswordTests
     {
         await ChangeAsync(Current, "Spring-2026");
 
-        (await Service.RefreshAsync(7, 0, 1, CancellationToken.None)).Should().BeNull();
-        (await Service.RefreshAsync(7, 1, 1, CancellationToken.None))!.AccessToken.Should().Be("token-7-v1");
+        (await Service.RefreshAsync(7, 0, 1, ClientTypes.Web, CancellationToken.None)).Should().BeNull();
+        (await Service.RefreshAsync(7, 1, 1, ClientTypes.Web, CancellationToken.None))!.AccessToken.Should().Be("token-7-v1");
     }
 }

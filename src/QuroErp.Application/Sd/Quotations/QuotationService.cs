@@ -11,6 +11,7 @@ using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Contracts.Sd.Quotations;
 using QuroErp.Domain.Bc.BusinessPlaces;
+using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
@@ -18,6 +19,8 @@ using QuroErp.Domain.Common.Codes;
 using QuroErp.Domain.Sd.Customers;
 using QuroErp.Domain.Sd.Quotations;
 using QuroErp.Domain.Sd.SalesOrders;
+using QuroErp.Application.Common.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Sd.Quotations;
 
@@ -69,6 +72,8 @@ public sealed class QuotationService(
     public async Task<QuotationDto> CreateAsync(SaveQuotationRequest request, string user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        // BC-BR-545: the tax amount is calculated, never sent
+        DocumentValidation.EnsureNotEntered(FieldRules.QuotationRules.Set, request, request.Lines);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var write = await PrepareAsync(request, stored: null, uow.Transaction, cancellationToken);
@@ -92,6 +97,8 @@ public sealed class QuotationService(
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await LockAsync(id, request.UpdatedAt ?? default, uow.Transaction, cancellationToken);
+        // BC-BR-545: the tax amount is calculated, never sent
+        DocumentValidation.EnsureNotEntered(FieldRules.QuotationRules.Set, request, request.Lines);
         var lines = await quotations.FindLinesAsync(id, forUpdate: true, companyContext.CompanyId, uow.Transaction, cancellationToken);
         QuotationRules.EnsureEditable(Visible(row, lines), row.QuotationNo);
         var write = await PrepareAsync(request, row, uow.Transaction, cancellationToken);
@@ -224,6 +231,9 @@ public sealed class QuotationService(
         var items = (await salesOrders.FindItemsByIdAsync(
                 [.. request.Lines.Select(l => l.ItemId).Distinct()], context.PriceLevel, companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(i => i.Id);
+        // MM-BR-809: a new line takes only an item in use
+        Item.EnsureSelectable(request.Lines.Where(l => l.Id is null)
+            .Select(l => items.GetValueOrDefault(l.ItemId)).OfType<SalesOrderItemRow>().Select(i => (i.ItemCd, i.ValidFlag)));
         var drafts = request.Lines.Select(l =>
         {
             var item = items.GetValueOrDefault(l.ItemId);

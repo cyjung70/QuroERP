@@ -44,7 +44,7 @@ public class UserServiceTests
 
     private UserService Service => new(
         _users, new FakeLanguages(), _codes, _tokens, _logs, _history, _settings, new FakePasswordHashService(), _unitOfWork,
-        new FakeTimeProvider(Now), new FixedCompanyContext());
+        new FakeTimeProvider(Now), new FixedCompanyContext(), new CommunityEditionInfo(), new NoLicenseStateProvider());
 
     private static UserRow Row(long id, string userId, long roleId, string validFlag = "Y", DateTimeOffset? lockedUntil = null) =>
         new(id, userId, userId.ToUpperInvariant(), roleId, "role" + roleId, null, null, "ko", null, validFlag, false,

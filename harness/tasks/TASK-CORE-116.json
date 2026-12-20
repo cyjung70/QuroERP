@@ -1,0 +1,34 @@
+{
+  "id": "TASK-CORE-116",
+  "project": "core",
+  "release": "1.1",
+  "title": "홈 요약에 확정 대기 건수 (pendingConfirm)",
+  "module": "CORE",
+  "layer": [
+    "Application",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/app-shell.md",
+    "docs/business-rules/BC/document-confirm.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-112"
+  ],
+  "acceptance": [
+    "`GET /api/home/summary`에 `pendingConfirm { salesOrders, shipments, goodsReceipts, supplierInvoices }`(각 `DR` 건수)을 더한다. 그 문서 화면 메뉴가 역할에 없으면 `null` (app-shell.md 8.1, BC-BR-611)",
+    "기존 단계 대기 건수·KPI는 `CF`만 센다 (BC-BR-602)",
+    "테스트(BC-UT-611): 임시 수주 2건 → 2, 메뉴 없는 역할 → null, 다른 회사 임시 문서는 세지 않음",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

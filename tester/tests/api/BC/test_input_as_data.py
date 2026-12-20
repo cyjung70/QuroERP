@@ -106,7 +106,7 @@ def test_input_values_saved_and_searched_as_data_nothing_deleted(api, db, settin
     _customer_and_stock_item(api, key, base_codes)
 
     # 1: a quote in the name is a character; the name is stored trimmed in upper case (SD-BR-302)
-    saved = expect(api.post(CUSTOMERS, json={"cName": f"o'brien {key}", "taxCodeId": tax_code_id(api)}), 201)
+    saved = create_customer(api, key, tax_code_id(api), cName=f"o'brien {key}")
     assert saved["cName"] == f"O'BRIEN {key}"
     assert _counts(db, CUSTOMER_COUNT_SQL, settings, run_id, key) == (customers_before, 2)
 
@@ -150,8 +150,10 @@ def test_used_item_delete_refused_not_in_use_item_refused_on_order(api, error_la
     key = unique_key(run_id)
     customer, item = _customer_and_stock_item(api, key, base_codes)
 
-    # 6: an item with a stock movement is not deleted; the message tells to take it out of use (MM-BR-807)
-    r = error_lang.delete(f"{ITEMS}/{item['id']}", params={"updatedAt": item["updatedAt"]})
+    # 6: an item with a stock movement is not deleted; the message tells to take it out of use (MM-BR-807).
+    # The receipt changed the item's stock and cost, so the delete sends the updatedAt read now, not the one of creation
+    read = expect(api.get(f"{ITEMS}/{item['id']}"), 200)
+    r = error_lang.delete(f"{ITEMS}/{item['id']}", params={"updatedAt": read["updatedAt"]})
     expect_problem(r, 422, "MM-E-807")
     assert _one(db, ITEM_EXISTS_SQL, (item["id"],))[0] == 1
     assert _one(db, MOVEMENT_SQL, (item["id"],))[0] >= 1

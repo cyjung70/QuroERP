@@ -59,7 +59,7 @@ public class LocationScreenTests : BunitContext
         grid.Headers.Select(h => h.Title).Should().ContainInOrder("Location 코드", "Location 이름", "사용", "현재고", "비고");
         grid.Column("locationCode").Should().Equal("*", "A-01", "B-01");
         grid.IsChecked(2, "useYn").Should().BeFalse("Locations not in use stay listed so they can be put back in use");
-        grid.Text(1, "onhandQty").Should().Be("5");
+        grid.Text(1, "onhandQty").Should().Be("5.00");
         _api.Queries.Should().Equal("?warehouseId=2&includeInactive=true");
         page.Field("location-search-warehouse").Options.Select(o => o.Text).Should().Equal("MAIN Main", "W02 Second");
     }

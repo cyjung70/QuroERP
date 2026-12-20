@@ -6,15 +6,18 @@ using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.Labels;
 using QuroErp.Domain.Mm.Lots;
 using QuroErp.Domain.Mm.PurchaseOrders;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Mm.GoodsReceipts;
 
 /// <summary>
 /// Header fields of a goods receipt. WarehouseId is the line default (MM-BR-703); the rate is the document currency's value in
-/// base currency (BC-BR-412). TaxIncluded: prices and line amounts include VAT (BC-BR-549, BC-BR-544).
+/// base currency (BC-BR-412). TaxIncluded: prices and line amounts include VAT (BC-BR-549, BC-BR-544). GrDt is empty only on a
+/// draft, which has no stock movement yet (BC-BR-604).
 /// </summary>
 public sealed record GoodsReceiptHeader(
-    long VendorId, DateOnly GrDt, long WarehouseId, string? RefNo, string? Remarks, string CurrencyCode, decimal ExchangeRate,
+    long VendorId, DateOnly? GrDt, long WarehouseId, string? RefNo, string? Remarks, string CurrencyCode, decimal ExchangeRate,
     bool TaxIncluded = false);
 
 /// <summary>
@@ -191,17 +194,17 @@ public static class GoodsReceiptRules
     }
 
     /// <summary>
-    /// MM-BR-116: the vendor is fixed after the first save. MM-BR-117: no date change while lines are saved. MM-BR-161: no
-    /// currency change while lines are saved.
+    /// MM-BR-116: the vendor is fixed after the first save. MM-BR-117: no date change while lines are saved, except on a draft,
+    /// whose lines have no stock on that date yet (BC-BR-604). MM-BR-161: no currency change while lines are saved.
     /// </summary>
     /// <exception cref="DomainException">MM-E-116, MM-E-117, MM-E-161.</exception>
-    public static void EnsureHeaderChange(GoodsReceiptHeader stored, int storedLineCount, GoodsReceiptHeader header)
+    public static void EnsureHeaderChange(GoodsReceiptHeader stored, int storedLineCount, GoodsReceiptHeader header, bool draft = false)
     {
         if (header.VendorId != stored.VendorId)
         {
             throw new DomainException(VendorChangedCode);
         }
-        if (storedLineCount > 0 && header.GrDt != stored.GrDt)
+        if (!draft && storedLineCount > 0 && header.GrDt != stored.GrDt)
         {
             throw new DomainException(DateChangedCode);
         }
@@ -257,14 +260,17 @@ public static class GoodsReceiptRules
     /// again; new lines are numbered from nextSeq in the order given. Tax is computed over the whole document (BC-BR-543).
     /// </summary>
     /// <param name="storedWarehouseId">The saved header warehouse, which may stay after it is set not in use (MM-BR-704).</param>
+    /// <param name="draft">A draft (BC-BR-604): quantity and price above zero are checked when it is confirmed.</param>
     /// <exception cref="DomainException">
     /// MM-E-101, 103, 115, 364, 703, 910, MM-E-024, MM-E-161; Common-E-005, Common-E-006; BC-E-412 for an unknown currency;
     /// BC-E-423 for a rate with more than 10 decimals.
     /// </exception>
     public static (IReadOnlyList<GoodsReceiptLine> Lines, GoodsReceiptTotals Totals) Calculate(
         GoodsReceiptHeader header, IReadOnlyList<StoredGoodsReceiptLine> kept, IReadOnlyList<GoodsReceiptLineInput> added, int nextSeq,
-        GoodsReceiptMasters masters, GoodsReceiptSettings settings, IAmountRounder rounder, long? storedWarehouseId = null)
+        GoodsReceiptMasters masters, GoodsReceiptSettings settings, IAmountRounder rounder, long? storedWarehouseId = null, bool draft = false)
     {
+        // BC-BR-681: lengths and decimals of the shared rule set on the header and the new lines (saved lines were checked)
+        FieldErrorsException.Check(FieldRules.GoodsReceiptRules.Set, FieldValues.Of(header), FieldRuleRows.After(kept.Count, added));
         CheckHeader(header, storedWarehouseId, masters, settings, rounder);
         var lines = new List<GoodsReceiptLine>(kept.Count + added.Count);
         lines.AddRange(kept.Select(l => new GoodsReceiptLine(
@@ -272,7 +278,7 @@ public static class GoodsReceiptRules
             l.PurchaseOrderLineId, 0m, l.LocationId, l.PalletQty, LotAttributesOf(l.Seq, l.ItemId, l.Lot, masters))));
         foreach (var (line, seq) in added.Select((l, i) => (l, nextSeq + i)))
         {
-            CheckLine(line, seq, header, masters);
+            CheckLine(line, seq, header, masters, draft);
             lines.Add(new GoodsReceiptLine(
                 null, seq, line.ItemId, line.ItemName, line.WarehouseId!.Value, null, line.GrQty, line.GrPrc, 0m, line.TaxCodeId, 0m, 0m,
                 line.Deductible, line.PurchaseOrderLineId, 0m, line.LocationId, line.PalletQty,
@@ -410,7 +416,7 @@ public static class GoodsReceiptRules
         }
     }
 
-    private static void CheckLine(GoodsReceiptLineInput line, int seq, GoodsReceiptHeader header, GoodsReceiptMasters masters)
+    private static void CheckLine(GoodsReceiptLineInput line, int seq, GoodsReceiptHeader header, GoodsReceiptMasters masters, bool draft)
     {
         masters.ItemTypes.TryGetValue(line.ItemId, out var itemType);
         SetItemRules.EnsureNotReceived(itemType, seq);
@@ -418,11 +424,11 @@ public static class GoodsReceiptRules
         {
             throw new DomainException(ItemCode, seq);
         }
-        if (line.GrQty <= 0)
+        if (!draft && line.GrQty <= 0)
         {
             throw new DomainException(QtyCode, seq);
         }
-        if (line.GrPrc == 0)
+        if (!draft && line.GrPrc == 0)
         {
             throw new DomainException(PriceCode, seq);
         }

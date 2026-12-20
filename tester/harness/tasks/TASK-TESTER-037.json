@@ -1,0 +1,43 @@
+{
+  "id": "TASK-TESTER-037",
+  "project": "tester",
+  "release": "1.1",
+  "title": "MCP 조회 시나리오 (BC-TS-013): 권한 없는 사용자 구매 단가 차단, 다른 회사 차단, AI 호출 로그",
+  "module": "BC",
+  "layer": [
+    "Tester"
+  ],
+  "scenarios": [
+    "tester/docs/scenarios/BC/BC-TS-013.md"
+  ],
+  "rules": [
+    "BC-BR-691",
+    "BC-BR-693",
+    "BC-BR-694",
+    "BC-BR-695",
+    "BC-BR-696",
+    "BC-BR-697"
+  ],
+  "skills": [
+    "quro-pytest"
+  ],
+  "dependsOn": [
+    "TASK-TESTER-001",
+    "TASK-TESTER-030",
+    "TASK-CORE-140",
+    "TASK-CORE-141",
+    "TASK-CORE-143",
+    "TASK-CORE-144",
+    "TASK-CORE-145"
+  ],
+  "acceptance": [
+    "`tester/pyproject.toml`에 Python MCP SDK(`mcp`, Streamable HTTP 클라이언트)를 더하고, `quro_tester`에 `/mcp` 클라이언트 도우미(내부 토큰 헤더, 도구 호출, 도구 오류 코드 읽기)를 둔다",
+    "tests/api/BC/test_mcp.py: BC-TS-013 단계 1~10. `@pytest.mark.serial` 테스트다 (영업 사용자 S는 `role_r` fixture의 공유 역할 R과 `user_client`를 쓴다). 9단계 `query`는 이번 실행 품목의 코드 그대로다. 두 번째 회사는 BC-TS-009(TASK-TESTER-030)의 회사 만들기 fixture를 쓴다",
+    "단계 6의 도구 오류는 코드 `Common-E-007`로 검사하고 문구를 비교하지 않는다. error_lang으로 ko·en 두 번 실행한다",
+    "단계 10은 읽기 전용 DB 연결로 `sys_mcp_call_log`를 SELECT한다 (쓰기 없음)",
+    "테스트마다 ts·br 마커와 api 마커. 품목 코드에 run_id를 붙인다",
+    "uv run pytest -m api -k mcp 통과, uv run ruff check 통과, ruff format --check 통과"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

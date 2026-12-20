@@ -3,7 +3,9 @@ using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.DocumentConfirm;
 using QuroErp.Application.Common.DocumentNumbers;
+using QuroErp.Contracts.Common;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Common.Posting;
 using QuroErp.Application.Mm.Inventory;
@@ -16,6 +18,9 @@ using QuroErp.Domain.Mm.GoodsReceipts;
 using QuroErp.Domain.Mm.Inventory;
 using QuroErp.Domain.Mm.SupplierInvoices;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Validation;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Mm.SupplierInvoices;
 
@@ -36,7 +41,9 @@ public sealed class SupplierInvoiceService(
     IBusinessClock clock,
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
-    IPostingEventPublisher posting)
+    IPostingEventPublisher posting,
+    ICodeExistence codeExistence,
+    IDocumentConfirmRepository confirmations)
 {
     /// <summary>The supplier invoice does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -77,7 +84,12 @@ public sealed class SupplierInvoiceService(
             r.TaxCodeId, r.TaxCode, r.Deductible, r.CurrencyCode, r.ExchangeRate))];
     }
 
-    /// <summary>Saves a new invoice with the next VI number of the invoice date's month (MM-BR-752) and posts its price variances.</summary>
+    /// <summary>
+    /// Saves a new invoice with the next VI number of the invoice date's month (MM-BR-752) and posts its price variances. With draft:
+    /// true it is a draft (BC-BR-601, BC-BR-602, BC-BR-604): only the invoice is written, without price variance, receipt invoiced qty
+    /// or posting event, its balance counts nowhere until it is confirmed, and the required values, open receipt qty and price
+    /// difference question wait for its confirmation. A line of a draft receipt is 422 BC-E-604 (BC-BR-603).
+    /// </summary>
     /// <exception cref="DomainException">
     /// MM-E-751, 753, 754, 764; the inventory checks of a PV (MM-E-002 is never raised: the PV moves out of a closed month);
     /// Common-E-005, Common-E-006; BC-E-412, BC-E-423; SD-E-907.
@@ -86,15 +98,27 @@ public sealed class SupplierInvoiceService(
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
     public async Task<SupplierInvoiceDto> CreateAsync(SaveSupplierInvoiceRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        await codeExistence.EnsureValidAsync(FieldRules.SupplierInvoiceRules.Set, request, request.Lines, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
-        var save = await PrepareAsync(request, stored: null, storedLines: [], transaction, cancellationToken);
+        var confirmStatus = DocumentConfirmStatus.OfCreate(request.Draft);
+        var draft = DocumentConfirmStatus.IsDraft(confirmStatus);
+        var save = await PrepareAsync(request, stored: null, storedLines: [], draft, transaction, cancellationToken);
         await EnsureUniqueRefNoAsync(save.Write.Header, null, transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var invoiceNo = await numbers.NextAsync(DocumentNumberFormat.SupplierInvoice, request.InvoiceDt, user, transaction, cancellationToken);
-        var id = await invoices.InsertAsync(invoiceNo, businessPlaceId, save.Write, user, companyContext.CompanyId, transaction, cancellationToken);
+        var id = await invoices.InsertAsync(
+            invoiceNo, businessPlaceId, save.Write, user, companyContext.CompanyId, transaction, cancellationToken, confirmStatus);
+        if (draft)
+        {
+            // BC-BR-602: a draft writes no price variance, receipt invoiced qty or posting event
+            var drafted = await ReadAsync(id, transaction, cancellationToken);
+            await uow.CommitAsync(cancellationToken);
+            return drafted;
+        }
         await ApplyAsync(invoiceNo, save, edit: false, user, transaction, cancellationToken);
         var dto = await ReadAsync(id, transaction, cancellationToken);
         await posting.PublishAllAsync(
@@ -116,9 +140,12 @@ public sealed class SupplierInvoiceService(
     /// <exception cref="NotFoundException">Common-E-006.</exception>
     public async Task<SupplierInvoiceDto> UpdateAsync(long id, SaveSupplierInvoiceRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        // After the lock: a row of another company is 404 before its values are checked (TASK-CORE-102)
+        await codeExistence.EnsureValidAsync(FieldRules.SupplierInvoiceRules.Set, request, request.Lines, cancellationToken);
         // BC-BR-553: a Debit Memo has its vendor return's original flag
         if (row.Type == SupplierInvoiceType.DebitMemo && TaxIncludedRules.DiffersFromOriginal(row.TaxIncluded, request.TaxIncluded))
         {
@@ -126,8 +153,23 @@ public sealed class SupplierInvoiceService(
         }
         SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        if (DocumentConfirmStatus.IsDraft(row.ConfirmStatus))
+        {
+            // BC-BR-602, BC-BR-604: a draft takes its changes with the draft checks and writes only itself
+            var draftSave = await PrepareAsync(request, row, lines, draft: true, transaction, cancellationToken);
+            await EnsureUniqueRefNoAsync(draftSave.Write.Header, id, transaction, cancellationToken);
+            if (!await invoices.UpdateAsync(
+                    id, draftSave.Write, [.. draftSave.Deleted.Select(l => l.Id)], row.UpdatedAt, user, companyContext.CompanyId, transaction,
+                    cancellationToken))
+            {
+                throw new ConcurrencyException();
+            }
+            var drafted = await ReadAsync(id, transaction, cancellationToken);
+            await uow.CommitAsync(cancellationToken);
+            return drafted;
+        }
         var before = await ReadAsync(id, transaction, cancellationToken);
-        var save = await PrepareAsync(request, row, lines, transaction, cancellationToken);
+        var save = await PrepareAsync(request, row, lines, draft: false, transaction, cancellationToken);
         await EnsureUniqueRefNoAsync(save.Write.Header, id, transaction, cancellationToken);
         if (!await invoices.UpdateAsync(
                 id, save.Write, [.. save.Deleted.Select(l => l.Id)], row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
@@ -158,6 +200,16 @@ public sealed class SupplierInvoiceService(
         var transaction = uow.Transaction;
         var row = await LockAsync(id, updatedAt, transaction, cancellationToken);
         SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
+        if (DocumentConfirmStatus.IsDraft(row.ConfirmStatus))
+        {
+            // document-state.md 2: a draft moved nothing, so it is just deleted with its lines
+            if (!await invoices.DeleteAsync(id, updatedAt, companyContext.CompanyId, transaction, cancellationToken))
+            {
+                throw new ConcurrencyException();
+            }
+            await uow.CommitAsync(cancellationToken);
+            return;
+        }
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var before = await ReadAsync(id, transaction, cancellationToken);
         // Lock the receipts before giving their qty back, as a save does
@@ -177,16 +229,143 @@ public sealed class SupplierInvoiceService(
         await uow.CommitAsync(cancellationToken);
     }
 
-    private async Task<SupplierInvoiceRow> LockAsync(long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+    /// <summary>
+    /// Confirms a draft invoice (document-state.md 3, BC-BR-605). Its saved values go through every check of a screen save (required
+    /// values with the vendor invoice number and its uniqueness, open receipt qty, decimals, price difference), then one transaction
+    /// writes its lines again as a new invoice's, adds the receipt invoiced qty, posts the price variances, writes the posting event
+    /// and sets it CF with confirmed_at and confirmed_by, so its balance counts from now on. The number stays; the lines get new ids.
+    /// A failed check changes nothing.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-601 for a confirmed invoice.</exception>
+    /// <exception cref="DomainException">The checks of <see cref="CreateAsync"/>; BC-E-604 for a line of a draft receipt.</exception>
+    /// <exception cref="ConfirmationRequiredException">MM-W-754 until confirmPriceDifference is true (MM-BR-754).</exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<SupplierInvoiceDto> ConfirmAsync(
+        long id, ConfirmSupplierInvoiceRequest request, string user, CancellationToken cancellationToken)
     {
-        var row = await invoices.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var transaction = uow.Transaction;
+        // BC-BR-605: the status comes before the version, so the same request again is 409 BC-E-601 (BC-TS-010)
+        var row = await LockedAsync(id, transaction, cancellationToken);
+        DocumentConfirmation.EnsureDraft(row.ConfirmStatus, row.InvoiceNo);
+        EnsureVersion(row, request.Version);
+        var storedLines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        // BC-BR-605: the draft's saved values as a screen would send them for a new invoice, checked as a confirmed save
+        var confirm = new SaveSupplierInvoiceRequest(
+            row.VendorId, row.RefNo, row.InvoiceDt, row.DueDt, row.Terms, row.ExchangeRate, row.TaxInvoiceReceived, row.Remarks,
+            [.. storedLines.OrderBy(l => l.Seq).Select(l => new SaveSupplierInvoiceLineRequest(
+                null, l.GoodsReceiptLineId ?? 0, l.Qty, l.Prc, l.TaxCodeId > 0 ? l.TaxCodeId : null, l.Deductible))],
+            row.UpdatedAt, request.ConfirmPriceDifference, row.TaxIncluded);
+        await codeExistence.EnsureValidAsync(FieldRules.SupplierInvoiceRules.Set, confirm, confirm.Lines, cancellationToken);
+        var save = await PrepareAsync(confirm, stored: null, storedLines: [], draft: false, transaction, cancellationToken);
+        await EnsureUniqueRefNoAsync(save.Write.Header, id, transaction, cancellationToken);
+        // The draft lines moved nothing; they are written again as the new lines of the confirmed invoice
+        if (!await invoices.UpdateAsync(
+                id, save.Write, [.. storedLines.Select(l => l.Id)], row.UpdatedAt, user, companyContext.CompanyId, transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        await ApplyAsync(row.InvoiceNo, save, edit: false, user, transaction, cancellationToken);
+        if (!await confirmations.MarkConfirmedAsync(ConfirmableDocument.SupplierInvoice, id, user, companyContext.CompanyId, transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        var dto = await ReadAsync(id, transaction, cancellationToken);
+        // posting-events.md 5: the event is written when the invoice is confirmed
+        await posting.PublishAllAsync(
+            [SupplierInvoicePosting.Event(PostingEventTypes.SupplierInvoicePosted, dto, dto.InvoiceDt, inventory.TakeWritten(transaction).Posted)],
+            user, transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
     }
 
-    // MM-BR-764: one vendor invoice number per vendor among invoices that are not void
+    /// <summary>
+    /// Confirms several draft invoices, each in its own transaction (BC-BR-606): one that fails stays a draft and the others are
+    /// confirmed. Without confirmWarnings an invoice with a warning to answer stays a draft and returns it.
+    /// </summary>
+    /// <exception cref="BadRequestException">400 BC-E-605 above 200 items.</exception>
+    public Task<ConfirmDocumentsResponse> ConfirmManyAsync(ConfirmDocumentsRequest request, string user, CancellationToken cancellationToken) =>
+        DocumentConfirmation.ConfirmManyAsync(
+            request, (item, answer) => ConfirmAsync(item.Id, new ConfirmSupplierInvoiceRequest(item.Version, answer), user, cancellationToken));
+
+    /// <summary>
+    /// Takes a confirmed invoice back to a draft (document-state.md 4, BC-BR-607, BC-BR-608): one transaction gives back the receipt
+    /// lines' invoiced qty, reverses its price variances on their own dates, writes the reversal event and sets it DR with
+    /// confirmed_at and confirmed_by cleared, so its balance no longer counts. The invoice and its lines stay and can be changed again.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-602 for a draft.</exception>
+    /// <exception cref="DomainException">
+    /// BC-E-603 with the payment that clears it (and so applies a Debit Memo to it); MM-E-002 when the invoice date's month is
+    /// closed; MM-E-762 for a Debit Memo, which its vendor return makes.
+    /// </exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<SupplierInvoiceDto> UnconfirmAsync(
+        long id, UnconfirmDocumentRequest request, string user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        var transaction = uow.Transaction;
+        // BC-BR-608: the status comes before the version, so the same request again is 409 BC-E-602 (BC-TS-010)
+        var row = await LockedAsync(id, transaction, cancellationToken);
+        DocumentConfirmation.EnsureConfirmed(row.ConfirmStatus, row.InvoiceNo);
+        EnsureVersion(row, request.Version);
+        await confirmations.EnsureUnconfirmableAsync(
+            ConfirmableDocument.SupplierInvoice, id, row.ConfirmStatus, row.InvoiceNo, row.InvoiceDt, companyContext.CompanyId, transaction,
+            cancellationToken);
+        SupplierInvoiceRules.EnsureEditable(row.Type, row.InvoiceNo, row.ClsAmt);
+        var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var before = await ReadAsync(id, transaction, cancellationToken);
+        // Lock the receipts before giving their qty back, as a save does
+        await invoices.LockReceiptLinesAsync(
+            [.. lines.Select(l => l.GoodsReceiptLineId).OfType<long>().Distinct()], companyContext.CompanyId, transaction, cancellationToken);
+        // Every line is taken back as a deleted line of an edit, on its own date; the lines stay for the draft
+        var save = new PreparedSave(
+            new SupplierInvoiceWrite(Header(row), new(0, 0, 0, 0), 0, row.Status, []), [], lines, new Dictionary<long, InvoiceReceiptLine>());
+        await ApplyAsync(row.InvoiceNo, save, edit: true, user, transaction, cancellationToken);
+        if (!await confirmations.MarkDraftAsync(ConfirmableDocument.SupplierInvoice, id, user, companyContext.CompanyId, transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        var reversals = inventory.TakeWritten(transaction).Reversals;
+        await posting.PublishAllAsync(
+            [SupplierInvoicePosting.Event(
+                PostingEventTypes.SupplierInvoiceReversed, before, PostingEvents.ReversalDt(reversals, before.InvoiceDt), reversals)],
+            user, transaction, cancellationToken);
+        var dto = await ReadAsync(id, transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
+    }
+
+    private async Task<SupplierInvoiceRow> LockAsync(
+        long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        var row = await LockedAsync(id, transaction, cancellationToken);
+        EnsureVersion(row, updatedAt);
+        return row;
+    }
+
+    // The header locked for update, whatever its version; 404 when it is not this company's
+    private async Task<SupplierInvoiceRow> LockedAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        return await invoices.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+    }
+
+    private static void EnsureVersion(SupplierInvoiceRow row, DateTimeOffset updatedAt)
+    {
+        if (!(row.UpdatedAt == updatedAt))
+        {
+            throw new ConcurrencyException();
+        }
+    }
+
+    // MM-BR-764: one vendor invoice number per vendor among invoices that are not void. A draft without one is checked when it is
+    // confirmed (BC-BR-604)
     private async Task EnsureUniqueRefNoAsync(SupplierInvoiceHeader header, long? exceptId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        if (await invoices.RefNoExistsAsync(header.VendorId, header.RefNo!, exceptId, companyContext.CompanyId, transaction, cancellationToken))
+        if (!string.IsNullOrEmpty(header.RefNo) && await invoices.RefNoExistsAsync(header.VendorId, header.RefNo!, exceptId, companyContext.CompanyId, transaction, cancellationToken))
         {
             throw new DomainException(SupplierInvoiceRules.DuplicateRefNoCode, header.RefNo!);
         }
@@ -195,7 +374,7 @@ public sealed class SupplierInvoiceService(
     // Applies the defaults (MM-BR-754~756), locks and reads the receipt lines, lets the Domain check and compute, and asks the
     // price difference question (MM-BR-754)
     private async Task<PreparedSave> PrepareAsync(
-        SaveSupplierInvoiceRequest request, SupplierInvoiceRow? stored, IReadOnlyList<SupplierInvoiceLineRow> storedLines,
+        SaveSupplierInvoiceRequest request, SupplierInvoiceRow? stored, IReadOnlyList<SupplierInvoiceLineRow> storedLines, bool draft,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var vendor = await invoices.FindVendorAsync(request.VendorId, companyContext.CompanyId, transaction, cancellationToken)
@@ -226,6 +405,9 @@ public sealed class SupplierInvoiceService(
                 [.. addedRequests.Select(l => l.GoodsReceiptLineId).Concat(deleted.Select(l => l.GoodsReceiptLineId).OfType<long>()).Distinct()],
                 companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(l => l.Id);
+        // BC-BR-603: a draft receipt is not invoiced until it is confirmed
+        DocumentConfirmStatus.EnsureNoDraft(addedRequests.Select(l => receiptLines.GetValueOrDefault(l.GoodsReceiptLineId)).OfType<InvoiceReceiptLine>()
+            .Select(r => (r.GrNo, r.ConfirmStatus)));
         var added = addedRequests.Select(l => receiptLines.GetValueOrDefault(l.GoodsReceiptLineId) is { } r
                 ? Input(l, r.GrPrc, r.TaxCodeId, r.Deductible)
                 : throw new DomainException(SupplierInvoiceRules.NotFoundCode, l.GoodsReceiptLineId))
@@ -247,8 +429,9 @@ public sealed class SupplierInvoiceService(
             () => TaxIncludedRules.Default(
                 context.CountryCode, [.. added.Select(l => receiptLines[l.GoodsReceiptLineId].TaxIncluded)], vendor.TaxIncluded,
                 context.TaxIncludedDefault));
+        // BC-BR-604: a draft may lack the vendor invoice number; the column takes an empty one until it is confirmed
         var header = new SupplierInvoiceHeader(
-            request.VendorId, Clean(request.RefNo)?.ToUpperInvariant(), request.InvoiceDt, request.DueDt ?? request.InvoiceDt,
+            request.VendorId, Clean(request.RefNo)?.ToUpperInvariant() ?? (draft ? string.Empty : null), request.InvoiceDt, request.DueDt ?? request.InvoiceDt,
             Clean(request.Terms) ?? (stored is null ? vendor.Terms : null), currencyCode, exchangeRate, request.TaxInvoiceReceived,
             Clean(request.Remarks), taxIncluded);
         if (stored is not null)
@@ -268,11 +451,11 @@ public sealed class SupplierInvoiceService(
             .GroupBy(l => l.GoodsReceiptLineId!.Value).ToDictionary(g => g.Key, g => g.Sum(l => l.Qty));
         var nextSeq = storedLines.Count == 0 ? 1 : storedLines.Max(l => l.Seq) + 1;
         var (lines, totals) = SupplierInvoiceRules.Calculate(
-            header, kept, added, nextSeq, released, masters, context.Settings, context.Rounder, context.Decimals);
+            header, kept, added, nextSeq, released, masters, context.Settings, context.Rounder, context.Decimals, draft);
 
         // MM-BR-754: a price that differs from the PO price is saved once the user confirms
         var differences = SupplierInvoiceRules.PriceDifferences(lines, receiptLines, currencyCode, context.Decimals);
-        if (differences.Count > 0 && request.ConfirmPriceDifference != true)
+        if (!draft && differences.Count > 0 && request.ConfirmPriceDifference != true)
         {
             var first = differences[0];
             throw new ConfirmationRequiredException(
@@ -380,6 +563,8 @@ public sealed class SupplierInvoiceService(
     {
         var r = await invoices.FindAsync(id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         var lines = await invoices.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var canUnconfirm = r.Type != SupplierInvoiceType.DebitMemo && await confirmations.CanUnconfirmAsync(
+            ConfirmableDocument.SupplierInvoice, r.Id, r.ConfirmStatus, r.InvoiceDt, companyContext.CompanyId, transaction, cancellationToken);
         return new SupplierInvoiceDto(
             r.Id, r.InvoiceNo, r.Type, r.Status, r.VendorId, r.VendorName, r.RefNo, r.InvoiceDt, r.DueDt, r.Terms, r.CurrencyCode,
             r.ExchangeRate, r.TaxInvoiceReceived, r.Remarks, r.SupplyAmt, r.TaxAmt, r.TotAmt, r.TotBaseAmt, r.ClsAmt, r.BalAmt,
@@ -387,7 +572,7 @@ public sealed class SupplierInvoiceService(
             [.. lines.Select(l => new SupplierInvoiceLineDto(
                 l.Id, l.Seq, l.GoodsReceiptLineId, l.GrNo, l.GrSeq, l.ItemId, l.ItemCd, l.ItemName, l.Unit, l.GrQty, l.GrPrc, l.Qty, l.Prc,
                 l.TaxCodeId, l.TaxCode, l.SupplyAmt, l.TaxAmt, l.Deductible, l.PvAmt))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus, canUnconfirm);
     }
 
     private static SupplierInvoiceHeader Header(SupplierInvoiceRow row) =>

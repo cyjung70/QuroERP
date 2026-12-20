@@ -2,6 +2,9 @@ using System.Text.RegularExpressions;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
+using QuroErp.Validation;
+using QuroErp.Validation.Dictionary;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Sd.Customers;
 
@@ -106,42 +109,9 @@ public sealed partial class Customer
 
     public static IReadOnlyList<string> BillingFlows { get; } = [ShipAndBill, ShipThenBill, BillThenShip];
 
-    public const int NameMaxLength = 100;
-    public const int EmailMaxLength = 100;
-    public const int MemoMaxLength = 200;
-
-    // SD-BR-314; the KR fields follow the vendor lengths
-    private static readonly (string Name, Func<CustomerFields, string?> Value, int Max)[] TextLimits =
-    [
-        (nameof(CustomerFields.ShipName), f => f.ShipName, NameMaxLength),
-        (nameof(CustomerFields.Contact), f => f.Contact, 100),
-        (nameof(CustomerFields.Contact2), f => f.Contact2, 100),
-        (nameof(CustomerFields.Phone1), f => f.Phone1, 30),
-        (nameof(CustomerFields.Phone2), f => f.Phone2, 30),
-        (nameof(CustomerFields.Phone3), f => f.Phone3, 30),
-        (nameof(CustomerFields.FaxNo), f => f.FaxNo, 30),
-        (nameof(CustomerFields.Email), f => f.Email, EmailMaxLength),
-        (nameof(CustomerFields.PriceLevel), f => f.PriceLevel, NameMaxLength),
-        (nameof(CustomerFields.Remarks), f => f.Remarks, MemoMaxLength),
-        (nameof(CustomerFields.Memo2), f => f.Memo2, MemoMaxLength),
-        (nameof(CustomerFields.Memo3), f => f.Memo3, MemoMaxLength),
-        (nameof(CustomerFields.Addr1), f => f.Addr1, 100),
-        (nameof(CustomerFields.Addr2), f => f.Addr2, 100),
-        (nameof(CustomerFields.City), f => f.City, 40),
-        (nameof(CustomerFields.Country), f => f.Country, 20),
-        (nameof(CustomerFields.ZipCode), f => f.ZipCode, 20),
-        (nameof(CustomerFields.ShipAddr1), f => f.ShipAddr1, 100),
-        (nameof(CustomerFields.ShipAddr2), f => f.ShipAddr2, 100),
-        (nameof(CustomerFields.ShipCity), f => f.ShipCity, 40),
-        (nameof(CustomerFields.ShipCountry), f => f.ShipCountry, 20),
-        (nameof(CustomerFields.ShipZipCode), f => f.ShipZipCode, 20),
-        (nameof(CustomerFields.ShipPhone), f => f.ShipPhone, 30),
-        (nameof(CustomerFields.ShipFax), f => f.ShipFax, 30),
-        (nameof(CustomerFields.BusinessRegNo), f => f.BusinessRegNo, 30),
-        (nameof(CustomerFields.CeoName), f => f.CeoName, 30),
-        (nameof(CustomerFields.BusinessType), f => f.BusinessType, 50),
-        (nameof(CustomerFields.BusinessItem), f => f.BusinessItem, 50),
-    ];
+    public static readonly int NameMaxLength = DataDictionary.Default.LengthOf("cName");
+    public static readonly int EmailMaxLength = DataDictionary.Default.LengthOf("email");
+    public static readonly int MemoMaxLength = DataDictionary.Default.LengthOf("remarks");
 
     private Customer(long id, string cName, CustomerFields fields)
     {
@@ -165,14 +135,10 @@ public sealed partial class Customer
     /// <param name="countryCode">The company country: KR checks the KR fields (SD-BR-332), US the ship-to tax code (SD-BR-331).</param>
     /// <param name="today">The business date, the default start date.</param>
     /// <param name="defaultBillingFlow">The company's billing flow default (BC-BR-316).</param>
-    /// <exception cref="DomainException">SD-E-301, 303, 314, 331, 332, 335; BC-E-521, 522.</exception>
+    /// <exception cref="DomainException">SD-E-301, 303, 314 (email), 331, 332, 335; BC-E-521, 522; FieldErrorsException for a too long text (BC-BR-681).</exception>
     public static Customer Create(string? cName, CustomerFields fields, string countryCode, DateOnly today, string defaultBillingFlow)
     {
         var name = NormalizeName(cName) ?? throw new DomainException(RequiredCode, nameof(CName));
-        if (name.Length > NameMaxLength)
-        {
-            throw new DomainException(InvalidTextCode, nameof(CName), NameMaxLength);
-        }
         var cleaned = Clean(fields);
         cleaned = cleaned with
         {
@@ -191,7 +157,7 @@ public sealed partial class Customer
     public static Customer Restore(long id, string cName, CustomerFields fields) => new(id, cName, fields);
 
     /// <summary>Replaces the editable values; the name stays (SD-BR-302). No defaults are filled on a change.</summary>
-    /// <exception cref="DomainException">SD-E-301, 303, 314, 331, 332, 335; BC-E-521, 522.</exception>
+    /// <exception cref="DomainException">SD-E-301, 303, 314 (email), 331, 332, 335; BC-E-521, 522; FieldErrorsException for a too long text (BC-BR-681).</exception>
     public void Change(CustomerFields fields, string countryCode) => Fields = Check(CName, Clean(fields), countryCode);
 
     /// <summary>A customer with sales orders, shipments, invoices, Credit Memos or receipts cannot be deleted (SD-BR-307).</summary>
@@ -326,14 +292,8 @@ public sealed partial class Customer
             throw new DomainException(UsTaxCodeRequiredCode, nameof(CustomerFields.TaxCodeId));
         }
 
-        // SD-BR-314
-        foreach (var (field, value, max) in TextLimits)
-        {
-            if (value(f)?.Length > max)
-            {
-                throw new DomainException(InvalidTextCode, field, max);
-            }
-        }
+        // SD-BR-314, BC-BR-681: lengths and decimals of the shared rule set, every cell error at once
+        FieldErrorsException.Check(FieldRules.CustomerRules.Set, FieldValues.Of(f, new Dictionary<string, object?> { ["cName"] = name }));
         if (f.Email is not null && !EmailPattern().IsMatch(f.Email))
         {
             throw new DomainException(InvalidTextCode, nameof(CustomerFields.Email), EmailMaxLength);

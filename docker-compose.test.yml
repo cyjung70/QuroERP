@@ -31,6 +31,8 @@ services:
 
   # 1. Schema and Seed
   migrate:
+    # Named images, so CI can build them first with its layer cache and start the stack without building
+    image: quroerp-test-migrate:local
     build:
       context: .
       target: migrate
@@ -42,6 +44,7 @@ services:
 
   # 2. The test company and its country (QURO_COUNTRY, default US)
   set-country:
+    image: quroerp-test-migrate:local
     build:
       context: .
       target: migrate
@@ -60,6 +63,7 @@ services:
 
   # 3. The test admin. The console reads the password and its confirmation from redirected standard input, so nothing asks
   create-admin:
+    image: quroerp-test-migrate:local
     build:
       context: .
       target: migrate
@@ -98,6 +102,7 @@ services:
         condition: service_completed_successfully
 
   api:
+    image: quroerp-test-api:local
     build:
       context: .
       target: api
@@ -107,7 +112,7 @@ services:
       Jwt__SigningKey: ${QURO_TEST_JWT_SIGNING_KEY:?QURO_TEST_JWT_SIGNING_KEY is required}
       Kestrel__Endpoints__Http__Url: http://+:8080
       # The same value as the Tester's QURO_AUTH_RATE_LIMIT
-      Auth__RateLimit__PerMinute: ${QURO_AUTH_RATE_LIMIT:-60}
+      Auth__RateLimit__PerMinute: ${QURO_AUTH_RATE_LIMIT:-120}
     ports:
       - "${QURO_API_PORT:-5058}:8080"
     healthcheck:
@@ -122,6 +127,7 @@ services:
         condition: service_completed_successfully
 
   web:
+    image: quroerp-test-web:local
     build:
       context: .
       target: web

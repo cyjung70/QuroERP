@@ -1,0 +1,37 @@
+{
+  "id": "TASK-CORE-117",
+  "project": "core",
+  "release": "1.1",
+  "title": "공지사항 API (사내 게시판)",
+  "module": "CORE",
+  "layer": [
+    "Infrastructure",
+    "Domain",
+    "Application",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/notice-board.md",
+    "docs/business-rules/BC/notice.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-109"
+  ],
+  "acceptance": [
+    "마이그레이션: `bc_notice`, `bc_notice_comment`(회사 키, 인덱스, ON DELETE CASCADE) (notice-board.md 1장)",
+    "API: 목록(고정 먼저·최신순, 페이징)·조회(`canEdit`)·쓰기·수정·삭제, 댓글 쓰기·수정·삭제 (notice-board.md 3장). 메뉴 권한을 보지 않고 로그인만 본다. 고정은 회사 정보 메뉴 Full Access",
+    "규칙 BC-BR-651~656: 작성자만 수정·삭제(403 BC-E-651), 제목 200자·댓글 1000자(400 칸 오류), `version` 충돌 409 Common-E-004, 다른 회사 404 Common-E-006",
+    "테스트(BC-UT-651~656)",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

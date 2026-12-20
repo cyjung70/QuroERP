@@ -15,6 +15,8 @@ using QuroErp.Domain.Common;
 using QuroErp.Domain.Mm.PurchaseOrders;
 using QuroErp.Domain.Mm.Warehouses;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Mm.PurchaseOrders;
 
@@ -62,6 +64,9 @@ public sealed class PurchaseOrderService(
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
     public async Task<PurchaseOrderDto> CreateAsync(SavePurchaseOrderRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        // BC-BR-545: the tax amount is calculated, never sent
+        DocumentValidation.EnsureNotEntered(FieldRules.PurchaseOrderRules.Set, request, request.Lines);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var write = await PrepareAsync(
             request, previousCurrencyCode: null, PoStatus.Draft, revisionNo: 0, stored: null, storedTaxIncluded: null, user, uow.Transaction,
@@ -87,6 +92,8 @@ public sealed class PurchaseOrderService(
     {
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await LockAsync(id, request.UpdatedAt ?? default, uow.Transaction, cancellationToken);
+        // BC-BR-545: the tax amount is calculated, never sent
+        DocumentValidation.EnsureNotEntered(FieldRules.PurchaseOrderRules.Set, request, request.Lines);
         var lines = await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var po = ToDomain(row, lines, targetStatus: null);
         PoStatusRules.EnsureEditable(po);
@@ -276,7 +283,7 @@ public sealed class PurchaseOrderService(
             r.TotBaseAmt, r.RevisionNo, r.ApprovedAt, r.ApprovedBy, r.ClosedAt, r.ClosedBy, r.CancelledAt, r.CancelledBy, r.ReceivedQty,
             lines.Select(l => new PurchaseOrderLineDto(
                 l.Id, l.Seq, l.ItemId, l.ItemCd, l.ItemName, l.PoQty, l.PoPrc, l.GrossAmt, l.DcRate, l.DcAmt, l.PoAmt, l.TaxCodeId,
-                l.SupplyAmt, l.TaxAmt, l.DueDt, l.WarehouseId, l.ReceivedQty, l.Unit, l.PurchaseRequestLineId)).ToList(),
+                l.SupplyAmt, l.TaxAmt, l.DueDt, l.WarehouseId, l.ReceivedQty, l.Unit, l.PurchaseRequestLineId, l.InvoicedQty)).ToList(),
             r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
     }
 

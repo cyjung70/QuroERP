@@ -6,26 +6,36 @@
     @if (Bound && Rows <= 1)
     {
         @* Quro.UI text box on the data set column; the test id is on the field until the package takes one (TODO(QuroGrid-R3)) *@
-        <div class="@FieldClass()" data-testid="@TestId">
+        <div title="@ErrorTitle" class="@FieldClass()" data-testid="@TestId">
             @FieldLabel(IsRequiredNow)
-            @Form!.Data!.TextBox(Field!, CharType, MaxLength, Password, IsLocked)
+            <div class="q-field__box">
+                @Form!.Data!.TextBox(Field!, CharType, MaxLength, Password, IsLocked)
+                @BoxButton
+            </div>
+            @HelpLine()
         </div>
     }
     else
     {
-        <div class="@FieldClass()">
+        <div title="@ErrorTitle" class="@FieldClass()">
             @FieldLabel(IsRequiredNow)
-            @if (Rows > 1)
-            {
-                @* Quro.UI has no multi-line text box yet: a bound memo keeps the text area (TODO(QuroGrid-request)) *@
-                <textarea id="@InputId" rows="@Rows" value="@Current" readonly="@IsLocked"
-                          aria-required="@(IsRequiredNow ? "true" : null)" data-testid="@TestId" @onchange="OnChangeAsync"></textarea>
-            }
-            else
-            {
-                <input id="@InputId" type="@(Password ? "password" : "text")" value="@Value" readonly="@IsLocked" maxlength="@MaxLength"
-                       aria-required="@(IsRequiredNow ? "true" : null)" data-testid="@TestId" @onchange="OnChangeAsync" />
-            }
+            <div class="q-field__box">
+                @if (Rows > 1)
+                {
+                    @* Quro.UI has no multi-line text box yet: a bound memo keeps the text area (TODO(QuroGrid-request)) *@
+                    <textarea id="@InputId" class="q-field__input" rows="@Rows" value="@Current" readonly="@IsLocked"
+                              aria-required="@(IsRequiredNow ? "true" : null)" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy"
+                              data-testid="@TestId" @onchange="OnChangeAsync"></textarea>
+                }
+                else
+                {
+                    <input id="@InputId" class="q-field__input" type="@(Password ? "password" : "text")" value="@Value" readonly="@IsLocked" maxlength="@MaxLength"
+                           aria-required="@(IsRequiredNow ? "true" : null)" aria-invalid="@AriaInvalid" aria-describedby="@DescribedBy"
+                           data-testid="@TestId" @onchange="OnChangeAsync" />
+                }
+                @BoxButton
+            </div>
+            @HelpLine()
         </div>
     }
 }

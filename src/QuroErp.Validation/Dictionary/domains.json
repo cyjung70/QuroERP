@@ -1,0 +1,27 @@
+{
+  "domains": [
+    { "name": "ItemCode", "type": "varchar", "length": 18 },
+    { "name": "WarehouseCode", "type": "varchar", "length": 10 },
+    { "name": "CurrencyCode", "type": "varchar", "length": 3 },
+    { "name": "Text1", "type": "varchar", "length": 1 },
+    { "name": "Text4", "type": "varchar", "length": 4 },
+    { "name": "Text5", "type": "varchar", "length": 5 },
+    { "name": "Text10", "type": "varchar", "length": 10 },
+    { "name": "Text14", "type": "varchar", "length": 14 },
+    { "name": "Text15", "type": "varchar", "length": 15 },
+    { "name": "Text16", "type": "varchar", "length": 16 },
+    { "name": "Text18", "type": "varchar", "length": 18 },
+    { "name": "Text20", "type": "varchar", "length": 20 },
+    { "name": "Text30", "type": "varchar", "length": 30 },
+    { "name": "Text40", "type": "varchar", "length": 40 },
+    { "name": "Text50", "type": "varchar", "length": 50 },
+    { "name": "Text100", "type": "varchar", "length": 100 },
+    { "name": "Title200", "type": "varchar", "length": 200 },
+    { "name": "Memo200", "type": "varchar", "length": 200 },
+    { "name": "Amount", "type": "numeric", "precision": 19, "scale": 2 },
+    { "name": "UnitPrice", "type": "numeric", "precision": 19, "scale": 4 },
+    { "name": "Quantity", "type": "numeric", "precision": 19, "scale": 2 },
+    { "name": "Rate", "type": "numeric", "precision": 9, "scale": 2 },
+    { "name": "ExchangeRate", "type": "numeric", "precision": 24, "scale": 10 }
+  ]
+}

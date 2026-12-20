@@ -10,6 +10,8 @@ using Microsoft.Extensions.Logging;
 using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Carts;
 using QuroErp.Api.Tests.Bc.Carts;
+using QuroErp.Api.Tests.Bc.Notices;
+using QuroErp.Application.Bc.Notices;
 using QuroErp.Application.Bc.Codes;
 using QuroErp.Application.Bc.Companies;
 using QuroErp.Application.Bc.FieldPolicies;
@@ -32,6 +34,7 @@ using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.Home;
 using QuroErp.Application.Common.I18n;
+using QuroErp.Application.Common.Mcp;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Bc.Menus;
@@ -42,6 +45,8 @@ using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Api.Tests.Mm.Vendors;
 using QuroErp.Api.Tests.Mm.Locations;
 using QuroErp.Api.Tests.Mm.Lots;
+using QuroErp.Api.Tests.Mm.OnHand;
+using QuroErp.Application.Mm.OnHand;
 using QuroErp.Api.Tests.Mm.Reports;
 using QuroErp.Application.Mm.Reports;
 using QuroErp.Api.Tests.Sd.Reports;
@@ -65,6 +70,8 @@ using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Bc.UserProfiles;
 using QuroErp.Domain.Common.Auth;
 using QuroErp.Domain.Mm.Warehouses;
+using QuroErp.Api.Tests.Common.Validation;
+using QuroErp.Application.Common.Validation;
 
 namespace QuroErp.Api.Tests;
 
@@ -89,6 +96,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     /// <summary>Company of the API keys. Another id than the users', so tests can tell where the company came from.</summary>
     public const long ApiKeyCompanyId = 3;
+
+    /// <summary>sys_api_client.id of <see cref="ApiKey"/>.</summary>
+    public const long ApiKeyClientId = 21;
 
     /// <summary>User for lock tests, so the admin user above never gets locked.</summary>
     public const string LockUserId = "lock";
@@ -121,6 +131,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemoryAutoLoginTokenRepository AutoLoginTokens { get; } = new();
 
     public ConcurrentQueue<UserLoginLog> LoginLogs { get; } = new();
+
+    /// <summary>sys_mcp_call_log rows with the company each was written in (BC-BR-697).</summary>
+    public InMemoryMcpCallLogRepository McpCallLogs { get; } = new();
+
+    /// <summary>Every log event with its event id and structured properties.</summary>
+    public ConcurrentQueue<CapturedLogEvent> LogEvents { get; } = new();
 
     public InMemoryPasswordHistoryRepository PasswordHistory { get; } = new();
 
@@ -192,6 +208,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Cart lines of every user; empty at start (BC-UC-017).</summary>
     public InMemoryCartRepository Carts { get; } = new();
 
+    /// <summary>Notices and comments; empty at start (notice-board.md).</summary>
+    public InMemoryNoticeRepository Notices { get; } = new();
+
     /// <summary>Vendors ACME (in use) and BETA (KR business number) (MM-UC-001).</summary>
     public InMemoryVendorRepository Vendors { get; } = new();
 
@@ -218,6 +237,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Inventory setting state; DENY at start.</summary>
     public InMemoryInventorySettingRepository InventorySettings { get; } = new();
 
+    /// <summary>Master ids the code value rule finds (BC-BR-681): items 1 to 3.</summary>
+    public InMemoryCodeExistenceRepository CodeExistence { get; } = new();
+
     /// <summary>Status /health reports in these tests.</summary>
     public HealthStatus Health { get; set; } = HealthStatus.Healthy;
 
@@ -233,7 +255,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:QuroErp", "Host=localhost;Database=unused");
         builder.UseSetting("Jwt:SigningKey", "test-signing-key-0123456789-abcdefghij");
         builder.UseSetting("Auth:RateLimit:PerMinute", TestRateLimit);
-        builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new CollectingLoggerProvider(LogMessages)));
+        builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new CollectingLoggerProvider(LogMessages, LogEvents)));
 
         builder.ConfigureTestServices(services =>
         {
@@ -255,7 +277,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IAutoLoginTokenRepository>(AutoLoginTokens);
             services.AddSingleton<IPasswordHistoryRepository>(PasswordHistory);
             services.AddSingleton<IUserLoginLogRepository>(new FakeUserLoginLogRepository(LoginLogs));
+            services.AddSingleton<IMcpCallLogRepository>(McpCallLogs);
             services.AddSingleton<ICodeRepository, FakeCodeRepository>();
+            services.AddSingleton<ICodeExistenceRepository>(CodeExistence);
             services.AddSingleton<ITranslationRepository>(new FakeTranslationRepository(CodeMinors, CodeMajors, Currencies, TaxCodes));
             services.AddSingleton<ICompanyRepository>(Companies);
             services.AddSingleton<ICompanyBasicDataRepository>(CompanyList);
@@ -278,9 +302,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IAlternateItemGroupRepository>(AlternateItemGroups);
             services.AddSingleton<IAlternateItemListRepository>(AlternateItemList);
             services.AddSingleton<ICartRepository>(Carts);
+            services.AddSingleton<INoticeRepository>(Notices);
             services.AddSingleton<IVendorRepository>(Vendors);
             services.AddSingleton<ILocationRepository>(Locations);
             services.AddSingleton<ILotRepository>(new InMemoryLotRepository());
+            services.AddSingleton<IOnHandRepository>(new InMemoryOnHandRepository());
             services.AddSingleton<ILotTraceRepository>(new InMemoryLotTraceRepository());
             services.AddSingleton<IInventoryStatementRepository>(new InMemoryInventoryStatementRepository());
             services.AddSingleton<IItemTransactionRepository>(new InMemoryItemTransactionRepository());
@@ -337,7 +363,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddControllers().AddApplicationPart(typeof(ApiFactory).Assembly);
             services.AddSingleton<IApiClientRepository>(new FakeApiClientRepository(new Dictionary<string, ApiClient>
             {
-                [ApiKeyHash.Compute(ApiKey)] = new() { CompanyId = ApiKeyCompanyId, ClientCode = "edi", RoleCode = "manager" },
+                [ApiKeyHash.Compute(ApiKey)] = new() { Id = ApiKeyClientId, CompanyId = ApiKeyCompanyId, ClientCode = "edi", RoleCode = "manager" },
                 [ApiKeyHash.Compute(RevokedApiKey)] = new() { CompanyId = ApiKeyCompanyId, ClientCode = "old", RoleCode = "manager", RevokedAt = DateTimeOffset.UnixEpoch },
             }));
         });
@@ -530,23 +556,28 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }
     }
 
-    private sealed class CollectingLoggerProvider(ConcurrentQueue<string> messages) : ILoggerProvider
+    private sealed class CollectingLoggerProvider(ConcurrentQueue<string> messages, ConcurrentQueue<CapturedLogEvent> events) : ILoggerProvider
     {
-        public ILogger CreateLogger(string categoryName) => new CollectingLogger(messages);
+        public ILogger CreateLogger(string categoryName) => new CollectingLogger(messages, events);
 
         public void Dispose()
         {
         }
 
-        private sealed class CollectingLogger(ConcurrentQueue<string> messages) : ILogger
+        private sealed class CollectingLogger(ConcurrentQueue<string> messages, ConcurrentQueue<CapturedLogEvent> events) : ILogger
         {
             public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
             public bool IsEnabled(LogLevel logLevel) => true;
 
             public void Log<TState>(
-                LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-                messages.Enqueue(formatter(state, exception) + exception);
+                LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                var message = formatter(state, exception);
+                messages.Enqueue(message + exception);
+                events.Enqueue(new CapturedLogEvent(logLevel, eventId, message,
+                    state as IReadOnlyList<KeyValuePair<string, object?>> ?? [], exception));
+            }
         }
     }
 
@@ -947,6 +978,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             var matches = _rows.Values
                 .Where(r => search.ItemCd is null || r.ItemCd.StartsWith(search.ItemCd, StringComparison.OrdinalIgnoreCase))
+                .Where(r => search.Query is null || r.ItemCd.Contains(search.Query, StringComparison.OrdinalIgnoreCase)
+                    || r.ItemName?.Contains(search.Query, StringComparison.OrdinalIgnoreCase) == true)
+                .Where(r => search.ItemType is null || r.ItemType == search.ItemType)
                 .OrderBy(r => r.ItemClass, StringComparer.Ordinal).ThenBy(r => r.ItemCd, StringComparer.Ordinal).ToList();
             return Task.FromResult<(IReadOnlyList<ItemRow>, int)>((matches.Skip(search.Offset).Take(search.Limit).ToList(), matches.Count));
         }

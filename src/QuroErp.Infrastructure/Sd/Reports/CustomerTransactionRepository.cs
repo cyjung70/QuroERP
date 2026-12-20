@@ -18,7 +18,7 @@ internal sealed class CustomerTransactionRepository : ICustomerTransactionReposi
                coalesce(o.tot_so_amt, 0) AS so_amt, NULL::numeric AS invoice_amt, NULL::numeric AS payment_amt,
                NULL::numeric AS bal_amt, NULL::numeric AS apply_credit_amt, NULL::numeric AS dc_amt, false AS is_void
         FROM sd_sales_order o
-        WHERE o.company_id = @CompanyId AND o.customer_id = @CustomerId AND o.so_dt BETWEEN @From AND @To
+        WHERE o.company_id = @CompanyId AND o.customer_id = @CustomerId AND o.so_dt BETWEEN @From AND @To AND o.confirm_status = 'CF'
         UNION ALL
         SELECT CASE WHEN s.type = 'CM' THEN 'CM' ELSE 'IV' END, s.id, s.dn_no, s.dn_dt, s.currency_code,
                NULL::numeric, coalesce(s.tot_dn_amt, 0), NULL::numeric, coalesce(s.bal_amt, 0), NULL::numeric, NULL::numeric,

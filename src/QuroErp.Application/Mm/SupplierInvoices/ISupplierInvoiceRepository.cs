@@ -1,6 +1,7 @@
 using System.Data;
 using QuroErp.Contracts.Mm.SupplierInvoices;
 using QuroErp.Domain.Mm.SupplierInvoices;
+using QuroErp.Domain.Common;
 
 namespace QuroErp.Application.Mm.SupplierInvoices;
 
@@ -9,7 +10,8 @@ public sealed record SupplierInvoiceRow(
     long Id, string InvoiceNo, string Type, string Status, long VendorId, string? VendorName, string RefNo, DateOnly InvoiceDt,
     DateOnly DueDt, string? Terms, string CurrencyCode, decimal ExchangeRate, bool TaxInvoiceReceived, string? Remarks,
     decimal SupplyAmt, decimal TaxAmt, decimal TotAmt, decimal TotBaseAmt, decimal ClsAmt, decimal BalAmt, long? VendorReturnId,
-    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
+    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false,
+    string ConfirmStatus = DocumentConfirmStatus.Confirmed);
 
 /// <summary>mm_supplier_invoice_line row with the codes it names and the receipt line it matches.</summary>
 public sealed record SupplierInvoiceLineRow(
@@ -58,10 +60,11 @@ public interface ISupplierInvoiceRepository
     /// <summary>MM-BR-764: another invoice of the vendor that is not void has this vendor invoice number.</summary>
     Task<bool> RefNoExistsAsync(long vendorId, string refNo, long? exceptId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
+    /// <param name="confirmStatus">DR for a draft from the create API, else CF (BC-BR-601).</param>
     /// <returns>The new header id.</returns>
     Task<long> InsertAsync(
         string invoiceNo, long businessPlaceId, SupplierInvoiceWrite invoice, string user, long companyId, IDbTransaction transaction,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, string confirmStatus = DocumentConfirmStatus.Confirmed);
 
     /// <summary>
     /// Writes the header, deletes the given lines, writes the supply and tax of the saved lines (computed again with the whole

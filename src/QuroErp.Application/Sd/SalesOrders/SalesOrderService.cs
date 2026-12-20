@@ -5,7 +5,9 @@ using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
 using QuroErp.Application.Common.Codes;
+using QuroErp.Application.Common.DocumentConfirm;
 using QuroErp.Application.Common.DocumentNumbers;
+using QuroErp.Contracts.Common;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.Quotations;
@@ -21,6 +23,9 @@ using QuroErp.Domain.Sd.Customers;
 using QuroErp.Domain.Sd.Quotations;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Validation;
+using QuroErp.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Sd.SalesOrders;
 
@@ -44,7 +49,9 @@ public sealed class SalesOrderService(
     IUnitOfWorkFactory unitOfWork,
     ICompanyContext companyContext,
     IQuotationRepository quotations,
-    IBusinessClock clock)
+    IBusinessClock clock,
+    ICodeExistence codeExistence,
+    IDocumentConfirmRepository confirmations)
 {
     /// <summary>The sales order, customer or item does not exist. Arg: id or code.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -57,7 +64,7 @@ public sealed class SalesOrderService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var rows = await orders.SearchAsync(query, SalesOrderRoutes.MaxListSize, companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return [.. rows.Select(r => new SalesOrderSummaryDto(r.Id, r.SoNo, r.Status, r.SoDt, r.CustomerId, r.CustomerName, r.CurrencyCode, r.TotSoAmt))];
+        return [.. rows.Select(r => new SalesOrderSummaryDto(r.Id, r.SoNo, r.Status, r.SoDt, r.CustomerId, r.CustomerName, r.CurrencyCode, r.TotSoAmt, r.ConfirmStatus))];
     }
 
     /// <exception cref="NotFoundException">Common-E-006.</exception>
@@ -78,19 +85,24 @@ public sealed class SalesOrderService(
 
     /// <summary>
     /// Saves a new SO order (see <see cref="CreateAsync(SaveSalesOrderRequest, string, CancellationToken)"/>) and deletes the cart lines
-    /// of <paramref name="appUserId"/> its lines came from (SD-BR-011). Without a user no cart line is deleted.
+    /// of <paramref name="appUserId"/> its lines came from (SD-BR-011). Without a user no cart line is deleted. With draft: true the
+    /// order is a draft (BC-BR-601, BC-BR-604): the required values and the ship-to, price level and credit limit questions wait for
+    /// its confirmation; a sales order has no stock or posting event either way.
     /// </summary>
     public async Task<SalesOrderDto> CreateAsync(SaveSalesOrderRequest request, string user, long? appUserId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+        await codeExistence.EnsureValidAsync(FieldRules.SalesOrderRules.Set, request, request.Lines, cancellationToken);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
-        var write = await PrepareAsync(request, stored: null, storedLines: [], user, uow.Transaction, cancellationToken);
+        var confirmStatus = DocumentConfirmStatus.OfCreate(request.Draft);
+        var write = await PrepareAsync(
+            request, stored: null, storedLines: [], DocumentConfirmStatus.IsDraft(confirmStatus), user, uow.Transaction, cancellationToken);
         // BC-BR-321: a new document belongs to the default business place; the screen does not choose it
         var businessPlaceId = await businessPlaces.FindDefaultIdAsync(companyContext.CompanyId, uow.Transaction, cancellationToken)
             ?? throw new BadRequestException(BusinessPlaceRules.NotFoundCode);
         var soNo = await numbers.NextAsync(DocumentNumberFormat.SalesOrder, request.SoDt, user, uow.Transaction, cancellationToken);
-        var id = await orders.InsertAsync(soNo, businessPlaceId, write, user, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var id = await orders.InsertAsync(soNo, businessPlaceId, write, user, companyContext.CompanyId, uow.Transaction, cancellationToken, confirmStatus);
         await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, []), companyContext.CompanyId, uow.Transaction, cancellationToken);
         await ClearCartAsync(request, appUserId, uow.Transaction, cancellationToken);
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
@@ -117,6 +129,8 @@ public sealed class SalesOrderService(
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var row = await LockAsync(id, request.UpdatedAt ?? default, uow.Transaction, cancellationToken);
+        // After the lock: a row of another company is 404 before its values are checked (TASK-CORE-102)
+        await codeExistence.EnsureValidAsync(FieldRules.SalesOrderRules.Set, request, request.Lines, cancellationToken);
         SalesOrderStatus.EnsureEditable(row.Status, row.SoNo);
         SalesOrderEntryRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         var lines = await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
@@ -126,7 +140,8 @@ public sealed class SalesOrderService(
         {
             throw new DomainException(SalesOrderStatus.NotEditableCode, row.SoNo);
         }
-        var write = await PrepareAsync(request, row, lines, user, uow.Transaction, cancellationToken);
+        // BC-BR-604: a draft keeps the draft checks until it is confirmed
+        var write = await PrepareAsync(request, row, lines, DocumentConfirmStatus.IsDraft(row.ConfirmStatus), user, uow.Transaction, cancellationToken);
         if (SalesOrderEntryRules.BillingFlowLocked(
                 row.BillingFlow, write.Header.BillingFlow, await orders.HasShipmentOrInvoiceAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken)))
         {
@@ -138,6 +153,101 @@ public sealed class SalesOrderService(
         }
         await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, lines), companyContext.CompanyId, uow.Transaction, cancellationToken);
         await ClearCartAsync(request, appUserId, uow.Transaction, cancellationToken);
+        var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
+    }
+
+    /// <summary>
+    /// Confirms a draft order (document-state.md 3, BC-BR-605). Its saved values go through every check of a screen save (required
+    /// values, decimals, quotation remaining qty, credit limit), then one transaction writes its lines again as a new order's, sets it CF
+    /// with confirmed_at and confirmed_by and counts its quotation lines' converted qty (SD-BR-658). A sales order has no stock or
+    /// posting event (posting-events.md 5). The ship-to and price level questions of a screen save are not asked: confirming changes no
+    /// customer or price level. The number stays; the lines get new ids. A failed check changes nothing.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-601 for a confirmed order.</exception>
+    /// <exception cref="DomainException">The checks of <see cref="CreateAsync(SaveSalesOrderRequest, string, CancellationToken)"/>.</exception>
+    /// <exception cref="ConfirmationRequiredException">SD-W-309 until confirmCreditLimit is true (SD-BR-309).</exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<SalesOrderDto> ConfirmAsync(long id, ConfirmSalesOrderRequest request, string user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        // BC-BR-605: the status comes before the version, so the same request again is 409 BC-E-601 (BC-TS-010)
+        var row = await LockedAsync(id, uow.Transaction, cancellationToken);
+        DocumentConfirmation.EnsureDraft(row.ConfirmStatus, row.SoNo);
+        EnsureVersion(row, request.Version);
+        var storedLines = await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        // BC-BR-605: the draft's saved values as a screen would send them for a new order, checked as a confirmed save. An empty
+        // discount code stays empty instead of taking the customer's; an empty tax code takes its default
+        var s = row.ShipTo;
+        var confirm = new SaveSalesOrderRequest(
+            row.CustomerId, row.SoDt, row.ExpShipDt, row.DueDt, row.CurrencyCode, row.ExchangeRate, row.BillingFlow, row.Rep, row.Terms,
+            row.ShipVia, s.FreightCharge, s.ShipName, s.ShipAddr1, s.ShipAddr2, s.ShipCity, s.ShipState, s.ShipZipCode, s.ShipCountry,
+            s.ShipPhone, s.ShipFax, row.Remarks,
+            [.. storedLines.OrderBy(l => l.Seq).Select(l => new SaveSalesOrderLineRequest(
+                null, l.ItemId, l.ItemName, l.SoQty, l.SoPrc, l.DcCd ?? string.Empty, l.TaxCodeId > 0 ? l.TaxCodeId : null, l.QuotationLineId))],
+            row.UpdatedAt, UpdateCustomerShipTo: false, UpdatePriceLevel: false, request.ConfirmCreditLimit, row.TaxIncluded);
+        await codeExistence.EnsureValidAsync(FieldRules.SalesOrderRules.Set, confirm, confirm.Lines, cancellationToken);
+        await EnsureCodesAsync(confirm, cancellationToken);
+        var write = await PrepareAsync(confirm, stored: null, storedLines: [], draft: false, user, uow.Transaction, cancellationToken);
+        // The draft lines are written again as the new lines of the confirmed order
+        if (!await orders.UpdateAsync(id, write, row.UpdatedAt, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        if (!await confirmations.MarkConfirmedAsync(ConfirmableDocument.SalesOrder, id, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        // SD-BR-658: the converted qty counts confirmed orders only, so it is counted once the order is CF
+        await quotations.RecalculateConvertedQtyAsync(LinkedIds(write.Lines, storedLines), companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
+        await uow.CommitAsync(cancellationToken);
+        return dto;
+    }
+
+    /// <summary>
+    /// Confirms several draft orders, each in its own transaction (BC-BR-606): one that fails stays a draft and the others are
+    /// confirmed. Without confirmWarnings an order with a warning to answer stays a draft and returns it.
+    /// </summary>
+    /// <exception cref="BadRequestException">400 BC-E-605 above 200 items.</exception>
+    public Task<ConfirmDocumentsResponse> ConfirmManyAsync(ConfirmDocumentsRequest request, string user, CancellationToken cancellationToken) =>
+        DocumentConfirmation.ConfirmManyAsync(
+            request, (item, answer) => ConfirmAsync(item.Id, new ConfirmSalesOrderRequest(item.Version, answer), user, cancellationToken));
+
+    /// <summary>
+    /// Takes a confirmed order back to a draft (document-state.md 4, BC-BR-607, BC-BR-608): one transaction sets it DR with
+    /// confirmed_at and confirmed_by cleared and gives its quotation lines' converted qty back (SD-BR-658 counts confirmed orders
+    /// only). A sales order has no stock, balance or posting event to reverse (posting-events.md 5). The order and its lines stay and
+    /// can be changed again.
+    /// </summary>
+    /// <exception cref="ConflictException">409 BC-E-602 for a draft.</exception>
+    /// <exception cref="DomainException">
+    /// BC-E-603 with the shipment (not void, drafts included) or invoice that follows it; MM-E-002 when the order date's inventory
+    /// month is closed.
+    /// </exception>
+    /// <exception cref="ConcurrencyException">The version differs from the stored updatedAt.</exception>
+    /// <exception cref="NotFoundException">Common-E-006.</exception>
+    public async Task<SalesOrderDto> UnconfirmAsync(long id, UnconfirmDocumentRequest request, string user, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var uow = await unitOfWork.BeginAsync(cancellationToken);
+        // BC-BR-608: the status comes before the version, so the same request again is 409 BC-E-602 (BC-TS-010)
+        var row = await LockedAsync(id, uow.Transaction, cancellationToken);
+        DocumentConfirmation.EnsureConfirmed(row.ConfirmStatus, row.SoNo);
+        EnsureVersion(row, request.Version);
+        await confirmations.EnsureUnconfirmableAsync(
+            ConfirmableDocument.SalesOrder, id, row.ConfirmStatus, row.SoNo, row.SoDt, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        var linked = LinkedIds([], await orders.FindLinesAsync(id, companyContext.CompanyId, uow.Transaction, cancellationToken));
+        await quotations.LockSourceLinesAsync(linked, companyContext.CompanyId, uow.Transaction, cancellationToken);
+        if (!await confirmations.MarkDraftAsync(ConfirmableDocument.SalesOrder, id, user, companyContext.CompanyId, uow.Transaction, cancellationToken))
+        {
+            throw new ConcurrencyException();
+        }
+        // SD-BR-658: the converted qty counts confirmed orders only, so the quotation lines get this order's qty back
+        await quotations.RecalculateConvertedQtyAsync(linked, companyContext.CompanyId, uow.Transaction, cancellationToken);
         var dto = await ReadAsync(id, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return dto;
@@ -396,13 +506,28 @@ public sealed class SalesOrderService(
     private async Task<SalesOrderRow> LockAsync(
         long id, DateTimeOffset updatedAt, IDbTransaction transaction, CancellationToken cancellationToken)
     {
-        var row = await orders.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
-        return row.UpdatedAt == updatedAt ? row : throw new ConcurrencyException();
+        var row = await LockedAsync(id, transaction, cancellationToken);
+        EnsureVersion(row, updatedAt);
+        return row;
+    }
+
+    // The header locked for update, whatever its version; 404 when it is not this company's
+    private async Task<SalesOrderRow> LockedAsync(long id, IDbTransaction transaction, CancellationToken cancellationToken)
+    {
+        return await orders.FindAsync(id, forUpdate: true, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
+    }
+
+    private static void EnsureVersion(SalesOrderRow row, DateTimeOffset updatedAt)
+    {
+        if (!(row.UpdatedAt == updatedAt))
+        {
+            throw new ConcurrencyException();
+        }
     }
 
     // Applies the defaults, reads the masters, lets the Domain check and compute, and asks the save questions
     private async Task<SalesOrderWrite> PrepareAsync(
-        SaveSalesOrderRequest request, SalesOrderRow? stored, IReadOnlyList<SalesOrderLineRow> storedLines, string user,
+        SaveSalesOrderRequest request, SalesOrderRow? stored, IReadOnlyList<SalesOrderLineRow> storedLines, bool draft, string user,
         IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var customer = await customers.FindAsync(request.CustomerId, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken)
@@ -431,6 +556,11 @@ public sealed class SalesOrderService(
         var context = await LineContextAsync(customer, header.ShipTo.ShipState, request.SoDt, company?.CountryCode, transaction, cancellationToken);
         var items = (await orders.FindItemsByIdAsync([.. request.Lines.Select(l => l.ItemId).Distinct()], context.PriceLevel, companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(i => i.Id);
+        // MM-BR-809: a new line, or a line whose item changed, takes only an item in use; a saved line keeps its item
+        var storedItems = storedLines.ToDictionary(l => l.Id, l => l.ItemId);
+        Item.EnsureSelectable(request.Lines
+            .Where(l => l.Id is not { } lineId || !storedItems.TryGetValue(lineId, out var kept) || kept != l.ItemId)
+            .Select(l => items.GetValueOrDefault(l.ItemId)).OfType<SalesOrderItemRow>().Select(i => (i.ItemCd, i.ValidFlag)));
         // SD-BR-657: a saved line keeps the quotation line it was saved with, a new line takes the request's; the quotation lines are
         // locked so two orders do not take the same remaining quantity
         var storedLinks = storedLines.Where(l => l.QuotationLineId is not null).ToDictionary(l => l.Id, l => l.QuotationLineId!.Value);
@@ -483,10 +613,15 @@ public sealed class SalesOrderService(
             : l).ToList();
         var masters = new SalesOrderMasters(items.ToDictionary(i => i.Key, i => i.Value.ItemType ?? string.Empty), context.DiscountRates, rates);
         var (computed, totals) = SalesOrderEntryRules.Calculate(
-            header, lines, storedLines.Count > 0 ? stored?.CurrencyCode : null, masters, settings, rounder, decimalPolicy);
+            header, lines, storedLines.Count > 0 ? stored?.CurrencyCode : null, masters, settings, rounder, decimalPolicy, draft);
         QuotationConversion.EnsureTakes(Takes(computed, storedLines), sources, header.CustomerId, header.CurrencyCode, clock.Today());
 
-        await AskAsync(request, customer, header, computed, totals, stored, storedLines, items, baseCurrency, user, transaction, cancellationToken);
+        // BC-BR-604: a draft asks nothing; the questions change the customer or price level and check credit, which wait for its
+        // confirmation
+        if (!draft)
+        {
+            await AskAsync(request, customer, header, computed, totals, stored, storedLines, items, baseCurrency, user, transaction, cancellationToken);
+        }
         return new SalesOrderWrite(header, totals, computed);
     }
 
@@ -594,6 +729,8 @@ public sealed class SalesOrderService(
         var r = await orders.FindAsync(id, forUpdate: false, companyContext.CompanyId, transaction, cancellationToken) ?? throw new NotFoundException(NotFoundCode, id);
         var lines = await orders.FindLinesAsync(id, companyContext.CompanyId, transaction, cancellationToken);
         var locked = await orders.HasShipmentOrInvoiceAsync(id, companyContext.CompanyId, transaction, cancellationToken);
+        var canUnconfirm = await confirmations.CanUnconfirmAsync(
+            ConfirmableDocument.SalesOrder, r.Id, r.ConfirmStatus, r.SoDt, companyContext.CompanyId, transaction, cancellationToken);
         var s = r.ShipTo;
         return new SalesOrderDto(
             r.Id, r.SoNo, r.Status, r.CustomerId, r.CustomerName, r.SoDt, r.ExpShipDt, r.DueDt, r.CurrencyCode, r.ExchangeRate, r.BillingFlow, locked,
@@ -602,7 +739,7 @@ public sealed class SalesOrderService(
             [.. lines.Select(l => new SalesOrderLineDto(
                 l.Id, l.Seq, l.ItemId, l.ItemCd, l.ItemName, l.SoQty, l.SoPrc, l.SoAmt, l.DcCd, l.DcRate, l.StdPrc, l.TaxCodeId, l.SupplyAmt,
                 l.TaxAmt, l.ShipQty, l.DnQty, l.InvNo, l.Unit, l.QuotationLineId))],
-            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded);
+            r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy, r.TaxIncluded, r.ConfirmStatus, canUnconfirm);
     }
 
     // BC-BR-549, BC-BR-550: the sent flag, else the saved order's, else its quotations' (company default when they differ), else the

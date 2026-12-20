@@ -1,3 +1,5 @@
+using QuroErp.Contracts.Common;
+
 namespace QuroErp.Contracts.Sd.Shipments;
 
 /// <summary>Shipment API routes (SD-UC-051).</summary>
@@ -41,7 +43,7 @@ public sealed record ShipmentSearchQuery(
 /// <summary>A row of the list. ShipAmt is calculated, not stored: the line amounts after discount without tax, in the document currency.</summary>
 public sealed record ShipmentSummaryDto(
     long Id, string ShipNo, string Status, string BillingFlow, DateOnly ShipDt, long CustomerId, string? CustomerName, string CurrencyCode,
-    string? SalesInvoiceNo, decimal ShipAmt);
+    string? SalesInvoiceNo, decimal ShipAmt, string ConfirmStatus = "CF");
 
 /// <summary>
 /// One shipment. Status is OP, PB, BL or VO (SD-BR-166). BillingFlow is fixed by the first save (SD-BR-174). SalesInvoiceId and
@@ -81,7 +83,16 @@ public sealed record ShipmentDto(
     string? CreatedBy = null,
     string? UpdatedBy = null,
     bool InvoiceHasPayments = false,
-    bool TaxIncluded = false);
+    bool TaxIncluded = false,
+    string ConfirmStatus = "CF",
+    bool CanUnconfirm = false)
+{
+    /// <summary>
+    /// Warnings of the save that did not stop it, e.g. BC-W-525 (arg: state) when a new direct line was taxed with the customer's
+    /// code because the ship-to state has only expired exemption certificates (BC-BR-525). Empty when read, and when there is none.
+    /// </summary>
+    public IReadOnlyList<ApiWarning> Warnings { get; init; } = [];
+}
 
 /// <summary>
 /// One line. ShipPrc, DcCd, DcRate and TaxCodeId come from the order or invoice line (SD-BR-167, SD-BR-175), or as entered for a
@@ -164,7 +175,21 @@ public sealed record SaveShipmentRequest(
     string? Remarks,
     IReadOnlyList<SaveShipmentLineRequest> Lines,
     DateTimeOffset? UpdatedAt,
-    bool? ConfirmCreditLimit = null);
+    bool? ConfirmCreditLimit = null)
+{
+    /// <summary>
+    /// True saves a draft (document-state.md 2, BC-BR-601): no stock, balance or posting event, only lengths, decimals and code
+    /// values are checked (BC-BR-604), and the next document cannot pick it until it is confirmed (BC-BR-603). The screen never
+    /// sends it: null or false saves a confirmed document as before. Only a new document takes it; a change keeps the saved status.
+    /// </summary>
+    public bool? Draft { get; init; }
+
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>
 /// One line. SalesOrderLineId ships an order line (SD-BR-172), SalesInvoiceLineId a BILL_THEN_SHIP invoice line (SD-BR-175);
@@ -176,7 +201,14 @@ public sealed record SaveShipmentRequest(
 /// </summary>
 public sealed record SaveShipmentLineRequest(
     long? Id, long ItemId, string? ItemName, long? WarehouseId, decimal ShipQty, decimal? ShipPrc, long? TaxCodeId, long? LotId, string? LotNo,
-    long? SalesOrderLineId, long? SalesInvoiceLineId, long? LocationId = null, long? PalletId = null);
+    long? SalesOrderLineId, long? SalesInvoiceLineId, long? LocationId = null, long? PalletId = null)
+{
+    /// <summary>
+    /// Not enterable: the server calculates the tax amount from the tax code and amounts, so any value here is refused with 400
+    /// BC-E-545 and nothing is saved (BC-BR-545). Leave it out.
+    /// </summary>
+    public decimal? TaxAmt { get; init; }
+}
 
 /// <summary>Void with the updatedAt the screen read.</summary>
 public sealed record VoidShipmentRequest(DateTimeOffset UpdatedAt);
@@ -229,3 +261,15 @@ public sealed record UnshippedInvoiceLineDto(
     decimal ShippedQty, decimal CancelledQty, decimal UnshippedQty, decimal Prc, string? DcCd, decimal DcRate, long TaxCodeId,
     string CurrencyCode, decimal ExchangeRate, string? Unit = null, bool LotManaged = false, bool LocationManaged = false, long? CustomerId = null,
     string? CustomerName = null);
+
+/// <summary>
+/// One field error of a 400 shipment save response, in the ProblemDetails extension "errors" (BC-BR-683): the row (0 for the
+/// header), the field name, the value sent, the resource key and the values of its placeholders.
+/// </summary>
+public sealed record ShipmentFieldErrorDto(int Row, string Column, string? Value, string Reason, IReadOnlyList<object> Args);
+
+/// <summary>
+/// Confirms one draft shipment (document-state.md 3, BC-BR-605): POST {Base}/{id}/confirm. Version is the updatedAt the shipment was
+/// read with. ConfirmCreditLimit answers SD-W-309 (SD-BR-309).
+/// </summary>
+public sealed record ConfirmShipmentRequest(DateTimeOffset Version, bool? ConfirmCreditLimit = null);

@@ -23,9 +23,9 @@ form:
     vendorName,Mm.ApPayment.VendorId,text,req,"",upper,"","",2,""
     clsDt,Mm.ApPayment.ClsDt,date,req,"","","","",1,""
     exchangeRate,Mm.ApPayment.ExchangeRate,number,opt,"","","","",1,""
-    refNo,Mm.ApPayment.RefNo,text,opt,50,upper,"","",1,""
+    refNo,Mm.ApPayment.RefNo,text,opt,20,upper,"","",1,""
     payAmt,Mm.ApPayment.PayAmt,number,req,"","","","",1,""
-    remarks,Mm.ApPayment.Remarks,textarea,opt,"","","","",4,""
+    remarks,Mm.ApPayment.Remarks,textarea,opt,200,"","","",4,""
     totalAmt,"",hidden,ro,"","","","",0,""
     updatedAt,"",hidden,ro,"","","","",0,""
 grids[1]:

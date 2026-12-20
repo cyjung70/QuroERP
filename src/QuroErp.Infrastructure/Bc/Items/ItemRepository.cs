@@ -48,6 +48,9 @@ internal sealed class ItemRepository : IItemRepository
           AND (@NamePattern IS NULL OR item_name ILIKE @NamePattern ESCAPE '\' OR item_name2 ILIKE @NamePattern ESCAPE '\')
           AND (@ItemClass IS NULL OR class = @ItemClass)
           AND (@ValidFlag IS NULL OR valid_flag = @ValidFlag)
+          AND (@QueryPattern IS NULL OR item_cd ILIKE @QueryPattern ESCAPE '\' OR item_name ILIKE @QueryPattern ESCAPE '\'
+               OR item_name2 ILIKE @QueryPattern ESCAPE '\')
+          AND (@ItemType IS NULL OR type = @ItemType)
         """;
 
     private const string Search = "SELECT " + Columns + " FROM bc_item " + SearchCondition + """
@@ -242,6 +245,8 @@ internal sealed class ItemRepository : IItemRepository
             NamePattern = string.IsNullOrWhiteSpace(search.ItemName) ? null : "%" + EscapeLike(search.ItemName.Trim()) + "%",
             ItemClass = string.IsNullOrWhiteSpace(search.ItemClass) ? null : search.ItemClass.Trim(),
             ValidFlag = string.IsNullOrWhiteSpace(search.ValidFlag) ? null : search.ValidFlag.Trim(),
+            QueryPattern = string.IsNullOrWhiteSpace(search.Query) ? null : "%" + EscapeLike(search.Query.Trim()) + "%",
+            ItemType = string.IsNullOrWhiteSpace(search.ItemType) ? null : search.ItemType.Trim(),
             search.Limit,
             search.Offset,
         };

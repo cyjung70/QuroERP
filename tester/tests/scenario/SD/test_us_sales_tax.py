@@ -97,6 +97,18 @@ def _service_invoice(api: ApiClient, customer_id: int, dn_dt: dt.date, item_id: 
     return api.post(SALES_INVOICES, json=request)
 
 
+def _direct_shipment(
+    api: ApiClient, customer_id: int, ship_dt: dt.date, warehouse_id: int, item_id: int
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """POST a shipment of one direct line, 1 x 19.99, and GET the invoice made with it (step 7)."""
+    line = {"itemId": item_id, "warehouseId": warehouse_id, "shipQty": 1, "shipPrc": num("19.99")}
+    request = {"customerId": customer_id, "shipDt": ship_dt.isoformat(), "warehouseId": warehouse_id, "lines": [line]}
+    saved = expect(api.post(SHIPMENTS, json=request), 201)
+    shipment = get_shipment(api, saved["id"])
+    assert shipment["salesInvoiceId"] is not None
+    return saved, get_sales_invoice(api, shipment["salesInvoiceId"])
+
+
 @pytest.fixture
 def us_tax(api, sd, data_key) -> dict[str, Any]:
     """Tax area A (CA, 8% from 2000-01-01, 8.25% from today) and its SALES_TAX code T ("사전 데이터" 1-2)."""
@@ -228,3 +240,18 @@ def test_sales_tax_rate_of_document_date_non_taxable_items_and_exemption_certifi
     r = _service_invoice(error_lang, c1, today, s1["id"], taxAmt=num("1.00"))
     expect_problem(r, 400, "BC-E-545")
     assert _invoice_count(db, c1) == before
+
+    # 7. Shipments of today with one direct I1 line for C2 and C3: their invoices keep the certificate rules of 3 and 4
+    s7_c2, inv_c2 = _direct_shipment(api, customers["C2"]["id"], today, main, i1["id"])
+    assert s7_c2["warnings"] == []
+    assert [code_of[line["taxCodeId"]] for line in inv_c2["lines"]] == ["EXEMPT"]
+    assert [dec(line["taxAmt"]) for line in inv_c2["lines"]] == [Decimal("0")]
+    assert _cert_no(db, inv_c2["id"]) == "EX-C2"
+
+    s7_c3, inv_c3 = _direct_shipment(api, customers["C3"]["id"], today, main, i1["id"])
+    assert s7_c3.get("warnings"), "BC-W-525 warning expected"
+    assert s7_c3["warnings"][0]["code"] == "BC-W-525"
+    assert s7_c3["warnings"][0]["args"] == [STATE]
+    assert [code_of[line["taxCodeId"]] for line in inv_c3["lines"]] == [us_tax["code"]]
+    assert [dec(line["taxAmt"]) for line in inv_c3["lines"]] == [EXPIRED_TAX]
+    assert _cert_no(db, inv_c3["id"]) is None

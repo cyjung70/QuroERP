@@ -1,0 +1,38 @@
+{
+  "id": "TASK-CORE-136",
+  "project": "core",
+  "release": "1.1",
+  "title": "공지사항 API 정리: 쓰기 201 + Location, 고정 전용 엔드포인트",
+  "module": "CORE",
+  "layer": [
+    "Api",
+    "Application",
+    "Blazor"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/notice-board.md",
+    "docs/business-rules/BC/notice.md",
+    "docs/architecture/api.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-117"
+  ],
+  "acceptance": [
+    "`POST /api/bc/notices`와 `POST /api/bc/notices/{id}/comments`가 201 + `Location`(`CreatedAtAction`)을 돌려준다 (api.md 신규 = 201). 본문은 지금과 같다",
+    "`PUT /api/bc/notices/{id}/pin`을 더한다: 본문 `{ pinned, version }`만. 회사 정보 메뉴 Full Access 사용자는 작성자가 아니어도 바꾼다. Full Access가 아니면 403 Common-E-007, 버전이 다르면 409 Common-E-004, 다른 회사 글은 404 (BC-BR-654)",
+    "일반 `PUT /api/bc/notices/{id}`는 제목·본문만 바꾸고 `pinned`를 받지 않는다 (요청 계약에서 뺀다). 작성자 검사(BC-BR-653, 403 BC-E-651)는 그대로다",
+    "공지 화면(TASK-CORE-120)에 고정 버튼이 있으면 새 엔드포인트를 쓰게 바꾸고, Full Access가 아니면 비활성이다",
+    "Application·API 테스트: 두 POST 201 + Location / 작성자 아닌 Full Access 사용자 고정 → 200·목록 맨 위 / 작성자지만 Full Access 없음 → 403 Common-E-007·`pinned` 그대로 / 일반 PUT은 `pinned`를 바꾸지 않음",
+    "Tester BC-TS-012 단계 1·3·7·8은 Tester 태스크(TASK-TESTER-033)가 이 태스크 뒤에 통과시킨다. Tester 코드는 이 태스크의 완료 조건이 아니다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

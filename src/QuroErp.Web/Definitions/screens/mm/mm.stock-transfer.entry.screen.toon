@@ -24,7 +24,7 @@ form:
     transferDt,Mm.StockTransfer.TransferDt,date,req,"","","","",1,""
     fromWarehouseCode,Mm.StockTransfer.FromWarehouseId,text,req,"",upper,"","",1,""
     toWarehouseCode,Mm.StockTransfer.ToWarehouseId,text,req,"",upper,"","",1,""
-    remarks,Mm.StockTransfer.Remarks,textarea,opt,"","","","",4,""
+    remarks,Mm.StockTransfer.Remarks,textarea,opt,200,"","","",4,""
     updatedAt,"",hidden,ro,"","","","",0,""
 grids[1]:
   - id: lines
@@ -42,7 +42,7 @@ grids[1]:
       lotNo,Mm.StockTransfer.LotNo,text,120,true,false,"",mmTrLot,false,false
       toLocationCode,Mm.StockTransfer.ToLocationCode,text,110,true,false,"",mmTrToLocation,false,false
       palletNo,Mm.StockTransfer.PalletNo,text,120,false,false,"","",false,false
-      prc,Mm.StockTransfer.Prc,number,110,false,false,N2,"",false,false
+      prc,Mm.StockTransfer.Prc,number,110,false,false,N4,"",false,false
       amt,Mm.StockTransfer.Amt,number,120,false,false,N2,"",false,false
     rules[1]{on,action,target,expr}:
       itemCd.change,lookup,"itemName|unit","mmTrItem.all()"

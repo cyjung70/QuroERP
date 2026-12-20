@@ -13,8 +13,10 @@ using QuroErp.Application.Mm.Warehouses;
 using QuroErp.Application.Sd.Customers;
 using QuroErp.Application.Sd.SalesOrders;
 using QuroErp.Application.Sd.Shipments;
+using QuroErp.Contracts.Common;
 using QuroErp.Contracts.Sd.SalesInvoices;
 using QuroErp.Domain.Bc.BusinessPlaces;
+using QuroErp.Domain.Bc.Items;
 using QuroErp.Domain.Bc.Localization;
 using QuroErp.Domain.Bc.Tax;
 using QuroErp.Domain.Common;
@@ -26,6 +28,8 @@ using QuroErp.Domain.Sd.SalesInvoices;
 using QuroErp.Domain.Sd.SalesOrders;
 using QuroErp.Domain.Sd.Shipments;
 using QuroErp.Application.Common.Auth;
+using QuroErp.Application.Common.Validation;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Application.Sd.SalesInvoices;
 
@@ -99,6 +103,9 @@ public sealed class SalesInvoiceService(
     /// <exception cref="BadRequestException">400 BC-E-321 when there is no default business place.</exception>
     public async Task<SalesInvoiceDto> CreateAsync(SaveSalesInvoiceRequest request, string user, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        // BC-BR-545: the tax amount is calculated, never sent
+        DocumentValidation.EnsureNotEntered(FieldRules.SalesInvoiceRules.Set, request, request.Lines);
         await EnsureCodesAsync(request, cancellationToken);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
@@ -117,7 +124,7 @@ public sealed class SalesInvoiceService(
                 SalesInvoicePosting.Transfers(PostingEventTypes.StockTransferPosted, "IV", id, dnNo, save.Header.DnDt, moved.Posted),
             ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return dto;
+        return dto with { Warnings = save.Warnings };
     }
 
     /// <summary>
@@ -135,6 +142,8 @@ public sealed class SalesInvoiceService(
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var transaction = uow.Transaction;
         var row = await LockAsync(id, request.UpdatedAt ?? default, transaction, cancellationToken);
+        // BC-BR-545: the tax amount is calculated, never sent
+        DocumentValidation.EnsureNotEntered(FieldRules.SalesInvoiceRules.Set, request, request.Lines);
         SalesInvoiceRules.EnsureSameCustomer(row.CustomerId, request.CustomerId);
         // BC-BR-551: once a receipt or Credit Memo cleared the invoice, its VAT included flag stays
         if (request.TaxIncluded is { } taxIncluded && TaxIncludedRules.ChangeLocked(row.TaxIncluded, taxIncluded, row.BalAmt != row.TotDnAmt))
@@ -161,7 +170,7 @@ public sealed class SalesInvoiceService(
                 SalesInvoicePosting.Transfers(PostingEventTypes.StockTransferPosted, "IV", id, row.DnNo, save.Header.DnDt, moved.Posted),
             ], user, transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
-        return dto;
+        return dto with { Warnings = save.Warnings };
     }
 
     /// <summary>Deletes the invoice and takes back what its lines billed and moved (SD-BR-108, SD-BR-144).</summary>
@@ -447,6 +456,9 @@ public sealed class SalesInvoiceService(
             .Select(l => shipmentLines.GetValueOrDefault(l.ShipmentLineId!.Value)).OfType<InvoiceShipmentSource>().ToList();
         var addedOrders = addedRequests.Where(l => l.ShipmentLineId is null && l.SalesOrderLineId is not null)
             .Select(l => orderLines.GetValueOrDefault(l.SalesOrderLineId!.Value)).OfType<InvoiceOrderSource>().ToList();
+        // BC-BR-603: a draft shipment or order is not billed until it is confirmed
+        DocumentConfirmStatus.EnsureNoDraft(
+            addedShipments.Select(s => (s.ShipNo, s.ConfirmStatus)).Concat(addedOrders.Select(o => (o.SoNo, o.ConfirmStatus))));
         var billingFlow = SalesInvoiceRules.BillingFlowOf(
             stored?.BillingFlow,
             kept.Any(l => l.ShipmentLineId is not null) || addedRequests.Any(l => l.ShipmentLineId is not null),
@@ -477,6 +489,9 @@ public sealed class SalesInvoiceService(
                 [.. addedRequests.Select(l => l.ItemId).Concat(addedShipments.Select(s => s.ItemId)).Concat(addedOrders.Select(o => o.ItemId)).Distinct()],
                 priceLevel, companyContext.CompanyId, transaction, cancellationToken))
             .ToDictionary(i => i.Id);
+        // MM-BR-809: a new direct line takes only an item in use (shipment and order lines bill what was already picked)
+        Item.EnsureSelectable(addedRequests.Where(l => l.ShipmentLineId is null && l.SalesOrderLineId is null)
+            .Select(l => items.GetValueOrDefault(l.ItemId)).OfType<SalesOrderItemRow>().Select(i => (i.ItemCd, i.ValidFlag)));
         var exemptCodeId = await orders.FindTaxCodeIdOfKindAsync(isKr ? TaxKind.VatExempt : TaxKind.SalesTaxExempt, companyContext.CompanyId, transaction, cancellationToken);
         TaxExemptionDefault? exemption = null;
         if (!isKr && shipTo.ShipState is { } state)
@@ -484,9 +499,16 @@ public sealed class SalesInvoiceService(
             var certificates = await taxes.FindExemptionsAsync(customer.Id, state, companyContext.CompanyId, transaction, cancellationToken);
             exemption = TaxExemptionDefault.For(certificates.Select(x => new TaxExemptionCertificate(x.CertificateNo, x.StateCode, x.ValidTo)), state, dnDt);
         }
-        var defaultTaxCodes = items.Values.ToDictionary(
+        var taxDefaults = items.Values.ToDictionary(
             i => i.Id,
-            i => SalesOrderDefaults.TaxCode(c.TaxCodeId, exemptCodeId, isKr ? i.VatKind != "EXEMPT" : i.Taxable, exemption).TaxCodeId ?? 0);
+            i => SalesOrderDefaults.TaxCode(c.TaxCodeId, exemptCodeId, isKr ? i.VatKind != "EXEMPT" : i.Taxable, exemption));
+        var defaultTaxCodes = taxDefaults.ToDictionary(d => d.Key, d => d.Value.TaxCodeId ?? 0);
+        // BC-BR-525: a new direct line that took the customer's code because the state has only expired certificates warns once
+        IReadOnlyList<ApiWarning> warnings = shipTo.ShipState is { } shipState
+            && addedRequests.Any(l => l.ShipmentLineId is null && l.SalesOrderLineId is null && l.TaxCodeId is null
+                && taxDefaults.GetValueOrDefault(l.ItemId)?.Warning is not null)
+            ? [new ApiWarning(TaxExemptionDefault.ExpiredWarning, [shipState])]
+            : [];
 
         var rates = await TaxRatesAsync(
             addedRequests.Select(l => l.TaxCodeId ?? 0).Concat(defaultTaxCodes.Values).Concat(kept.Select(l => l.TaxCodeId))
@@ -547,7 +569,7 @@ public sealed class SalesInvoiceService(
         }
 
         await AskAsync(request, customer, header, totals, stored, user, transaction, cancellationToken);
-        return new PreparedSave(header, added, addedWrites, kept, deleted, shipmentLines, orderLines, amounts, totals, consignment);
+        return new PreparedSave(header, added, addedWrites, kept, deleted, shipmentLines, orderLines, amounts, totals, consignment, warnings);
     }
 
     // SD-BR-131: a saved invoice keeps its currency; shipments and orders give it; an invoice of direct lines takes the request's or
@@ -826,11 +848,11 @@ public sealed class SalesInvoiceService(
 
     /// <summary>
     /// A checked save: header, new lines (and with their amounts), kept and deleted saved lines, the locked source lines, every
-    /// line's amounts, the totals and the consignment warehouse.
+    /// line's amounts, the totals, the consignment warehouse and the warnings for the response.
     /// </summary>
     private sealed record PreparedSave(
         SalesInvoiceHeader Header, IReadOnlyList<SalesInvoiceLine> Added, IReadOnlyList<SalesInvoiceLineWrite> AddedWrites,
         IReadOnlyList<StoredInvoiceLine> Kept, IReadOnlyList<StoredInvoiceLine> Deleted, IReadOnlyDictionary<long, InvoiceShipmentSource> ShipmentLines,
         IReadOnlyDictionary<long, InvoiceOrderSource> OrderLines, IReadOnlyList<ShipmentInvoiceLineAmounts> Amounts, ShipmentInvoiceTotals Totals,
-        ConsignmentWarehouse? Consignment);
+        ConsignmentWarehouse? Consignment, IReadOnlyList<ApiWarning> Warnings);
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using QuroErp.Contracts.Common;
 using QuroErp.Api.Common.Auth;
 using QuroErp.Application.Mm.SupplierInvoices;
 using QuroErp.Contracts.Mm.SupplierInvoices;
@@ -46,6 +47,33 @@ public sealed class SupplierInvoiceController(SupplierInvoiceService service) : 
     [HttpPut("{id:long}"), Authorize(Policy = Screen)]
     public Task<SupplierInvoiceDto> Update(long id, SaveSupplierInvoiceRequest request, CancellationToken cancellationToken) =>
         service.UpdateAsync(id, request, User.Identity!.Name!, cancellationToken);
+
+    /// <summary>
+    /// 200 with the confirmed invoice (document-state.md 3, BC-BR-605): the draft goes through every check of a screen save, then
+    /// adds the receipt invoiced qty and posts its price variances, writes its posting event and becomes CF in one transaction. 409 BC-E-601 when it is confirmed already, Common-E-004 for another
+    /// version; the checks of a new invoice with their codes; 422 MM-W-754 with confirmField confirmPriceDifference. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost("{id:long}/" + DocumentConfirmRoutes.Confirm), Authorize(Policy = Screen)]
+    public Task<SupplierInvoiceDto> Confirm(long id, ConfirmSupplierInvoiceRequest request, CancellationToken cancellationToken) =>
+        service.ConfirmAsync(id, request, User.Identity!.Name!, cancellationToken);
+
+    /// <summary>
+    /// 200 with one result per item (BC-BR-606): each invoice is confirmed in its own transaction, so one that fails stays a draft and
+    /// the others are confirmed. Without confirmWarnings a invoice with a warning to answer stays a draft and returns it in warnings.
+    /// 400 BC-E-605 above 200 items. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost(DocumentConfirmRoutes.Confirm), Authorize(Policy = Screen)]
+    public Task<ConfirmDocumentsResponse> ConfirmMany(ConfirmDocumentsRequest request, CancellationToken cancellationToken) =>
+        service.ConfirmManyAsync(request, User.Identity!.Name!, cancellationToken);
+
+    /// <summary>
+    /// 200 with the invoice as a draft again (document-state.md 4, BC-BR-607, BC-BR-608): its stock, quantities and balance are taken
+    /// back, a reversal posting event is written and it becomes DR in one transaction. 409 BC-E-602 for a draft, Common-E-004 for
+    /// another version; 422 BC-E-603 (args: next document type, number) with the payment that clears it; MM-E-002 for a closed month; MM-E-762 for a Debit Memo. Full Access on the screen (BC-BR-609).
+    /// </summary>
+    [HttpPost("{id:long}/" + DocumentConfirmRoutes.Unconfirm), Authorize(Policy = Screen)]
+    public Task<SupplierInvoiceDto> Unconfirm(long id, UnconfirmDocumentRequest request, CancellationToken cancellationToken) =>
+        service.UnconfirmAsync(id, request, User.Identity!.Name!, cancellationToken);
 
     /// <summary>204; invoiced qty and price variances are taken back. 422 MM-E-760 when paid, MM-E-762 for a Debit Memo.</summary>
     [HttpDelete("{id:long}"), Authorize(Policy = Screen)]

@@ -23,7 +23,11 @@ public partial class CreditMemoServiceTests
             (PostingEventTypes.SalesInvoiceVoided, -30m, "lee"),
             (PostingEventTypes.SalesInvoicePosted, -50m, "lee"),
             (PostingEventTypes.SalesInvoiceVoided, -50m, "park"));
-        events[2].Array("lines").Select(l => l.GetProperty("amt").GetDecimal()).Should().Equal(-30m, -20m);
+        // posting-events.md 5.1: service item lines are SERVICE, and the tax of the one tax code is one TAX line on the negative supply
+        events[2].Lines(PostingTxItems.Service).Select(l => l.GetProperty("amt").GetDecimal()).Should().Equal(-30m, -20m);
+        events[2].Lines(PostingTxItems.Tax).Select(l => (l.Long("taxCodeId"), l.Decimal("taxBaseAmt"), l.Decimal("amt"))).Should().Equal(
+            ((long?)m.NoTax, (decimal?)-50m, (decimal?)0m));
+        events[2].Array("lines").Should().HaveCount(3);
         events.Should().OnlyContain(e => e.DocNo == cm.DnNo && e.EventDt == cm.DnDt && e.Array("movements").Count == 0);
     }
 }

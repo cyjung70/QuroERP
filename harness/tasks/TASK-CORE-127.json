@@ -1,0 +1,35 @@
+{
+  "id": "TASK-CORE-127",
+  "project": "core",
+  "release": "1.1",
+  "title": "수주 줄이 있는 출하의 통화가 수주와 다르면 SD-E-170으로 차단",
+  "module": "CORE",
+  "layer": [
+    "Domain",
+    "Application"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/business-rules/SD/shipment.md",
+    "docs/specifications/SD/shipment.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-SD-063"
+  ],
+  "acceptance": [
+    "수주 줄이 하나라도 있는 출하에 요청 통화(`currencyCode`)가 그 수주 통화와 다르면 저장을 막고 422 SD-E-170을 낸다 (SD-BR-170). 지금처럼 요청 통화를 무시하고 수주 통화로 201을 내지 않는다",
+    "통화를 보내지 않거나 수주 통화와 같으면 지금처럼 수주 통화·환율로 저장한다. 수주 없는 출하는 고객 거래 통화가 기본이다 (BC-BR-412)",
+    "확인할 곳: 출하 서비스의 통화 결정(`CurrencyAsync`)",
+    "Domain·Application 테스트(SD-UT-170): 수주 줄 + 다른 통화 → SD-E-170, 출하·송장·재고 이동 없음 / 같은 통화·통화 생략 → 저장",
+    "Tester SD-TS-017 단계 4·SD-TS-008 단계 5는 Tester 태스크(TASK-TESTER-034)가 이 태스크 뒤에 통과시킨다. Tester 코드는 이 태스크의 완료 조건이 아니다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

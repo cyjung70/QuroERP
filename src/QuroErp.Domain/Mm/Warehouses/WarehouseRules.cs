@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
 using QuroErp.Domain.Common;
+using QuroErp.Validation;
+using QuroErp.Validation.Dictionary;
+using FieldRules = QuroErp.Validation.DocumentRules;
 
 namespace QuroErp.Domain.Mm.Warehouses;
 
@@ -52,7 +55,7 @@ public static partial class WarehouseRules
     /// <summary>A user picked the consignment warehouse for a document or as the default warehouse. Arg: warehouse code.</summary>
     public const string ConsignmentNotSelectableCode = "MM-E-710";
 
-    public const int CodeMaxLength = 10;
+    public static readonly int CodeMaxLength = DataDictionary.Default.LengthOf("warehouseCode");
 
     /// <summary>
     /// MM-BR-701: trimmed and in upper case; up to 10 characters of A-Z, 0-9, '-' and '_'.
@@ -70,6 +73,7 @@ public static partial class WarehouseRules
 
     /// <summary>MM-BR-701: the name is required (not translated); empty remarks are stored as null.</summary>
     /// <exception cref="DomainException">MM-E-701 with the code.</exception>
+    /// <exception cref="FieldErrorsException">A name or remarks longer than its column (BC-BR-681).</exception>
     public static WarehouseState Normalize(WarehouseState warehouse)
     {
         var name = warehouse.WarehouseName.Trim();
@@ -77,7 +81,10 @@ public static partial class WarehouseRules
         {
             throw new DomainException(InvalidCode, warehouse.WarehouseCode);
         }
-        return warehouse with { WarehouseName = name, Remarks = string.IsNullOrWhiteSpace(warehouse.Remarks) ? null : warehouse.Remarks.Trim() };
+        var normalized = warehouse with { WarehouseName = name, Remarks = string.IsNullOrWhiteSpace(warehouse.Remarks) ? null : warehouse.Remarks.Trim() };
+        // BC-BR-681: lengths of the shared rule set; the warehouse is one line of the list (row 1)
+        FieldErrorsException.Check(FieldRules.WarehouseRules.Set, FieldValues.Of(), [FieldValues.Of(normalized)]);
+        return normalized;
     }
 
     /// <summary>

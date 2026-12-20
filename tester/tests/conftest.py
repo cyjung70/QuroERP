@@ -41,7 +41,7 @@ ISSUE_REF = re.compile(r"#\d+")
 # Runs at the end of the serial group: for a minute after it, auth requests from this IP are refused (BC-TS-004)
 LAST_SCENARIOS = ("BC-TS-004",)
 
-# Auth requests left under the rate limit for the session login and requests outside user_client
+# Auth requests left under the rate limit for the session login and requests outside the shared budget
 AUTH_RESERVE = 5
 
 # The first admin of a company made by api_company (BC-TS-009 prior data 2)
@@ -175,8 +175,10 @@ def db(settings: Settings) -> Iterator[psycopg.Connection]:
 
 
 @pytest.fixture(scope="session")
-def _session_api(pytestconfig: pytest.Config, settings: Settings) -> Iterator[ApiClient]:
-    with ApiClient(settings.api_url, pytestconfig.stash[_token_key], settings.default_lang) as client:
+def _session_api(pytestconfig: pytest.Config, settings: Settings, _auth_budget: AuthBudget) -> Iterator[ApiClient]:
+    """The admin client. Its /api/auth/* requests, and those of its with_lang and anonymous clients, use the budget."""
+    token = pytestconfig.stash[_token_key]
+    with ApiClient(settings.api_url, token, settings.default_lang, _auth_budget) as client:
         yield client
 
 
@@ -307,6 +309,7 @@ def base_codes(_session_api: ApiClient) -> dict[str, list[str]]:
 
 @pytest.fixture(scope="session")
 def _auth_budget(settings: Settings) -> AuthBudget:
+    """One budget per process for every /api/auth/* request of the admin, anonymous and user clients."""
     return AuthBudget(settings.auth_rate_limit - AUTH_RESERVE)
 
 

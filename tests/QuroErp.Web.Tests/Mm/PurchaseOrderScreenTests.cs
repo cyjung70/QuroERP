@@ -16,6 +16,7 @@ using QuroErp.Contracts.Bc.UserProfiles;
 using QuroErp.Contracts.Common.Auth;
 using QuroErp.Contracts.Common.Codes;
 using QuroErp.Contracts.Mm.PurchaseOrders;
+using QuroErp.Contracts.Mm.PurchaseRequests;
 using QuroErp.Contracts.Mm.Vendors;
 using QuroErp.Contracts.Mm.Warehouses;
 using QuroErp.Web.Auth;
@@ -100,6 +101,22 @@ public class PurchaseOrderScreenTests : BunitContext
         page.WaitForAssertion(() => page.FindAll("[data-testid=purchase-order-header-tax-included]").Should().BeEmpty());
     }
 
+    // The purchase order design's 12-column header (entry-frame.md 3): vendor 5 · order date 2 · due date 2 · buyer 3 / currency 3 ·
+    // rate 2 · Incoterms 2 · payment terms 5 / warehouse 3 · default tax code 3 / remarks 12, from the definition's spans
+    [Fact, Trait("Id", "CORE-121-UT-01")]
+    public void Header_PlacesTheFieldsOnTwelveColumns_ByTheDesignSpans()
+    {
+        var page = RenderAs("admin");
+
+        string SpanOf(string field) => page.Find($"[data-testid=purchase-order-header-{field}]").Closest(".quro-field")!.ClassList
+            .Single(c => c.StartsWith("quro-gspan-", StringComparison.Ordinal));
+        page.Find("[data-testid=purchase-order-header-vendor-name]").Closest(".quro-lookup-field")!.ClassList.Should().Contain("quro-gspan-5");
+        string[] fields = ["po-dt", "due-dt", "buyer", "currency-code", "exchange-rate", "incoterms", "payment-terms", "warehouse-code", "tax-code", "remarks"];
+        fields.Select(SpanOf).Should().Equal(
+            "quro-gspan-2", "quro-gspan-2", "quro-gspan-3", "quro-gspan-3", "quro-gspan-2", "quro-gspan-2", "quro-gspan-5",
+            "quro-gspan-3", "quro-gspan-3", "quro-gspan-12");
+    }
+
     [Fact, Trait("Id", "MM-UC-003-T01")]
     public void New_StartsInTheBaseCurrency_WithTheUsersWarehouse_AndOnlySaveEnabled()
     {
@@ -175,8 +192,8 @@ public class PurchaseOrderScreenTests : BunitContext
     }
 
     [Theory, Trait("Id", "MM-UC-003-T11"), Trait("Rule", "MM-BR-019")]
-    [InlineData("DR", 0, "neutral", "save,add-row,mark-delete,approve,delete,pdf,export")]
-    [InlineData("PO", 0, "brand", "save,add-row,mark-delete,close,cancel,delete,pdf,export")]
+    [InlineData("DR", 0, "neutral", "save,add-row,mark-delete,import-request,approve,delete,pdf,export")]
+    [InlineData("PO", 0, "brand", "save,add-row,mark-delete,import-request,close,cancel,delete,pdf,export")]
     [InlineData("RE", 4, "warn", "close,pdf,export")]
     [InlineData("CL", 10, "ok", "pdf,export")]
     [InlineData("MC", 4, "neutral", "pdf,export")]
@@ -273,6 +290,30 @@ public class PurchaseOrderScreenTests : BunitContext
             .Should().Be("다른 사용자가 먼저 수정했습니다. 다시 조회한 뒤 저장하세요."));
     }
 
+    [Fact, Trait("Id", "CORE-123-UT-01")]
+    public void LinePanel_TitlesSummaryAndProgress_LeaveOutLinesMarkedForDelete()
+    {
+        var page = Open();
+
+        page.Find("[data-testid=purchase-order-header] .q-panel__title").TextContent.Should().Be("발주 정보");
+        page.Find(".quro-entry-lines-head .q-panel__title").TextContent.Should().Be("상세 내역");
+        page.Find("[data-testid=purchase-order-line-count]").TextContent.Should().Be("1줄");
+        page.Find("[data-testid=purchase-order-line-summary-qty]").TextContent.Should().StartWith("10");
+        page.Find("[data-testid=purchase-order-line-summary-received]").TextContent.Should().EndWith("(0%)");
+        page.Find("[data-testid=purchase-order-line-summary-amount]").TextContent.Should().Be("12,500.00 USD");
+        var checks = page.Find("[data-testid=purchase-order-line-summary-checks]");
+        checks.TextContent.Should().Be("0");
+        checks.ClassList.Should().Contain("q-stat__value--ok");
+        Lines(page).Headers.Select(h => h.Field).Should().Contain("receiptProgress");
+
+        Lines(page).Select(0);
+        Button(page, "mark-delete").Click();
+
+        page.Find("[data-testid=purchase-order-line-count]").TextContent.Should().Be("0줄");
+        page.Find("[data-testid=purchase-order-line-summary-qty]").TextContent.Should().StartWith("0");
+        page.Find("[data-testid=purchase-order-line-summary-amount]").TextContent.Should().Be("0.00 USD");
+    }
+
     [Fact, Trait("Id", "MM-UT-015"), Trait("Rule", "MM-BR-015")]
     public async Task RestoreRow_RevertsOnlyThatLine_AndKeepsTheHeaderChange()
     {
@@ -336,6 +377,157 @@ public class PurchaseOrderScreenTests : BunitContext
         page.Find("[data-testid=purchase-order-toolbar-pdf] .quro-command-icon").GetAttribute("data-icon").Should().Be("print");
         page.Find("[data-testid=purchase-order-toolbar-export] .quro-command-icon").GetAttribute("data-icon").Should().Be("excel");
     }
+
+    // "요청 가져오기" is the last row command (purchase-order.md screen item No 5): disabled, not hidden, before a vendor and for a
+    // read-only user
+    [Fact, Trait("Id", "MM-064-UT-01"), Trait("Rule", "MM-BR-554")]
+    public void ImportRequest_IsTheLastRowCommand_DisabledBeforeAVendor()
+    {
+        var page = RenderAs("admin");
+
+        page.FindAll("[data-testid=purchase-order-line-commands] button").Select(b => b.GetAttribute("data-testid")).Last()
+            .Should().Be("purchase-order-line-import-request");
+        Button(page, "import-request").HasAttribute("disabled").Should().BeTrue("no vendor is picked yet");
+        Button(page, "import-request").TextContent.Should().Be("요청 가져오기");
+
+        PickVendor(page);
+
+        page.WaitForAssertion(() => Button(page, "import-request").HasAttribute("disabled").Should().BeFalse());
+    }
+
+    [Fact, Trait("Id", "MM-064-UT-01"), Trait("Rule", "BC-BR-214")]
+    public void ImportRequest_IsDisabled_ForAReadOnlyUser()
+    {
+        var page = RenderAs("user", "PO2611000001");
+        page.WaitForAssertion(() => page.Find("[data-testid=purchase-order-doc-no]").TextContent.Should().Be("PO2611000001"));
+
+        Button(page, "import-request").HasAttribute("disabled").Should().BeTrue("the user may only read the order");
+    }
+
+    // The dialog lists the vendor's open request lines and those of no wished vendor; the filter leaves the latter (MM-BR-554)
+    [Fact, Trait("Id", "MM-064-UT-02"), Trait("Rule", "MM-BR-554")]
+    public void ImportRequestDialog_ListsTheOpenLines_AndFiltersTheLinesWithoutAWishedVendor()
+    {
+        var page = OpenImport();
+
+        _api.Requests.Should().Contain(r => r.RequestUri!.PathAndQuery == "/api/mm/purchase-orders/open-request-lines?vendorId=701");
+        page.WaitForAssertion(() => ImportRows(page).Should().HaveCount(2));
+        ImportRows(page)[0].TextContent.Should().Contain("PR2612000001-1").And.Contain("BOLT").And.Contain("Main Store").And.Contain("ACME");
+        page.Find("[data-testid=purchase-order-request-import-remaining-0]").TextContent.Should().Be("30.00");
+
+        page.Find("[data-testid=purchase-order-request-import-no-vendor-only]").Change(true);
+
+        ImportRows(page).Should().ContainSingle().Which.TextContent.Should().Contain("PR2612000002-1").And.Contain("FREIGHT");
+        page.Find("[data-testid=purchase-order-request-import-vendor-0]").TextContent.Should().BeEmpty();
+    }
+
+    // A picked line comes in with its remaining quantity, or a lower one, its warehouse and the link that save sends (MM-BR-554)
+    [Fact, Trait("Id", "MM-064-UT-03"), Trait("Rule", "MM-BR-554"), Trait("Rule", "MM-BR-016")]
+    public void ImportRequest_AddsThePickedLines_WithTheQtyAndTheLink_AndSaveSendsTheLink()
+    {
+        var page = OpenImport();
+        page.WaitForAssertion(() => ImportRows(page).Should().HaveCount(2));
+
+        page.Find("[data-testid=purchase-order-request-import-check-all]").Change(true);
+        page.Find("[data-testid=purchase-order-request-import-qty-1]").Change("3");
+        page.Find("[data-testid=purchase-order-request-import-import]").Click();
+
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(2));
+        page.FindAll("[data-testid=purchase-order-request-import]").Should().BeEmpty("the dialog closes");
+        var lines = Frame(page).Lines;
+        var bolt = lines.GetItem(Lines(page).KeyOf(0));
+        (bolt.ItemCd, bolt.ItemId, bolt.PoQty, bolt.PurchaseRequestLineId, bolt.WarehouseCode, bolt.PoPrc, bolt.PoAmt)
+            .Should().Be(("BOLT", 11L, 30m, 801L, "MAIN", 9.5m, 285.00m), "the remaining quantity and the vendor's group price");
+        var freight = lines.GetItem(Lines(page).KeyOf(1));
+        (freight.ItemCd, freight.PoQty, freight.PurchaseRequestLineId, freight.PoPrc).Should().Be(("FREIGHT", 3m, 802L, 75m));
+        Lines(page).Edit(0, "itemCd", "FREIGHT").Should().BeFalse("a linked line keeps the request's item");
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => _api.Saved.Should().ContainSingle());
+        _api.Saved[0].Lines.Select(l => (l.ItemId, l.PoQty, l.PurchaseRequestLineId)).Should().Equal((11L, 30m, 801L), (12L, 3m, 802L));
+    }
+
+    // The quantity can only be lowered: above the remaining quantity the import is blocked (MM-BR-554)
+    [Fact, Trait("Id", "MM-064-UT-03"), Trait("Rule", "MM-BR-554")]
+    public void ImportRequestDialog_QtyAboveTheRemaining_BlocksTheImport()
+    {
+        var page = OpenImport();
+        page.WaitForAssertion(() => ImportRows(page).Should().HaveCount(2));
+
+        page.Find("[data-testid=purchase-order-request-import-check-0]").Change(true);
+        page.Find("[data-testid=purchase-order-request-import-qty-0]").Change("31");
+
+        page.Find("[data-testid=purchase-order-request-import-import]").HasAttribute("disabled").Should().BeTrue();
+        page.Find("[data-testid=purchase-order-request-import-qty-error]").TextContent.Should().Contain("남은 수량");
+    }
+
+    // A request line on the order is not offered again, so it is not added twice
+    [Fact, Trait("Id", "MM-064-UT-04"), Trait("Rule", "MM-BR-554")]
+    public void ImportRequest_LineOnTheOrder_IsNotOfferedAgain()
+    {
+        var page = OpenImport();
+        page.WaitForAssertion(() => ImportRows(page).Should().HaveCount(2));
+        page.Find("[data-testid=purchase-order-request-import-check-0]").Change(true);
+        page.Find("[data-testid=purchase-order-request-import-import]").Click();
+        page.WaitForAssertion(() => Lines(page).Rows.Should().ContainSingle());
+
+        Button(page, "import-request").Click();
+
+        page.WaitForAssertion(() => ImportRows(page).Should().ContainSingle().Which.TextContent.Should().Contain("PR2612000002-1"));
+        page.Find("[data-testid=purchase-order-request-import-check-all]").Change(true);
+        page.Find("[data-testid=purchase-order-request-import-import]").Click();
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(2));
+        Frame(page).Lines.RowKeys.Select(k => Frame(page).Lines.GetItem(k).PurchaseRequestLineId).Should().Equal(801L, 802L);
+    }
+
+    // MM-E-554 names the request and line: that line's quantity cell turns red and the message line says why (validation.md)
+    [Fact, Trait("Id", "MM-064-UT-05"), Trait("Rule", "MM-BR-554")]
+    public void SaveRefusedWithMme554_MarksTheQtyCellOfThatRequestLine()
+    {
+        var page = OpenImport();
+        page.WaitForAssertion(() => ImportRows(page).Should().HaveCount(2));
+        page.Find("[data-testid=purchase-order-request-import-check-all]").Change(true);
+        page.Find("[data-testid=purchase-order-request-import-import]").Click();
+        page.WaitForAssertion(() => Lines(page).Rows.Should().HaveCount(2));
+        _api.SaveProblem = """{"status":422,"code":"MM-E-554","args":["PR2612000002","1"]}""";
+
+        Button(page, "save").Click();
+
+        page.WaitForAssertion(() => page.Find("[data-testid=purchase-order-message]").TextContent.Should().Contain("PR2612000002"));
+        var lines = Frame(page).Lines;
+        lines.GetCellMark(Lines(page).KeyOf(1), "poQty").Should().NotBeNull();
+        lines.GetCellMark(Lines(page).KeyOf(1), "poQty")!.Level.Should().Be(CellMarkLevel.Error);
+        lines.GetCellMark(Lines(page).KeyOf(0), "poQty").Should().BeNull("the other request line is fine");
+    }
+
+    [Fact, Trait("Id", "MM-064-UT-02")]
+    public void ImportRequestDialog_Labels_AreTheEnglishResources_InEnglish()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = new CultureInfo("en");
+
+        var page = OpenImport();
+
+        Button(page, "import-request").TextContent.Should().Be("Import Requests");
+        page.Find("[data-testid=purchase-order-request-import] h2").TextContent.Should().Be("Import Requests");
+        page.Find("[data-testid=purchase-order-request-import] thead").TextContent.Should()
+            .Contain("Request No.").And.Contain("Need Date").And.Contain("Wished Vendor").And.Contain("Remaining");
+        page.Find("[data-testid=purchase-order-request-import]").TextContent.Should().Contain("Lines without a wished vendor only");
+    }
+
+    private IRenderedComponent<PurchaseOrder> OpenImport()
+    {
+        var page = RenderAs("admin");
+        PickVendor(page);
+        page.WaitForAssertion(() => page.Field("purchase-order-header-exchange-rate").Value.Should().Be("1382.5"));
+        page.WaitForAssertion(() => Button(page, "import-request").HasAttribute("disabled").Should().BeFalse());
+        Button(page, "import-request").Click();
+        page.WaitForElement("[data-testid=purchase-order-request-import]");
+        return page;
+    }
+
+    private static IReadOnlyList<AngleSharp.Dom.IElement> ImportRows(IRenderedComponent<PurchaseOrder> page) =>
+        page.FindAll("[data-testid=purchase-order-request-import-row]");
 
     private IRenderedComponent<PurchaseOrder> RenderAs(string role, string? poNo = null)
     {
@@ -413,6 +605,15 @@ public class PurchaseOrderScreenTests : BunitContext
 
         public HttpStatusCode SaveProblemStatus { get; set; } = HttpStatusCode.UnprocessableEntity;
 
+        /// <summary>Open request lines of ACME: one wishing ACME, one with no wished vendor (MM-BR-554).</summary>
+        public List<OpenPurchaseRequestLineDto> RequestLines { get; } =
+        [
+            new(801, 81, "PR2612000001", 1, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 20), "kim", 11, "BOLT", "Hex Bolt", "EA",
+                50m, 20m, 30m, 1, "Main Store", 701),
+            new(802, 82, "PR2612000002", 1, new DateOnly(2026, 12, 2), new DateOnly(2026, 12, 22), "lee", 12, "FREIGHT", "Freight", "LOT",
+                5m, 0m, 5m, 1, "Main Store", null),
+        ];
+
         /// <summary>The field policies of the screen; the US company hides the VAT included flag (BC-BR-549).</summary>
         public IReadOnlyList<FieldPolicyDto> Policies { get; set; } = [];
 
@@ -479,6 +680,8 @@ public class PurchaseOrderScreenTests : BunitContext
                             l.Id ?? 9100 + i, i + 1, l.ItemId, Items.First(x => x.Id == l.ItemId).ItemCd, l.ItemName, l.PoQty, l.PoPrc,
                             l.PoQty * l.PoPrc, l.DcRate, 0m, l.PoQty * l.PoPrc, l.TaxCodeId ?? 1, l.PoQty * l.PoPrc, 0m, l.DueDt, l.WarehouseId, 0m))],
                     });
+                case "/" + PurchaseOrderRoutes.Base + "/" + PurchaseOrderRoutes.OpenRequestLines when query["vendorId"] == "701":
+                    return Json(RequestLines);
                 case "/api/mm/purchase-orders/501":
                     return Json(Order);
                 case "/api/mm/purchase-orders/501/approve":

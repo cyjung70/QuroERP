@@ -25,9 +25,11 @@ public class HomeSummaryBoardTests : BunitContext
 
     private static readonly HomeStepCountsDto NoCounts = new(null, null, null, null, null, null, null);
 
+    private static readonly HomePendingConfirmDto NoPending = new(null, null, null, null);
+
     private static readonly HomeSummaryDto Full = new(
         "KRW", new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 12), 1_250_000m, new HomeOpenSalesOrdersDto(12, 3), 2,
-        new HomeApOpenInvoicesDto(4, 335_050m), new HomeStepCountsDto(0, 5, 100, 99, 15, null, 1));
+        new HomeApOpenInvoicesDto(4, 335_050m), new HomeStepCountsDto(0, 5, 100, 99, 15, null, 1), NoPending);
 
     public HomeSummaryBoardTests()
     {
@@ -66,7 +68,7 @@ public class HomeSummaryBoardTests : BunitContext
     public void ANullValue_HidesItsCard_AndAllNullHidesTheCardRow()
     {
         var some = RenderBoard(Full with { SalesOrderBaseAmt = null, OpenSalesOrders = null, ApOpenInvoices = null });
-        var none = RenderBoard(new HomeSummaryDto("KRW", Full.PeriodFrom, Full.PeriodTo, null, null, null, null, NoCounts));
+        var none = RenderBoard(new HomeSummaryDto("KRW", Full.PeriodFrom, Full.PeriodTo, null, null, null, null, NoCounts, NoPending));
 
         some.FindAll("[data-testid^=home-kpi-]").Select(e => e.GetAttribute("data-testid")).Should().Equal("home-kpi-negative-stock");
         none.FindAll("[data-testid=home-kpis]").Should().BeEmpty();

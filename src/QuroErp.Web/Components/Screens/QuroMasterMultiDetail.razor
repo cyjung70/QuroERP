@@ -67,7 +67,8 @@
     private const string StateField = "rowState";
 
     private readonly QuroDataSet<TSource> _sources = new();
-    private readonly QuroDataSet<TTarget> _targets = new();
+    // Validate() at save puts an error mark on each cell it finds wrong (QuroGrid 0.6, review-grid.md 6)
+    private readonly QuroDataSet<TTarget> _targets = new() { AutoMarkErrors = true };
     private QuroLineGrid<TTarget>? _targetGrid;
     private GridDef _sourceDefinition = default!;
     private GridDef _targetDefinition = default!;

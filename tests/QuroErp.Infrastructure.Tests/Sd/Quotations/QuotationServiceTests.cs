@@ -6,6 +6,7 @@ using QuroErp.Application.Bc.BusinessPlaces;
 using QuroErp.Application.Bc.Localization;
 using QuroErp.Application.Bc.Tax;
 using QuroErp.Application.Common;
+using QuroErp.Application.Common.DocumentConfirm;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.DocumentNumbers;
 using QuroErp.Application.Common.Persistence;
@@ -16,6 +17,7 @@ using QuroErp.Contracts.Sd.Quotations;
 using QuroErp.Contracts.Sd.SalesOrders;
 using QuroErp.Domain.Common;
 using QuroErp.Infrastructure.Tests.Common.Auth;
+using QuroErp.Infrastructure.Tests.Common.Validation;
 using QuroErp.Infrastructure.Tests.Common.Persistence;
 
 namespace QuroErp.Infrastructure.Tests.Sd.Quotations;
@@ -54,7 +56,7 @@ public partial class QuotationServiceTests(AuthSchemaFixture db)
         db.Get<ISalesOrderRepository>(), db.Get<ICustomerRepository>(), db.Get<ITaxRepository>(), new TaxAreaRateProvider(db.Get<ITaxRepository>(), db.Company),
         db.Get<ILocalizationRepository>(), db.Get<IBusinessPlaceRepository>(), ExchangeRates,
         new DocumentNumberService(db.Get<IDocumentNumberRepository>(), db.Company), new CodeValidator(db.Get<ICodeRepository>(), db.Get<IUnitOfWorkFactory>(), db.Company),
-        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock());
+        db.Get<IUnitOfWorkFactory>(), db.Company, db.Get<IQuotationRepository>(), new FixedClock(), db.CodeExistence(), db.Get<IDocumentConfirmRepository>());
 
     [DatabaseFact, Trait("Id", "SD-UT-651"), Trait("Id", "SD-UT-652"), Trait("Id", "SD-UT-653"), Trait("Id", "SD-TS-019"),
      Trait("Rule", "SD-BR-401"), Trait("Rule", "SD-BR-405"), Trait("Rule", "SD-BR-033"), Trait("Rule", "SD-BR-034")]
@@ -112,6 +114,22 @@ public partial class QuotationServiceTests(AuthSchemaFixture db)
         (converted.Status, converted.Lines.Single().ConvertedQty).Should().Be(("CV", 10m));
         (await Orders.GetOpenQuotationLinesAsync(new(m.Customer, "USD"), None)).Should().NotContain(o => o.QuotationId == qt.Id);
         (await Service.SearchAsync(new(null, m.Customer, "CV", null, null), None)).Should().ContainSingle(s => s.Id == qt.Id);
+    }
+
+    [DatabaseFact, Trait("Id", "BC-UT-602"), Trait("Rule", "BC-BR-602")]
+    public async Task DraftOrder_TakesNoQuotationQty_UntilItIsConfirmed()
+    {
+        var m = await MastersAsync();
+        var qt = await Service.CreateAsync(Request(m, Line(m.Item, qty: 10m)), "kim", None);
+        var line = qt.Lines.Single();
+
+        var draft = await Orders.CreateAsync(Order(m, Take(line, 4m)) with { Draft = true }, "kim", None);
+        var afterDraft = await Service.GetAsync(qt.Id, None);
+
+        (draft.ConfirmStatus, draft.Lines.Single().QuotationLineId).Should().Be(("DR", (long?)line.Id));
+        (afterDraft.Status, afterDraft.Lines.Single().ConvertedQty, afterDraft.Lines.Single().RemainingQty).Should().Be(("OP", 0m, 10m));
+        (await Orders.GetOpenQuotationLinesAsync(new(m.Customer, "USD"), None))
+            .Should().ContainSingle(o => o.QuotationLineId == line.Id).Which.RemainingQty.Should().Be(10m);
     }
 
     [DatabaseFact, Trait("Id", "SD-UC-053-T02"), Trait("Id", "SD-UT-657"), Trait("Id", "SD-UT-654"), Trait("Rule", "SD-BR-657")]

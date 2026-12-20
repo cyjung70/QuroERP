@@ -89,6 +89,8 @@ public sealed class SalesReturnService(
         // SD-BR-551: the shipment is locked before its lines' returned and billed qty are read, as invoice saves do
         var shipment = await returns.LockShipmentAsync(request.ShipmentId, companyId, transaction, cancellationToken)
             ?? throw new DomainException(SalesReturnRules.ShipmentCode, request.ShipmentId);
+        // BC-BR-603: a draft shipment is not returned until it is confirmed
+        DocumentConfirmStatus.EnsureNoDraft([(shipment.ShipNo, shipment.ConfirmStatus)]);
         var shipmentLines = (await returns.FindShipmentLinesAsync(shipment.Id, companyId, transaction, cancellationToken)).ToDictionary(l => l.Id);
         var issues = (await returns.FindShipmentIssuesAsync(shipment.Id, companyId, transaction, cancellationToken)).ToLookup(i => i.RefSeq);
         var context = await ContextAsync(transaction, cancellationToken);
@@ -286,12 +288,26 @@ public sealed class SalesReturnService(
             r.UpdatedAt, r.CreatedAt, r.CreatedBy, r.UpdatedBy);
     }
 
-    // posting-events.md: a sales return is a stock receipt at cost (doc_type SR); its Credit Memo writes its own invoice event
-    private static PostingEvent ReturnEvent(string eventType, SalesReturnDto dto, DateOnly eventDt, IReadOnlyList<GoodsMovement> movements) =>
-        new(eventType, DocumentNumberFormat.SalesReturn.Prefix, dto.SalesReturnId, dto.ReturnNo, eventDt, new PostingPayload(
+    // posting-events.md: a sales return is a stock receipt at cost (doc_type SR); its Credit Memo writes its own invoice event.
+    // Each line is a STOCK line at the cost its movements moved, whose source is the shipment line it takes back (5.1)
+    private static PostingEvent ReturnEvent(string eventType, SalesReturnDto dto, DateOnly eventDt, IReadOnlyList<GoodsMovement> movements)
+    {
+        var received = movements.Where(m => m.MovType == MovementType.Return).ToList();
+        return new(eventType, DocumentNumberFormat.SalesReturn.Prefix, dto.SalesReturnId, dto.ReturnNo, eventDt, new PostingPayload(
             dto.CustomerId, null, null, null, null, null, null,
-            [.. dto.Lines.Select(l => new PostingLine(l.Seq, l.ItemId, null, l.ReturnQty, l.CostPrc, null))],
-            PostingMovement.Of(movements.Where(m => m.MovType == MovementType.Return))));
+            [.. dto.Lines.Select(l =>
+            {
+                var cost = PostingLines.StockAmount(received, l.Seq);
+                return new PostingLine(l.Seq, l.ItemId, null, l.ReturnQty, l.CostPrc, cost)
+                {
+                    TxItem = PostingTxItems.Stock,
+                    PartnerId = dto.CustomerId,
+                    WarehouseId = l.WarehouseId,
+                    BaseAmt = cost,
+                }.From(new PostingSource(DocumentNumberFormat.Shipment.Prefix, null, null, l.ShipmentLineId));
+            })],
+            PostingMovement.Of(received)));
+    }
 
     // Company settings for amounts (BC-BR-424, BC-BR-543) and the decimals of quantities (BC-BR-425), as on the Credit Memo;
     // without a company the base currency is USD

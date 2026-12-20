@@ -51,9 +51,6 @@ internal sealed class PurchaseRequestRepository : IPurchaseRequestRepository
         ORDER BY l.seq
         """;
 
-    private const string SelectUserExists =
-        "SELECT EXISTS (SELECT 1 FROM sys_app_user WHERE company_id = @CompanyId AND id = @Id)";
-
     private const string SelectItemTypes =
         "SELECT id, type AS item_type FROM bc_item WHERE company_id = @CompanyId AND id = ANY(@Ids) AND type IS NOT NULL";
 
@@ -186,10 +183,6 @@ internal sealed class PurchaseRequestRepository : IPurchaseRequestRepository
         (await transaction.Connection!.QueryAsync<PurchaseRequestLineRow>(
             CompanySql.Command(SelectLines, companyId, new { Id = id }, transaction, cancellationToken))).AsList();
 
-    public Task<bool> UserExistsAsync(long appUserId, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
-        transaction.Connection!.ExecuteScalarAsync<bool>(
-            CompanySql.Command(SelectUserExists, companyId, new { Id = appUserId }, transaction, cancellationToken));
-
     public async Task<IReadOnlyDictionary<long, string>> FindItemTypesAsync(
         IReadOnlyCollection<long> itemIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
         (await transaction.Connection!.QueryAsync<(long Id, string ItemType)>(CompanySql.Command(
@@ -265,10 +258,15 @@ internal sealed class PurchaseRequestRepository : IPurchaseRequestRepository
         IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken)
     {
         var args = new { Ids = requestLineIds.ToArray() };
-        await transaction.Connection!.ExecuteAsync(CompanySql.Command(LockRequests, companyId, args, transaction, cancellationToken));
+        await LockRequestsAsync(requestLineIds, companyId, transaction, cancellationToken);
         return (await transaction.Connection!.QueryAsync<PurchaseRequestLinkTarget>(CompanySql.Command(
             SelectLinkTargets, companyId, args, transaction, cancellationToken))).AsList();
     }
+
+    public Task LockRequestsAsync(
+        IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>
+        transaction.Connection!.ExecuteAsync(CompanySql.Command(
+            LockRequests, companyId, new { Ids = requestLineIds.ToArray() }, transaction, cancellationToken));
 
     public async Task<IReadOnlyList<PurchaseRequestOrderLink>> FindOrderLinksAsync(
         IReadOnlyCollection<long> requestLineIds, long companyId, IDbTransaction transaction, CancellationToken cancellationToken) =>

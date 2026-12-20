@@ -109,6 +109,7 @@
   <data name="Samples.Status.IP" xml:space="preserve"><value>진행중</value></data>
   <data name="Samples.Status.CL" xml:space="preserve"><value>완료</value></data>
   <data name="Common.CodeNotFound" xml:space="preserve"><value>없는 코드입니다.</value></data>
+  <data name="Common.FixMarkedCells" xml:space="preserve"><value>빨간색으로 표시한 칸 {0}개를 고친 뒤 저장하세요.</value></data>
   <data name="Common.SelectPartnerFirst" xml:space="preserve"><value>거래처를 먼저 선택하세요.</value></data>
   <data name="Common.PasteSkipped" xml:space="preserve"><value>붙여 넣지 못한 칸이 {0}개 있습니다 (읽기 전용이거나 값이 맞지 않음).</value></data>
   <data name="Common.Select" xml:space="preserve"><value>선택</value></data>
@@ -204,6 +205,7 @@
   <data name="BC-E-504" xml:space="preserve"><value>세금 코드 '{0}': 세금 코드에는 가격 포함 설정이 없습니다. VAT 포함·별도는 문서에서 고르세요.</value></data>
   <data name="BC-E-505" xml:space="preserve"><value>세금 코드 '{0}'은(는) 지우거나 사용 안 함으로 바꾸거나 코드·종류를 바꿀 수 없습니다.</value></data>
   <data name="BC-E-506" xml:space="preserve"><value>세금 코드 '{0}'은(는) 문서나 거래처가 쓰고 있어 삭제하거나 세율·종류를 바꿀 수 없습니다. 사용 안 함으로 바꾸거나 새 코드를 만드세요.</value></data>
+  <data name="BC-E-545" xml:space="preserve"><value>세액은 직접 입력할 수 없습니다. 세금 코드와 금액으로 계산합니다.</value></data>
   <data name="BC-E-549" xml:space="preserve"><value>VAT 포함 문서는 한국 회사만 쓸 수 있습니다.</value></data>
   <data name="BC-E-551" xml:space="preserve"><value>문서 '{0}'에 입금·지급·Credit 반제가 있어 VAT 포함·별도를 바꿀 수 없습니다.</value></data>
   <data name="BC-E-553" xml:space="preserve"><value>VAT 포함·별도는 원 문서 '{0}'과(와) 같아야 합니다.</value></data>
@@ -230,6 +232,8 @@
   <data name="quro.validation.minExclusive" xml:space="preserve"><value>최솟값보다 큰 값을 입력하세요.</value></data>
   <data name="quro.validation.maxExclusive" xml:space="preserve"><value>최댓값보다 작은 값을 입력하세요.</value></data>
   <data name="quro.validation.notEqual" xml:space="preserve"><value>입력할 수 없는 값입니다.</value></data>
+  <data name="quro.validation.maxLength" xml:space="preserve"><value>최대 길이를 넘었습니다. 더 짧게 입력하세요.</value></data>
+  <data name="quro.validation.scale" xml:space="preserve"><value>허용된 소수 자릿수를 넘었습니다.</value></data>
   <data name="quro.paste.readonly" xml:space="preserve"><value>읽기 전용 셀</value></data>
   <data name="quro.paste.invalid" xml:space="preserve"><value>형식이 맞지 않는 값</value></data>
   <data name="quro.paste.cancelled" xml:space="preserve"><value>받아들이지 않은 값</value></data>
@@ -577,6 +581,12 @@
   <data name="BC-E-207" xml:space="preserve"><value>메뉴 {0}은(는) 역할에 배정되었거나 하위 메뉴가 있어 삭제할 수 없습니다. 사용 안 함으로 바꾸세요.</value></data>
   <data name="BC-E-301" xml:space="preserve"><value>회사 코드 {0}은(는) 쓸 수 없습니다. 대문자·숫자·-·_ 10자 이내로, 다른 회사와 겹치지 않게 입력하세요.</value></data>
   <data name="BC-E-322" xml:space="preserve"><value>모든 회사에 걸친 일은 시스템 관리자만 할 수 있습니다.</value></data>
+  <data name="BC-E-601" xml:space="preserve"><value>문서 '{0}'은(는) 이미 확정되었습니다.</value></data>
+  <data name="BC-E-602" xml:space="preserve"><value>문서 '{0}'은(는) 임시 문서입니다.</value></data>
+  <data name="BC-E-603" xml:space="preserve"><value>다음 단계 문서 {0} '{1}'이(가) 있습니다. 맨 뒤 단계부터 먼저 취소하세요.</value></data>
+  <data name="BC-E-604" xml:space="preserve"><value>문서 '{0}'은(는) 임시 문서라 고를 수 없습니다. 먼저 확정하세요.</value></data>
+  <data name="BC-E-605" xml:space="preserve"><value>한 번에 최대 {0}건까지 확정할 수 있습니다.</value></data>
+  <data name="BC-E-651" xml:space="preserve"><value>작성자만 수정하거나 삭제할 수 있습니다.</value></data>
   <data name="BC-E-323" xml:space="preserve"><value>회사 {0}은(는) 비활성으로 바꿀 수 없습니다. 로그인한 회사이거나, 시스템 관리자가 있는 마지막 활성 회사입니다.</value></data>
   <data name="BC-E-302" xml:space="preserve"><value>회사 이름을 40자 이내로 입력하세요.</value></data>
   <data name="BC-E-303" xml:space="preserve"><value>{0} 값이 너무 길거나 형식이 올바르지 않습니다.</value></data>
@@ -3094,4 +3104,99 @@
   <data name="Mm.PurchaseRequest.ClosedHint" xml:space="preserve"><value>닫힌 요청입니다. 바꾸려면 닫기를 취소하세요.</value></data>
   <data name="Mm.PurchaseRequest.ConfirmClose" xml:space="preserve"><value>요청을 닫을까요? 닫으면 남은 수량을 발주로 가져올 수 없습니다.</value></data>
   <data name="Mm.PurchaseRequest.ConfirmReopen" xml:space="preserve"><value>닫기를 취소할까요?</value></data>
+  <data name="Validation.Required" xml:space="preserve"><value>필수 입력입니다.</value></data>
+  <data name="Validation.MaxLength" xml:space="preserve"><value>{0}자까지 입력할 수 있습니다.</value></data>
+  <data name="Validation.Scale" xml:space="preserve"><value>소수 {0}자리까지 입력할 수 있습니다.</value></data>
+  <data name="Validation.CodeNotFound" xml:space="preserve"><value>없는 코드입니다.</value></data>
+  <data name="Menu.G3SD18" xml:space="preserve"><value>수주 검토</value></data>
+  <data name="Menu.G3SD19" xml:space="preserve"><value>출하 검토</value></data>
+  <data name="Sd.SalesOrderReview.Title" xml:space="preserve"><value>수주 검토</value></data>
+  <data name="Sd.ShipmentReview.Title" xml:space="preserve"><value>출하 검토</value></data>
+  <data name="Common.ConfirmStatus.DR" xml:space="preserve"><value>임시</value></data>
+  <data name="Common.ConfirmStatus.CF" xml:space="preserve"><value>확정</value></data>
+  <data name="Common.ConfirmWithWarnings" xml:space="preserve"><value>경고 {0}건 포함, 그래도 확정할까요?</value></data>
+  <data name="Common.ConfirmPartial" xml:space="preserve"><value>성공 {0}건, 실패 {1}건. 표시한 행을 확인하세요.</value></data>
+  <data name="Common.ConfirmUnconfirm" xml:space="preserve"><value>{0}의 확정을 취소할까요? 문서는 임시로 돌아갑니다.</value></data>
+  <data name="Common.Review.Confirm" xml:space="preserve"><value>확정</value></data>
+  <data name="Common.Review.Unconfirm" xml:space="preserve"><value>확정 취소</value></data>
+  <data name="Common.Review.ConfirmStatus" xml:space="preserve"><value>확정 상태</value></data>
+  <data name="Common.Review.Currency" xml:space="preserve"><value>통화</value></data>
+  <data name="Common.Review.Total" xml:space="preserve"><value>합계</value></data>
+  <data name="Common.Review.Lines" xml:space="preserve"><value>{0}의 줄</value></data>
+  <data name="Common.Review.Confirmed" xml:space="preserve"><value>{0}건을 확정했습니다.</value></data>
+  <data name="Common.Review.Unconfirmed" xml:space="preserve"><value>{0}의 확정을 취소했습니다. 문서는 임시입니다.</value></data>
+  <data name="Common.Review.NothingChecked" xml:space="preserve"><value>확정할 임시 문서를 체크하세요.</value></data>
+  <data name="Common.Review.LineErrors" xml:space="preserve"><value>줄 칸 오류 {0}건이 있습니다.</value></data>
+  <data name="Common.Review.UnconfirmSelectOne" xml:space="preserve"><value>확정 문서 한 건을 고르세요.</value></data>
+  <data name="Common.Review.UnconfirmDraft" xml:space="preserve"><value>임시 문서라 확정 취소할 수 없습니다.</value></data>
+  <data name="Common.Review.UnconfirmBlocked" xml:space="preserve"><value>다음 단계 문서가 있거나 재고 월이 마감되었습니다. 맨 뒤 단계부터 취소하세요.</value></data>
+  <data name="Common.Line.NewRowHint" xml:space="preserve"><value>품목 코드 또는 F4</value></data>
+  <data name="quro.rowcheck.row" xml:space="preserve"><value>행 선택</value></data>
+  <data name="quro.rowcheck.all" xml:space="preserve"><value>모두 선택</value></data>
+  <data name="quro.rowstate.inserted" xml:space="preserve"><value>신규</value></data>
+  <data name="quro.rowstate.updated" xml:space="preserve"><value>수정</value></data>
+  <data name="quro.rowstate.deleted" xml:space="preserve"><value>삭제 표시</value></data>
+  <data name="Menu.G2MM22" xml:space="preserve"><value>입고 검토</value></data>
+  <data name="Menu.G2MM23" xml:space="preserve"><value>공급자 송장 검토</value></data>
+  <data name="Mm.GoodsReceiptReview.Title" xml:space="preserve"><value>입고 검토</value></data>
+  <data name="Mm.SupplierInvoiceReview.Title" xml:space="preserve"><value>공급자 송장 검토</value></data>
+  <data name="Home.Pending.Label" xml:space="preserve"><value>확정 대기</value></data>
+  <data name="Home.Pending.SalesOrder" xml:space="preserve"><value>수주</value></data>
+  <data name="Home.Pending.Shipment" xml:space="preserve"><value>출하</value></data>
+  <data name="Home.Pending.GoodsReceipt" xml:space="preserve"><value>입고</value></data>
+  <data name="Home.Pending.SupplierInvoice" xml:space="preserve"><value>공급자 송장</value></data>
+  <data name="Home.Notice.Label" xml:space="preserve"><value>공지사항</value></data>
+  <data name="Home.Notice.All" xml:space="preserve"><value>모두 보기</value></data>
+  <data name="Home.Notice.New" xml:space="preserve"><value>새 글</value></data>
+  <data name="Home.Notice.Empty" xml:space="preserve"><value>공지사항이 없습니다.</value></data>
+  <data name="Home.Notice.Pinned" xml:space="preserve"><value>고정</value></data>
+  <data name="Home.Notice.Comments" xml:space="preserve"><value>댓글 {0}</value></data>
+  <data name="Bc.Notice.ListTitle" xml:space="preserve"><value>공지사항</value></data>
+  <data name="Bc.Notice.Title" xml:space="preserve"><value>공지</value></data>
+  <data name="Bc.Notice.Subject" xml:space="preserve"><value>제목</value></data>
+  <data name="Bc.Notice.Body" xml:space="preserve"><value>본문</value></data>
+  <data name="Bc.Notice.Author" xml:space="preserve"><value>작성자</value></data>
+  <data name="Bc.Notice.CreatedAt" xml:space="preserve"><value>작성일</value></data>
+  <data name="Bc.Notice.CommentCount" xml:space="preserve"><value>댓글 수</value></data>
+  <data name="Bc.Notice.Pinned" xml:space="preserve"><value>고정</value></data>
+  <data name="Bc.Notice.MoreThanShown" xml:space="preserve"><value>공지 {1}건 가운데 최근 {0}건을 보입니다.</value></data>
+  <data name="Bc.Notice.WrittenBy" xml:space="preserve"><value>작성: {0}, {1}</value></data>
+  <data name="Bc.Notice.Comments" xml:space="preserve"><value>댓글 ({0})</value></data>
+  <data name="Bc.Notice.NoComments" xml:space="preserve"><value>댓글이 없습니다.</value></data>
+  <data name="Bc.Notice.Comment" xml:space="preserve"><value>댓글</value></data>
+  <data name="Bc.Notice.AddComment" xml:space="preserve"><value>댓글 등록</value></data>
+  <data name="Bc.Notice.CommentAdded" xml:space="preserve"><value>댓글을 등록했습니다.</value></data>
+  <data name="Bc.Notice.ConfirmDelete" xml:space="preserve"><value>이 글과 댓글을 삭제할까요?</value></data>
+  <data name="Common.Totals" xml:space="preserve"><value>합계</value></data>
+  <data name="Common.View" xml:space="preserve"><value>보기</value></data>
+  <data name="Common.View.Input" xml:space="preserve"><value>입력</value></data>
+  <data name="Common.View.Review" xml:space="preserve"><value>검토</value></data>
+  <data name="Common.Legend.Required" xml:space="preserve"><value>필수 입력</value></data>
+  <data name="Common.Legend.Input" xml:space="preserve"><value>입력 칸</value></data>
+  <data name="Common.Legend.ReadOnly" xml:space="preserve"><value>자동 계산·조회</value></data>
+  <data name="Common.KeyHint.Down" xml:space="preserve"><value>아래 칸</value></data>
+  <data name="Common.KeyHint.Up" xml:space="preserve"><value>위 칸</value></data>
+  <data name="Common.KeyHint.Next" xml:space="preserve"><value>다음·이전 칸</value></data>
+  <data name="Common.KeyHint.CopyAbove" xml:space="preserve"><value>위 행 값 복사</value></data>
+  <data name="Common.KeyHint.Find" xml:space="preserve"><value>찾기</value></data>
+  <data name="Common.KeyHint.Paste" xml:space="preserve"><value>붙여 넣기</value></data>
+  <data name="Common.KeyHint.AddRow" xml:space="preserve"><value>행 추가</value></data>
+  <data name="Common.KeyHint.MarkDelete" xml:space="preserve"><value>삭제 표시</value></data>
+  <data name="Common.LineSummary.Lines" xml:space="preserve"><value>품목</value></data>
+  <data name="Common.LineSummary.Checks" xml:space="preserve"><value>확인 필요</value></data>
+  <data name="Mm.PurchaseOrder.HeaderTitle" xml:space="preserve"><value>발주 정보</value></data>
+  <data name="Mm.PurchaseOrder.LinesTitle" xml:space="preserve"><value>상세 내역</value></data>
+  <data name="Mm.PurchaseOrder.SummaryQty" xml:space="preserve"><value>발주 수량</value></data>
+  <data name="Mm.PurchaseOrder.SummaryReceived" xml:space="preserve"><value>입고</value></data>
+  <data name="Mm.PurchaseOrder.SummaryAmount" xml:space="preserve"><value>금액</value></data>
+  <data name="Mm.PurchaseOrder.ReceiptProgress" xml:space="preserve"><value>입고 / 발주</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest" xml:space="preserve"><value>요청 가져오기</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.RequestNo" xml:space="preserve"><value>요청 번호</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.NeedDt" xml:space="preserve"><value>필요일</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.WishedVendor" xml:space="preserve"><value>희망 공급자</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.RemainingQty" xml:space="preserve"><value>남은 수량</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.NoVendorOnly" xml:space="preserve"><value>희망 공급자 빈 줄만</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.None" xml:space="preserve"><value>가져올 요청 줄이 없습니다.</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.QtyRange" xml:space="preserve"><value>고른 줄의 수량은 0보다 크고 남은 수량 이하여야 합니다.</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.Import" xml:space="preserve"><value>가져오기</value></data>
 </root>

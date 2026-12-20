@@ -1,0 +1,38 @@
+{
+  "id": "TASK-CORE-111",
+  "project": "core",
+  "release": "1.1",
+  "title": "API 필드 검증을 공유 라이브러리로: 마스터·4개 문서 저장, 400 칸 오류 한 번에",
+  "module": "CORE",
+  "layer": [
+    "Domain",
+    "Application",
+    "Api",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/validation.md",
+    "docs/business-rules/BC/validation.md",
+    "docs/architecture/api.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-110"
+  ],
+  "acceptance": [
+    "품목·고객·공급자·창고와 수주·출하·입고·공급자 송장의 저장 API가 `QuroErp.Validation` 문서 규칙 묶음을 실행한다. Domain은 엔티티를 만들 때 같은 묶음을 실행한다. 업무 판정(재고·신용·마감)은 Domain에 그대로 둔다",
+    "`ICodeExistence` 구현(Application Repository, 회사 키로 조회)을 등록한다. 줄 코드는 한 번의 조회로 확인한다",
+    "칸 오류는 400 ProblemDetails 확장 `errors[{ row, column, value, reason }]`에 모두 넣는다 (헤더 `row` 0, BC-BR-683). 지금 필드마다 다른 오류 코드를 내던 길이 검사는 PR 설명에 바뀐 코드를 적는다. 단가·수량 적용 자릿수 초과는 지금처럼 BC-E-423이다 (BC-BR-681)",
+    "테스트(BC-UT-681·683): 수주 헤더 길이 초과 + 줄 없는 품목 → 400 `errors` 2개, 입고 참조 번호 길이 초과, 공급자 송장 소수 초과",
+    "기존 테스트가 모두 통과한다 (오류 형식이 바뀐 테스트는 고친다)"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

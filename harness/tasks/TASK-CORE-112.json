@@ -1,0 +1,39 @@
+{
+  "id": "TASK-CORE-112",
+  "project": "core",
+  "release": "1.1",
+  "title": "임시 문서: confirm_status 열과 draft 만들기 (수주·출하·입고·공급자 송장)",
+  "module": "CORE",
+  "layer": [
+    "Infrastructure",
+    "Domain",
+    "Application",
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/document-state.md",
+    "docs/business-rules/BC/document-confirm.md",
+    "docs/architecture/posting-events.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-111"
+  ],
+  "acceptance": [
+    "마이그레이션: 네 헤더 테이블에 `confirm_status varchar NOT NULL DEFAULT 'CF'`(CHECK `DR`·`CF`), `confirmed_at`, `confirmed_by`, 인덱스 `(company_id, confirm_status)`. Major `CONFIRM_STATUS` Seed(`en`·`ko`) (document-state.md 1장)",
+    "만들기 API가 `draft: true`를 받으면 `DR`로 저장한다: 재고 이동·잔액·전기 이벤트를 쓰지 않고, 검사는 자릿수·코드값만 한다 (BC-BR-601·602·604). `draft`가 없으면 지금처럼 저장 = 확정이다",
+    "임시 문서는 수정·삭제할 수 있다. 다음 단계 문서가 임시 문서를 고르면 422 BC-E-604(인자 문서 번호)다. 출하 대상 수주·대사 대상 입고 조회와 리포트·잔액·홈 단계 대기 건수는 `CF`만 센다 (BC-BR-602·603)",
+    "조회·목록 응답에 `confirmStatus`를 더한다",
+    "테스트(BC-UT-601~604): 임시 수주 → 재고·이벤트 없음, 임시 수주로 출하 → BC-E-604, 필수 빈 임시 입고 저장됨, 화면 저장은 `CF`",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

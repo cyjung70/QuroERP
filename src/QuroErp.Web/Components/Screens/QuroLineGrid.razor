@@ -7,20 +7,27 @@
 @using Quro.Grid
 @using Quro.Grid.Data
 @using Quro.Grid.Definition
+@using ValidationError = QuroErp.Validation.ValidationError
+@using QuroErp.Validation.DocumentRules
 @using QuroErp.Web.Common
 @inject IStringLocalizer<SharedResource> L
 @inject IServiceProvider ScopeServices
 
 @* The package rows take no test id or row index yet: the id is on this element and rows are found by data-row (TODO(QuroGrid-R3)) *@
-@* Cell colors of an editable grid; the required columns get their color from this grid's style (TODO(QuroGrid-R5)) *@
-<div class="@(CanEdit ? "quro-grid-host quro-grid-entry" : "quro-grid-host")" id="@_hostId" data-testid="@TestId">
-    @if (CanEdit && GridColors.RequiredStyle(_hostId, _applied) is { } requiredStyle)
+@* Cell colors of an editable grid: the package paints empty required cells (quro-required, QuroGrid 0.6). The entry view marks
+   editable column titles with ✎, keeps the column lines, moves Enter down (Shift+Enter up, Ctrl+D copies the cell above) and
+   draws the input row below the last line (entry-frame.md 5.2); the review view shows none of them. A locked grid keeps its input
+   row hidden (quro-entry.css) with every cell read-only: the package draws a stale input row when NewRowPlaceholderKey turns null
+   while the grid is shown (Text(null) throws), so the key changes only with a new grid (TODO(QuroGrid-request)) *@
+<div class="@HostClass" data-testid="@TestId">
+    @if (RowStyle is { } rowStyle)
     {
-        <style>@requiredStyle</style>
+        <style>@rowStyle</style>
     }
-    <QuroGrid @ref="_grid" TItem="TLine" DataSet="Data" Definition="GridDefinition" Localizer="L" Culture="CompanyDateFormat.CultureOf(ScopeServices)"
-                        ConfirmLeave="false" AddRowsOnPaste="@(CanEdit && CanAddRows)" LookupFor="LookupFor" OptionsFor="OptionsFor"
-                        AddRowOnLastEnter="@(AddRowOnLastEnter && CanEdit && CanAddRows)" OnRowAdding="OnRowAdding"
+    <QuroGrid @ref="_grid" @key="InputRowHint" TItem="TLine" DataSet="Data" Definition="GridDefinition" Localizer="L" Culture="CompanyDateFormat.CultureOf(ScopeServices)"
+                        ConfirmLeave="false" AddRowsOnPaste="@(Entry && CanAddRows)" LookupFor="LookupFor" OptionsFor="OptionsFor"
+                        ShowEditMark="Entry" ColumnLines="true" EnterDirection="EnterDirection.Down" NewRowPlaceholderKey="@InputRowHint"
+                        AddRowOnLastEnter="@(AddRowOnLastEnter && Entry && CanAddRows)" OnRowAdding="OnRowAdding"
                         OnCellValueChanging="OnCellValueChanging" OnCellValueChanged="OnCellValueChanged" OnRowAdded="OnRowAdded"
                         OnRowDeleting="OnRowDeleting" OnRowDeleted="OnRowDeleted" OnPasting="OnPasting" OnPasted="OnPasted"
                         OnPopupRequested="OnPopupRequested" OnCellButtonClick="OnCellButtonClick" RowReadOnly="IsRowReadOnly">
@@ -50,18 +57,26 @@
 
 @code {
     private QuroGrid<TLine>? _grid;
-    private readonly string _hostId = GridColors.NewHostId();
     private GridDef? _prepared;
     private GridDef? _shown;
     private GridDef? _applied;
     private GridDef? _locked;
     private GridDef? _placed;
+    private string? _inputRowHint;
     private int _policyVersion = -1;
     private List<(RuleDef Rule, RuleExpression Expression)> _calcs = [];
     private List<RuleDef> _lookups = [];
     private bool _pasting;
     private readonly List<(int RowKey, string Field)> _pasted = [];
     private Popup? _popup;
+    private GridRuleMarks<TLine> _marks = default!;
+
+    /// <summary>
+    /// The shared rules of the document (validation.md 3); its line rules check a cell when the user leaves it and every editable
+    /// cell before save. Errors are red marks only and the value stays. Null checks nothing.
+    /// </summary>
+    [Parameter]
+    public DocumentRuleSet? Rules { get; set; }
 
     [Parameter, EditorRequired]
     public QuroDataSet<TLine> Data { get; set; } = default!;
@@ -113,6 +128,20 @@
     [Parameter]
     public Func<string, IReadOnlyList<ComboOption>?>? OptionsFor { get; set; }
 
+    /// <summary>
+    /// Resource key of the hint in the input row (entry-frame.md 5.2, e.g. <c>Common.Line.NewRowHint</c>). With it an editable grid
+    /// that may add lines draws an empty row below the last line: a value committed in it makes a real line (filled as Add Row
+    /// would) and a new input row. It is not a line: not saved, counted or summed. Null draws none.
+    /// </summary>
+    [Parameter]
+    public string? NewRowHint { get; set; }
+
+    /// <summary>
+    /// The review view of the lines (entry-frame.md 5.1): read-only look without the cell colors, the ✎ marks and the input row.
+    /// </summary>
+    [Parameter]
+    public bool ReviewView { get; set; }
+
     /// <summary>Enter on the last cell of the last line adds a line.</summary>
     [Parameter]
     public bool AddRowOnLastEnter { get; set; }
@@ -157,11 +186,51 @@
     [CascadingParameter]
     public QuroFieldPolicy? Policies { get; set; }
 
-    // Without the edit right every cell is read-only; the package has no grid-wide lock yet (TODO(QuroGrid-R4))
-    private GridDef GridDefinition => CanEdit ? _applied! : _locked!;
+    // Without the edit right, and in the review view, every cell is read-only; the package has no grid-wide lock yet (TODO(QuroGrid-R4))
+    private GridDef GridDefinition => Entry ? _applied! : _locked!;
+
+    // The entry view of lines the user may change: cell colors and ✎ marks
+    private bool Entry => CanEdit && !ReviewView;
+
+    // The review view clears the cell colors and the active cell (quro-entry.css)
+    private string HostClass => Entry ? "quro-grid-host quro-grid-entry" : ReviewView ? "quro-grid-host quro-grid-review" : "quro-grid-host";
+
+    private string? InputRowHint => CanAddRows ? NewRowHint : null;
+
+    // The selected line: brand tint and a 3px brand marker on its first cell (entry-frame.md 5.2); in the review view also the
+    // summed columns (quantities, amounts) at 600. The package marks the active cell only, so the rows are styled by key under
+    // this grid's test id (TODO(QuroGrid-request): a selected row class)
+    private string? RowStyle
+    {
+        get
+        {
+            if (TestId is null)
+            {
+                return null;
+            }
+            var scope = $"[data-testid=\"{TestId}\"] .quro-body";
+            var css = new System.Text.StringBuilder();
+            if (Data.CurrentRowKey is { } key)
+            {
+                css.Append(System.Globalization.CultureInfo.InvariantCulture,
+                    $"{scope} [role=row][data-row=\"{key}\"] > .quro-cell:not(.quro-mark-error, .quro-mark-warning){{background:var(--q-brand-tint)}}");
+                css.Append(System.Globalization.CultureInfo.InvariantCulture,
+                    $"{scope} [role=row][data-row=\"{key}\"] > .quro-cell:first-child{{box-shadow:inset 3px 0 0 var(--q-brand)}}");
+            }
+            if (ReviewView)
+            {
+                foreach (var column in Definition.Columns.Where(c => c.Sum))
+                {
+                    css.Append($"{scope} [data-field=\"{column.Id}\"]{{font-weight:600}}");
+                }
+            }
+            return css.Length == 0 ? null : css.ToString();
+        }
+    }
 
     protected override void OnInitialized()
     {
+        _marks = new GridRuleMarks<TLine>(() => Data, L);
         if (Policies is not null)
         {
             Policies.Changed += OnPolicyChanged;
@@ -170,6 +239,13 @@
 
     protected override void OnParametersSet()
     {
+        _marks.Rules = Rules;
+        if (_inputRowHint != InputRowHint)
+        {
+            // A new package grid: its link columns are placed again
+            _inputRowHint = InputRowHint;
+            _placed = null;
+        }
         if (!ReferenceEquals(_prepared, Definition))
         {
             _prepared = Definition;
@@ -257,7 +333,7 @@
 
     private void OnCellValueChanging(CellValueChangingArgs<TLine> args)
     {
-        if (!CanEdit || CellsLocked(args.Item) || IsCellLocked?.Invoke(args.Item, args.Field) == true)
+        if (!Entry || CellsLocked(args.Item) || IsCellLocked?.Invoke(args.Item, args.Field) == true)
         {
             args.Cancel = true;
             return;
@@ -287,9 +363,14 @@
         await AfterChangeAsync([(args.RowKey, args.Field)]);
     }
 
-    // Lookup rules first (they fill inputs of the calculations), then the calculations of every changed field
+    // The shared length and decimal rules first (validation.md 3), then the lookup rules (they fill inputs of the calculations and mark
+    // codes they did not find), then the calculations of every changed field
     private async Task AfterChangeAsync(IReadOnlyList<(int RowKey, string Field)> changes)
     {
+        foreach (var (rowKey, field) in changes)
+        {
+            _marks.Check(rowKey, field);
+        }
         var filled = new List<(int RowKey, string Field)>();
         foreach (var rule in _lookups)
         {
@@ -345,14 +426,14 @@
     // A frame row added by the grid itself (paste, last Enter) is taken out again while the lines are locked (TODO(QuroGrid-R4))
     private async Task OnRowAdded(RowAddedArgs<TLine> args)
     {
-        if (!CanEdit)
+        if (!Entry)
         {
             Data.DeleteRow(args.RowKey);
         }
         await OnChanged.InvokeAsync();
     }
 
-    private void OnRowDeleting(RowDeletingArgs<TLine> args) => args.Cancel |= !CanEdit || !Removable(args.Item);
+    private void OnRowDeleting(RowDeletingArgs<TLine> args) => args.Cancel |= !Entry || !Removable(args.Item);
 
     private bool Removable(TLine item) => IsLineRemovable?.Invoke(item) ?? !Locked(item);
 
@@ -360,7 +441,7 @@
 
     private void OnPasting(PastingArgs args)
     {
-        args.Cancel |= !CanEdit;
+        args.Cancel |= !Entry;
         if (!args.Cancel)
         {
             _pasting = true;
@@ -389,7 +470,7 @@
     // Several matches or F4: the lookup's dialog opens and the grid waits for the picked code (null keeps the cell as it is)
     private async Task OnPopupRequested(PopupRequestedArgs<TLine> args)
     {
-        if (Lookup is null || ColumnOf(args.Field)?.Lookup is not { Length: > 0 } lookupId || !CanEdit || CellsLocked(args.Item)
+        if (Lookup is null || ColumnOf(args.Field)?.Lookup is not { Length: > 0 } lookupId || !Entry || CellsLocked(args.Item)
             || IsCellLocked?.Invoke(args.Item, args.Field) == true)
         {
             return;
@@ -423,6 +504,40 @@
     {
         public TaskCompletionSource<LookupRow?> Picked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
+
+    /// <summary>
+    /// Runs the shared rules on every editable cell of the lines not marked deleted (locked lines and cells are left out) and returns
+    /// the cells with an error mark (rule, code not found or 400 error), in row order. Save waits until there are none.
+    /// </summary>
+    public IReadOnlyList<(int RowKey, string Field)> CheckAllCells()
+    {
+        var marked = _marks.CheckAll(CellRules.EditableColumns(_applied ?? Definition),
+            (rowKey, field) => CellsLocked(Data.GetItem(rowKey)) || IsCellLocked?.Invoke(Data.GetItem(rowKey), field) == true);
+        _grid?.Refresh();
+        return marked;
+    }
+
+    /// <summary>
+    /// Puts the cell errors of a 400 response on the lines (validation.md 4): row n is the n-th line of <paramref name="rowKeys"/>,
+    /// the order the request sent them. Returns the number of cells marked; an error naming no column of this grid is left out.
+    /// </summary>
+    public int MarkErrors(IEnumerable<ValidationError> errors, IReadOnlyList<int> rowKeys)
+    {
+        var placed = 0;
+        foreach (var error in errors.Where(e => e.Row >= 1 && e.Row <= rowKeys.Count))
+        {
+            if (ColumnOf(error.Field) is { } column)
+            {
+                _marks.Mark(rowKeys[error.Row - 1], column.Id, error);
+                placed++;
+            }
+        }
+        _grid?.Refresh();
+        return placed;
+    }
+
+    /// <summary>Forgets the rule marks after the frame loads or starts a document (its rows carry no marks).</summary>
+    public void ResetMarks() => _marks.Reset();
 
     /// <summary>
     /// Draws every row again after the frame loads a document. Load numbers the rows from 1 again and the package grid redraws a row

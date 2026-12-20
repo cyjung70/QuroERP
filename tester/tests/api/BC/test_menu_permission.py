@@ -38,6 +38,10 @@ ITEM_SQL = """
 SELECT count(*) FROM bc_item i JOIN bc_company c ON c.id = i.company_id
 WHERE c.company_code = %s AND i.item_cd = %s
 """
+CUSTOMER_SQL = """
+SELECT count(*) FROM bc_customer cu JOIN bc_company c ON c.id = cu.company_id
+WHERE c.company_code = %s AND cu.c_name = %s
+"""
 USER_SQL = """
 SELECT u.role_id, u.username, u.updated_at FROM sys_app_user u JOIN bc_company c ON c.id = u.company_id
 WHERE c.company_code = %s AND u.userid = %s
@@ -95,17 +99,26 @@ def test_menu_permission_enforced_by_api_and_profile_keeps_role(
     assert (r.status_code, problem_code(r)) == (403, "Common-E-007"), describe(r)
     assert _one(db, ITEM_SQL, settings.company_code, item_cd)[0] == 0
 
-    # 4: a menu not assigned
-    r = client.get(CUSTOMERS)
-    assert (r.status_code, problem_code(r)) == (403, "Common-E-007"), describe(r)
-
-    # 5: Full Access may change
+    # 4: a menu not assigned. The shared list GET (lists, finders) has the login policy only, so it reads;
+    # the change API of the screen is refused (docs/architecture/security.md)
     tax_codes = ok(api.get(TAX_CODES))
     none_code = [t["id"] for t in tax_codes if t["taxCode"] == "NONE"]
     assert none_code, f"GET {TAX_CODES}: no NONE tax code"
+    r = client.get(CUSTOMERS)
+    assert r.status_code == 200, describe(r)
+    customer_name = f"{run_id} C4 {lang}".upper()
+    customer = {"cName": customer_name, "taxCodeId": none_code[0]}
+    r = client.post(CUSTOMERS, json=customer)
+    assert (r.status_code, problem_code(r)) == (403, "Common-E-007"), describe(r)
+    assert _one(db, CUSTOMER_SQL, settings.company_code, customer_name)[0] == 0
+
+    # 5: Full Access may change
     vendor = {"vName": f"{run_id} V3 {lang}", "phone1": "555-0100", "zipCode": "10001", "taxCodeId": none_code[0]}
     if settings.country == "KR":
         vendor["taxPartyType"] = "INDIVIDUAL"
+    else:
+        # The US country pack makes the vendor state REQUIRED (BC-BR-432)
+        vendor["state"] = "NY"
     r = client.post(VENDORS, json=vendor)
     assert r.status_code == 201, describe(r)
 

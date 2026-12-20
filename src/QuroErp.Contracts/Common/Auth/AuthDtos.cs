@@ -6,7 +6,12 @@ namespace QuroErp.Contracts.Common.Auth;
 /// <param name="Password">Not trimmed (max 128 characters).</param>
 /// <param name="AutoLogin">"Keep me signed in". Ignored while auto login is off in the settings.</param>
 /// <param name="Language">Language chosen on the login screen (ko, en). Messages use it and the user's language is updated.</param>
-public sealed record LoginRequest(string? CompanyCode, string? LoginId, string? Password, bool AutoLogin = false, string? Language = null);
+/// <param name="ClientType">
+/// Optional client type: WEB, API, AI or INTERFACE (BC-BR-018). Empty or unknown means WEB. For reference only, never for permissions.
+/// Edition and license state are decided by the server; a request cannot send them.
+/// </param>
+public sealed record LoginRequest(
+    string? CompanyCode, string? LoginId, string? Password, bool AutoLogin = false, string? Language = null, string? ClientType = null);
 
 /// <summary>Auto-login request (POST /api/auth/auto-login) with the raw token from the token cookie.</summary>
 public sealed record AutoLoginRequest(string? Token);
@@ -27,6 +32,8 @@ public sealed record ChangePasswordRequest(string? CurrentPassword, string? NewP
 /// <param name="CompanyCode">The signed-in company's code; the login screen saves it with the user ID (BC-BR-017).</param>
 /// <param name="CompanyName">The signed-in company's name.</param>
 /// <param name="IsSystemAdmin">The user is a system admin (BC-BR-322); the Web shows the security settings read-only otherwise.</param>
+/// <param name="Edition">Edition of the server: COMMUNITY or ENTERPRISE (BC-BR-019).</param>
+/// <param name="LicenseState">License state of the server: NONE, VALID or EXPIRED (BC-BR-019).</param>
 public sealed record LoginResponse(
     string AccessToken,
     DateTimeOffset ExpiresAt,
@@ -41,7 +48,9 @@ public sealed record LoginResponse(
     DateTimeOffset? AutoLoginExpiresAt = null,
     string? CompanyCode = null,
     string? CompanyName = null,
-    bool IsSystemAdmin = false);
+    bool IsSystemAdmin = false,
+    string? Edition = null,
+    string? LicenseState = null);
 
 /// <summary>
 /// Login screen settings (GET /api/auth/login-options, anonymous). Only these three settings leave the server before sign-in.

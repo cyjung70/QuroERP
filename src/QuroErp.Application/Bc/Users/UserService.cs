@@ -26,7 +26,9 @@ public sealed class UserService(
     IPasswordHashService passwords,
     IUnitOfWorkFactory unitOfWork,
     TimeProvider clock,
-    ICompanyContext companyContext)
+    ICompanyContext companyContext,
+    IEditionInfo edition,
+    ILicenseStateProvider license)
 {
     /// <summary>The user does not exist. Arg: id.</summary>
     public const string NotFoundCode = "Common-E-006";
@@ -148,7 +150,10 @@ public sealed class UserService(
         }
         await users.UnlockAsync(id, companyContext.CompanyId, tx, cancellationToken);
         await loginLogs.InsertAsync(
-            new UserLoginLog(now, row.Id, row.UserId, client.IpAddr, true, LoginEvents.Unlock, null, client.UserAgent), companyContext.CompanyId, tx, cancellationToken);
+            new UserLoginLog(
+                now, row.Id, row.UserId, client.IpAddr, true, LoginEvents.Unlock, null, client.UserAgent, edition.Edition, license.LicenseState,
+                client.ClientType),
+            companyContext.CompanyId, tx, cancellationToken);
         await uow.CommitAsync(cancellationToken);
     }
 

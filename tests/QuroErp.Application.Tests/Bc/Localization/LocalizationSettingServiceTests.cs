@@ -79,8 +79,8 @@ public class LocalizationSettingServiceTests
     }
 
     [Theory, Trait("Id", "BC-UC-027-T02")]
-    [InlineData("US", "MM", 7, 2, "HALF_UP", "BC-E-422")]
-    [InlineData("US", "MM", 4, 5, "HALF_UP", "BC-E-422")]
+    [InlineData("US", "MM", 5, 2, "HALF_UP", "BC-E-422")]
+    [InlineData("US", "MM", 4, 3, "HALF_UP", "BC-E-422")]
     [InlineData("US", "MM", 4, 2, "HALF_EVEN", "BC-E-424")]
     [InlineData("JP", "MM", 2, 2, "HALF_UP", "BC-E-422")]
     public async Task UpdateAsync_DecimalsOutOfRuleOrUnknownRow_Rejects(

@@ -20,7 +20,7 @@ internal sealed class VatPurchaseRepository : IVatPurchaseRepository
         JOIN bc_vendor v ON v.id = s.vendor_id AND v.company_id = s.company_id
         JOIN bc_business_place p ON p.id = s.business_place_id AND p.company_id = s.company_id
         WHERE s.company_id = @CompanyId
-          AND s.status <> 'VO'
+          AND s.status <> 'VO' AND s.confirm_status = 'CF'
           AND s.invoice_dt BETWEEN @From AND @To
           AND (@VendorId::bigint IS NULL OR s.vendor_id = @VendorId)
           AND t.tax_kind IN ('VAT_STANDARD', 'VAT_ZERO', 'VAT_EXEMPT')

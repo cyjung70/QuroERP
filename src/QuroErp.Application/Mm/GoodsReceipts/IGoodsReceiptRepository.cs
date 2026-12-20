@@ -3,14 +3,16 @@ using QuroErp.Contracts.Mm.GoodsReceipts;
 using QuroErp.Domain.Mm.GoodsReceipts;
 using QuroErp.Domain.Mm.Lots;
 using QuroErp.Domain.Mm.PurchaseOrders;
+using QuroErp.Domain.Common;
 
 namespace QuroErp.Application.Mm.GoodsReceipts;
 
 /// <summary>mm_goods_receipt row with the vendor name.</summary>
 public sealed record GoodsReceiptRow(
-    long Id, string GrNo, long VendorId, string? VendorName, DateOnly GrDt, long WarehouseId, string? RefNo, string? Remarks,
+    long Id, string GrNo, long VendorId, string? VendorName, DateOnly? GrDt, long WarehouseId, string? RefNo, string? Remarks,
     string CurrencyCode, decimal ExchangeRate, decimal SupplyAmt, decimal TaxAmt, decimal TotGrAmt, decimal TotBaseAmt,
-    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false);
+    DateTimeOffset UpdatedAt, DateTimeOffset? CreatedAt, string? CreatedBy, string? UpdatedBy, bool TaxIncluded = false,
+    string ConfirmStatus = DocumentConfirmStatus.Confirmed);
 
 /// <summary>
 /// mm_goods_receipt_line row with the codes it names, the PO line it came from, its Location and the attributes of its Lot
@@ -36,8 +38,8 @@ public sealed record ReceiptLotWrite(long LotId, LotAttributes Attributes, long?
 
 /// <summary>A row of the receipt list with the line quantities its status is computed from (MM-BR-105).</summary>
 public sealed record GoodsReceiptSummaryRow(
-    long Id, string GrNo, DateOnly GrDt, long VendorId, string? VendorName, string CurrencyCode, decimal TotGrAmt, bool AnyInvoiced,
-    bool AllInvoiced);
+    long Id, string GrNo, DateOnly? GrDt, long VendorId, string? VendorName, string CurrencyCode, decimal TotGrAmt, bool AnyInvoiced,
+    bool AllInvoiced, string ConfirmStatus);
 
 /// <summary>A PO scanned on the PDA (MM-BR-920): its vendor and status, and the code of the scanned item (null when unknown).</summary>
 public sealed record PdaPoRow(long? VendorId, string? Status, string? ItemCd);
@@ -103,8 +105,10 @@ public interface IGoodsReceiptRepository
         IReadOnlyDictionary<long, decimal> priceByItem, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
 
     /// <returns>The new header id.</returns>
+    /// <param name="confirmStatus">DR for a draft from the create API, else CF (BC-BR-601).</param>
     Task<long> InsertAsync(
-        string grNo, long businessPlaceId, GoodsReceiptWrite receipt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken);
+        string grNo, long businessPlaceId, GoodsReceiptWrite receipt, string user, long companyId, IDbTransaction transaction, CancellationToken cancellationToken,
+        string confirmStatus = DocumentConfirmStatus.Confirmed);
 
     /// <summary>
     /// Writes the header, deletes the given lines, writes the supply and tax of the saved lines (computed again with the whole

@@ -1,0 +1,37 @@
+{
+  "id": "TASK-CORE-132",
+  "project": "core",
+  "release": "1.1",
+  "title": "구매 요청 발주 수량 재계산이 요청을 잠근 뒤 계산",
+  "module": "CORE",
+  "layer": [
+    "Application",
+    "Infrastructure"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/business-rules/MM/purchase-request.md",
+    "docs/specifications/MM/purchase-request.md",
+    "docs/specifications/MM/purchase-order.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-dapper",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-MM-045"
+  ],
+  "acceptance": [
+    "발주 저장·수정·삭제·취소 뒤 요청 줄 발주 수량과 요청 상태를 다시 계산하는 곳(`PurchaseRequestLinks.RecalculateAsync`)이 연결을 읽기 전에 관련 구매 요청 헤더를 잠근다 (MM-BR-555). 잠금 순서는 발주 저장 때 요청 가져오기 잠금과 같다(요청 id 오름차순, `FOR UPDATE`, 회사 조건 포함)",
+    "저장 경로처럼 이미 요청을 잠근 트랜잭션에서는 다시 잠가도 같은 결과다. 잠금 뒤에 연결 줄을 읽고 `ordered_qty`와 상태(MM-BR-553)를 쓴다",
+    "통합 테스트(PostgreSQL): 같은 요청 줄 R을 연결한 발주 A와 B가 있을 때 B 저장(R 연결 추가)과 A 취소를 두 연결로 동시에 실행한다. 둘 다 커밋된 뒤 R의 `ordered_qty`는 취소되지 않은 발주 줄 수량 합이고, 요청 상태가 그 합과 맞는다. 여러 번 반복해도 같다",
+    "교착이 생기지 않는다: 저장·취소가 여러 요청을 잠글 때 모두 id 오름차순이다",
+    "API 응답·오류 코드는 바뀌지 않는다",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "done"
+}

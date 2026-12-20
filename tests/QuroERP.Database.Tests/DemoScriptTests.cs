@@ -353,6 +353,47 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(1, "the reel moves from DEMO-ALT-CABLE when added to DEMO-FASTENER (0929)");
     }
 
+    // 0933 (TASK-MM-064): an open purchase request with a line wishing MAPLE LEAF SUPPLY and a line with no wished vendor, for
+    // "요청 가져오기" on the purchase order screen. The request needs a company and a user, so a new installation gets none; a
+    // database that has both (as the development server) gets one per company
+    [DatabaseFact, Trait("Id", "DB-IT-11"), Trait("Rule", "MM-BR-554")]
+    public void UpgradeWithDemo_AddsAnOpenPurchaseRequest_ForEachCompanyWithAUser()
+    {
+        SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog()).Successful.Should().BeTrue();
+        using (var before = new NpgsqlConnection(_connectionString))
+        {
+            before.Open();
+            Scalar(before, "SELECT count(*) FROM mm_purchase_request").Should().Be(0, "a new installation has no company or user yet");
+        }
+        // The company takes over the rows written without one, as the migration does once a company exists (Seed 0745); the
+        // demo documents keep --set-country from running (BC-BR-313)
+        Execute(_connectionString, """
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            VALUES ('MAIN', 'Quro', 'KR', 'KRW', 'ko', 'Asia/Seoul', 't', 't');
+            SELECT sys_enforce_company_key();
+            INSERT INTO sys_app_user (company_id, userid, password_hash, role_id, default_warehouse_id, created_by, updated_by)
+            SELECT c.id, 'demo-user', 'h', (SELECT r.id FROM sys_role r WHERE r.company_id = c.id ORDER BY r.id LIMIT 1),
+                   (SELECT w.id FROM bc_warehouse w WHERE w.company_id = c.id AND w.is_default), 't', 't'
+            FROM bc_company c;
+            DELETE FROM schemaversions_demo WHERE scriptname LIKE '%.0933_demo_mm_purchase_request.sql';
+            """);
+
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM mm_purchase_request r
+            JOIN mm_purchase_request_line l ON l.purchase_request_id = r.id AND l.company_id = r.company_id
+            JOIN bc_item i ON i.id = l.item_id
+            LEFT JOIN bc_vendor v ON v.id = l.vendor_id
+            WHERE r.request_no = 'DEMO-PR-IMPORT' AND r.status = 'OP' AND l.ordered_qty = 0
+              AND ((l.seq, i.item_cd, l.qty, v.v_name) = (1, 'DEMO-BOLT-10', 300, 'MAPLE LEAF SUPPLY')
+                   OR (l.seq = 2 AND i.item_cd = 'DEMO-RESIN-LOC' AND l.qty = 40 AND l.vendor_id IS NULL))
+            """).Should().Be(2, "the vendor's order can import both lines; another vendor's only the second (MM-BR-554)");
+    }
+
     public void Dispose()
     {
         if (_connectionString.Length > 0)

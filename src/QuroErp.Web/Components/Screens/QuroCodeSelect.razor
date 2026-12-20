@@ -8,7 +8,8 @@
 @inject IServiceProvider Services
 
 <QuroSelect Label="@Label" Policy="@Policy" Value="@Value" ValueChanged="ValueChanged" Options="_options" OptionsSource="_optionSet" Radio="Radio"
-            Required="Required" LockMode="LockMode" HideLabel="HideLabel" Span="Span" TestId="@TestId" Field="@Field" />
+            Required="Required" LockMode="LockMode" HideLabel="HideLabel" Span="Span" GridSpan="GridSpan" TestId="@TestId" Field="@Field" Error="@Error" Help="@Help"
+            BoxButton="BoxButton" />
 
 @code {
     private IReadOnlyList<CodeItemDto> _options = [];
@@ -54,9 +55,25 @@
     [Parameter]
     public string? TestId { get; set; }
 
+    /// <summary>Validation error shown on the help line; wins over the required color (ui-components.md 1).</summary>
+    [Parameter]
+    public string? Error { get; set; }
+
+    /// <summary>Input guidance on the help line when there is no error.</summary>
+    [Parameter]
+    public string? Help { get; set; }
+
+    /// <summary>Attached buttons at the right end of the box (ui-components.md 1.1).</summary>
+    [Parameter]
+    public RenderFragment? BoxButton { get; set; }
+
     /// <summary>Columns the field takes in a 4-column header: 1, 2 or 4.</summary>
     [Parameter]
     public int Span { get; set; } = 1;
+
+    /// <summary>Columns of 12 the field takes (QuroInputBase.GridSpan).</summary>
+    [Parameter]
+    public int? GridSpan { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

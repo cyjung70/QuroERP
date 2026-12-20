@@ -13,7 +13,7 @@ internal sealed class JwtAccessTokenIssuer(IOptions<JwtOptions> options) : IAcce
 {
     private readonly JsonWebTokenHandler _handler = new();
 
-    public AccessToken Issue(AppUser user, bool mustChangePassword, DateTimeOffset now)
+    public AccessToken Issue(AppUser user, bool mustChangePassword, UsageCodes usage, DateTimeOffset now)
     {
         var jwt = options.Value;
         var expiresAt = now + jwt.Lifetime;
@@ -25,6 +25,9 @@ internal sealed class JwtAccessTokenIssuer(IOptions<JwtOptions> options) : IAcce
             new(AuthClaims.Company, companyId.ToString(CultureInfo.InvariantCulture)),
             new(AuthClaims.Name, user.UserId),
             new(AuthClaims.TokenVersion, user.TokenVersion.ToString(CultureInfo.InvariantCulture)),
+            new(AuthClaims.Edition, usage.Edition),
+            new(AuthClaims.LicenseState, usage.LicenseState),
+            new(AuthClaims.ClientType, usage.ClientType),
         };
         if (user.RoleCode is not null)
         {

@@ -52,7 +52,7 @@
 
 @if (_ready)
 {
-    <QuroHeaderDetail @ref="_frame" THeader="GoodsReceiptHeader" TLine="GoodsReceiptLine" Title="@L["Mm.GoodsReceipt.Title"]"
+    <QuroHeaderDetail @ref="_frame" Rules="QuroErp.Validation.DocumentRules.GoodsReceiptRules.Set" THeader="GoodsReceiptHeader" TLine="GoodsReceiptLine" Title="@L["Mm.GoodsReceipt.Title"]"
                       TestId="goods-receipt" Path="@L["Menu.G2MM"]" ReadOnly="!_canEdit"
                       DocumentNo="gr => gr.GrNo" Audit="gr => gr.ToAudit()"
                       Find="FindAsync" Load="LoadAsync" Initial="Initial" Create="CreateHeader" CreateLine="CreateLine" Save="SaveAsync"
@@ -71,6 +71,18 @@
         <StatusChip Context="gr">
             <QuroStatusChip Code="@(gr.Status ?? "")" Kind="GoodsReceiptStatus.ChipOf(gr.Status)" Text="@StatusText(gr.Status)" />
         </StatusChip>
+        <StatusCommands Context="gr">
+            @* A draft from the API is confirmed here, a confirmed receipt taken back while nothing matched it (screens.md "상태 동작", BC-BR-605~610) *@
+            @if (gr.ConfirmStatus == ReviewConfirmStatus.Draft)
+            {
+                <button type="button" disabled="@(!_canEdit)" data-testid="goods-receipt-toolbar-confirm" @onclick="ConfirmDocumentAsync">@L["Common.Review.Confirm"]</button>
+            }
+            else
+            {
+                <button type="button" disabled="@(!_canEdit || gr.Id == 0 || !gr.CanUnconfirm)" title="@UnconfirmReason(gr)"
+                        data-testid="goods-receipt-toolbar-unconfirm" @onclick="UnconfirmDocumentAsync">@L["Common.Review.Unconfirm"]</button>
+            }
+        </StatusCommands>
         <OutputCommands Context="gr">
             <button type="button" disabled="@(gr.Id == 0 || !gr.HasPallets)" data-testid="goods-receipt-toolbar-pallet-labels"
                     @onclick="PalletLabelsAsync">@L["Mm.GoodsReceipt.PalletLabels"]</button>
@@ -97,7 +109,7 @@
                       TestId="goods-receipt-header-currency-code" />
             <QuroNumber Label="@L["Mm.GoodsReceipt.ExchangeRate"]" Field="ExchangeRate" LockMode="LockMode.Always"
                         TestId="goods-receipt-header-exchange-rate" />
-            <QuroText Label="@L["Mm.GoodsReceipt.RefNo"]" Field="RefNo" MaxLength="50" TextCase="TextCase.Upper"
+            <QuroText Label="@L["Mm.GoodsReceipt.RefNo"]" Field="RefNo" TextCase="TextCase.Upper"
                       LockMode="@(gr.IsMatched ? LockMode.Always : LockMode.None)" TestId="goods-receipt-header-ref-no" />
             @* VAT included, KR only by the field policy; saved lines posted their stock cost, so it is locked then (BC-BR-549, BC-BR-551) *@
             <QuroCheckbox Label="@L["Mm.GoodsReceipt.TaxIncluded"]" Policy="Mm.GoodsReceipt.TaxIncluded" Field="TaxIncluded"
@@ -332,6 +344,38 @@
     }
 
     private Task DeleteAsync(GoodsReceiptHeader gr) => Api.DeleteAsync(gr.Id, gr.UpdatedAt!.Value, CancellationToken.None);
+
+    // BC-BR-605: the draft goes through every check of a save and receives its stock; more than a PO line has left is asked once
+    // in WARN mode (MM-BR-102)
+    private Task ConfirmDocumentAsync() => _frame!.RunStatusAsync(async gr =>
+    {
+        bool? confirmOverReceipt = null;
+        while (true)
+        {
+            try
+            {
+                return await DocumentAsync(await Api.ConfirmAsync(
+                    gr.Id, new ConfirmGoodsReceiptRequest(gr.UpdatedAt!.Value, confirmOverReceipt), CancellationToken.None));
+            }
+            catch (ApiProblemException e) when (e.Problem.ConfirmField == OverReceiptField && confirmOverReceipt is null)
+            {
+                if (!await Confirm.ConfirmAsync(Messages.Get(e.Problem)))
+                {
+                    throw;
+                }
+                confirmOverReceipt = true;
+            }
+        }
+    });
+
+    // BC-BR-607, BC-BR-608: asked first; the receipt is a draft again and its stock is back
+    private Task UnconfirmDocumentAsync() => _frame!.RunStatusAsync(
+        async gr => await DocumentAsync(await Api.UnconfirmAsync(gr.Id, gr.UpdatedAt!.Value, CancellationToken.None)),
+        L["Common.ConfirmUnconfirm", _frame.Header.GrNo ?? ""]);
+
+    // A disabled unconfirm tells why on hover (review-grid.md 5); the read's canUnconfirm decides (BC-BR-610)
+    private string? UnconfirmReason(GoodsReceiptHeader gr) =>
+        gr.Id == 0 || gr.CanUnconfirm ? null : L[ReviewUnconfirm.BlockedKey].Value;
 
     // MM-BR-918: the labels of the saved receipt's Pallets as a PDF
     private Task PalletLabelsAsync() => _frame!.RunCommandAsync(async () =>

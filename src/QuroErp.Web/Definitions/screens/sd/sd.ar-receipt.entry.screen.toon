@@ -23,9 +23,9 @@ form:
     customerName,Sd.ArReceipt.CustomerId,text,req,"",upper,"","",2,""
     clsDt,Sd.ArReceipt.ClsDt,date,req,"","","","",1,""
     exchangeRate,Sd.ArReceipt.ExchangeRate,number,opt,"","","","",1,""
-    refNo,Sd.ArReceipt.RefNo,text,opt,50,upper,"","",1,""
+    refNo,Sd.ArReceipt.RefNo,text,opt,20,upper,"","",1,""
     receiveAmt,Sd.ArReceipt.ReceiveAmt,number,req,"","","","",1,""
-    remarks,Sd.ArReceipt.Remarks,textarea,opt,"","","","",4,""
+    remarks,Sd.ArReceipt.Remarks,textarea,opt,200,"","","",4,""
     totalAmt,"",hidden,ro,"","","","",0,""
     updatedAt,"",hidden,ro,"","","","",0,""
 grids[1]:

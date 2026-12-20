@@ -12,7 +12,7 @@
 
 <PageTitle>@L["Mm.Warehouse.Title"]</PageTitle>
 
-<QuroMultiGrid @ref="_grid" TRow="WarehouseRow" Title="@L["Mm.Warehouse.Title"]" TestId="warehouse" Path="@L["Menu.G1BA"]" LoadOnStart="true"
+<QuroMultiGrid @ref="_grid" TRow="WarehouseRow" Rules="QuroErp.Validation.DocumentRules.WarehouseRules.Set" Title="@L["Mm.Warehouse.Title"]" TestId="warehouse" Path="@L["Menu.G1BA"]" LoadOnStart="true"
                Definition="mm.warehouse.list" UpperCaseFields="UpperCaseFields" Load="LoadAsync" Save="SaveAsync" CreateRow="() => new WarehouseRow()"
                CanWrite="_canEdit" OnCellChanged="OnCellChanged" OnReset="() => _includeInactive = false">
     <SearchContent>

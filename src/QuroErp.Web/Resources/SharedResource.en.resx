@@ -109,6 +109,7 @@
   <data name="Samples.Status.IP" xml:space="preserve"><value>In progress</value></data>
   <data name="Samples.Status.CL" xml:space="preserve"><value>Completed</value></data>
   <data name="Common.CodeNotFound" xml:space="preserve"><value>The code does not exist.</value></data>
+  <data name="Common.FixMarkedCells" xml:space="preserve"><value>Fix the {0} cells marked in red, then save.</value></data>
   <data name="Common.SelectPartnerFirst" xml:space="preserve"><value>Select the partner first.</value></data>
   <data name="Common.PasteSkipped" xml:space="preserve"><value>{0} cell(s) were not pasted (read-only or not a valid value).</value></data>
   <data name="Common.Select" xml:space="preserve"><value>Select</value></data>
@@ -204,6 +205,7 @@
   <data name="BC-E-504" xml:space="preserve"><value>Tax code '{0}': tax codes have no price included setting. Choose VAT included or excluded on the document.</value></data>
   <data name="BC-E-505" xml:space="preserve"><value>Tax code '{0}' cannot be deleted, set not in use, or given another code or kind.</value></data>
   <data name="BC-E-506" xml:space="preserve"><value>Tax code '{0}' is used by documents or partners, so it cannot be deleted and its rate or kind cannot change. Set it not in use, or create a new code.</value></data>
+  <data name="BC-E-545" xml:space="preserve"><value>The tax amount cannot be entered. It is calculated from the tax code and amounts.</value></data>
   <data name="BC-E-549" xml:space="preserve"><value>Only Korean company documents can be VAT included.</value></data>
   <data name="BC-E-551" xml:space="preserve"><value>Document '{0}' has receipts, payments or credits applied, so VAT included or excluded cannot change.</value></data>
   <data name="BC-E-553" xml:space="preserve"><value>VAT included or excluded must be the same as the original document '{0}'.</value></data>
@@ -230,6 +232,8 @@
   <data name="quro.validation.minExclusive" xml:space="preserve"><value>Enter a value greater than the minimum.</value></data>
   <data name="quro.validation.maxExclusive" xml:space="preserve"><value>Enter a value less than the maximum.</value></data>
   <data name="quro.validation.notEqual" xml:space="preserve"><value>This value is not allowed.</value></data>
+  <data name="quro.validation.maxLength" xml:space="preserve"><value>The value is too long. Enter a shorter value.</value></data>
+  <data name="quro.validation.scale" xml:space="preserve"><value>Too many decimal places.</value></data>
   <data name="quro.paste.readonly" xml:space="preserve"><value>Read-only cell</value></data>
   <data name="quro.paste.invalid" xml:space="preserve"><value>Value in the wrong format</value></data>
   <data name="quro.paste.cancelled" xml:space="preserve"><value>Value not accepted</value></data>
@@ -577,6 +581,12 @@
   <data name="BC-E-207" xml:space="preserve"><value>Menu {0} is assigned to a role or has sub-menus, so it cannot be deleted. Set it to not in use instead.</value></data>
   <data name="BC-E-301" xml:space="preserve"><value>Company code {0} cannot be used. Enter up to 10 capital letters, digits, - or _ that no other company uses.</value></data>
   <data name="BC-E-322" xml:space="preserve"><value>Only a system admin can do this, because it applies to every company.</value></data>
+  <data name="BC-E-601" xml:space="preserve"><value>Document '{0}' is already confirmed.</value></data>
+  <data name="BC-E-602" xml:space="preserve"><value>Document '{0}' is a draft.</value></data>
+  <data name="BC-E-603" xml:space="preserve"><value>The next document {0} '{1}' exists. Take back the last step first.</value></data>
+  <data name="BC-E-604" xml:space="preserve"><value>Document '{0}' is a draft and cannot be picked. Confirm it first.</value></data>
+  <data name="BC-E-605" xml:space="preserve"><value>Confirm at most {0} documents at once.</value></data>
+  <data name="BC-E-651" xml:space="preserve"><value>Only the author can change or delete this.</value></data>
   <data name="BC-E-323" xml:space="preserve"><value>Company {0} cannot be deactivated: it is the signed-in company or the last active company with a system admin.</value></data>
   <data name="BC-E-302" xml:space="preserve"><value>Enter a company name of up to 40 characters.</value></data>
   <data name="BC-E-303" xml:space="preserve"><value>{0} is too long or not in a valid format.</value></data>
@@ -3094,4 +3104,99 @@
   <data name="Mm.PurchaseRequest.ClosedHint" xml:space="preserve"><value>This request is closed. Reopen it to change it.</value></data>
   <data name="Mm.PurchaseRequest.ConfirmClose" xml:space="preserve"><value>Close the request? Its remaining qty can&apos;t be taken into a purchase order after that.</value></data>
   <data name="Mm.PurchaseRequest.ConfirmReopen" xml:space="preserve"><value>Reopen the request?</value></data>
+  <data name="Validation.Required" xml:space="preserve"><value>Required.</value></data>
+  <data name="Validation.MaxLength" xml:space="preserve"><value>Up to {0} characters.</value></data>
+  <data name="Validation.Scale" xml:space="preserve"><value>Up to {0} decimal places.</value></data>
+  <data name="Validation.CodeNotFound" xml:space="preserve"><value>Code not found.</value></data>
+  <data name="Menu.G3SD18" xml:space="preserve"><value>Sales Order Review</value></data>
+  <data name="Menu.G3SD19" xml:space="preserve"><value>Shipment Review</value></data>
+  <data name="Sd.SalesOrderReview.Title" xml:space="preserve"><value>Sales Order Review</value></data>
+  <data name="Sd.ShipmentReview.Title" xml:space="preserve"><value>Shipment Review</value></data>
+  <data name="Common.ConfirmStatus.DR" xml:space="preserve"><value>Draft</value></data>
+  <data name="Common.ConfirmStatus.CF" xml:space="preserve"><value>Confirmed</value></data>
+  <data name="Common.ConfirmWithWarnings" xml:space="preserve"><value>{0} document(s) have warnings. Confirm them anyway?</value></data>
+  <data name="Common.ConfirmPartial" xml:space="preserve"><value>Confirmed {0}, failed {1}. Check the marked rows.</value></data>
+  <data name="Common.ConfirmUnconfirm" xml:space="preserve"><value>Take back the confirmation of {0}? The document becomes a draft again.</value></data>
+  <data name="Common.Review.Confirm" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Common.Review.Unconfirm" xml:space="preserve"><value>Unconfirm</value></data>
+  <data name="Common.Review.ConfirmStatus" xml:space="preserve"><value>Confirm status</value></data>
+  <data name="Common.Review.Currency" xml:space="preserve"><value>Currency</value></data>
+  <data name="Common.Review.Total" xml:space="preserve"><value>Total</value></data>
+  <data name="Common.Review.Lines" xml:space="preserve"><value>Lines of {0}</value></data>
+  <data name="Common.Review.Confirmed" xml:space="preserve"><value>Confirmed {0} document(s).</value></data>
+  <data name="Common.Review.Unconfirmed" xml:space="preserve"><value>{0} is a draft again.</value></data>
+  <data name="Common.Review.NothingChecked" xml:space="preserve"><value>Check the drafts to confirm.</value></data>
+  <data name="Common.Review.LineErrors" xml:space="preserve"><value>{0} line cell(s) have errors.</value></data>
+  <data name="Common.Review.UnconfirmSelectOne" xml:space="preserve"><value>Select one confirmed document.</value></data>
+  <data name="Common.Review.UnconfirmDraft" xml:space="preserve"><value>The document is a draft, not confirmed.</value></data>
+  <data name="Common.Review.UnconfirmBlocked" xml:space="preserve"><value>A next document exists or the inventory month is closed. Take back the last step first.</value></data>
+  <data name="Common.Line.NewRowHint" xml:space="preserve"><value>Item code or F4</value></data>
+  <data name="quro.rowcheck.row" xml:space="preserve"><value>Select row</value></data>
+  <data name="quro.rowcheck.all" xml:space="preserve"><value>Select all</value></data>
+  <data name="quro.rowstate.inserted" xml:space="preserve"><value>New</value></data>
+  <data name="quro.rowstate.updated" xml:space="preserve"><value>Changed</value></data>
+  <data name="quro.rowstate.deleted" xml:space="preserve"><value>Marked for deletion</value></data>
+  <data name="Menu.G2MM22" xml:space="preserve"><value>Goods Receipt Review</value></data>
+  <data name="Menu.G2MM23" xml:space="preserve"><value>Supplier Invoice Review</value></data>
+  <data name="Mm.GoodsReceiptReview.Title" xml:space="preserve"><value>Goods Receipt Review</value></data>
+  <data name="Mm.SupplierInvoiceReview.Title" xml:space="preserve"><value>Supplier Invoice Review</value></data>
+  <data name="Home.Pending.Label" xml:space="preserve"><value>Waiting for confirmation</value></data>
+  <data name="Home.Pending.SalesOrder" xml:space="preserve"><value>Sales orders</value></data>
+  <data name="Home.Pending.Shipment" xml:space="preserve"><value>Shipments</value></data>
+  <data name="Home.Pending.GoodsReceipt" xml:space="preserve"><value>Goods receipts</value></data>
+  <data name="Home.Pending.SupplierInvoice" xml:space="preserve"><value>Supplier invoices</value></data>
+  <data name="Home.Notice.Label" xml:space="preserve"><value>Notices</value></data>
+  <data name="Home.Notice.All" xml:space="preserve"><value>View all</value></data>
+  <data name="Home.Notice.New" xml:space="preserve"><value>New notice</value></data>
+  <data name="Home.Notice.Empty" xml:space="preserve"><value>No notices yet.</value></data>
+  <data name="Home.Notice.Pinned" xml:space="preserve"><value>Pinned</value></data>
+  <data name="Home.Notice.Comments" xml:space="preserve"><value>{0} comments</value></data>
+  <data name="Bc.Notice.ListTitle" xml:space="preserve"><value>Notices</value></data>
+  <data name="Bc.Notice.Title" xml:space="preserve"><value>Notice</value></data>
+  <data name="Bc.Notice.Subject" xml:space="preserve"><value>Title</value></data>
+  <data name="Bc.Notice.Body" xml:space="preserve"><value>Body</value></data>
+  <data name="Bc.Notice.Author" xml:space="preserve"><value>Author</value></data>
+  <data name="Bc.Notice.CreatedAt" xml:space="preserve"><value>Written</value></data>
+  <data name="Bc.Notice.CommentCount" xml:space="preserve"><value>Comments</value></data>
+  <data name="Bc.Notice.Pinned" xml:space="preserve"><value>Pinned</value></data>
+  <data name="Bc.Notice.MoreThanShown" xml:space="preserve"><value>Showing the newest {0} of {1} notices.</value></data>
+  <data name="Bc.Notice.WrittenBy" xml:space="preserve"><value>Written by {0} at {1}</value></data>
+  <data name="Bc.Notice.Comments" xml:space="preserve"><value>Comments ({0})</value></data>
+  <data name="Bc.Notice.NoComments" xml:space="preserve"><value>No comments yet.</value></data>
+  <data name="Bc.Notice.Comment" xml:space="preserve"><value>Comment</value></data>
+  <data name="Bc.Notice.AddComment" xml:space="preserve"><value>Add comment</value></data>
+  <data name="Bc.Notice.CommentAdded" xml:space="preserve"><value>Comment added.</value></data>
+  <data name="Bc.Notice.ConfirmDelete" xml:space="preserve"><value>Delete this notice and its comments?</value></data>
+  <data name="Common.Totals" xml:space="preserve"><value>Totals</value></data>
+  <data name="Common.View" xml:space="preserve"><value>View</value></data>
+  <data name="Common.View.Input" xml:space="preserve"><value>Input</value></data>
+  <data name="Common.View.Review" xml:space="preserve"><value>Review</value></data>
+  <data name="Common.Legend.Required" xml:space="preserve"><value>Required</value></data>
+  <data name="Common.Legend.Input" xml:space="preserve"><value>Input</value></data>
+  <data name="Common.Legend.ReadOnly" xml:space="preserve"><value>Calculated · lookup</value></data>
+  <data name="Common.KeyHint.Down" xml:space="preserve"><value>Cell below</value></data>
+  <data name="Common.KeyHint.Up" xml:space="preserve"><value>Cell above</value></data>
+  <data name="Common.KeyHint.Next" xml:space="preserve"><value>Next · previous cell</value></data>
+  <data name="Common.KeyHint.CopyAbove" xml:space="preserve"><value>Copy from row above</value></data>
+  <data name="Common.KeyHint.Find" xml:space="preserve"><value>Find</value></data>
+  <data name="Common.KeyHint.Paste" xml:space="preserve"><value>Paste</value></data>
+  <data name="Common.KeyHint.AddRow" xml:space="preserve"><value>Add row</value></data>
+  <data name="Common.KeyHint.MarkDelete" xml:space="preserve"><value>Mark delete</value></data>
+  <data name="Common.LineSummary.Lines" xml:space="preserve"><value>Items</value></data>
+  <data name="Common.LineSummary.Checks" xml:space="preserve"><value>Check needed</value></data>
+  <data name="Mm.PurchaseOrder.HeaderTitle" xml:space="preserve"><value>PO information</value></data>
+  <data name="Mm.PurchaseOrder.LinesTitle" xml:space="preserve"><value>Line details</value></data>
+  <data name="Mm.PurchaseOrder.SummaryQty" xml:space="preserve"><value>Ordered qty</value></data>
+  <data name="Mm.PurchaseOrder.SummaryReceived" xml:space="preserve"><value>Received</value></data>
+  <data name="Mm.PurchaseOrder.SummaryAmount" xml:space="preserve"><value>Amount</value></data>
+  <data name="Mm.PurchaseOrder.ReceiptProgress" xml:space="preserve"><value>Received / ordered</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest" xml:space="preserve"><value>Import Requests</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.RequestNo" xml:space="preserve"><value>Request No.</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.NeedDt" xml:space="preserve"><value>Need Date</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.WishedVendor" xml:space="preserve"><value>Wished Vendor</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.RemainingQty" xml:space="preserve"><value>Remaining</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.NoVendorOnly" xml:space="preserve"><value>Lines without a wished vendor only</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.None" xml:space="preserve"><value>No request lines to import.</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.QtyRange" xml:space="preserve"><value>The quantity of a checked line must be above 0 and at most its remaining quantity.</value></data>
+  <data name="Mm.PurchaseOrder.ImportRequest.Import" xml:space="preserve"><value>Import</value></data>
 </root>

@@ -26,5 +26,5 @@ grids[1]:
       locationCode,Mm.Location.LocationCode,text,140,new,true,"","",false
       locationName,Mm.Location.LocationName,text,220,true,false,"","",false
       useYn,Mm.Location.UseYn,checkbox,80,true,false,"","",false
-      onhandQty,Mm.Location.OnhandQty,number,120,false,false,"","",false
+      onhandQty,Mm.Location.OnhandQty,number,120,false,false,N2,"",false
       remarks,Mm.Location.Remarks,text,260,true,false,"","",false

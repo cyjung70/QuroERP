@@ -1,0 +1,38 @@
+{
+  "id": "TASK-CORE-151",
+  "project": "core",
+  "release": "1.2",
+  "title": "[1.2] MCP 임시 문서 도구 (MM): `goods_receipt_draft_create`·`_update`, `supplier_invoice_draft_create`·`_update`",
+  "module": "CORE",
+  "layer": [
+    "Api"
+  ],
+  "screenType": "-",
+  "specs": [
+    "docs/architecture/mcp-server.md",
+    "docs/business-rules/BC/mcp.md",
+    "docs/architecture/document-state.md",
+    "docs/specifications/MM/goods-receipt.md",
+    "docs/specifications/MM/supplier-invoice.md"
+  ],
+  "rules": [],
+  "skills": [
+    "quro-api",
+    "quro-unit-test",
+    "quro-code-review"
+  ],
+  "dependsOn": [
+    "TASK-CORE-149",
+    "TASK-CORE-112",
+    "TASK-CORE-152"
+  ],
+  "acceptance": [
+    "시작 조건: `status`가 `todo`다 (`pending`이면 시작하지 않는다)",
+    "만들기: 발주 번호·줄 번호·입고 번호·공급자 코드를 id로 바꾼 뒤 `POST /api/mm/goods-receipts`·`POST /api/mm/supplier-invoices`에 `draft: true`. 단가 차이 경고(MM-W-754)는 임시 저장에서 확인 필드 없이 도구 결과 `warnings`로 돌려준다 [설계 해석] (mcp-server.md 10장)",
+    "고치기: `DR`만 `PUT`. `CF`면 도구 오류 `BC-E-692` (BC-BR-702). 확정·확정 취소·삭제 도구 없음",
+    "API 테스트(BC-UT-702): 임시 입고(Lot 품목 포함)·임시 공급자 송장 만들기 / 확정 입고 고치기 → BC-E-692 / 입고 화면 쓰기 권한 없음 → Common-E-007",
+    "기존 테스트가 모두 통과한다"
+  ],
+  "estimateHours": 3,
+  "status": "pending"
+}

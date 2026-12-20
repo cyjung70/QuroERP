@@ -18,7 +18,7 @@ public sealed record ApPaymentHeader(
 /// </summary>
 public sealed record PaymentInvoice(
     long Id, string InvoiceNo, string Type, string Status, long VendorId, string CurrencyCode, decimal ExchangeRate, decimal TotAmt,
-    decimal ClsAmt, decimal BalAmt);
+    decimal ClsAmt, decimal BalAmt, string ConfirmStatus = DocumentConfirmStatus.Confirmed);
 
 /// <summary>A saved payment line (mm_ap_clear). Saved lines never change; to change one, delete it and add it again (MM-BR-956).</summary>
 public sealed record StoredApClear(long Id, int Seq, long SupplierInvoiceId, decimal ClsAmt);

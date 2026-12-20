@@ -51,6 +51,12 @@ public sealed class ShipmentHeader
     public string? CreatedBy { get; set; }
     public string? UpdatedBy { get; set; }
 
+    /// <summary>DR draft or CF confirmed (document-state.md 1); a new shipment is saved confirmed.</summary>
+    public string? ConfirmStatus { get; set; }
+
+    /// <summary>The read's canUnconfirm (BC-BR-610).</summary>
+    public bool CanUnconfirm { get; set; }
+
     /// <summary>A saved shipment keeps its customer and ship date (SD-BR-174).</summary>
     public bool IsSaved => Id != 0;
 
@@ -105,6 +111,8 @@ public sealed class ShipmentHeader
         CreatedAt = shipment.CreatedAt,
         CreatedBy = shipment.CreatedBy,
         UpdatedBy = shipment.UpdatedBy,
+        ConfirmStatus = shipment.ConfirmStatus,
+        CanUnconfirm = shipment.CanUnconfirm,
     };
 
     /// <summary>
