@@ -84,7 +84,7 @@
     },
     {
       "path": "docs/architecture/database-tables/BA.md",
-      "sha256": "728da54f493ffa797d6a57c007c851e8a90660556bd341df8ab60ce4d54aa647"
+      "sha256": "da1816c3d7c220445c9387f1064215ec1f087728eff656c262e85a10c1f3aac1"
     },
     {
       "path": "docs/architecture/database-tables/BC.md",
@@ -192,7 +192,7 @@
     },
     {
       "path": "docs/architecture/security.md",
-      "sha256": "9617b595b1117b7972a46bbe7eb19afd7ea7b027772303e2b852297d60f6aa76"
+      "sha256": "eedcef0608f611534c07cbf4948aec1d0f8ee84f545924021313cab0f0f4777d"
     },
     {
       "path": "docs/architecture/subprojects.md",
