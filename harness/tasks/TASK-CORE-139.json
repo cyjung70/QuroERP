@@ -33,6 +33,7 @@
     "`/mcp`는 REST API와 같은 인증(JWT Bearer, `X-Api-Key`)과 기본 정책(로그인, 비밀번호 변경 강제 아님)을 단다. 인증이 없거나 틀리면 MCP 처리 전에 401 `AUTH-006` (BC-BR-696)",
     "`IQuroRestClient`(이름 붙은 `HttpClient`, 기준 주소 `Mcp:RestBaseUrl`): 받은 `Authorization`·`X-Api-Key`·`Accept-Language` 헤더를 넘기고 `X-Client-Type: AI`를 붙여 REST `GET`만 부른다. ProblemDetails를 도구 오류로 바꾸는 공용 매핑(403 → `Common-E-007` 도구 오류·데이터 없음, 404 → 찾지 못함, 400·409·422 → `code`·`errors[]`, 그 밖의 4xx·`code` 없는 4xx → `Common-E-001`, 5xx·시간 초과(30초) → `Common-E-001`)을 둔다 (mcp-server.md 3장 \"오류\", BC-BR-691~693)",
     "`/mcp` 요청의 `client_type`은 헤더·토큰 클레임과 관계없이 `AI`다 (BC-BR-694). 요청 범위 로그 속성에도 `AI`가 남는다",
+    "설명 다국어 공용 처리: SDK `[Description]`은 `en` 원문만 두고, `tools/list` 응답 때 도구 설명·입력 스키마 인자 설명을 `ApiResource` 키 `Mcp.Tool.{도구 이름}`·`Mcp.Tool.{도구 이름}.{인자 이름}`의 요청 언어 값으로 바꾼다. 언어는 `/mcp` 요청 `Accept-Language`(사용 중 언어일 때), 아니면 `en`. 키가 없으면 `en` 원문 (mcp-server.md 3장 \"설명 다국어\", i18n.md)",
     "행 수 상한 공용 도우미: `limit` 기본 50·최대 200(`Mcp:DefaultLimit`·`Mcp:MaxLimit`), 넘으면 자르고 `truncated: true` (BC-BR-695)",
     "요청 수 제한: ASP.NET Core 요청 수 제한기로 사용자(API 키는 키)당 분당 `Mcp:PermitPerMinute`(기본 60), 넘으면 429 ProblemDetails `BC-E-691`. 인증 없는 요청은 먼저 401이라 세지 않는다. `/api/auth/*` 제한과 따로 센다. 메시지 리소스 `BC-E-691` `en`·`ko` (BC-BR-696)",
     "아키텍처 테스트: `Mcp/` 네임스페이스가 Application·Infrastructure 리포지토리·Dapper를 참조하지 않는다 (BC-BR-692)",
