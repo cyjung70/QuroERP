@@ -41,8 +41,12 @@ public sealed record ItemRow(
     bool LocationManaged = false,
     bool ShowComponents = true);
 
-/// <summary>List conditions as given by the caller; the repository escapes LIKE wildcards.</summary>
-public sealed record ItemSearch(string? ItemCd, string? ItemName, string? ItemClass, string? ValidFlag, int Offset, int Limit);
+/// <summary>
+/// List conditions as given by the caller; the repository escapes LIKE wildcards. Query: code, name or name 2 contains it.
+/// ItemType: exact ITEM_TYPE minor code.
+/// </summary>
+public sealed record ItemSearch(
+    string? ItemCd, string? ItemName, string? ItemClass, string? ValidFlag, int Offset, int Limit, string? Query = null, string? ItemType = null);
 
 /// <summary>An item of the barcode screen (BC-UC-011).</summary>
 public sealed record ItemBarcodeRow(long Id, string ItemCd, string? ItemName, decimal? SoUsdPrc, string? UpcCode);

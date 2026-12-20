@@ -25,4 +25,10 @@
   <data name="BC-E-691" xml:space="preserve"><value>Too many MCP requests. Please try again in a minute.</value></data>
   <data name="Common-E-001" xml:space="preserve"><value>The request could not be processed. Please try again later.</value></data>
   <data name="Common-E-007" xml:space="preserve"><value>You do not have permission to do this. Ask your administrator for access.</value></data>
+  <data name="Mcp.Tool.item_search" xml:space="preserve"><value>Searches items by part of the item code or name. Returns item code, name, unit, item type and valid flag (no prices or costs).</value></data>
+  <data name="Mcp.Tool.item_search.query" xml:space="preserve"><value>Part of the item code or item name. Empty: all items.</value></data>
+  <data name="Mcp.Tool.item_search.itemType" xml:space="preserve"><value>Item type code, e.g. INVENTORY, KIT, SET, SERVICE. Empty: all types.</value></data>
+  <data name="Mcp.Tool.item_search.limit" xml:space="preserve"><value>Most rows to return. Default 50, at most 200. truncated is true when more items matched.</value></data>
+  <data name="Mcp.Tool.item_get" xml:space="preserve"><value>Reads one item by item code: code, name, unit, item type, valid flag, item class, lot management and barcode (no prices or costs). item is null when there is no such item.</value></data>
+  <data name="Mcp.Tool.item_get.itemCode" xml:space="preserve"><value>Item code (exact).</value></data>
 </root>
