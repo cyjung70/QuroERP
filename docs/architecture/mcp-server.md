@@ -52,6 +52,8 @@ QuroErp.Api (ASP.NET Core, Docker)
 | 주문 진행 | `sales_order_status` | `soNo` 또는 `customerCode`·기간, `limit` | 수주 번호·고객·상태, 줄별 주문·출고·청구 수량과 잔량, 단가·금액 | `GET /api/sd/sales-orders?조건`, `GET /api/sd/sales-orders/{id}` |
 | 주문 진행 | `purchase_order_status` | `poNo` 또는 `vendorCode`·기간, `limit` | 발주 번호·공급자·상태, 줄별 발주·입고·송장 수량과 잔량, 단가·금액 | `GET /api/mm/purchase-orders?조건`, `GET /api/mm/purchase-orders/{id}` |
 
+- 품목 도구의 결과 필드 이름: `item_search` 행은 `itemCode`, `itemName`, `unit`, `itemType`, `validFlag`이다. `item_get`의 `item`은 이 다섯 개에 `itemClass`, `lotManaged`(bool), `barcode`(품목의 UPC 코드)를 더한다. `item_search`의 `query`·`itemType`은 `GET /api/bc/items`의 같은 이름 목록 조건으로 넘긴다 ([품목](../specifications/BC/item.md) REST API).
+- 도구 설명과 인자 설명의 리소스 키는 `Mcp.Tool.{도구}`와 `Mcp.Tool.{도구}.{인자}`다 (예: `Mcp.Tool.item_search`, `Mcp.Tool.item_search.query`). 요청 언어의 리소스로 `tools/list` 설명을 바꾸고, 리소스가 없으면 코드의 기본(`en`) 설명을 쓴다.
 - 코드로 찾는 도구는 목록 API로 id를 찾은 뒤 1건 조회 API를 부른다. 같은 코드가 없으면 "찾지 못함" 결과를 돌려준다 (오류 아님).
 - 품목 도구는 단가·원가를 돌려주지 않는다. 단가·금액은 주문 진행 도구만 돌려주고, 그 화면 권한이 있을 때만 REST API가 응답한다. 지금 REST API에는 칸 단위 단가 숨김이 없으므로 단가 보호는 **화면 권한 단위**다: 발주 화면 권한이 없는 영업 담당은 `purchase_order_status`가 거부되어 구매 단가를 받지 못한다 (BC-BR-693).
 - 현재고 조회 `GET /api/mm/onhand?itemId&warehouseId&page=&size=`는 MCP를 위해 더하는 REST API다. 화면 경로 정책은 재고 수불부 `Screen:/mm/report-inventory-statement`이다. 키는 `mm_onhand`의 (품목, 창고, Location, Lot)이다. `itemId`·`warehouseId`는 둘 다 선택이고(비우면 전체), 페이지 크기는 [API](api.md) 목록 표준대로 `size` 기본 50·최대 500이다. 현재고 0인 행만 빼고, 음수 현재고 행(마이너스 재고 허용 때)은 그대로 돌려준다 ([재고](inventory.md)).
