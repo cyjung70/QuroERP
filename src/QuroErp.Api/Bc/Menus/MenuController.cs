@@ -21,7 +21,7 @@ public sealed class MenuController(MenuService service) : ControllerBase
         service.SearchAsync(menuCode, cancellationToken);
 
     /// <summary>
-    /// 200 with every menu after the save. Nothing is saved when a row fails: 422 BC-E-201~205, BC-E-207 or Common-E-002 with the
+    /// 200 with every menu after the save. Nothing is saved when a row fails: 422 BC-E-201~205, BC-E-207, BC-E-208 or Common-E-002 with the
     /// row's menu code, 409 Common-E-004 when a row changed after it was read.
     /// </summary>
     [HttpPut, Authorize(Policy = Screen)]

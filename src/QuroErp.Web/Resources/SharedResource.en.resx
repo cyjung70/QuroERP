@@ -579,6 +579,7 @@
   <data name="BC-E-204" xml:space="preserve"><value>Choose a module for menu {0}.</value></data>
   <data name="BC-E-205" xml:space="preserve"><value>The upper menu of {0} must be empty or an existing menu group, and cannot be the menu itself or one of its sub-menus.</value></data>
   <data name="BC-E-207" xml:space="preserve"><value>Menu {0} is assigned to a role or has sub-menus, so it cannot be deleted. Set it to not in use instead.</value></data>
+  <data name="BC-E-208" xml:space="preserve"><value>Menus can have only two levels: module, subheading, screen. A subheading cannot be placed under another subheading.</value></data>
   <data name="BC-E-301" xml:space="preserve"><value>Company code {0} cannot be used. Enter up to 10 capital letters, digits, - or _ that no other company uses.</value></data>
   <data name="BC-E-322" xml:space="preserve"><value>Only a system admin can do this, because it applies to every company.</value></data>
   <data name="BC-E-601" xml:space="preserve"><value>Document '{0}' is already confirmed.</value></data>

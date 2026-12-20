@@ -134,6 +134,7 @@ public class CompanyMenuScreenTests : BunitContext
     [Theory, Trait("Id", "BC-UC-006-T02")]
     [InlineData("BC-E-205", "메뉴 ITEM의 상위 메뉴는 비우거나, 있는 메뉴 그룹이어야 합니다. 자기 자신이나 하위 메뉴는 상위로 둘 수 없습니다.")]
     [InlineData("BC-E-207", "메뉴 ITEM은(는) 역할에 배정되었거나 하위 메뉴가 있어 삭제할 수 없습니다. 사용 안 함으로 바꾸세요.")]
+    [InlineData("BC-E-208", "메뉴는 모듈 → 소제목 → 화면 2단계까지입니다. 소제목 아래에 소제목을 둘 수 없습니다.")]
     [InlineData("BC-E-203", "메뉴 ITEM의 유형이 올바르지 않습니다. 프로그램·팝업은 프로그램 ID가 있어야 하고, 메뉴 그룹은 비워야 합니다.")]
     public void FailingRow_IsNamedInTheMessage_AndTheGridKeepsTheChanges(string code, string message)
     {
