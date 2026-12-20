@@ -152,7 +152,7 @@
     },
     {
       "path": "docs/architecture/mcp-server.md",
-      "sha256": "f358ff279a4ea3a0e3325187c17d498b7ccd57d5d9d7284a888233b86d3520f1"
+      "sha256": "41968c28ebd153f504467865cc639c34207ec43d8c97f79137ea8ac2924f88da"
     },
     {
       "path": "docs/architecture/notice-board.md",
@@ -496,7 +496,7 @@
     },
     {
       "path": "docs/specifications/BC/item.md",
-      "sha256": "fbc2214cd337ed4996e9160aec227584652d8a4ca0d3134f110c09b90bb74329"
+      "sha256": "773d3a170c5a7868f66056e7d13e81ea37f8612dac89d3605e3d2a2b90bf24d1"
     },
     {
       "path": "docs/specifications/BC/localization-setting.md",
