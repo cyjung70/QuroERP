@@ -2332,7 +2332,7 @@
     },
     {
       "path": "scripts/validate-harness.ps1",
-      "sha256": "e8b51a9cb6f6d1aa0fc7660cc9d1e5bea630b28d7229723f1a812ec7513cf0c6"
+      "sha256": "421fdbfb35fa6b6705dd8382f7cb401b156826e0916be73fc8bd044248c45156"
     },
     {
       "path": "src/.gitkeep",
@@ -2340,7 +2340,7 @@
     },
     {
       "path": "tester/AGENTS.md",
-      "sha256": "0b115df8b81152c1afae0d826449ca6beaed602aa7b390f0135c6d171bc1d2cb"
+      "sha256": "304f574376a96c4c62f45f89aaeb6df395122f427720a4763cbe8b1a85ed834e"
     },
     {
       "path": "tester/CLAUDE.md",
@@ -2424,7 +2424,7 @@
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-013.md",
-      "sha256": "937a440dcd904d87e6cf1423e91e2abbbf077944cddf5ae19ed4e3aab02f9a74"
+      "sha256": "466527bb5a784ba876316e79615e94ef0606853840baada393ddd505fb12f358"
     },
     {
       "path": "tester/docs/scenarios/BC/BC-TS-014.md",
@@ -2796,7 +2796,7 @@
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-037.json",
-      "sha256": "8238c6fdea11862f28b65fa16c7557571d75193f2bb201de5d7a3bdff2bffe53"
+      "sha256": "fd665bec5be50281ab611985ea25bd9a33b4d1be7b68a8a7be8421eef5135584"
     },
     {
       "path": "tester/harness/tasks/TASK-TESTER-038.json",
