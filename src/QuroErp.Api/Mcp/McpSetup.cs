@@ -37,7 +37,10 @@ public static class McpSetup
             .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
             .WithToolsFromAssembly(typeof(McpSetup).Assembly)
             // Tool and argument descriptions in the request language (mcp-server.md 3장)
-            .WithRequestFilters(f => f.AddListToolsFilter(McpToolDescriptions.Filter));
+            .WithRequestFilters(f => f
+                .AddListToolsFilter(McpToolDescriptions.Filter)
+                // One log event and one sys_mcp_call_log row per tool call, for every tool (mcp-server.md 5장, BC-BR-697)
+                .AddCallToolFilter(McpCallLogFilter.Filter));
         return services;
     }
 

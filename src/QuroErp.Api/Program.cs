@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Localization;
 using QuroErp.Api.Common;
 using QuroErp.Api.Common.Auth;
 using QuroErp.Api.Common.Errors;
+using QuroErp.Api.Common.McpLogs;
 using QuroErp.Api.Common.OpenApi;
 using QuroErp.Api.Mcp;
 using QuroErp.Application;
@@ -16,6 +17,8 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddQuroAuthentication(builder.Configuration);
 // MCP endpoint /mcp over the REST API (mcp-server.md)
 builder.Services.AddQuroMcp(builder.Configuration);
+// The tool call log (sys_mcp_call_log, BC-BR-697) the MCP call filter writes through
+builder.Services.AddScoped<IMcpCallLogWriter, McpCallLogWriter>();
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = ForbiddenProblem.AddCode);

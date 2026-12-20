@@ -34,6 +34,7 @@ using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.Home;
 using QuroErp.Application.Common.I18n;
+using QuroErp.Application.Common.Mcp;
 using QuroErp.Application.Common.Persistence;
 using QuroErp.Application.Mm.Inventory;
 using QuroErp.Application.Bc.Menus;
@@ -96,6 +97,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Company of the API keys. Another id than the users', so tests can tell where the company came from.</summary>
     public const long ApiKeyCompanyId = 3;
 
+    /// <summary>sys_api_client.id of <see cref="ApiKey"/>.</summary>
+    public const long ApiKeyClientId = 21;
+
     /// <summary>User for lock tests, so the admin user above never gets locked.</summary>
     public const string LockUserId = "lock";
 
@@ -127,6 +131,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemoryAutoLoginTokenRepository AutoLoginTokens { get; } = new();
 
     public ConcurrentQueue<UserLoginLog> LoginLogs { get; } = new();
+
+    /// <summary>sys_mcp_call_log rows with the company each was written in (BC-BR-697).</summary>
+    public InMemoryMcpCallLogRepository McpCallLogs { get; } = new();
+
+    /// <summary>Every log event with its event id and structured properties.</summary>
+    public ConcurrentQueue<CapturedLogEvent> LogEvents { get; } = new();
 
     public InMemoryPasswordHistoryRepository PasswordHistory { get; } = new();
 
@@ -245,7 +255,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:QuroErp", "Host=localhost;Database=unused");
         builder.UseSetting("Jwt:SigningKey", "test-signing-key-0123456789-abcdefghij");
         builder.UseSetting("Auth:RateLimit:PerMinute", TestRateLimit);
-        builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new CollectingLoggerProvider(LogMessages)));
+        builder.ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(new CollectingLoggerProvider(LogMessages, LogEvents)));
 
         builder.ConfigureTestServices(services =>
         {
@@ -267,6 +277,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IAutoLoginTokenRepository>(AutoLoginTokens);
             services.AddSingleton<IPasswordHistoryRepository>(PasswordHistory);
             services.AddSingleton<IUserLoginLogRepository>(new FakeUserLoginLogRepository(LoginLogs));
+            services.AddSingleton<IMcpCallLogRepository>(McpCallLogs);
             services.AddSingleton<ICodeRepository, FakeCodeRepository>();
             services.AddSingleton<ICodeExistenceRepository>(CodeExistence);
             services.AddSingleton<ITranslationRepository>(new FakeTranslationRepository(CodeMinors, CodeMajors, Currencies, TaxCodes));
@@ -352,7 +363,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddControllers().AddApplicationPart(typeof(ApiFactory).Assembly);
             services.AddSingleton<IApiClientRepository>(new FakeApiClientRepository(new Dictionary<string, ApiClient>
             {
-                [ApiKeyHash.Compute(ApiKey)] = new() { CompanyId = ApiKeyCompanyId, ClientCode = "edi", RoleCode = "manager" },
+                [ApiKeyHash.Compute(ApiKey)] = new() { Id = ApiKeyClientId, CompanyId = ApiKeyCompanyId, ClientCode = "edi", RoleCode = "manager" },
                 [ApiKeyHash.Compute(RevokedApiKey)] = new() { CompanyId = ApiKeyCompanyId, ClientCode = "old", RoleCode = "manager", RevokedAt = DateTimeOffset.UnixEpoch },
             }));
         });
@@ -545,23 +556,28 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }
     }
 
-    private sealed class CollectingLoggerProvider(ConcurrentQueue<string> messages) : ILoggerProvider
+    private sealed class CollectingLoggerProvider(ConcurrentQueue<string> messages, ConcurrentQueue<CapturedLogEvent> events) : ILoggerProvider
     {
-        public ILogger CreateLogger(string categoryName) => new CollectingLogger(messages);
+        public ILogger CreateLogger(string categoryName) => new CollectingLogger(messages, events);
 
         public void Dispose()
         {
         }
 
-        private sealed class CollectingLogger(ConcurrentQueue<string> messages) : ILogger
+        private sealed class CollectingLogger(ConcurrentQueue<string> messages, ConcurrentQueue<CapturedLogEvent> events) : ILogger
         {
             public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
             public bool IsEnabled(LogLevel logLevel) => true;
 
             public void Log<TState>(
-                LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-                messages.Enqueue(formatter(state, exception) + exception);
+                LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                var message = formatter(state, exception);
+                messages.Enqueue(message + exception);
+                events.Enqueue(new CapturedLogEvent(logLevel, eventId, message,
+                    state as IReadOnlyList<KeyValuePair<string, object?>> ?? [], exception));
+            }
         }
     }
 
