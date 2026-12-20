@@ -394,6 +394,44 @@ public sealed class DemoScriptTests : IDisposable
             """).Should().Be(2, "the vendor's order can import both lines; another vendor's only the second (MM-BR-554)");
     }
 
+    // 0928, 0929 and 0932 on a database that has a company (as the development server): company_id is NOT NULL there (Seed 0745),
+    // so the rows are written for the first company, matched to that company's codes, items, customer and business place
+    [DatabaseFact, Trait("Id", "DB-IT-11")]
+    public void UpgradeWithDemo_OnADatabaseWithACompany_WritesTheAlternateGroupsAndDraftOrders_ForTheFirstCompany()
+    {
+        SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog()).Successful.Should().BeTrue();
+        // The company takes over the rows written without one (Seed 0745); then the rows of the three scripts are taken away
+        // and their journal rows removed, so the next run writes them again with company_id NOT NULL in force
+        Execute(_connectionString, """
+            INSERT INTO bc_company (company_code, name, country_code, base_currency_code, default_lang_code, time_zone, created_by, updated_by)
+            VALUES ('MAIN', 'Quro', 'US', 'USD', 'en', 'America/New_York', 't', 't');
+            SELECT sys_enforce_company_key();
+            DELETE FROM sd_sales_order_line l USING sd_sales_order o WHERE o.id = l.sales_order_id AND o.so_no LIKE 'DEMO-SO-DR%';
+            DELETE FROM sd_sales_order WHERE so_no LIKE 'DEMO-SO-DR%';
+            UPDATE bc_item SET alternate_item_group_id = NULL WHERE item_cd IN ('DEMO-BOLT-10', 'DEMO-CABLE-LOT');
+            DELETE FROM bc_alternate_item_group WHERE alt_item_group_cd IN ('DEMO-FASTENER', 'DEMO-SPARE', 'DEMO-ALT-CABLE');
+            DELETE FROM schemaversions_demo WHERE scriptname LIKE '%.0928_demo_bc_alternate_item_group.sql'
+                OR scriptname LIKE '%.0929_demo_bc_alternate_item.sql' OR scriptname LIKE '%.0932_demo_sd_sales_order_drafts.sql';
+            """);
+
+        var result = SchemaLock.Upgrade(_connectionString, includeDemo: true, _schema, new NoOpUpgradeLog());
+
+        result.Successful.Should().BeTrue(result.Error?.Message);
+        using var connection = new NpgsqlConnection(_connectionString);
+        connection.Open();
+        Scalar(connection, """
+            SELECT count(*) FROM bc_item i JOIN bc_alternate_item_group g ON g.id = i.alternate_item_group_id
+            JOIN bc_company b ON b.id = g.company_id AND b.company_code = 'MAIN'
+            WHERE (i.item_cd, g.alt_item_group_cd) IN (('DEMO-BOLT-10', 'DEMO-FASTENER'), ('DEMO-CABLE-LOT', 'DEMO-ALT-CABLE'))
+            """).Should().Be(2, "0928 and 0929 put the bolt and the reel in their groups of the company");
+        Scalar(connection, """
+            SELECT count(*) FROM sd_sales_order o
+            JOIN sd_sales_order_line l ON l.sales_order_id = o.id AND l.company_id = o.company_id
+            JOIN bc_company b ON b.id = o.company_id AND b.company_code = 'MAIN'
+            WHERE o.so_no IN ('DEMO-SO-DR1', 'DEMO-SO-DR2') AND o.confirm_status = 'DR'
+            """).Should().Be(2, "0932 writes both draft orders with their line for the company");
+    }
+
     public void Dispose()
     {
         if (_connectionString.Length > 0)
