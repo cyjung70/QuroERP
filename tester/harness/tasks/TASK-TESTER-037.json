@@ -32,7 +32,7 @@
   ],
   "acceptance": [
     "`tester/pyproject.toml`에 Python MCP SDK(`mcp`, Streamable HTTP 클라이언트)를 더하고, `quro_tester`에 `/mcp` 클라이언트 도우미(내부 토큰 헤더, 도구 호출, 도구 오류 코드 읽기)를 둔다",
-    "tests/api/BC/test_mcp.py: BC-TS-013 단계 1~10. 영업 사용자 S는 `user_client`, 두 번째 회사는 BC-TS-009(TASK-TESTER-030)의 회사 만들기 fixture를 쓴다",
+    "tests/api/BC/test_mcp.py: BC-TS-013 단계 1~10. `@pytest.mark.serial` 테스트다 (영업 사용자 S는 `role_r` fixture의 공유 역할 R과 `user_client`를 쓴다). 9단계 `query`는 이번 실행 품목의 코드 그대로다. 두 번째 회사는 BC-TS-009(TASK-TESTER-030)의 회사 만들기 fixture를 쓴다",
     "단계 6의 도구 오류는 코드 `Common-E-007`로 검사하고 문구를 비교하지 않는다. error_lang으로 ko·en 두 번 실행한다",
     "단계 10은 읽기 전용 DB 연결로 `sys_mcp_call_log`를 SELECT한다 (쓰기 없음)",
     "테스트마다 ts·br 마커와 api 마커. 품목 코드에 run_id를 붙인다",
