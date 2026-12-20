@@ -20,6 +20,7 @@ using QuroErp.Application.Bc.UserProfiles;
 using QuroErp.Application.Bc.Users;
 using QuroErp.Application.Common.Auth;
 using QuroErp.Application.Common.Home;
+using QuroErp.Application.Common.Mcp;
 using QuroErp.Application.Common.Codes;
 using QuroErp.Application.Common.Validation;
 using QuroErp.Application.Common.Posting;
@@ -79,6 +80,7 @@ public static class DependencyInjection
         // Menu filters (IMenuFilter): none in Community. A host adds any number; GET /api/auth/me applies them in order
         services.AddScoped<LoginService>();
         services.AddScoped<ApiKeyAuthenticator>();
+        services.AddScoped<McpCallLogService>();
         services.AddScoped<TranslationService>();
         services.AddScoped<ICodeValidator, CodeValidator>();
         services.AddScoped<QuroErp.Validation.ICodeExistence, RepositoryCodeExistence>();

@@ -35,6 +35,13 @@ public static class AuthClaims
     /// <summary>Client type of the sign-in or refresh: WEB, API, AI or INTERFACE (BC-BR-018). For reference only.</summary>
     public const string ClientType = "client_type";
 
+    /// <summary>sys_api_client.id of an API key caller. Only the API key authentication adds it; a token never has it.</summary>
+    public const string ApiClient = "api_client";
+
+    /// <summary>The API key of the request (sys_api_client.id), null for a user token.</summary>
+    public static long? GetApiClientId(this ClaimsPrincipal user) =>
+        long.TryParse(user.FindFirstValue(ApiClient), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
+
     /// <summary>Token version of the request. [추정] A token without the claim (issued before it existed) counts as 0.</summary>
     public static int GetTokenVersion(this ClaimsPrincipal user) =>
         int.TryParse(user.FindFirstValue(TokenVersion), NumberStyles.Integer, CultureInfo.InvariantCulture, out var version) ? version : 0;
