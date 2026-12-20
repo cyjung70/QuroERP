@@ -962,6 +962,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             var matches = _rows.Values
                 .Where(r => search.ItemCd is null || r.ItemCd.StartsWith(search.ItemCd, StringComparison.OrdinalIgnoreCase))
+                .Where(r => search.Query is null || r.ItemCd.Contains(search.Query, StringComparison.OrdinalIgnoreCase)
+                    || r.ItemName?.Contains(search.Query, StringComparison.OrdinalIgnoreCase) == true)
+                .Where(r => search.ItemType is null || r.ItemType == search.ItemType)
                 .OrderBy(r => r.ItemClass, StringComparer.Ordinal).ThenBy(r => r.ItemCd, StringComparer.Ordinal).ToList();
             return Task.FromResult<(IReadOnlyList<ItemRow>, int)>((matches.Skip(search.Offset).Take(search.Limit).ToList(), matches.Count));
         }

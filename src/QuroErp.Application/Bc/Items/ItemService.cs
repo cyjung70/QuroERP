@@ -25,7 +25,7 @@ public sealed class ItemService(
         var page = Math.Max(query.Page, 1);
         await using var uow = await unitOfWork.BeginAsync(cancellationToken);
         var (rows, total) = await items.SearchAsync(
-            new ItemSearch(query.ItemCd, query.ItemName, query.ItemClass, query.ValidFlag, (page - 1) * size, size),
+            new ItemSearch(query.ItemCd, query.ItemName, query.ItemClass, query.ValidFlag, (page - 1) * size, size, query.Query, query.ItemType),
             companyContext.CompanyId, uow.Transaction, cancellationToken);
         await uow.CommitAsync(cancellationToken);
         return new ItemListDto(rows.Select(ToDto).ToList(), total);

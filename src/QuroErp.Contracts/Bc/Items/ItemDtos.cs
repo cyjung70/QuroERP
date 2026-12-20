@@ -92,6 +92,12 @@ public sealed class ItemSearchQuery
 
     public string? ValidFlag { get; init; }
 
+    /// <summary>Item code, name or name 2 contains this (case-insensitive). Added for the MCP item tools (mcp-server.md 3장).</summary>
+    public string? Query { get; init; }
+
+    /// <summary>ITEM_TYPE minor code, e.g. INVENTORY. Added for the MCP item tools (mcp-server.md 3장).</summary>
+    public string? ItemType { get; init; }
+
     /// <summary>1-based.</summary>
     public int Page { get; init; } = 1;
 

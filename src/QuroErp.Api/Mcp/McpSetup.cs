@@ -35,7 +35,9 @@ public static class McpSetup
         // so the tools capability and tools/list answer even while no tool is registered yet
         services.AddMcpServer(o => o.ToolCollection ??= [])
             .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
-            .WithToolsFromAssembly(typeof(McpSetup).Assembly);
+            .WithToolsFromAssembly(typeof(McpSetup).Assembly)
+            // Tool and argument descriptions in the request language (mcp-server.md 3장)
+            .WithRequestFilters(f => f.AddListToolsFilter(McpToolDescriptions.Filter));
         return services;
     }
 
