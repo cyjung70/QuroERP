@@ -19,7 +19,7 @@ public sealed class MenuApiClient(HttpClient http, AccessTokenProvider tokens)
         return await ReadMenusAsync(response, cancellationToken);
     }
 
-    /// <exception cref="ApiProblemException">422 BC-E-201~205, BC-E-207 or Common-E-002 naming the row's menu code, 409 Common-E-004.</exception>
+    /// <exception cref="ApiProblemException">422 BC-E-201~205, BC-E-207, BC-E-208 or Common-E-002 naming the row's menu code, 409 Common-E-004.</exception>
     public async Task<IReadOnlyList<MenuDto>> SaveAsync(SaveMenusRequest request, CancellationToken cancellationToken)
     {
         using var message = new HttpRequestMessage(HttpMethod.Put, MenuRoutes.Base) { Content = JsonContent.Create(request) };

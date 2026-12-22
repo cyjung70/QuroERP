@@ -4,7 +4,7 @@ using QuroErp.Domain.Common;
 
 namespace QuroErp.Domain.Tests.Bc.Menus;
 
-/// <summary>Company menu rules (BC-BR-201~205, 207).</summary>
+/// <summary>Company menu rules (BC-BR-201~205, 207, 208).</summary>
 public class MenuRulesTests
 {
     [Theory, Trait("Id", "BC-UT-201")]
@@ -111,6 +111,60 @@ public class MenuRulesTests
     [Fact, Trait("Id", "BC-UT-205")]
     public void GroupParents_AreAllowed() =>
         MenuRules.EnsureParents([new("BASE", "M", null), new("MASTER", "M", "BASE"), new("ITEM", "P", "MASTER")], ["ITEM", "MASTER"]);
+
+    [Fact, Trait("Id", "BC-UT-208")]
+    public void SubheadingUnderASubheading_IsBcE208()
+    {
+        MenuNode[] tree = [new("BASE", "M", null), new("MASTER", "M", "BASE"), new("DEEP", "M", "MASTER")];
+
+        var act = () => MenuRules.EnsureLevels(tree, ["DEEP"]);
+
+        var error = act.Should().Throw<DomainException>().Which;
+        error.Code.Should().Be(MenuRules.InvalidLevelCode);
+        error.Args.Should().Equal("DEEP");
+    }
+
+    [Fact, Trait("Id", "BC-UT-208")]
+    public void SubheadingWithASubheading_MovedUnderAnotherSubheading_IsBcE208ForTheMovedMenu()
+    {
+        MenuNode[] tree =
+        [
+            new("BASE", "M", null), new("MASTER", "M", "BASE"), new("SALES", "M", "MASTER"), new("ORDER", "M", "SALES"),
+        ];
+
+        // The moved menu and its child are both checked, as the save checks a changed menu's children too
+        var act = () => MenuRules.EnsureLevels(tree, ["ORDER", "SALES"]);
+
+        var error = act.Should().Throw<DomainException>().Which;
+        error.Code.Should().Be(MenuRules.InvalidLevelCode);
+        error.Args.Should().Equal("SALES");
+    }
+
+    [Fact, Trait("Id", "BC-UT-208")]
+    public void ModuleWithSubheadings_MovedUnderAModule_IsBcE208()
+    {
+        MenuNode[] tree = [new("BASE", "M", null), new("SALES", "M", "BASE"), new("ORDER", "M", "SALES")];
+
+        var act = () => MenuRules.EnsureLevels(tree, ["SALES", "ORDER"]);
+
+        act.Should().Throw<DomainException>().Which.Args.Should().Equal("SALES");
+    }
+
+    [Fact, Trait("Id", "BC-UT-208")]
+    public void SubheadingUnderAModule_IsAllowed() =>
+        MenuRules.EnsureLevels([new("BASE", "M", null), new("MASTER", "M", "BASE"), new("ITEM", "P", "MASTER")], ["MASTER", "ITEM"]);
+
+    [Theory, Trait("Id", "BC-UT-208")]
+    [InlineData("P")]
+    [InlineData("U")]
+    public void ScreenUnderASubheading_IsAllowed(string type) =>
+        MenuRules.EnsureLevels([new("BASE", "M", null), new("MASTER", "M", "BASE"), new("ITEM", type, "MASTER")], ["ITEM"]);
+
+    [Theory, Trait("Id", "BC-UT-208")]
+    [InlineData("P")]
+    [InlineData("U")]
+    public void ScreenUnderAModule_IsAllowed(string type) =>
+        MenuRules.EnsureLevels([new("BASE", "M", null), new("ITEM", type, "BASE")], ["ITEM"]);
 
     [Fact, Trait("Id", "BC-UT-207")]
     public void MenuAssignedToARole_IsBcE207()
